@@ -9,6 +9,7 @@ export const choices = pgTable('choices', {
   sceneId: text('scene_id').notNull().references(() => scenes.id),
   nextSceneId: text('next_scene_id').notNull().references(() => scenes.id),
   text: text('text').notNull(),
+  notes: text('notes'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
   version: integer('version').notNull().default(1),

@@ -64,6 +64,22 @@
     "packages/shared": {
       "entry": ["test/**/*.test.ts"],
       "project": ["**/*.ts"]
+    },
+    "packages/sync": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["**/*.ts"]
+    },
+    "packages/sync-drizzle-postgres": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["**/*.ts"]
+    },
+    "packages/sync-drizzle-sqlite": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["**/*.ts"]
+    },
+    "packages/sync-drizzle-mysql": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["**/*.ts"]
     }
   },
   "rules": {

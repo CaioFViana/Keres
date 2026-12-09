@@ -8,6 +8,26 @@
     "functions": 93.3,
     "branches": 77.2
   },
+  "sync": {
+    "lines": 97,
+    "functions": 97,
+    "branches": 90
+  },
+  "syncDrizzlePostgres": {
+    "lines": 95,
+    "functions": 95,
+    "branches": 90
+  },
+  "syncDrizzleSqlite": {
+    "lines": 95,
+    "functions": 95,
+    "branches": 90
+  },
+  "syncDrizzleMysql": {
+    "lines": 95,
+    "functions": 95,
+    "branches": 90
+  },
   "client": {
     "lines": 90.3,
     "functions": 86.9,

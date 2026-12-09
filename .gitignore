@@ -60,3 +60,6 @@ apps/*/.env.local
 
 # TypeScript incremental build state
 *.tsbuildinfo
+
+# Build output das bibliotecas de sync, gerado por `bun run --cwd packages/sync build`.
+packages/sync*/dist/

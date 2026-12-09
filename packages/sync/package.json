@@ -1,0 +1,43 @@
+{
+  "name": "@keres/sync",
+  "version": "0.1.0",
+  "description": "Offline-first synchronization engine: OCC, operation log, conflict review, cursors and compaction.",
+  "license": "MPL-2.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "types": "index.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.ts",
+    "./client": "./client/index.ts",
+    "./server": "./server/index.ts",
+    "./testing": "./testing/index.ts"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+      "./client": { "types": "./dist/client/index.d.ts", "import": "./dist/client/index.js" },
+      "./server": { "types": "./dist/server/index.d.ts", "import": "./dist/server/index.js" },
+      "./testing": { "types": "./dist/testing/index.d.ts", "import": "./dist/testing/index.js" }
+    }
+  },
+  "dependencies": {},
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "biome lint --error-on-warnings .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@vitest/coverage-v8": "^4.1.10",
+    "typescript": "^5.5.3",
+    "vitest": "^4.1.10"
+  }
+}

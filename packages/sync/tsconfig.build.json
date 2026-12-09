@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "outDir": "dist",
+    "rootDir": ".",
+    "types": []
+  },
+  "include": [
+    "index.ts",
+    "protocol/**/*.ts",
+    "core/**/*.ts",
+    "ports/**/*.ts",
+    "codec/**/*.ts",
+    "client/**/*.ts",
+    "server/**/*.ts",
+    "testing/**/*.ts"
+  ]
+}

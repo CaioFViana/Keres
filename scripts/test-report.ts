@@ -24,6 +24,10 @@ const TEST_COMPOSE = 'apps/api/docker-compose.test.yml';
 type ProjectRun = [script: string, coverageDirectory: string];
 const projects: [name: string, path: string, runs: ProjectRun[]][] = [
   ['shared', 'packages/shared', [['test:coverage', 'coverage']]],
+  ['sync', 'packages/sync', [['test:coverage', 'coverage']]],
+  ['sync-drizzle-postgres', 'packages/sync-drizzle-postgres', [['test:coverage', 'coverage']]],
+  ['sync-drizzle-sqlite', 'packages/sync-drizzle-sqlite', [['test:coverage', 'coverage']]],
+  ['sync-drizzle-mysql', 'packages/sync-drizzle-mysql', [['test:coverage', 'coverage']]],
   ['client', 'apps/client', [['test:coverage', 'coverage']]],
   [
     'api',
@@ -47,6 +51,10 @@ const configuredThresholds = JSON.parse(
 ) as Record<string, Record<CoverageKind, number>>;
 const ratchets: Record<string, Record<CoverageKind, number> | undefined> = {
   shared: configuredThresholds.shared,
+  sync: configuredThresholds.sync,
+  'sync-drizzle-postgres': configuredThresholds.syncDrizzlePostgres,
+  'sync-drizzle-sqlite': configuredThresholds.syncDrizzleSqlite,
+  'sync-drizzle-mysql': configuredThresholds.syncDrizzleMysql,
   client: configuredThresholds.client,
   api: configuredThresholds.apiCombined,
   payments: configuredThresholds.payments,

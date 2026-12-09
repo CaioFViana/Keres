@@ -42,6 +42,8 @@
     {
       "includes": [
         "packages/shared/**",
+        "packages/sync/**",
+        "packages/sync-drizzle-*/**",
         "apps/api/**",
         "apps/desktop/**",
         "apps/payments/**",
@@ -82,7 +84,14 @@
       }
     },
     {
-      "includes": ["packages/shared/**", "apps/api/**", "apps/payments/**", "apps/verification/**"],
+      "includes": [
+        "packages/shared/**",
+        "packages/sync/**",
+        "packages/sync-drizzle-*/**",
+        "apps/api/**",
+        "apps/payments/**",
+        "apps/verification/**"
+      ],
       "linter": {
         "enabled": true,
         "rules": {
@@ -95,6 +104,8 @@
     {
       "includes": [
         "packages/shared/test/**",
+        "packages/sync/test/**",
+        "packages/sync-drizzle-*/test/**",
         "apps/api/test/**",
         "apps/payments/test/**",
         "apps/verification/test/**"

@@ -58,6 +58,10 @@ jobs:
       matrix:
         include:
           - name: shared
+          - name: sync
+          - name: sync-drizzle-postgres
+          - name: sync-drizzle-sqlite
+          - name: sync-drizzle-mysql
           - name: api
           - name: payments
           - name: verification

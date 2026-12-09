@@ -1,30 +1,26 @@
+import {
+  DEFAULT_COMPACTION_MIN_INTERVAL_MS,
+  DEFAULT_COMPACTION_THROTTLE_MAX_SCOPES,
+  createCompactionThrottle,
+} from '@keres/sync';
 import type { StoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 
-const COMPACTION_MIN_INTERVAL_MS = 60 * 60 * 1000;
-const COMPACTION_THROTTLE_MAX_STORIES = 1000;
-const lastCompactionByStory = new Map<string, number>();
+const compactionThrottle = createCompactionThrottle({
+  minIntervalMs: DEFAULT_COMPACTION_MIN_INTERVAL_MS,
+  maxScopes: DEFAULT_COMPACTION_THROTTLE_MAX_SCOPES,
+});
 
 /**
  * Best-effort hygiene must not scan the whole log on every push: at most one compaction run per
- * story per hour. Process memory is enough for a throttle - the worst a restart causes is one
- * extra scan - and the map is bounded so a server that has ever seen many stories does not keep
- * them all.
+ * story per hour. The throttle lives in `@keres/sync`; this binding keeps the Keres vocabulary.
  */
 export function shouldCompactStoryNow(storyId: string, nowMs: number = Date.now()): boolean {
-  const last = lastCompactionByStory.get(storyId);
-  if (last !== undefined && nowMs - last < COMPACTION_MIN_INTERVAL_MS) return false;
-  lastCompactionByStory.delete(storyId);
-  lastCompactionByStory.set(storyId, nowMs);
-  if (lastCompactionByStory.size > COMPACTION_THROTTLE_MAX_STORIES) {
-    const oldest = lastCompactionByStory.keys().next();
-    if (!oldest.done) lastCompactionByStory.delete(oldest.value);
-  }
-  return true;
+  return compactionThrottle.shouldCompact(storyId, nowMs);
 }
 
 /** Test seam for the process-memory throttle above. */
 export function resetCompactionThrottle(): void {
-  lastCompactionByStory.clear();
+  compactionThrottle.reset();
 }
 
 /**

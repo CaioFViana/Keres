@@ -1,5 +1,8 @@
+import { failedRetryDelayMs, FAILED_RETRY_MAX_MS } from '@keres/sync';
 import { isAbortError, isOfflineError } from '@/src/services/api/apiClient';
 import { logger } from '@/src/utils/logging/logger';
+
+export { failedRetryDelayMs, FAILED_RETRY_MAX_MS };
 
 /** Normal cadence while the server is responding. */
 export const SYNC_INTERVAL_MS = 30_000;
@@ -11,18 +14,12 @@ export const SYNC_INTERVAL_MS = 30_000;
 export const LIVE_SYNC_INTERVAL_MS = 300_000;
 /** Fast cadence used while the configured server is unreachable. */
 export const OFFLINE_RETRY_MS = 5_000;
-/** Base delay for the backoff after a failed cycle; doubled per consecutive failure. */
-export const FAILED_RETRY_BASE_MS = 30_000;
-/** Upper bound for the backoff after repeated failed cycles. */
-export const FAILED_RETRY_MAX_MS = 300_000;
 /**
  * Upper bound for `stopAndWait` / `reset` so a hung HTTP cycle cannot block story
  * deactivation or context switches indefinitely. Aligns with the default HTTP timeout
  * plus a small margin for local bookkeeping after the request ends.
  */
 export const STOP_AND_WAIT_TIMEOUT_MS = 45_000;
-/** The doubling stops here: base × 2^4 already exceeds the cap. */
-const FAILED_RETRY_MAX_SHIFT = 4;
 
 /**
  * Outcome of one sync cycle, reported by the engine:
@@ -31,19 +28,6 @@ const FAILED_RETRY_MAX_SHIFT = 4;
  * - 'failed': an unexpected error or non-offline failure.
  */
 export type SyncCycleOutcome = 'ok' | 'offline' | 'failed';
-
-/**
- * Exponential backoff for consecutive 'failed' cycles: base × 2^min(fails, 4), capped at
- * 5min, with ±25% jitter so a fleet of clients does not retry in lockstep.
- */
-export function failedRetryDelayMs(
-  consecutiveFailures: number,
-  random: () => number = Math.random,
-): number {
-  const shift = Math.min(Math.max(consecutiveFailures, 1), FAILED_RETRY_MAX_SHIFT);
-  const capped = Math.min(FAILED_RETRY_BASE_MS * 2 ** shift, FAILED_RETRY_MAX_MS);
-  return Math.round(capped * (0.75 + random() * 0.5));
-}
 
 interface SyncReadiness {
   storyId: string | null;

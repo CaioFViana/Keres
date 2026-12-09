@@ -1,148 +1,52 @@
+import { ARRANGED } from '@keres/shared';
 import type {
   CreateStoryUpdate,
   DeleteStoryUpdate,
   StoryUpdate,
   UpdateStoryUpdate,
 } from '@keres/shared';
-import { ARRANGED } from '@keres/shared';
+import {
+  maskSupersededUpdate as maskSupersededOperation,
+  OPERATION_BOOKKEEPING,
+} from '@keres/sync';
+import type { IncorporatedOperation, SyncOperation } from '@keres/sync';
 import { omitClientProtectedFields, toEntityColumns } from '@/src/db/entityTableRegistry';
-import type { WireValues } from '@/src/types/wireValues';
 
 /**
  * Pure sync helpers, free of database and network access so they stay unit-testable.
+ *
+ * The generic ones live in `@keres/sync` and are re-exported here, so existing imports keep
+ * working. What stays in this file needs Keres knowledge: the entity registry, the arranged
+ * columns and the concrete `StoryUpdate` type.
  *
  * The key invariant here is the version convention: every local write stores the
  * *resulting* version in the operation payload, while the server's optimistic
  * concurrency check needs the *base* the edit was made on.
  */
+export {
+  deriveBaseVersion,
+  describeIncorporatedOperation,
+  detailOf,
+  syncEntityKey,
+  throwIfSyncAborted,
+} from '@keres/sync';
+export type { IncorporatedOperation } from '@keres/sync';
 
 /**
- * Recovers the base version from a local payload (`resulting - 1`).
- *
- * `SyncPush` sends this as the operation's `version` so the server can detect an
- * interleaving write; `undefined` means the payload carries no version and the
- * operation must be skipped rather than sent with a fabricated base.
- */
-export function deriveBaseVersion(payload: WireValues): number | undefined {
-  const resultingVersion = payload?.version;
-  return typeof resultingVersion === 'number' && resultingVersion >= 1
-    ? resultingVersion - 1
-    : undefined;
-}
-
-/** `EntityType:entityId` key used to group pending operations and conflicts per entity. */
-/** What a failure is logged as: its message when it has one, otherwise the thrown value itself. */
-export const detailOf = (error: unknown): unknown =>
-  (typeof error === 'object' && error !== null && 'message' in error ? error.message : undefined) ||
-  error;
-
-export function syncEntityKey(entityType: string, entityId: string): string {
-  return `${entityType}:${entityId}`;
-}
-
-/**
- * Throws when the scheduler stopped the active cycle (context switch / stopAndWait). The name
- * is what `isAbortError` recognises, so an aborted cycle unwinds quietly instead of reporting
- * a sync failure.
- */
-export function throwIfSyncAborted(signal: AbortSignal): void {
-  if (signal.aborted) {
-    const error = new Error('Sync cycle aborted.');
-    error.name = 'AbortError';
-    throw error;
-  }
-}
-
-/**
- * A synchronized operation this device has already incorporated - its own, accepted by the
- * server, or a remote one it applied - described by what it wrote.
- */
-export interface IncorporatedOperation {
-  /** Where the server ordered it in the story's history. */
-  serverOperationVersion: number;
-  /** Content fields it wrote. */
-  fields: ReadonlySet<string>;
-  /** It brought a deleted entity back (`isDeleted: false`). */
-  restores: boolean;
-}
-
-/** Row bookkeeping: never a content field an operation "wrote". */
-const OPERATION_BOOKKEEPING = new Set(['id', 'storyId', 'version', 'createdAt', 'updatedAt']);
-
-/** Describes a synchronized local op-log row for `maskSupersededUpdate`; null for unreadable ones. */
-export function describeIncorporatedOperation(row: {
-  payload: string;
-  serverOperationVersion: number | null;
-}): IncorporatedOperation | null {
-  if (!row.serverOperationVersion) return null;
-  let payload: unknown;
-  try {
-    payload = JSON.parse(row.payload);
-  } catch {
-    return null;
-  }
-  if (!payload || typeof payload !== 'object') return null;
-  const values = payload as Record<string, unknown>;
-  return {
-    serverOperationVersion: row.serverOperationVersion,
-    fields: new Set(Object.keys(values).filter((key) => !OPERATION_BOOKKEEPING.has(key))),
-    restores: values.isDeleted === false,
-  };
-}
-
-/**
- * The part of a remote operation this device has not already superseded.
- *
- * The pull applies history in server order, but it can run BEHIND the push: a pull that keeps
- * failing (or is blocked) while the push goes on, or a push that lands in the same cycle after
- * the pull. The echo check then skips this device's own operation - yet an OLDER remote one on
- * the same fields still arrives afterwards and, applied whole, rolls those fields (and the row's
- * version) back to a state the server left behind. Nothing ever repairs that.
- *
- * The server's value for a field is the last write in its order, so a remote operation keeps
- * only the fields no later incorporated operation wrote, and never moves the version or
- * `updatedAt` once anything later was incorporated (the row already rests past it). Returns
- * `null` when nothing is left to apply. `existsLocally` matters for creates: a create masked
- * over an existing row becomes a plain update of the remaining fields.
+ * The part of a remote operation this device has not already superseded. The implementation is
+ * the generic engine one; this wrapper pins the Keres operation type and keeps the exact
+ * signature existing call sites and tests use.
  */
 export function maskSupersededUpdate(
   update: StoryUpdate,
   incorporated: readonly IncorporatedOperation[],
   existsLocally: boolean,
 ): StoryUpdate | null {
-  const later = incorporated.filter(
-    (entry) => entry.serverOperationVersion > (update.operationVersion ?? 0),
-  );
-  if (later.length === 0) return update;
-
-  const covered = new Set<string>();
-  for (const entry of later) for (const field of entry.fields) covered.add(field);
-
-  if (update.type === 'delete') {
-    // A later restore proves the entity was brought back after this deletion. Otherwise the
-    // deletion stands, but its tombstone must not roll back fields written after it.
-    if (later.some((entry) => entry.restores)) return null;
-    const data = (update as DeleteStoryUpdate).data;
-    if (!data) return update;
-    return {
-      ...update,
-      data: Object.fromEntries(Object.entries(data).filter(([field]) => !covered.has(field))),
-    } as DeleteStoryUpdate;
-  }
-  // A row that does not exist here yet was written by nothing this device incorporated.
-  if (update.type === 'create' && !existsLocally) return update;
-  const values = update.type === 'create' ? update.data : (update as UpdateStoryUpdate).changes;
-  const remaining: Record<string, unknown> = Object.fromEntries(
-    Object.entries(values ?? {}).filter(
-      ([field]) => !covered.has(field) && field !== 'version' && field !== 'updatedAt',
-    ),
-  );
-  if (Object.keys(remaining).every((field) => OPERATION_BOOKKEEPING.has(field))) return null;
-  return {
-    ...update,
-    type: 'update',
-    changes: remaining,
-  } as UpdateStoryUpdate;
+  return maskSupersededOperation(
+    update as SyncOperation,
+    incorporated,
+    existsLocally,
+  ) as StoryUpdate | null;
 }
 
 /**

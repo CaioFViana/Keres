@@ -76,3 +76,10 @@ _"The first woman to exist. From her grand curiosity a never ending curse, as th
 
 Now with keres.me, there is no going back. Keres has a shot at being a true software among giants. This and polishing of other features including manuscript expansion, onboarding expansion, admin and tier expansion, and so much more including optimizations long overdue.
 
+### 1.11 - Eidolon
+
+_"A memory of their former self. Shadowy, almost forgotten, giving those who sees it the distant bells of better days."_
+
+A while since 1.10. Was it a failure? Was it great? It worked at least, but Keres can be so much more. Its engine is powerful and quite useful, so making it work with other projects is a dream for all those who would love to have it.
+(plan) Also added a "blog like" part for the keres website. for self hosted ones and keres.me. Like this announcements can be made, news can be shared, stories can be given highlights...
+

@@ -1,8 +1,6 @@
 import type { SyncConflict as SharedSyncConflict } from '@keres/shared';
-import { and, eq } from 'drizzle-orm';
-import type { AppDrizzleClient } from '@/src/db';
-import * as schema from '@/src/db/schema';
 import type { PushOutcomeReport } from './SyncPush';
+import type { SyncDatabase } from './syncDatabase';
 
 /**
  * What a save of the story's own record reports when the server did not get it because the save waits in a pending
@@ -15,17 +13,10 @@ import type { PushOutcomeReport } from './SyncPush';
  * A quarantine (a change that can never be sent, with no server snapshot) holds nothing new, so it is not reported.
  */
 export async function heldStorySaveReport(
-  db: AppDrizzleClient,
+  database: SyncDatabase,
   storyId: string,
 ): Promise<PushOutcomeReport> {
-  const pending = await db.query.syncConflicts.findMany({
-    where: and(
-      eq(schema.syncConflicts.storyId, storyId),
-      eq(schema.syncConflicts.entityType, 'Story'),
-      eq(schema.syncConflicts.entityId, storyId),
-      eq(schema.syncConflicts.status, 'pending'),
-    ),
-  });
+  const pending = await database.readPendingConflicts(storyId, 'Story', storyId);
   const refusals: SharedSyncConflict[] = pending
     .filter((conflict) => !(conflict.reason === 'validation' && !conflict.serverValues))
     .map((conflict) => ({

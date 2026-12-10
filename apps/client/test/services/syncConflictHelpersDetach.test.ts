@@ -3,7 +3,7 @@
  */
 import { eq } from 'drizzle-orm';
 import * as schema from '@/src/db/schema';
-import { detachLandedOperation } from '@/src/services/sync/syncConflictHelpers';
+import { createSyncDatabase } from '@/src/services/sync/syncDatabase';
 import { createTestDatabase, type TestDatabase } from '@/test/helpers/testDb';
 
 const STORY_ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
@@ -38,7 +38,7 @@ describe('detachLandedOperation', () => {
   it('takes the landed operation out of the conflict and keeps the rest of it pending', async () => {
     await seedConflict('two-ops', ['landed', 'waiting']);
 
-    await expect(detachLandedOperation(database.db, STORY_ID, 'landed')).resolves.toBe(true);
+    await expect(createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed')).resolves.toBe(true);
 
     const row = await conflictRow('two-ops');
     expect(row).toMatchObject({ status: 'pending', localOperationIds: '["waiting"]' });
@@ -47,7 +47,7 @@ describe('detachLandedOperation', () => {
   it('closes a conflict left with no operation of its own as the local side kept', async () => {
     await seedConflict('one-op', ['landed']);
 
-    await expect(detachLandedOperation(database.db, STORY_ID, 'landed')).resolves.toBe(true);
+    await expect(createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed')).resolves.toBe(true);
 
     expect(await conflictRow('one-op')).toMatchObject({
       status: 'resolved',
@@ -60,7 +60,7 @@ describe('detachLandedOperation', () => {
     await seedConflict('other', ['someone-else']);
     await seedConflict('closed', ['landed'], 'resolved');
 
-    await expect(detachLandedOperation(database.db, STORY_ID, 'landed')).resolves.toBe(false);
+    await expect(createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed')).resolves.toBe(false);
 
     expect((await conflictRow('other'))!.localOperationIds).toBe('["someone-else"]');
     expect((await conflictRow('closed'))!.localOperationIds).toBe('["landed"]');

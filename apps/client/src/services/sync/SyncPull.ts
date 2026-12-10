@@ -15,11 +15,7 @@ import {
   findContestedFields,
   mergeLocalOperationPayloads,
 } from '@/src/services/sync/SyncConflictService';
-import {
-  detachLandedOperation,
-  raiseConflictsServerVersion,
-  withoutDerivedPosition,
-} from './syncConflictHelpers';
+import { withoutDerivedPosition } from './syncConflictHelpers';
 import type { SyncContext } from './SyncContext';
 import {
   databaseOf,
@@ -182,8 +178,7 @@ export class SyncPull {
    */
   public async foldVersionIntoConflicts(update: StoryUpdate): Promise<void> {
     if (!update.id) return;
-    await raiseConflictsServerVersion(
-      this.context.db()!,
+    await this.database.raiseConflictsServerVersion(
       this.context.storyId()!,
       update.entity,
       update.id,
@@ -214,7 +209,6 @@ export class SyncPull {
    * would rebase the very operation it is, one version past the server.
    */
   private async settleLostAck(update: StoryUpdate): Promise<boolean> {
-    const db = this.context.db()!;
     const op = await this.database.readById(update.clientOperationId!);
     if (!op || op.storyId !== this.context.storyId() || op.isSynced) return false;
     await this.database.markApplied(op.id, update.operationVersion!);
@@ -222,7 +216,7 @@ export class SyncPull {
     // Held in a conflict meanwhile: that conflict was about whether it could land, and it did.
     if (
       op.conflictState !== null &&
-      (await detachLandedOperation(db, this.context.storyId()!, op.id))
+      (await this.database.detachLandedOperation(this.context.storyId()!, op.id))
     ) {
       entityEventEmitter.emit('sync_conflicts_changed', this.context.storyId());
     }

@@ -316,7 +316,7 @@ export class SyncEngineService {
     if (this.lastPushReport.conflicts > 0 || !this._db) return this.lastPushReport;
     // Nothing refused in this push, but the save may have been held behind an open conflict of the story instead of
     // being sent: that is not a success either (see `heldStorySaveReport`).
-    return heldStorySaveReport(this._db, storyId);
+    return heldStorySaveReport(createSyncDatabase(this._db), storyId);
   }
 
   private get conflictService(): SyncConflictService {

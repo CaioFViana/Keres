@@ -1,8 +1,8 @@
 import type { FavoriteBehavior } from '@keres/shared/entities/story/Story';
-import { and, asc, eq, gt, inArray, isNull, max } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, lt, max, or } from 'drizzle-orm';
 import type { AppDrizzleClient, AppDrizzleTransaction } from '@/src/db';
 import * as schema from '@/src/db/schema';
-import type { OperationLogSelect } from '@/src/db/schema';
+import type { OperationLogSelect, SyncConflictSelect } from '@/src/db/schema';
 import {
   columnsOf,
   getEntityTable,
@@ -10,6 +10,7 @@ import {
 } from '@/src/db/entityTableRegistry';
 import { createULID } from '@/src/utils/entity/entityUtils';
 import { computeLocalFavoritesFingerprint } from './syncFavoritesFingerprint';
+import { parseJson } from './syncConflictHelpers';
 import { trimSyncedOperationLogs } from './syncUtils';
 import type { WireValues } from '@/src/types/wireValues';
 import type { SyncContext } from './SyncContext';
@@ -31,6 +32,20 @@ export interface FavoriteTargetRow {
   entityId: string;
   userId: string;
 }
+
+/** A pending conflict row, as the engine reads it. */
+export type PendingConflictRow = Pick<
+  SyncConflictSelect,
+  | 'id'
+  | 'entityType'
+  | 'entityId'
+  | 'localOperationType'
+  | 'localOperationIds'
+  | 'serverValues'
+  | 'serverVersion'
+  | 'reason'
+  | 'message'
+>;
 
 export interface RemoteOperationWrite {
   id?: string;
@@ -108,6 +123,26 @@ export interface SyncDatabase {
   ): Promise<void>;
   favoriteTarget(id: string): Promise<FavoriteTargetRow | undefined>;
   favoritesFingerprint(storyId: string): Promise<{ count: number; maxVersion: number }>;
+
+  readPendingConflicts(
+    storyId: string,
+    entityType?: string,
+    entityId?: string,
+  ): Promise<PendingConflictRow[]>;
+  /**
+   * Takes an operation the server turned out to have applied (its push answer was lost) out of
+   * the pending conflict holding it. Returns whether any conflict changed.
+   */
+  detachLandedOperation(storyId: string, operationId: string): Promise<boolean>;
+  /** Pending conflicts on an entity learn the version the server moved it to. */
+  raiseConflictsServerVersion(
+    storyId: string,
+    entityType: string,
+    entityId: string,
+    version: number | null | undefined,
+  ): Promise<void>;
+  /** Whether any of these operations is still queued unsynced and unheld by a conflict. */
+  anyOperationPending(ids: readonly string[]): Promise<boolean>;
 }
 
 export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
@@ -330,6 +365,93 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
 
     async favoritesFingerprint(storyId) {
       return computeLocalFavoritesFingerprint(db, storyId);
+    },
+
+    async readPendingConflicts(storyId, entityType, entityId) {
+      return db.query.syncConflicts.findMany({
+        where: and(
+          eq(schema.syncConflicts.storyId, storyId),
+          eq(schema.syncConflicts.status, 'pending'),
+          ...(entityType ? [eq(schema.syncConflicts.entityType, entityType)] : []),
+          ...(entityId ? [eq(schema.syncConflicts.entityId, entityId)] : []),
+        ),
+        columns: {
+          id: true,
+          entityType: true,
+          entityId: true,
+          localOperationType: true,
+          localOperationIds: true,
+          serverValues: true,
+          serverVersion: true,
+          reason: true,
+          message: true,
+        },
+      });
+    },
+
+    async detachLandedOperation(storyId, operationId) {
+      const pending = await db.query.syncConflicts.findMany({
+        where: and(
+          eq(schema.syncConflicts.storyId, storyId),
+          eq(schema.syncConflicts.status, 'pending'),
+        ),
+      });
+      let changed = false;
+      for (const conflict of pending) {
+        const ids = parseJson<string[]>(conflict.localOperationIds, []);
+        if (!ids.includes(operationId)) continue;
+        const remaining = ids.filter((id) => id !== operationId);
+        await db
+          .update(schema.syncConflicts)
+          .set(
+            remaining.length > 0
+              ? { localOperationIds: JSON.stringify(remaining) }
+              : {
+                  localOperationIds: '[]',
+                  status: 'resolved',
+                  resolution: 'keep_local',
+                  resolvedAt: new Date(),
+                },
+          )
+          .where(eq(schema.syncConflicts.id, conflict.id));
+        changed = true;
+      }
+      return changed;
+    },
+
+    async raiseConflictsServerVersion(storyId, entityType, entityId, version) {
+      if (typeof version !== 'number') return;
+      await db
+        .update(schema.syncConflicts)
+        .set({ serverVersion: version })
+        .where(
+          and(
+            eq(schema.syncConflicts.storyId, storyId),
+            eq(schema.syncConflicts.entityType, entityType),
+            eq(schema.syncConflicts.entityId, entityId),
+            eq(schema.syncConflicts.status, 'pending'),
+            or(
+              isNull(schema.syncConflicts.serverVersion),
+              lt(schema.syncConflicts.serverVersion, version),
+            ),
+          ),
+        );
+    },
+
+    async anyOperationPending(ids) {
+      if (ids.length === 0) return false;
+      const pending = await db
+        .select({ id: schema.operationLogs.id })
+        .from(schema.operationLogs)
+        .where(
+          and(
+            inArray(schema.operationLogs.id, [...ids]),
+            eq(schema.operationLogs.isSynced, false),
+            isNull(schema.operationLogs.conflictState),
+          ),
+        )
+        .all();
+      return pending.length > 0;
     },
   };
 }

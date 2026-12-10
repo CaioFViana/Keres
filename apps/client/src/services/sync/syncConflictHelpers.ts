@@ -1,12 +1,10 @@
 import { ARRANGED } from '@keres/shared';
-import type { AppDrizzleClient } from '@/src/db';
-import * as schema from '@/src/db/schema';
-import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import type { WireValues } from '@/src/types/wireValues';
 
 /**
- * Helpers of `SyncConflictService` and the pull/push that need no conflict-service state: the
- * server-snapshot fold and the bookkeeping of conflicts as the server moves on.
+ * Pure helpers of `SyncConflictService` and the pull/push: JSON parsing, the server-snapshot
+ * fold and the derived-position strip. Conflict bookkeeping against the database lives on the
+ * `SyncDatabase` port (`syncDatabase.ts`).
  */
 
 export function parseJson<T>(raw: string | null, fallback: T): T {
@@ -77,74 +75,4 @@ export function foldServerSnapshot(
   const held = parseJson<WireValues | null>(existing.serverValues, null);
   const merged: WireValues = { ...(held ?? {}), ...incomingValues };
   return { serverValues: JSON.stringify(merged), serverVersion, stale: false };
-}
-
-/**
- * Takes an operation the server turned out to have applied (its push answer was lost) out of the
- * pending conflict holding it: the conflict was about whether it could land, and it did. A conflict
- * left with no operation of its own has nothing more to decide and closes as the local side kept.
- * Returns whether any conflict changed.
- */
-export async function detachLandedOperation(
-  db: AppDrizzleClient,
-  storyId: string,
-  operationId: string,
-): Promise<boolean> {
-  const pending = await db.query.syncConflicts.findMany({
-    where: and(
-      eq(schema.syncConflicts.storyId, storyId),
-      eq(schema.syncConflicts.status, 'pending'),
-    ),
-  });
-  let changed = false;
-  for (const conflict of pending) {
-    const ids = parseJson<string[]>(conflict.localOperationIds, []);
-    if (!ids.includes(operationId)) continue;
-    const remaining = ids.filter((id) => id !== operationId);
-    await db
-      .update(schema.syncConflicts)
-      .set(
-        remaining.length > 0
-          ? { localOperationIds: JSON.stringify(remaining) }
-          : {
-              localOperationIds: '[]',
-              status: 'resolved',
-              resolution: 'keep_local',
-              resolvedAt: new Date(),
-            },
-      )
-      .where(eq(schema.syncConflicts.id, conflict.id));
-    changed = true;
-  }
-  return changed;
-}
-
-/**
- * The server moved the entity to `version` (an operation acked, pulled or reported on it): every
- * conflict still pending on it learns the version - a resolution aligns the row to its conflict's.
- * Values stay as they are; only a newer version is taken.
- */
-export async function raiseConflictsServerVersion(
-  db: AppDrizzleClient,
-  storyId: string,
-  entityType: string,
-  entityId: string,
-  version: number | null | undefined,
-): Promise<void> {
-  if (typeof version !== 'number') return;
-  await db
-    .update(schema.syncConflicts)
-    .set({ serverVersion: version })
-    .where(
-      and(
-        eq(schema.syncConflicts.storyId, storyId),
-        eq(schema.syncConflicts.entityType, entityType),
-        eq(schema.syncConflicts.entityId, entityId),
-        eq(schema.syncConflicts.status, 'pending'),
-        or(
-          isNull(schema.syncConflicts.serverVersion),
-          lt(schema.syncConflicts.serverVersion, version),
-        ),
-      ),
-    );
 }

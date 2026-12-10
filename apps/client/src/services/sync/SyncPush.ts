@@ -9,7 +9,7 @@ import type {
 import { MAX_SYNC_BATCH_SIZE, safeParseStoryUpdate } from '@keres/shared';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { withOpLogLock } from '@/src/utils/sync/opLogMutex';
-import { raiseConflictsServerVersion, withoutDerivedPosition } from './syncConflictHelpers';
+import { withoutDerivedPosition } from './syncConflictHelpers';
 import {
   findContestedFields,
   mergeLocalOperationPayloads,
@@ -438,8 +438,7 @@ export class SyncPush {
     // know, or its resolution would align the row to a version the server has left.
     for (const entry of result.applied || []) {
       if (!entry.entity || !entry.entityId) continue;
-      await raiseConflictsServerVersion(
-        this.context.db()!,
+      await this.database.raiseConflictsServerVersion(
         this.context.storyId()!,
         entry.entity,
         entry.entityId,
@@ -519,7 +518,7 @@ export class SyncPush {
         if (
           onlyMissingReference(group) &&
           (await createStillOnItsWay(
-            this.context.db()!,
+            this.database,
             pushedOperations,
             entityType,
             entityId,

@@ -12,12 +12,12 @@ import { cloneConflictBoard } from './boardConflictClone';
 import { cloneConflictSketch } from './sketchConflictClone';
 import { isRoutePathConflict, landRoutePath } from './routePathDecision';
 import {
-  raiseConflictsServerVersion,
   foldServerSnapshot,
   parseJson,
   SNAPSHOT_BOOKKEEPING,
   withoutDerivedPosition,
 } from './syncConflictHelpers';
+import { createSyncDatabase } from './syncDatabase';
 import { logger } from '@/src/utils/logging/logger';
 import type { WireValues } from '@/src/types/wireValues';
 
@@ -559,8 +559,7 @@ export const createSyncConflictService = (db: AppDrizzleClient): SyncConflictSer
     async recordConflict(input: RecordConflictInput): Promise<void> {
       await blockOperations(input.localOperationIds);
       // Every other conflict on the entity learns the version too (see the helper).
-      await raiseConflictsServerVersion(
-        db,
+      await createSyncDatabase(db).raiseConflictsServerVersion(
         input.storyId,
         input.entityType,
         input.entityId,

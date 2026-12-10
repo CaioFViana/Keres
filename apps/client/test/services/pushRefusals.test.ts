@@ -55,11 +55,11 @@ describe('a create that may still be on its way', () => {
     }) as never;
 
   it('is none when the push sent no other create: nothing is looked up', async () => {
-    const db = { select: jest.fn() } as never;
+    const database = { anyOperationPending: jest.fn() } as never;
 
     await expect(
       createStillOnItsWay(
-        db,
+        database,
         [
           operation({ id: 'update', operationType: 'update' }),
           operation({ id: 'same', entityId: 'c1' }),
@@ -70,6 +70,8 @@ describe('a create that may still be on its way', () => {
         new Set(['waiting']),
       ),
     ).resolves.toBe(false);
-    expect((db as unknown as { select: jest.Mock }).select).not.toHaveBeenCalled();
+    expect(
+      (database as unknown as { anyOperationPending: jest.Mock }).anyOperationPending,
+    ).not.toHaveBeenCalled();
   });
 });

@@ -7,15 +7,10 @@ import type {
 } from '@keres/shared';
 import { MAX_SYNC_PULL_BATCH, syncConflictValuesDiffer } from '@keres/shared';
 import type { FavoriteBehavior } from '@keres/shared/entities/story/Story';
-import { and, eq, inArray } from 'drizzle-orm';
-import type { AppDrizzleClient, AppDrizzleTransaction } from '@/src/db';
-import * as schema from '@/src/db/schema';
-import type { OperationLogSelect } from '@/src/db/schema';
-import { createULID } from '@/src/utils/entity/entityUtils';
+import type { AppDrizzleTransaction } from '@/src/db';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { withOpLogLock } from '@/src/utils/sync/opLogMutex';
 import type { ClientSyncEntityHandler } from '@/src/services/entity-sync-handlers/ClientSyncEntityHandler';
-import { columnsOf, getEntityTable, toEntityColumns } from '@/src/db/entityTableRegistry';
 import {
   findContestedFields,
   mergeLocalOperationPayloads,
@@ -26,18 +21,19 @@ import {
   withoutDerivedPosition,
 } from './syncConflictHelpers';
 import type { SyncContext } from './SyncContext';
+import {
+  databaseOf,
+  type OperationLogRow,
+  type SyncDatabase,
+} from './syncDatabase';
 import type { FavoritesFingerprint } from './syncFavoritesFingerprint';
-import { computeLocalFavoritesFingerprint } from './syncFavoritesFingerprint';
 import { deriveBaseVersion, onlyMoves, onlyPlaces, throwIfSyncAborted } from './syncPure';
 import { logger } from '@/src/utils/logging/logger';
 import type { WireValues } from '@/src/types/wireValues';
 
 interface SyncPullOptions {
   context: SyncContext;
-  rebasePendingOperations: (
-    operations: OperationLogSelect[],
-    newEntityVersion?: number,
-  ) => Promise<void>;
+  rebasePendingOperations: (operations: OperationLogRow[], newEntityVersion?: number) => Promise<void>;
 }
 
 export type SyncPullRole = 'owner' | 'writer' | 'reader';
@@ -90,6 +86,10 @@ export class SyncPull {
     this.rebasePendingOperations = options.rebasePendingOperations;
   }
 
+  private get database(): SyncDatabase {
+    return databaseOf(this.context);
+  }
+
   /**
    * Fetches every remote update since `lastSyncedLog`, following pages until one comes back
    * incomplete so as not to leave a large backlog for the next cycle.
@@ -109,7 +109,7 @@ export class SyncPull {
     // always-send path until its Story op arrives here.
     let pageFingerprint: FavoritesFingerprint | null =
       input.favoriteBehavior === 'individual_public'
-        ? await computeLocalFavoritesFingerprint(this.context.db(), storyId)
+        ? await this.database.favoritesFingerprint(storyId)
         : null;
 
     logger.debug(`Pulling remote updates for story ${storyId} since version ${lastSyncedLog}...`);
@@ -199,17 +199,12 @@ export class SyncPull {
     // Entity-scoped, not version-only: a synced op carrying a stale or foreign version must
     // never mask a concurrent operation that happens to sit at that version - versions are
     // unique per story, so a true echo always matches the entity too.
-    const existing = await this.context.db()!.query.operationLogs.findFirst({
-      where: and(
-        eq(schema.operationLogs.storyId, this.context.storyId()!),
-        eq(schema.operationLogs.serverOperationVersion, update.operationVersion),
-        eq(schema.operationLogs.isSynced, true),
-        eq(schema.operationLogs.entityType, update.entity),
-        eq(schema.operationLogs.entityId, update.id ?? ''),
-      ),
-      columns: { id: true },
-    });
-    return !!existing;
+    return this.database.hasServerEcho(
+      this.context.storyId()!,
+      update.operationVersion,
+      update.entity,
+      update.id ?? '',
+    );
   }
 
   /**
@@ -220,22 +215,10 @@ export class SyncPull {
    */
   private async settleLostAck(update: StoryUpdate): Promise<boolean> {
     const db = this.context.db()!;
-    const op = await db.query.operationLogs.findFirst({
-      where: and(
-        eq(schema.operationLogs.id, update.clientOperationId!),
-        eq(schema.operationLogs.storyId, this.context.storyId()!),
-        eq(schema.operationLogs.isSynced, false),
-      ),
-    });
-    if (!op) return false;
-    await db
-      .update(schema.operationLogs)
-      .set({
-        isSynced: true,
-        serverOperationVersion: update.operationVersion,
-        conflictState: null,
-      })
-      .where(eq(schema.operationLogs.id, op.id));
+    const op = await this.database.readById(update.clientOperationId!);
+    if (!op || op.storyId !== this.context.storyId() || op.isSynced) return false;
+    await this.database.markApplied(op.id, update.operationVersion!);
+    await this.database.setConflictState(op.id, null);
     // Held in a conflict meanwhile: that conflict was about whether it could land, and it did.
     if (
       op.conflictState !== null &&
@@ -268,14 +251,13 @@ export class SyncPull {
       // create of a scene, choice, item, route... failed its NOT NULL `story_id` - three
       // failures, then retired, so another device's new scenes never appeared here. The story
       // is known: the one being synchronized.
-      const table = getEntityTable(update.entity);
-      const scoped =
-        table && 'storyId' in table
-          ? ({
-              ...createUpdate,
-              data: { ...createUpdate.data, storyId: this.context.storyId() },
-            } as CreateStoryUpdate)
-          : createUpdate;
+      const table = this.database.entityHasStoryColumn(update.entity);
+      const scoped = table
+        ? ({
+            ...createUpdate,
+            data: { ...createUpdate.data, storyId: this.context.storyId() },
+          } as CreateStoryUpdate)
+        : createUpdate;
       await handler.applyCreate(scoped, this.context.storyId()!);
       return;
     }
@@ -308,22 +290,23 @@ export class SyncPull {
   public async applyRemoteDelete(
     update: DeleteStoryUpdate,
     handler: ClientSyncEntityHandler,
-    runner: AppDrizzleClient | AppDrizzleTransaction = this.context.db(),
+    tx?: AppDrizzleTransaction,
   ): Promise<void> {
     await handler.applyDelete(update, this.context.storyId());
-    const table = getEntityTable(update.entity);
-    if (!table || !update.id) return;
-    const tombstone = toEntityColumns(update.entity, update.data ?? {});
+    if (!this.database.entityExists(update.entity) || !update.id) return;
+    const tombstone = this.database.entityColumns(update.entity, update.data ?? {});
     delete tombstone.isDeleted;
     delete tombstone.deletedAt;
     // Exactly the server's (an older deletion replayed after a restore never reaches here -
     // `maskSupersededUpdate` drops it).
     const version = typeof update.version === 'number' ? { version: update.version } : {};
     if (Object.keys(tombstone).length === 0 && !('version' in version)) return;
-    await runner
-      .update(table)
-      .set({ ...tombstone, ...version } as never)
-      .where(eq(columnsOf(table).id, update.id));
+    await this.database.writeEntityFields(
+      update.entity,
+      update.id,
+      { ...tombstone, ...version },
+      tx,
+    );
   }
 
   /**
@@ -403,51 +386,24 @@ export class SyncPull {
     // pull applier, covering apply+record) passes the transaction in; standalone callers take
     // the lock and a transaction of their own. The lock is NOT reentrant, so the two paths
     // never mix: a transaction given means the caller already holds the lock.
+    const record = {
+      id: update.operationId || undefined,
+      storyId,
+      userId: update.originatingUser || 'unknown',
+      operationType: update.type,
+      entityType: update.entity,
+      entityId: update.id!,
+      payload: payloadToStore,
+      operationTime: update.operationTime,
+      serverOperationVersion: update.operationVersion || 0,
+    };
     if (tx) {
-      await this.insertRemoteRecord(tx, storyId, update, payloadToStore);
+      await this.database.appendRemote(record, tx);
       return;
     }
-    const db = this.context.db()!;
     await withOpLogLock(storyId, async () => {
-      await db.transaction(async (inner) => {
-        await this.insertRemoteRecord(inner, storyId, update, payloadToStore);
-      });
+      await this.database.appendRemote(record);
     });
-  }
-
-  private async insertRemoteRecord(
-    runner: AppDrizzleClient | AppDrizzleTransaction,
-    storyId: string,
-    update: StoryUpdate,
-    payloadToStore: unknown,
-  ): Promise<void> {
-    const currentStory = await runner.query.stories.findFirst({
-      where: eq(schema.stories.id, storyId),
-      columns: { lastOperationLog: true },
-    });
-    const nextOperationVersion = (currentStory?.lastOperationLog || 0) + 1;
-
-    await runner
-      .insert(schema.operationLogs)
-      .values({
-        id: update.operationId || createULID(),
-        storyId,
-        userId: update.originatingUser || 'unknown',
-        operationVersion: nextOperationVersion,
-        operationType: update.type,
-        entityType: update.entity,
-        entityId: update.id!,
-        payload: JSON.stringify(payloadToStore),
-        createdAt: update.operationTime ? new Date(update.operationTime) : new Date(),
-        isSynced: true, // Mark as synced because it came from the server
-        serverOperationVersion: update.operationVersion || 0,
-      })
-      .onConflictDoNothing();
-
-    await runner
-      .update(schema.stories)
-      .set({ lastOperationLog: nextOperationVersion })
-      .where(eq(schema.stories.id, storyId));
   }
 
   /**
@@ -464,7 +420,7 @@ export class SyncPull {
    */
   public async reconcileRemoteUpdate(
     update: StoryUpdate,
-    pendingLocalOps: OperationLogSelect[],
+    pendingLocalOps: OperationLogRow[],
     handler: ClientSyncEntityHandler,
   ): Promise<{ conflicted: boolean }> {
     const entityId = update.id!;
@@ -553,11 +509,7 @@ export class SyncPull {
       if (!hasOpenConflict && onlyMoves(update.entity, localValues)) {
         // Only a move of the row waited here: the deletion loses nothing of it, so it lands and
         // the move is dropped - asking about the place of something gone would decide nothing.
-        await this.context
-          .db()!
-          .update(schema.operationLogs)
-          .set({ conflictState: 'abandoned', isSynced: true })
-          .where(inArray(schema.operationLogs.id, localOperationIds));
+        await this.database.markAbandoned(localOperationIds);
         await this.applyRemoteDelete(update as DeleteStoryUpdate, handler);
         return { conflicted: false };
       }
@@ -665,14 +617,11 @@ export class SyncPull {
    * is untouched, since version is bookkeeping the merge already ignores.
    */
   private async deriveFreshClientVersion(
-    op: OperationLogSelect,
+    op: OperationLogRow,
     snapshot: WireValues | null,
   ): Promise<number | null> {
     try {
-      const row = await this.context.db()!.query.operationLogs.findFirst({
-        where: eq(schema.operationLogs.id, op.id),
-        columns: { payload: true },
-      });
+      const row = await this.database.readById(op.id);
       const fresh = row ? parseLocalOpPayload(row.payload) : null;
       const version = fresh ? deriveBaseVersion(fresh) : undefined;
       if (typeof version === 'number') return version;

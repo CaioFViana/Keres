@@ -3,7 +3,10 @@ import { ulid } from 'ulid';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db';
 import { operationLog } from '@/db/schema';
-import { compactStoryUpdateHistory } from '@/services/sync/SyncHistoryCompaction';
+import {
+  compactStoryUpdateHistory,
+  defaultCompactionPolicy,
+} from '@/services/sync/SyncHistoryCompaction';
 import { newId, registerUser, request, type TestUser, uploadTestStory } from '@test/helpers/app';
 import { truncateAll } from '@test/helpers/database';
 
@@ -116,6 +119,45 @@ describe('history compaction', () => {
 
     // The story counter still matches the highest row: the sequence stays valid.
     expect(data.serverMaxOperationVersion).toBe(23);
+  });
+
+  it('does not delete the old rows when the rewrite succeeded but the process stopped', async () => {
+    const characterId = newId();
+    await push(ana.token, storyId, agedCharacterHistory(characterId, 'Nome'));
+    await ageRecordedHistory();
+
+    // Simulate a crash between the two writes: the kept row is rewritten, then the delete fails.
+    const crashBeforeDelete = new Proxy(db, {
+      get(target, property) {
+        if (property === 'delete') {
+          return () => {
+            throw new Error('crash between rewrite and delete');
+          };
+        }
+        const value = Reflect.get(target, property, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    }) as typeof db;
+
+    await expect(
+      compactStoryUpdateHistory(storyId, defaultCompactionPolicy(), crashBeforeDelete),
+    ).rejects.toThrow('crash between rewrite and delete');
+
+    // The kept row already carries the merged state and the deleted rows are still there.
+    const interrupted = await characterOps();
+    expect(interrupted).toHaveLength(23);
+    expect(interrupted.find((row) => row.operationVersion === 3)?.payload).toMatchObject({
+      name: 'Nome 2',
+    });
+
+    // Updates are state-based, so an early op followed by the merged row is harmless. The next
+    // run finds the same plan and idempotently finishes it.
+    await compactStoryUpdateHistory(storyId);
+    const settled = await characterOps();
+    expect(settled).toHaveLength(22);
+    expect(settled.find((row) => row.operationVersion === 3)?.payload).toMatchObject({
+      name: 'Nome 2',
+    });
   });
 
   it('lets a client pulling from inside the squashed range converge on the final state', async () => {

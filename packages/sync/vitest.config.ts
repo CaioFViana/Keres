@@ -11,6 +11,7 @@ export default defineConfig({
       include: [
         'protocol/**/*.ts',
         'core/**/*.ts',
+        'registry/**/*.ts',
         'ports/**/*.ts',
         'codec/**/*.ts',
         'client/**/*.ts',

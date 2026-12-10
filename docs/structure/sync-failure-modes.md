@@ -3,6 +3,11 @@
 Checklist of how the sync handles each failure mode: expected behavior plus the
 test file that covers it. Paths are relative to the repo root.
 
+This file is the Phase 0 contract checklist. Every numbered entry must name at
+least one test, and no entry may be left as a known gap;
+`apps/api/test/architecture/syncFailureModes.test.ts` fails when either rule is
+broken.
+
 ## Failure modes
 
 1. **Invalid local payload (update/delete without a version, unparseable JSON,
@@ -169,10 +174,10 @@ test file that covers it. Paths are relative to the repo root.
 
 17. **Sync-history trim failure** — trimming synced logs past the newest 100 is
     best-effort; a trim error is logged and never fails the push that just succeeded.
-    Test: none dedicated — trim itself is covered in
-    `apps/client/test/services/sync/syncUtils.test.ts`
-    (`keeps the newest synced operations and drops the rest`); the swallow-on-error path
-    in `SyncPush.pushPendingOperations` has no direct test. Area: push (gap).
+    Tests: `apps/client/test/services/sync/syncUtils.test.ts`
+    (`keeps the newest synced operations and drops the rest`) and
+    `apps/client/test/services/SyncPushTrim.test.ts` (an `Error` or a bare value
+    thrown by the trim still leaves the push successful). Area: push.
 
 18. **Concurrent duplicate push (two tabs, same batch)** — the idempotency key makes
     the race converge: exactly one twin appends a log row and both callers get

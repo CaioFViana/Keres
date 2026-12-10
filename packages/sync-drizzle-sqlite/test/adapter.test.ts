@@ -1,0 +1,595 @@
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  SYNC_DRIZZLE_DIALECT,
+  createSqliteSyncAdapter,
+  createSqliteSyncAdapterWithDatabase,
+  type SqliteSyncAdapter,
+} from '../index';
+
+const characters = sqliteTable('characters', {
+  id: text('id').primaryKey(),
+  storyId: text('story_id').notNull(),
+  name: text('name').notNull(),
+  relationType: text('relation_type'),
+  version: integer('version').notNull(),
+  isDeleted: integer('is_deleted', { mode: 'boolean' }).notNull().default(false),
+  deletedAt: integer('deleted_at', { mode: 'timestamp' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+});
+
+const operationLogs = sqliteTable('operation_logs', {
+  id: text('id').primaryKey(),
+  storyId: text('story_id').notNull(),
+  userId: text('user_id').notNull(),
+  operationVersion: integer('operation_version').notNull(),
+  operationType: text('operation_type').notNull(),
+  entityType: text('entity_type').notNull(),
+  entityId: text('entity_id').notNull(),
+  payload: text('payload'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  isSynced: integer('is_synced', { mode: 'boolean' }).notNull().default(false),
+  serverOperationVersion: integer('server_operation_version'),
+  conflictState: text('conflict_state'),
+});
+
+const stories = sqliteTable('stories', {
+  id: text('id').primaryKey(),
+  lastOperationLog: integer('last_operation_log').notNull().default(0),
+  lastServerSyncedLog: integer('last_server_synced_log').notNull().default(0),
+  lastPublicFavoriteLog: integer('last_public_favorite_log').notNull().default(0),
+  myRole: text('my_role'),
+});
+
+const SCHEMA = { characters, operationLogs, stories };
+
+function patchAsyncTransactions(raw: Database.Database): void {
+  raw.transaction = ((fn: (...args: never[]) => unknown) => {
+    const wrapper = (...args: never[]) => {
+      const nested = raw.inTransaction;
+      raw.exec(nested ? 'SAVEPOINT async_tx' : 'BEGIN');
+      let result: unknown;
+      try {
+        result = fn(...args);
+      } catch (error) {
+        raw.exec(nested ? 'ROLLBACK TO async_tx' : 'ROLLBACK');
+        if (nested) raw.exec('RELEASE async_tx');
+        throw error;
+      }
+      const commit = <T>(value: T) => {
+        raw.exec(nested ? 'RELEASE async_tx' : 'COMMIT');
+        return value;
+      };
+      const rollback = (error: unknown): never => {
+        raw.exec(nested ? 'ROLLBACK TO async_tx' : 'ROLLBACK');
+        if (nested) raw.exec('RELEASE async_tx');
+        throw error;
+      };
+      return result && typeof (result as { then?: unknown }).then === 'function'
+        ? Promise.resolve(result).then(commit, rollback)
+        : commit(result);
+    };
+    wrapper.deferred = wrapper;
+    wrapper.immediate = wrapper;
+    wrapper.exclusive = wrapper;
+    wrapper.default = wrapper;
+    wrapper.database = raw;
+    return wrapper;
+  }) as unknown as Database.Database['transaction'];
+}
+
+let raw: Database.Database;
+let db: ReturnType<typeof drizzle<typeof SCHEMA>>;
+let adapter: SqliteSyncAdapter;
+
+const config = () => ({
+  db,
+  tables: { Character: characters },
+  operationLog: {
+    table: operationLogs,
+    columns: {
+      id: operationLogs.id,
+      scopeId: operationLogs.storyId,
+      userId: operationLogs.userId,
+      operationVersion: operationLogs.operationVersion,
+      operationType: operationLogs.operationType,
+      entityType: operationLogs.entityType,
+      entityId: operationLogs.entityId,
+      payload: operationLogs.payload,
+      createdAt: operationLogs.createdAt,
+      isSynced: operationLogs.isSynced,
+      serverOperationVersion: operationLogs.serverOperationVersion,
+      conflictState: operationLogs.conflictState,
+    },
+  },
+  entities: { Character: { naturalKey: ['relationType'] } },
+  scope: {
+    table: stories,
+    id: stories.id,
+    lastOperationVersion: stories.lastOperationLog,
+  },
+  checkpoints: {
+    table: stories,
+    key: stories.id,
+    fields: {
+      lastServerSyncedLog: stories.lastServerSyncedLog,
+      lastPublicFavoriteLog: stories.lastPublicFavoriteLog,
+      myRole: stories.myRole,
+    },
+  },
+});
+
+const NOW = new Date('2026-08-10T12:00:00.000Z');
+
+async function seedCharacter(overrides: Partial<typeof characters.$inferInsert> = {}) {
+  await db.insert(characters).values({
+    id: 'char-1',
+    storyId: 'story-1',
+    name: 'Ada',
+    relationType: 'ally',
+    version: 1,
+    isDeleted: false,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  });
+}
+
+beforeEach(() => {
+  raw = new Database(':memory:');
+  raw.pragma('foreign_keys = ON');
+  patchAsyncTransactions(raw);
+  raw.exec(`
+    CREATE TABLE characters (
+      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, name TEXT NOT NULL, relation_type TEXT,
+      version INTEGER NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE operation_logs (
+      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      operation_version INTEGER NOT NULL, operation_type TEXT NOT NULL,
+      entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, payload TEXT,
+      created_at INTEGER NOT NULL, is_synced INTEGER NOT NULL DEFAULT 0,
+      server_operation_version INTEGER, conflict_state TEXT
+    );
+    CREATE TABLE stories (
+      id TEXT PRIMARY KEY, last_operation_log INTEGER NOT NULL DEFAULT 0,
+      last_server_synced_log INTEGER NOT NULL DEFAULT 0,
+      last_public_favorite_log INTEGER NOT NULL DEFAULT 0, my_role TEXT
+    );
+    INSERT INTO stories (id) VALUES ('story-1');
+  `);
+  db = drizzle(raw, { schema: SCHEMA });
+  adapter = createSqliteSyncAdapter(config());
+});
+
+describe('entity store', () => {
+  it('reads, inserts and applies an OCC update', async () => {
+    const store = adapter.entityStore('Character');
+    await expect(store.get('missing')).resolves.toBeUndefined();
+
+    await store.insert({
+      id: 'char-1',
+      storyId: 'story-1',
+      name: 'Ada',
+      version: 1,
+      isDeleted: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    expect(await store.get('char-1')).toMatchObject({ name: 'Ada' });
+    await expect(store.update('char-1', 1, { name: 'Grace' })).resolves.toEqual({ version: 2 });
+    expect(await store.get('char-1')).toMatchObject({ name: 'Grace', version: 2 });
+  });
+
+  it('refuses an update based on a stale version', async () => {
+    const store = adapter.entityStore('Character');
+    await seedCharacter();
+
+    await expect(store.update('char-1', 7, { name: 'Grace' })).rejects.toThrow(/expected 7/);
+  });
+
+  it('updates a missing row as a no-op and still reports the next version', async () => {
+    const store = adapter.entityStore('Character');
+
+    await expect(store.update('missing', 3, { name: 'Grace' })).resolves.toEqual({ version: 4 });
+    await expect(store.get('missing')).resolves.toBeUndefined();
+  });
+
+  it('scans a living row without an expected version, keeping its version', async () => {
+    const store = adapter.entityStore('Character');
+    await seedCharacter();
+
+    await store.softDelete('char-1', undefined, NOW.toISOString());
+    expect(await store.get('char-1')).toMatchObject({ isDeleted: true, version: 1 });
+  });
+
+  it('soft-deletes once, keeping the tombstone and advancing the version', async () => {
+    const store = adapter.entityStore('Character');
+    await seedCharacter();
+
+    await store.softDelete('char-1', 1, NOW.toISOString());
+    const deleted = await store.get('char-1');
+    expect(deleted).toMatchObject({ isDeleted: true, version: 2 });
+    expect(deleted?.deletedAt).toEqual(NOW);
+
+    await store.softDelete('char-1', 1, NOW.toISOString());
+    expect(await store.get('char-1')).toMatchObject({ version: 2 });
+    await store.softDelete('missing', undefined, NOW.toISOString());
+  });
+
+  it('refuses a soft delete based on a stale version', async () => {
+    const store = adapter.entityStore('Character');
+    await seedCharacter();
+
+    await expect(store.softDelete('char-1', 9, NOW.toISOString())).rejects.toThrow(/expected 9/);
+  });
+
+  it('finds a live twin by the configured natural key', async () => {
+    const store = adapter.entityStore('Character');
+    await seedCharacter({ id: 'char-1', relationType: 'ally' });
+    await seedCharacter({ id: 'char-2', relationType: 'ally' });
+    await seedCharacter({ id: 'char-3', relationType: 'rival' });
+
+    const twin = await store.findLiveTwin('story-1', {
+      id: 'char-9',
+      storyId: 'story-1',
+      relationType: 'ally',
+    });
+    expect(twin?.id).toBe('char-1');
+    expect(
+      await store.findLiveTwin('story-2', { id: 'char-9', storyId: 'story-2', relationType: 'ally' }),
+    ).toBeUndefined();
+  });
+
+  it('declines a twin search for an entity with no natural key', async () => {
+    const local = createSqliteSyncAdapter({ ...config(), entities: undefined });
+
+    await expect(
+      local.entityStore('Character').findLiveTwin('story-1', { id: 'char-9', name: 'Ada' }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('counts live rows and lists deleted ones', async () => {
+    const store = adapter.entityStore('Character');
+    await seedCharacter({ id: 'char-1' });
+    await seedCharacter({ id: 'char-2', isDeleted: true });
+
+    expect(await store.count(['story-1'])).toBe(1);
+    expect(await store.count([])).toBe(0);
+    expect((await store.findDeleted()).map((row) => row.id)).toEqual(['char-2']);
+    expect((await store.findDeleted('story-2')).length).toBe(0);
+  });
+
+  it('throws for an entity with no table', () => {
+    expect(() => adapter.entityStore('Unknown')).toThrow(/no table/);
+  });
+});
+
+describe('operation log', () => {
+  const append = (overrides: Record<string, unknown> = {}) =>
+    adapter.operationLog.appendRemote({
+      id: 'op-1',
+      scopeId: 'story-1',
+      userId: 'user-1',
+      operationType: 'create',
+      entityType: 'Character',
+      entityId: 'char-1',
+      payload: { name: 'Ada', version: 1 },
+      operationTime: NOW.toISOString(),
+      serverOperationVersion: 1,
+      ...overrides,
+    });
+
+  it('appends a remote operation and advances the scope counter', async () => {
+    await append();
+    await append({ id: 'op-2', operationVersion: 2 });
+
+    const [first, second] = await adapter.operationLog.readSyncedSince('story-1', 0);
+    expect(first).toMatchObject({ id: 'op-1', operationVersion: 1, isSynced: true });
+    expect(first.payload).toEqual({ name: 'Ada', version: 1 });
+    expect(second.operationVersion).toBe(2);
+    expect(await adapter.operationLog.nextLocalVersion('story-1')).toBe(3);
+  });
+
+  it('keeps an invalid stored payload as null instead of throwing', async () => {
+    await db.insert(operationLogs).values([
+      {
+        id: 'op-bad',
+        storyId: 'story-1',
+        userId: 'user-1',
+        operationVersion: 1,
+        operationType: 'update',
+        entityType: 'Character',
+        entityId: 'char-1',
+        payload: 'not json',
+        createdAt: NOW,
+        isSynced: false,
+      },
+      {
+        id: 'op-null',
+        storyId: 'story-1',
+        userId: 'user-1',
+        operationVersion: 2,
+        operationType: 'update',
+        entityType: 'Character',
+        entityId: 'char-1',
+        payload: null,
+        createdAt: NOW,
+        isSynced: false,
+      },
+      {
+        id: 'op-primitive',
+        storyId: 'story-1',
+        userId: 'user-1',
+        operationVersion: 3,
+        operationType: 'update',
+        entityType: 'Character',
+        entityId: 'char-1',
+        payload: '3',
+        createdAt: NOW,
+        isSynced: false,
+      },
+    ]);
+
+    expect((await adapter.operationLog.readById('op-bad'))?.payload).toBeNull();
+    expect((await adapter.operationLog.readById('op-null'))?.payload).toBeNull();
+    expect((await adapter.operationLog.readById('op-primitive'))?.payload).toBeNull();
+  });
+
+  it('reads pushable rows and pending rows of one entity', async () => {
+    await db.insert(operationLogs).values([
+      {
+        id: 'op-1',
+        storyId: 'story-1',
+        userId: 'user-1',
+        operationVersion: 1,
+        operationType: 'update',
+        entityType: 'Character',
+        entityId: 'char-1',
+        payload: '{}',
+        createdAt: NOW,
+        isSynced: false,
+      },
+      {
+        id: 'op-2',
+        storyId: 'story-1',
+        userId: 'user-1',
+        operationVersion: 2,
+        operationType: 'update',
+        entityType: 'Character',
+        entityId: 'char-1',
+        payload: '{}',
+        createdAt: NOW,
+        isSynced: false,
+        conflictState: 'conflicted',
+      },
+    ]);
+
+    expect((await adapter.operationLog.readPushable('story-1')).map((op) => op.id)).toEqual([
+      'op-1',
+    ]);
+    expect(
+      (await adapter.operationLog.readPendingForEntity('story-1', 'Character', 'char-1')).map(
+        (op) => op.id,
+      ),
+    ).toEqual(['op-1', 'op-2']);
+  });
+
+  it('marks applied rows, legacy batches, conflicts and abandoned operations', async () => {
+    await db.insert(operationLogs).values(
+      ['op-1', 'op-2'].map((id, index) => ({
+        id,
+        storyId: 'story-1',
+        userId: 'user-1',
+        operationVersion: index + 1,
+        operationType: 'update',
+        entityType: 'Character',
+        entityId: 'char-1',
+        payload: '{}',
+        createdAt: NOW,
+        isSynced: false,
+      })),
+    );
+
+    await adapter.operationLog.markApplied(['op-1'], { operationVersion: 5 });
+    expect(await adapter.operationLog.readById('op-1')).toMatchObject({
+      isSynced: true,
+      serverOperationVersion: 5,
+    });
+    await adapter.operationLog.markApplied([], { operationVersion: 1 });
+
+    await adapter.operationLog.markBatchApplied(['op-2'], 10);
+    expect(await adapter.operationLog.readById('op-2')).toMatchObject({
+      isSynced: true,
+      serverOperationVersion: 10,
+    });
+
+    await adapter.operationLog.setConflictState('op-2', 'conflicted');
+    expect((await adapter.operationLog.readById('op-2'))?.conflictState).toBe('conflicted');
+    await adapter.operationLog.setConflictState('op-2', null);
+
+    await adapter.operationLog.markAbandoned(['op-1', 'op-2']);
+    expect((await adapter.operationLog.readById('op-1'))?.conflictState).toBe('abandoned');
+    await adapter.operationLog.markAbandoned([]);
+  });
+
+  it('rewrites an operation payload for a rebase', async () => {
+    await append({ isSynced: false } as never);
+    expect((await adapter.operationLog.readById('op-1'))?.payload).toEqual({
+      name: 'Ada',
+      version: 1,
+    });
+    await adapter.operationLog.setPayload('op-1', { name: 'Ada', version: 4 });
+    expect((await adapter.operationLog.readById('op-1'))?.payload).toEqual({
+      name: 'Ada',
+      version: 4,
+    });
+  });
+
+  it('recognises a server echo and the highest server version of an entity', async () => {
+    await append({ id: 'op-1', serverOperationVersion: 3 });
+    await append({ id: 'op-2', serverOperationVersion: 7 });
+
+    expect(await adapter.operationLog.hasServerEcho('story-1', 3, 'Character', 'char-1')).toBe(true);
+    expect(await adapter.operationLog.hasServerEcho('story-1', 3, 'Scene', 'char-1')).toBe(false);
+    expect(
+      await adapter.operationLog.maxServerVersionForEntity('story-1', 'Character', 'char-1'),
+    ).toBe(7);
+    expect(await adapter.operationLog.maxServerVersionForEntity('story-1', 'Scene', 'x')).toBe(0);
+  });
+
+  it('trims synchronized history beyond the retained count', async () => {
+    for (let index = 0; index < 5; index += 1) {
+      await append({ id: `op-${index}`, serverOperationVersion: index + 1 });
+    }
+
+    await adapter.operationLog.trimSynced('story-1', 2);
+    const remaining = await adapter.operationLog.readSyncedSince('story-1', 0);
+    expect(remaining).toHaveLength(2);
+    await adapter.operationLog.trimSynced('story-1', 99);
+  });
+
+  it('falls back to the journal maximum when no scope table is configured', async () => {
+    const { scope: _scope, ...withoutScope } = config();
+    const local = createSqliteSyncAdapter({ ...withoutScope, scope: undefined });
+    raw.exec("INSERT INTO operation_logs (id, story_id, user_id, operation_version, operation_type, entity_type, entity_id, payload, created_at, is_synced) VALUES ('old', 'story-1', 'u', 4, 'update', 'Character', 'char-1', '{}', 0, 1)");
+
+    await local.operationLog.appendRemote({
+      id: 'new',
+      scopeId: 'story-1',
+      userId: 'u',
+      operationType: 'update',
+      entityType: 'Character',
+      entityId: 'char-1',
+      payload: {},
+      operationTime: undefined,
+      serverOperationVersion: 9,
+    });
+    expect((await local.operationLog.readById('new'))?.operationVersion).toBe(5);
+  });
+
+  it('starts at one when the journal and the scope row are both empty', async () => {
+    const { scope: _scope, ...withoutScope } = config();
+    const withoutScopeTable = createSqliteSyncAdapter({ ...withoutScope, scope: undefined });
+    const record = {
+      userId: 'u',
+      operationType: 'update' as const,
+      entityType: 'Character',
+      entityId: 'char-1',
+      payload: {},
+      operationTime: undefined,
+      serverOperationVersion: 9,
+    };
+
+    await withoutScopeTable.operationLog.appendRemote({
+      ...record,
+      id: 'first',
+      scopeId: 'story-1',
+    });
+    await adapter.operationLog.appendRemote({
+      ...record,
+      id: 'other-story',
+      scopeId: 'story-2',
+    });
+
+    expect((await withoutScopeTable.operationLog.readById('first'))?.operationVersion).toBe(1);
+    expect((await adapter.operationLog.readById('other-story'))?.operationVersion).toBe(1);
+  });
+});
+
+describe('checkpoints', () => {
+  it('reads and writes a named cursor', async () => {
+    const checkpoints = adapter.checkpoints!;
+    expect(await checkpoints.read('story-1')).toEqual({
+      lastServerSyncedLog: 0,
+      lastPublicFavoriteLog: 0,
+      myRole: null,
+    });
+    await checkpoints.write('story-1', { lastServerSyncedLog: 12, myRole: 'writer' });
+    expect(await checkpoints.read('story-1')).toMatchObject({
+      lastServerSyncedLog: 12,
+      myRole: 'writer',
+    });
+    expect(await checkpoints.read('missing')).toBeNull();
+  });
+});
+
+describe('transactions', () => {
+  it('runs a callback with a unit of work and rolls back on failure', async () => {
+    await expect(
+      adapter.transaction.run(async (uow) => {
+        const store = adapter.entityStore('Character');
+        await store.insert(
+          {
+            id: 'char-tx',
+            storyId: 'story-1',
+            name: 'Inside',
+            version: 1,
+            isDeleted: false,
+            createdAt: NOW,
+            updatedAt: NOW,
+          },
+          uow,
+        );
+        throw new Error('roll back');
+      }),
+    ).rejects.toThrow('roll back');
+
+    expect(await adapter.entityStore('Character').get('char-tx')).toBeUndefined();
+  });
+
+  it('commits a successful unit of work', async () => {
+    await adapter.transaction.run(async (uow) => {
+      await adapter.operationLog.appendRemote(
+        {
+          id: 'op-tx',
+          scopeId: 'story-1',
+          userId: 'u',
+          operationType: 'create',
+          entityType: 'Character',
+          entityId: 'char-1',
+          payload: { name: 'Ada' },
+          operationTime: NOW.toISOString(),
+          serverOperationVersion: 1,
+        },
+        uow,
+      );
+    });
+
+    expect((await adapter.operationLog.readById('op-tx'))?.isSynced).toBe(true);
+  });
+});
+
+describe('factory variants', () => {
+  it('accepts the database separately and reports its dialect', async () => {
+    const local = createSqliteSyncAdapterWithDatabase(db, config());
+    expect(local.dialect).toBe(SYNC_DRIZZLE_DIALECT);
+    expect(await local.operationLog.readPushable('story-1')).toEqual([]);
+    expect(local.checkpoints).toBeDefined();
+  });
+
+  it('leaves checkpoints undefined when the host does not declare them', () => {
+    const local = createSqliteSyncAdapter({ ...config(), checkpoints: undefined });
+    expect(local.checkpoints).toBeUndefined();
+  });
+
+  it('does not execute anything at construction time', () => {
+    raw.close();
+    expect(() => createSqliteSyncAdapter(config())).not.toThrow();
+  });
+
+  it('keeps the database driver out of the package manifest', async () => {
+    const { readFileSync } = await import('node:fs');
+    const manifest = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ) as { dependencies?: Record<string, string>; peerDependencies?: Record<string, string> };
+    expect(manifest.dependencies ?? {}).toEqual({});
+    expect(manifest.peerDependencies?.['drizzle-orm']).toBeTruthy();
+    expect(manifest.peerDependencies?.['@keres/sync']).toBeTruthy();
+    expect(Object.keys(manifest.peerDependencies ?? {})).not.toContain('better-sqlite3');
+  });
+});

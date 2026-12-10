@@ -62,7 +62,9 @@ export function createEntityRegistry<TDefinition extends NamedDefinition>(
         const parts: string[] = [];
         if (missing.length > 0) parts.push(`missing: ${missing.sort().join(', ')}`);
         if (unexpected.length > 0) parts.push(`unexpected: ${[...unexpected].sort().join(', ')}`);
-        throw new Error(`EntityRegistry: the registry does not match the syncable set (${parts.join('; ')}).`);
+        throw new Error(
+          `EntityRegistry: the registry does not match the syncable set (${parts.join('; ')}).`,
+        );
       }
     },
   });

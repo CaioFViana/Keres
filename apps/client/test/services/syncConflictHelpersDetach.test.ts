@@ -38,7 +38,9 @@ describe('detachLandedOperation', () => {
   it('takes the landed operation out of the conflict and keeps the rest of it pending', async () => {
     await seedConflict('two-ops', ['landed', 'waiting']);
 
-    await expect(createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed')).resolves.toBe(true);
+    await expect(
+      createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed'),
+    ).resolves.toBe(true);
 
     const row = await conflictRow('two-ops');
     expect(row).toMatchObject({ status: 'pending', localOperationIds: '["waiting"]' });
@@ -47,7 +49,9 @@ describe('detachLandedOperation', () => {
   it('closes a conflict left with no operation of its own as the local side kept', async () => {
     await seedConflict('one-op', ['landed']);
 
-    await expect(createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed')).resolves.toBe(true);
+    await expect(
+      createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed'),
+    ).resolves.toBe(true);
 
     expect(await conflictRow('one-op')).toMatchObject({
       status: 'resolved',
@@ -60,7 +64,9 @@ describe('detachLandedOperation', () => {
     await seedConflict('other', ['someone-else']);
     await seedConflict('closed', ['landed'], 'resolved');
 
-    await expect(createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed')).resolves.toBe(false);
+    await expect(
+      createSyncDatabase(database.db).detachLandedOperation(STORY_ID, 'landed'),
+    ).resolves.toBe(false);
 
     expect((await conflictRow('other'))!.localOperationIds).toBe('["someone-else"]');
     expect((await conflictRow('closed'))!.localOperationIds).toBe('["landed"]');

@@ -17,11 +17,7 @@ import {
 } from '@/src/services/sync/SyncConflictService';
 import { withoutDerivedPosition } from './syncConflictHelpers';
 import type { SyncContext } from './SyncContext';
-import {
-  databaseOf,
-  type OperationLogRow,
-  type SyncDatabase,
-} from './syncDatabase';
+import { databaseOf, type OperationLogRow, type SyncDatabase } from './syncDatabase';
 import type { FavoritesFingerprint } from './syncFavoritesFingerprint';
 import { deriveBaseVersion, onlyMoves, onlyPlaces, throwIfSyncAborted } from './syncPure';
 import { logger } from '@/src/utils/logging/logger';
@@ -29,7 +25,10 @@ import type { WireValues } from '@/src/types/wireValues';
 
 interface SyncPullOptions {
   context: SyncContext;
-  rebasePendingOperations: (operations: OperationLogRow[], newEntityVersion?: number) => Promise<void>;
+  rebasePendingOperations: (
+    operations: OperationLogRow[],
+    newEntityVersion?: number,
+  ) => Promise<void>;
 }
 
 export type SyncPullRole = 'owner' | 'writer' | 'reader';

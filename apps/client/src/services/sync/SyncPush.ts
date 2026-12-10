@@ -280,10 +280,7 @@ export class SyncPush {
    * and surfaces it on the review sheet, where keep-server/dismiss abandons the op - so this is never
    * a silent loss, only a decision handed to the user.
    */
-  private async quarantineUnpushableOperation(
-    op: OperationLogRow,
-    reason: string,
-  ): Promise<void> {
+  private async quarantineUnpushableOperation(op: OperationLogRow, reason: string): Promise<void> {
     let localValues: Record<string, unknown> = {};
     let unparseable = false;
     try {
@@ -686,11 +683,7 @@ export class SyncPush {
 
   /** The latest server operation on the entity this device holds - pulled, or its own acked. */
   private async lastServerOperationOf(entityType: string, entityId: string): Promise<number> {
-    return this.database.maxServerVersionForEntity(
-      this.context.storyId()!,
-      entityType,
-      entityId,
-    );
+    return this.database.maxServerVersionForEntity(this.context.storyId()!, entityType, entityId);
   }
 }
 

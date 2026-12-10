@@ -10,18 +10,7 @@ import type {
   TransactionPort,
   UnitOfWork,
 } from '@keres/sync';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getTableColumns,
-  inArray,
-  isNull,
-  max,
-  ne,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, ne, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase, SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 /**
@@ -240,15 +229,11 @@ function createEntityStore(
         scopeId === undefined
           ? eq(deletedColumn, true)
           : and(eq(deletedColumn, true), eq(scopeColumn, scopeId));
-      const rows = (await runner
-        .select()
-        .from(table)
-        .where(where)) as unknown as Row[];
+      const rows = (await runner.select().from(table).where(where)) as unknown as Row[];
       return rows;
     },
   } satisfies EntityStore;
 }
-
 
 function staleVersion(id: string, expectedVersion: number, actualVersion: number): Error {
   const error = new Error(
@@ -289,9 +274,13 @@ function createOperationLog(
   });
 
   const select = async (where: unknown, order?: unknown[]): Promise<LocalOperation[]> => {
-    const query = db.select().from(table).where(where as never);
-    const rows = (await (order ? query.orderBy(...(order as never[])) : query)) as unknown as
-      RawJournalRow[];
+    const query = db
+      .select()
+      .from(table)
+      .where(where as never);
+    const rows = (await (order
+      ? query.orderBy(...(order as never[]))
+      : query)) as unknown as RawJournalRow[];
     return rows.map(toLocal);
   };
 
@@ -470,9 +459,12 @@ function createOperationLog(
         .orderBy(desc(columns.operationVersion))) as unknown as Array<{ id: string }>;
       const stale = rows.slice(keep);
       if (stale.length === 0) return;
-      await db
-        .delete(table)
-        .where(inArray(columns.id, stale.map((row) => row.id)));
+      await db.delete(table).where(
+        inArray(
+          columns.id,
+          stale.map((row) => row.id),
+        ),
+      );
     },
   };
 }
@@ -509,9 +501,7 @@ function createCheckpoints(
     async write(scopeId, cursor, uow?: UnitOfWork) {
       const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
       const changes = Object.fromEntries(
-        fieldNames
-          .filter((name) => name in cursor)
-          .map((name) => [name, cursor[name]]),
+        fieldNames.filter((name) => name in cursor).map((name) => [name, cursor[name]]),
       );
       await runner
         .update(config.table)
@@ -524,9 +514,7 @@ function createCheckpoints(
 /**
  * Builds the adapter over a host-owned Drizzle handle. Nothing is executed at construction time.
  */
-export function createSqliteSyncAdapter(
-  config: SqliteSyncAdapterConfig,
-): SqliteSyncAdapter {
+export function createSqliteSyncAdapter(config: SqliteSyncAdapterConfig): SqliteSyncAdapter {
   return createSqliteSyncAdapterWithDatabase(config.db, config);
 }
 
@@ -555,9 +543,7 @@ export function createSqliteSyncAdapterWithDatabase(
       return createEntityStore(db, table, config.entities?.[name]);
     },
     operationLog,
-    checkpoints: config.checkpoints
-      ? createCheckpoints(db, config.checkpoints)
-      : undefined,
+    checkpoints: config.checkpoints ? createCheckpoints(db, config.checkpoints) : undefined,
     transaction: {
       run: <T>(fn: (uow: UnitOfWork) => Promise<T>): Promise<T> => transaction(fn),
     },

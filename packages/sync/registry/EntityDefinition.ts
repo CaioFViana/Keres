@@ -73,7 +73,9 @@ export interface NamedDefinition {
  * Identity helper with inference. It exists to give host definitions a single, typed shape and to
  * reject the one mistake every registry must not tolerate: an empty name.
  */
-export function defineEntity<TDefinition extends NamedDefinition>(definition: TDefinition): TDefinition {
+export function defineEntity<TDefinition extends NamedDefinition>(
+  definition: TDefinition,
+): TDefinition {
   if (definition.name.trim().length === 0) {
     throw new TypeError('defineEntity: an entity name is required.');
   }

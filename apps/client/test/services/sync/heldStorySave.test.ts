@@ -80,7 +80,9 @@ describe('heldStorySaveReport', () => {
   it('still reports a validation refusal that has a server snapshot', async () => {
     await seedConflict({ reason: 'validation', serverValues: '{"title":"Do servidor"}' });
 
-    expect((await heldStorySaveReport(createSyncDatabase(database.db), STORY_ID)).conflicts).toBe(1);
+    expect((await heldStorySaveReport(createSyncDatabase(database.db), STORY_ID)).conflicts).toBe(
+      1,
+    );
   });
 
   it('ignores resolved conflicts, other entities and other stories', async () => {

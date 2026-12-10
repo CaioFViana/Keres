@@ -1,6 +1,9 @@
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { WireValues } from '@/src/types/wireValues';
-import { CLIENT_ENTITY_DEFINITIONS, getClientEntityDefinition } from '@/src/services/sync/clientEntityRegistry';
+import {
+  CLIENT_ENTITY_DEFINITIONS,
+  getClientEntityDefinition,
+} from '@/src/services/sync/clientEntityRegistry';
 import {
   CLIENT_COMMON_PROTECTED_FIELDS,
   normalizeEntityColumns,

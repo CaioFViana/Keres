@@ -241,7 +241,11 @@ describe('entity store', () => {
     });
     expect(twin?.id).toBe('char-1');
     expect(
-      await store.findLiveTwin('story-2', { id: 'char-9', storyId: 'story-2', relationType: 'ally' }),
+      await store.findLiveTwin('story-2', {
+        id: 'char-9',
+        storyId: 'story-2',
+        relationType: 'ally',
+      }),
     ).toBeUndefined();
   });
 
@@ -434,7 +438,9 @@ describe('operation log', () => {
     await append({ id: 'op-1', serverOperationVersion: 3 });
     await append({ id: 'op-2', serverOperationVersion: 7 });
 
-    expect(await adapter.operationLog.hasServerEcho('story-1', 3, 'Character', 'char-1')).toBe(true);
+    expect(await adapter.operationLog.hasServerEcho('story-1', 3, 'Character', 'char-1')).toBe(
+      true,
+    );
     expect(await adapter.operationLog.hasServerEcho('story-1', 3, 'Scene', 'char-1')).toBe(false);
     expect(
       await adapter.operationLog.maxServerVersionForEntity('story-1', 'Character', 'char-1'),
@@ -456,7 +462,9 @@ describe('operation log', () => {
   it('falls back to the journal maximum when no scope table is configured', async () => {
     const { scope: _scope, ...withoutScope } = config();
     const local = createSqliteSyncAdapter({ ...withoutScope, scope: undefined });
-    raw.exec("INSERT INTO operation_logs (id, story_id, user_id, operation_version, operation_type, entity_type, entity_id, payload, created_at, is_synced) VALUES ('old', 'story-1', 'u', 4, 'update', 'Character', 'char-1', '{}', 0, 1)");
+    raw.exec(
+      "INSERT INTO operation_logs (id, story_id, user_id, operation_version, operation_type, entity_type, entity_id, payload, created_at, is_synced) VALUES ('old', 'story-1', 'u', 4, 'update', 'Character', 'char-1', '{}', 0, 1)",
+    );
 
     await local.operationLog.appendRemote({
       id: 'new',

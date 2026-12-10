@@ -5,11 +5,7 @@ import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { AppDrizzleClient, AppDrizzleTransaction } from '@/src/db';
 import * as schema from '@/src/db/schema';
 import type { OperationLogSelect, SyncConflictSelect } from '@/src/db/schema';
-import {
-  columnsOf,
-  getEntityTable,
-  toEntityColumns,
-} from '@/src/db/entityTableRegistry';
+import { columnsOf, getEntityTable, toEntityColumns } from '@/src/db/entityTableRegistry';
 import { createULID } from '@/src/utils/entity/entityUtils';
 import { computeLocalFavoritesFingerprint } from './syncFavoritesFingerprint';
 import { parseJson } from './syncConflictHelpers';
@@ -88,18 +84,17 @@ export interface SyncDatabase {
     entityId: string,
   ): Promise<OperationLogRow[]>;
   readById(id: string): Promise<OperationLogRow | undefined>;
-  readIncorporatedOperations(storyId: string, afterServerVersion: number): Promise<OperationLogRow[]>;
+  readIncorporatedOperations(
+    storyId: string,
+    afterServerVersion: number,
+  ): Promise<OperationLogRow[]>;
   hasServerEcho(
     storyId: string,
     serverOperationVersion: number,
     entityType: string,
     entityId: string,
   ): Promise<boolean>;
-  maxServerVersionForEntity(
-    storyId: string,
-    entityType: string,
-    entityId: string,
-  ): Promise<number>;
+  maxServerVersionForEntity(storyId: string, entityType: string, entityId: string): Promise<number>;
 
   markApplied(id: string, serverOperationVersion: number): Promise<void>;
   markBatchApplied(ids: readonly string[], firstServerVersion: number): Promise<void>;

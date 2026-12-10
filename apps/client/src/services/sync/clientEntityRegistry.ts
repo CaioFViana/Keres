@@ -55,76 +55,79 @@ import { WorldRuleClientSyncHandler } from '@/src/services/entity-sync-handlers/
  * The one list of synchronized entities on the client.
  *
  * Each definition carries everything the engine needs at runtime: the local table (for column
- * normalization), the pull-path handler, and the fields a payload must never overwrite. The table
- * map (`db/entityTableRegistry`) and the handler map (`registerClientSyncHandlers`) are derived from
- * this list, so adding an entity is a single edit.
+ * normalization), a handler factory, and the fields a payload must never overwrite. The table
+ * map (`db/entityTableRegistry`) and the handler map (`registerClientSyncHandlers`) are derived
+ * from this list, so adding an entity is a single edit. Handlers are built per engine instance,
+ * never shared: a handler carries the mutable database binding the pull swaps per transaction,
+ * so two engines (or two devices in a test) must not hold the same instance.
  */
 
-/** Identity and engine-administered columns, protected on every entity. */
 export interface ClientEntityDefinition extends SyncEntityDefinition {
   readonly table: SQLiteTable;
-  readonly handler: ClientSyncEntityHandler;
+  readonly createHandler: () => ClientSyncEntityHandler;
 }
 
 const entity = (definition: {
   name: string;
   table: SQLiteTable;
-  handler: ClientSyncEntityHandler;
+  createHandler: () => ClientSyncEntityHandler;
 }): ClientEntityDefinition =>
   defineEntity<ClientEntityDefinition>({
-    ...definition,
+    name: definition.name,
+    table: definition.table,
+    createHandler: definition.createHandler,
     protectedFields: [
       ...CLIENT_COMMON_PROTECTED_FIELDS,
-      ...(definition.handler.protectedFields ?? []),
+      ...(definition.createHandler().protectedFields ?? []),
     ],
   });
 
 /** Every entity this build can both push and apply. Order is irrelevant; lookup is by name. */
 export const CLIENT_ENTITY_DEFINITIONS: readonly ClientEntityDefinition[] = [
-  entity({ name: 'Story', table: schema.stories, handler: new StoryClientSyncHandler() }),
-  entity({ name: 'Character', table: schema.characters, handler: new CharacterClientSyncHandler() }),
-  entity({ name: 'Tag', table: schema.tags, handler: new TagClientSyncHandler() }),
-  entity({ name: 'TagRelation', table: schema.tagRelations, handler: new TagRelationClientSyncHandler() }),
-  entity({ name: 'Note', table: schema.notes, handler: new NoteClientSyncHandler() }),
-  entity({ name: 'NoteRelation', table: schema.noteRelations, handler: new NoteRelationClientSyncHandler() }),
-  entity({ name: 'WorldRule', table: schema.worldRules, handler: new WorldRuleClientSyncHandler() }),
-  entity({ name: 'ChapterAnchor', table: schema.chapterAnchors, handler: new ChapterAnchorClientSyncHandler() }),
-  entity({ name: 'StoryCalendar', table: schema.storyCalendars, handler: new StoryCalendarClientSyncHandler() }),
-  entity({ name: 'StoryArc', table: schema.storyArcs, handler: new StoryArcClientSyncHandler() }),
-  entity({ name: 'Board', table: schema.boards, handler: new BoardClientSyncHandler() }),
-  entity({ name: 'Sketch', table: schema.sketches, handler: new SketchClientSyncHandler() }),
-  entity({ name: 'ScenePage', table: schema.scenePages, handler: new ScenePageClientSyncHandler() }),
-  entity({ name: 'SceneMusic', table: schema.sceneMusic, handler: new SceneMusicClientSyncHandler() }),
-  entity({ name: 'Song', table: schema.songs, handler: new SongClientSyncHandler() }),
-  entity({ name: 'CharacterRelation', table: schema.characterRelations, handler: new CharacterRelationClientSyncHandler() }),
-  entity({ name: 'Location', table: schema.locations, handler: new LocationClientSyncHandler() }),
-  entity({ name: 'LocationMap', table: schema.locationMaps, handler: new LocationMapClientSyncHandler() }),
-  entity({ name: 'LocationRelation', table: schema.locationRelations, handler: new LocationRelationClientSyncHandler() }),
-  entity({ name: 'Chapter', table: schema.chapters, handler: new ChapterClientSyncHandler() }),
-  entity({ name: 'CharacterScene', table: schema.characterScenes, handler: new CharacterSceneClientSyncHandler() }),
-  entity({ name: 'Choice', table: schema.choices, handler: new ChoiceClientSyncHandler() }),
-  entity({ name: 'ChoiceCheckGroup', table: schema.choiceCheckGroups, handler: new ChoiceCheckGroupClientSyncHandler() }),
-  entity({ name: 'ChoiceCheck', table: schema.choiceChecks, handler: new ChoiceCheckClientSyncHandler() }),
-  entity({ name: 'Effect', table: schema.effects, handler: new EffectClientSyncHandler() }),
-  entity({ name: 'Item', table: schema.items, handler: new ItemClientSyncHandler() }),
-  entity({ name: 'ItemJourney', table: schema.itemJourneys, handler: new ItemJourneyClientSyncHandler() }),
-  entity({ name: 'Plot', table: schema.plots, handler: new PlotClientSyncHandler() }),
-  entity({ name: 'PlotScene', table: schema.plotScenes, handler: new PlotSceneClientSyncHandler() }),
-  entity({ name: 'Route', table: schema.routes, handler: new RouteClientSyncHandler() }),
-  entity({ name: 'RouteStep', table: schema.routeSteps, handler: new RouteStepClientSyncHandler() }),
-  entity({ name: 'Scene', table: schema.scenes, handler: new SceneClientSyncHandler() }),
-  entity({ name: 'Gallery', table: schema.galleries, handler: new GalleryClientSyncHandler() }),
-  entity({ name: 'GalleryRelation', table: schema.galleryRelations, handler: new GalleryRelationClientSyncHandler() }),
-  entity({ name: 'StorySchemaField', table: schema.storySchemaFields, handler: new StorySchemaFieldClientSyncHandler() }),
-  entity({ name: 'AttributeValue', table: schema.attributeValues, handler: new AttributeValueClientSyncHandler() }),
-  entity({ name: 'Favorite', table: schema.favorites, handler: new FavoriteClientSyncHandler() }),
-  entity({ name: 'SeeAlsoRelation', table: schema.seeAlsoRelations, handler: new SeeAlsoRelationClientSyncHandler() }),
-  entity({ name: 'Comment', table: schema.comments, handler: new CommentClientSyncHandler() }),
-  entity({ name: 'Suggestion', table: schema.suggestions, handler: new SuggestionClientSyncHandler() }),
-  entity({ name: 'Stat', table: schema.stats, handler: new StatClientSyncHandler() }),
-  entity({ name: 'StatStrength', table: schema.statStrengths, handler: new StatStrengthClientSyncHandler() }),
-  entity({ name: 'StatRelation', table: schema.statRelations, handler: new StatRelationClientSyncHandler() }),
-  entity({ name: 'Mode', table: schema.modes, handler: new ModeClientSyncHandler() }),
+  entity({ name: 'Story', table: schema.stories, createHandler: () => new StoryClientSyncHandler() }),
+  entity({ name: 'Character', table: schema.characters, createHandler: () => new CharacterClientSyncHandler() }),
+  entity({ name: 'Tag', table: schema.tags, createHandler: () => new TagClientSyncHandler() }),
+  entity({ name: 'TagRelation', table: schema.tagRelations, createHandler: () => new TagRelationClientSyncHandler() }),
+  entity({ name: 'Note', table: schema.notes, createHandler: () => new NoteClientSyncHandler() }),
+  entity({ name: 'NoteRelation', table: schema.noteRelations, createHandler: () => new NoteRelationClientSyncHandler() }),
+  entity({ name: 'WorldRule', table: schema.worldRules, createHandler: () => new WorldRuleClientSyncHandler() }),
+  entity({ name: 'ChapterAnchor', table: schema.chapterAnchors, createHandler: () => new ChapterAnchorClientSyncHandler() }),
+  entity({ name: 'StoryCalendar', table: schema.storyCalendars, createHandler: () => new StoryCalendarClientSyncHandler() }),
+  entity({ name: 'StoryArc', table: schema.storyArcs, createHandler: () => new StoryArcClientSyncHandler() }),
+  entity({ name: 'Board', table: schema.boards, createHandler: () => new BoardClientSyncHandler() }),
+  entity({ name: 'Sketch', table: schema.sketches, createHandler: () => new SketchClientSyncHandler() }),
+  entity({ name: 'ScenePage', table: schema.scenePages, createHandler: () => new ScenePageClientSyncHandler() }),
+  entity({ name: 'SceneMusic', table: schema.sceneMusic, createHandler: () => new SceneMusicClientSyncHandler() }),
+  entity({ name: 'Song', table: schema.songs, createHandler: () => new SongClientSyncHandler() }),
+  entity({ name: 'CharacterRelation', table: schema.characterRelations, createHandler: () => new CharacterRelationClientSyncHandler() }),
+  entity({ name: 'Location', table: schema.locations, createHandler: () => new LocationClientSyncHandler() }),
+  entity({ name: 'LocationMap', table: schema.locationMaps, createHandler: () => new LocationMapClientSyncHandler() }),
+  entity({ name: 'LocationRelation', table: schema.locationRelations, createHandler: () => new LocationRelationClientSyncHandler() }),
+  entity({ name: 'Chapter', table: schema.chapters, createHandler: () => new ChapterClientSyncHandler() }),
+  entity({ name: 'CharacterScene', table: schema.characterScenes, createHandler: () => new CharacterSceneClientSyncHandler() }),
+  entity({ name: 'Choice', table: schema.choices, createHandler: () => new ChoiceClientSyncHandler() }),
+  entity({ name: 'ChoiceCheckGroup', table: schema.choiceCheckGroups, createHandler: () => new ChoiceCheckGroupClientSyncHandler() }),
+  entity({ name: 'ChoiceCheck', table: schema.choiceChecks, createHandler: () => new ChoiceCheckClientSyncHandler() }),
+  entity({ name: 'Effect', table: schema.effects, createHandler: () => new EffectClientSyncHandler() }),
+  entity({ name: 'Item', table: schema.items, createHandler: () => new ItemClientSyncHandler() }),
+  entity({ name: 'ItemJourney', table: schema.itemJourneys, createHandler: () => new ItemJourneyClientSyncHandler() }),
+  entity({ name: 'Plot', table: schema.plots, createHandler: () => new PlotClientSyncHandler() }),
+  entity({ name: 'PlotScene', table: schema.plotScenes, createHandler: () => new PlotSceneClientSyncHandler() }),
+  entity({ name: 'Route', table: schema.routes, createHandler: () => new RouteClientSyncHandler() }),
+  entity({ name: 'RouteStep', table: schema.routeSteps, createHandler: () => new RouteStepClientSyncHandler() }),
+  entity({ name: 'Scene', table: schema.scenes, createHandler: () => new SceneClientSyncHandler() }),
+  entity({ name: 'Gallery', table: schema.galleries, createHandler: () => new GalleryClientSyncHandler() }),
+  entity({ name: 'GalleryRelation', table: schema.galleryRelations, createHandler: () => new GalleryRelationClientSyncHandler() }),
+  entity({ name: 'StorySchemaField', table: schema.storySchemaFields, createHandler: () => new StorySchemaFieldClientSyncHandler() }),
+  entity({ name: 'AttributeValue', table: schema.attributeValues, createHandler: () => new AttributeValueClientSyncHandler() }),
+  entity({ name: 'Favorite', table: schema.favorites, createHandler: () => new FavoriteClientSyncHandler() }),
+  entity({ name: 'SeeAlsoRelation', table: schema.seeAlsoRelations, createHandler: () => new SeeAlsoRelationClientSyncHandler() }),
+  entity({ name: 'Comment', table: schema.comments, createHandler: () => new CommentClientSyncHandler() }),
+  entity({ name: 'Suggestion', table: schema.suggestions, createHandler: () => new SuggestionClientSyncHandler() }),
+  entity({ name: 'Stat', table: schema.stats, createHandler: () => new StatClientSyncHandler() }),
+  entity({ name: 'StatStrength', table: schema.statStrengths, createHandler: () => new StatStrengthClientSyncHandler() }),
+  entity({ name: 'StatRelation', table: schema.statRelations, createHandler: () => new StatRelationClientSyncHandler() }),
+  entity({ name: 'Mode', table: schema.modes, createHandler: () => new ModeClientSyncHandler() }),
 ];
 
 export const CLIENT_ENTITY_REGISTRY = createEntityRegistry(CLIENT_ENTITY_DEFINITIONS);
@@ -137,8 +140,9 @@ export function getClientEntityDefinition(name: string): ClientEntityDefinition 
   return CLIENT_ENTITY_REGISTRY.get(name);
 }
 
+/** A fresh, unbound handler for the entity; the caller binds its database. */
 export function getClientEntityHandler(name: string): ClientSyncEntityHandler | undefined {
-  return CLIENT_ENTITY_REGISTRY.get(name)?.handler;
+  return CLIENT_ENTITY_REGISTRY.get(name)?.createHandler();
 }
 
 export function clientProtectedFields(name: string): ReadonlySet<string> {

@@ -1,5 +1,7 @@
 import type { FavoriteBehavior } from '@keres/shared/entities/story/Story';
-import { and, asc, eq, gt, inArray, isNull, lt, max, or } from 'drizzle-orm';
+import type { LocalOperation, Row, UnitOfWork } from '@keres/sync';
+import { createSqliteSyncAdapter } from '@keres/sync-drizzle-sqlite';
+import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { AppDrizzleClient, AppDrizzleTransaction } from '@/src/db';
 import * as schema from '@/src/db/schema';
 import type { OperationLogSelect, SyncConflictSelect } from '@/src/db/schema';
@@ -62,10 +64,11 @@ export interface RemoteOperationWrite {
 /**
  * The engine's view of the local database.
  *
- * The engine modules are dialect-free: every SQL statement they need lives here, behind a method
- * named after its purpose. This file and its collaborators are the only ones that know Drizzle and
- * the client's schema, which is what lets the engine move to `packages/sync/client` later without
- * carrying the database with it.
+ * The engine modules are dialect-free: every SQL statement they need lives behind a method
+ * named after its purpose. The operation journal goes through `@keres/sync-drizzle-sqlite`
+ * (wired in `createSyncDatabase` below); story state, conflicts, entity rows and the
+ * cursor-aware trim stay here, over the client's schema. This file is what lets the engine
+ * move to `packages/sync/client` later without carrying the database with it.
  */
 export interface SyncDatabase {
   story(storyId: string): Promise<StorySyncState | undefined>;
@@ -145,7 +148,57 @@ export interface SyncDatabase {
   anyOperationPending(ids: readonly string[]): Promise<boolean>;
 }
 
+/**
+ * Back to the row shape the engine reads. The adapter parses the payload into an object (or
+ * `null` when it cannot be read); serializing that back is lossless for every payload this
+ * journal holds, and a corrupted one stays unparseable either way, which is how the push treats
+ * both.
+ */
+function toOperationLogRow(operation: LocalOperation): OperationLogRow {
+  return {
+    id: operation.id,
+    storyId: operation.storyId,
+    userId: operation.userId,
+    operationVersion: operation.operationVersion,
+    operationType: operation.operationType,
+    entityType: operation.entityType,
+    entityId: operation.entityId,
+    payload: JSON.stringify(operation.payload),
+    createdAt: operation.createdAt,
+    isSynced: operation.isSynced,
+    serverOperationVersion: operation.serverOperationVersion,
+    conflictState: operation.conflictState,
+  };
+}
+
 export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
+  const adapter = createSqliteSyncAdapter({
+    db,
+    tables: {},
+    operationLog: {
+      table: schema.operationLogs,
+      columns: {
+        id: schema.operationLogs.id,
+        scopeId: schema.operationLogs.storyId,
+        userId: schema.operationLogs.userId,
+        operationVersion: schema.operationLogs.operationVersion,
+        operationType: schema.operationLogs.operationType,
+        entityType: schema.operationLogs.entityType,
+        entityId: schema.operationLogs.entityId,
+        payload: schema.operationLogs.payload,
+        createdAt: schema.operationLogs.createdAt,
+        isSynced: schema.operationLogs.isSynced,
+        serverOperationVersion: schema.operationLogs.serverOperationVersion,
+        conflictState: schema.operationLogs.conflictState,
+      },
+    },
+    scope: {
+      table: schema.stories,
+      id: schema.stories.id,
+      lastOperationVersion: schema.stories.lastOperationLog,
+    },
+  });
+  const journal = adapter.operationLog;
   return {
     async story(storyId) {
       return db.query.stories.findFirst({
@@ -166,158 +219,77 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
     },
 
     async readPushable(storyId) {
-      return db.query.operationLogs.findMany({
-        where: and(
-          eq(schema.operationLogs.storyId, storyId),
-          eq(schema.operationLogs.isSynced, false),
-          isNull(schema.operationLogs.conflictState),
-        ),
-        // Ordered by operationVersion (strictly monotonic per story), not createdAt: the SQLite
-        // timestamp column only has second precision, so two writes in the same second could tie.
-        orderBy: ({ operationVersion, id }) => [asc(operationVersion), asc(id)],
-      });
+      return (await journal.readPushable(storyId)).map(toOperationLogRow);
     },
 
     async readPendingForEntity(storyId, entityType, entityId) {
-      return db.query.operationLogs.findMany({
-        where: and(
-          eq(schema.operationLogs.storyId, storyId),
-          eq(schema.operationLogs.entityType, entityType),
-          eq(schema.operationLogs.entityId, entityId),
-          eq(schema.operationLogs.isSynced, false),
-        ),
-        orderBy: ({ operationVersion, id }) => [asc(operationVersion), asc(id)],
-      });
+      return (await journal.readPendingForEntity(storyId, entityType, entityId)).map(
+        toOperationLogRow,
+      );
     },
 
     async readById(id) {
-      return db.query.operationLogs.findFirst({
-        where: eq(schema.operationLogs.id, id),
-      });
+      const operation = await journal.readById(id);
+      return operation ? toOperationLogRow(operation) : undefined;
     },
 
     async readIncorporatedOperations(storyId, afterServerVersion) {
-      return db.query.operationLogs.findMany({
-        where: and(
-          eq(schema.operationLogs.storyId, storyId),
-          eq(schema.operationLogs.isSynced, true),
-          isNull(schema.operationLogs.conflictState),
-          gt(schema.operationLogs.serverOperationVersion, afterServerVersion),
-        ),
-      });
+      return (await journal.readSyncedSince(storyId, afterServerVersion)).map(toOperationLogRow);
     },
 
-    async hasServerEcho(storyId, serverOperationVersion, entityType, entityId) {
-      const existing = await db.query.operationLogs.findFirst({
-        where: and(
-          eq(schema.operationLogs.storyId, storyId),
-          eq(schema.operationLogs.serverOperationVersion, serverOperationVersion),
-          eq(schema.operationLogs.isSynced, true),
-          eq(schema.operationLogs.entityType, entityType),
-          eq(schema.operationLogs.entityId, entityId),
-        ),
-        columns: { id: true },
-      });
-      return !!existing;
+    hasServerEcho(storyId, serverOperationVersion, entityType, entityId) {
+      return journal.hasServerEcho(storyId, serverOperationVersion, entityType, entityId);
     },
 
-    async maxServerVersionForEntity(storyId, entityType, entityId) {
-      const rows = await db
-        .select({ last: max(schema.operationLogs.serverOperationVersion) })
-        .from(schema.operationLogs)
-        .where(
-          and(
-            eq(schema.operationLogs.storyId, storyId),
-            eq(schema.operationLogs.entityType, entityType),
-            eq(schema.operationLogs.entityId, entityId),
-            eq(schema.operationLogs.isSynced, true),
-          ),
-        );
-      return rows[0]?.last ?? 0;
+    maxServerVersionForEntity(storyId, entityType, entityId) {
+      return journal.maxServerVersionForEntity(storyId, entityType, entityId);
     },
 
-    async markApplied(id, serverOperationVersion) {
-      await db
-        .update(schema.operationLogs)
-        .set({ isSynced: true, serverOperationVersion })
-        .where(eq(schema.operationLogs.id, id));
+    markApplied(id, serverOperationVersion) {
+      return journal.markApplied([id], { operationVersion: serverOperationVersion });
     },
 
-    async markBatchApplied(ids, firstServerVersion) {
-      for (const [index, id] of ids.entries()) {
-        await db
-          .update(schema.operationLogs)
-          .set({ isSynced: true, serverOperationVersion: firstServerVersion + index })
-          .where(eq(schema.operationLogs.id, id));
-      }
+    markBatchApplied(ids, firstServerVersion) {
+      return journal.markBatchApplied(ids, firstServerVersion);
     },
 
-    async setConflictState(id, state) {
-      await db
-        .update(schema.operationLogs)
-        .set({ conflictState: state })
-        .where(eq(schema.operationLogs.id, id));
+    setConflictState(id, state) {
+      return journal.setConflictState(id, state);
     },
 
-    async markAbandoned(ids) {
-      if (ids.length === 0) return;
-      await db
-        .update(schema.operationLogs)
-        .set({ conflictState: 'abandoned', isSynced: true })
-        .where(inArray(schema.operationLogs.id, [...ids]));
+    markAbandoned(ids) {
+      return journal.markAbandoned(ids);
     },
 
-    async setPayload(id, payload) {
-      await db
-        .update(schema.operationLogs)
-        .set({ payload: JSON.stringify(payload) })
-        .where(eq(schema.operationLogs.id, id));
+    setPayload(id, payload) {
+      return journal.setPayload(id, payload as Row);
     },
 
-    async appendRemote(operation, tx) {
-      const run = async (runner: AppDrizzleClient | AppDrizzleTransaction) => {
-        const currentStory = await runner.query.stories.findFirst({
-          where: eq(schema.stories.id, operation.storyId),
-          columns: { lastOperationLog: true },
-        });
-        const nextOperationVersion = (currentStory?.lastOperationLog || 0) + 1;
-
-        await runner
-          .insert(schema.operationLogs)
-          .values({
-            id: operation.id ?? createULID(),
-            storyId: operation.storyId,
-            userId: operation.userId,
-            operationVersion: nextOperationVersion,
-            operationType: operation.operationType,
-            entityType: operation.entityType,
-            entityId: operation.entityId,
-            payload: JSON.stringify(operation.payload),
-            createdAt: operation.operationTime ? new Date(operation.operationTime) : new Date(),
-            isSynced: true,
-            serverOperationVersion: operation.serverOperationVersion,
-          })
-          .onConflictDoNothing();
-
-        await runner
-          .update(schema.stories)
-          .set({ lastOperationLog: nextOperationVersion })
-          .where(eq(schema.stories.id, operation.storyId));
-      };
-
-      if (tx) {
-        await run(tx);
-        return;
-      }
-      await db.transaction(run);
+    appendRemote(operation, tx) {
+      return journal.appendRemote(
+        {
+          id: operation.id ?? createULID(),
+          scopeId: operation.storyId,
+          userId: operation.userId,
+          operationType: operation.operationType,
+          entityType: operation.entityType,
+          entityId: operation.entityId,
+          payload: operation.payload as Row,
+          operationTime: operation.operationTime,
+          serverOperationVersion: operation.serverOperationVersion,
+        },
+        tx as unknown as UnitOfWork | undefined,
+      );
     },
 
     async trim(storyId) {
+      // Cursor-aware retention stays host policy: rows above the pull cursors are what a lagging
+      // pull masks against, so the adapter's keep-newest trim is not a substitute.
       await trimSyncedOperationLogs(db, storyId);
     },
 
     transaction(run) {
-      return db.transaction(run);
+      return adapter.transaction.run((uow) => run(uow as unknown as AppDrizzleTransaction));
     },
 
     entityExists(entityType) {

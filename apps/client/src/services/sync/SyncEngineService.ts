@@ -1,7 +1,6 @@
 import type { CreateStoryUpdate, EffectiveStoryRole, Favorite, StoryUpdate } from '@keres/shared';
-import { eq } from 'drizzle-orm';
+import type { PullExtrasPort } from '@keres/sync';
 import type { AppDrizzleClient } from '@/src/db';
-import * as schema from '@/src/db/schema';
 import type { ServerSelect } from '@/src/db/schema';
 import type { KeresAxiosInstance, TokenProvider } from '@/src/services/api/apiClient';
 import {
@@ -24,7 +23,7 @@ import { SyncPush, type PushOutcomeReport } from './SyncPush';
 import { SyncMedia } from './SyncMedia';
 import type { SyncNotifier } from './SyncNotifier';
 import { heldStorySaveReport } from './heldStorySave';
-import { databaseOf } from './syncDatabase';
+import { createSyncDatabase, databaseOf } from './syncDatabase';
 import { protectRemoteUpdate, throwIfSyncAborted } from './syncPure';
 import { FAVORITE_TARGET_EVENTS, type SyncEventPublisher } from './syncEvents';
 import { logger } from '@/src/utils/logging/logger';
@@ -34,6 +33,16 @@ export type { ServerStoryPreview } from './StoryTransfer';
 export { OFFLINE_RETRY_MS, SYNC_INTERVAL_MS } from './SyncScheduler';
 
 export type SyncEngineLifecycle = 'unbound' | 'idle' | 'active' | 'running';
+
+/**
+ * The pull's side-channel data: what a pull carries beside the operations themselves. The role
+ * is not part of this shape: it is persisted with the pull cursors (`persistPullProgress`),
+ * because the two commit atomically. The favourites snapshot goes through the `PullExtrasPort`
+ * below.
+ */
+interface SyncPullExtras {
+  publicFavorites: Favorite[];
+}
 
 export type { SyncEventPublisher };
 
@@ -86,6 +95,10 @@ export class SyncEngineService {
   private _conflictService: SyncConflictService | null = null;
   private entityHandlers: Map<string, ClientSyncEntityHandler>;
   private pullApply: SyncPullApply;
+  /** Applies a pull's side-channel data (the public favourites snapshot) after the operations. */
+  private readonly pullExtras: PullExtrasPort<SyncPullExtras> = {
+    apply: ({ scopeId, extras }) => this.importPublicFavorites(scopeId, extras.publicFavorites),
+  };
   private contextTransition: Promise<void> = Promise.resolve();
   private pendingContextTransitions = 0;
   /** What the server refused in the last push cycle; read only by a save made by hand (`syncStoryNow`). */
@@ -379,6 +392,55 @@ export class SyncEngineService {
   }
 
   /**
+   * Imports the public favourites snapshot a pull carried beside the operations.
+   *
+   * The snapshot is the authoritative source for collaborators' favourites: it closes gaps left
+   * by stories imported without old logs and by cursors of clients that had already moved on
+   * before public visibility was enabled. The server excludes the current user's rows so as not
+   * to overwrite a local change of theirs that is still to be sent in the next step of the same
+   * cycle.
+   */
+  private async importPublicFavorites(storyId: string, publicFavorites: Favorite[]): Promise<void> {
+    if (publicFavorites.length === 0) return;
+    const favoriteHandler = this.entityHandlers.get('Favorite');
+    if (!favoriteHandler) {
+      throw new Error('Favorite sync handler is not registered.');
+    }
+    for (const favorite of publicFavorites) {
+      const localFavorite = (await favoriteHandler.getById(favorite.id)) as Favorite | undefined;
+      const changed =
+        !localFavorite ||
+        localFavorite.version !== favorite.version ||
+        localFavorite.isDeleted !== favorite.isDeleted ||
+        localFavorite.entityId !== favorite.entityId ||
+        localFavorite.entityType !== favorite.entityType ||
+        localFavorite.userId !== favorite.userId;
+      if (!changed) continue;
+
+      await this.pull.applyRemoteCreate(
+        protectRemoteUpdate({
+          type: 'create',
+          entity: 'Favorite',
+          id: favorite.id,
+          data: favorite,
+          version: favorite.version,
+        } as CreateStoryUpdate) as CreateStoryUpdate,
+        favoriteHandler,
+      );
+
+      this.dependencies.events.emit(
+        'favorite_changed',
+        storyId,
+        favorite.entityType,
+        favorite.entityId,
+        favorite.userId,
+      );
+      const targetEvent = FAVORITE_TARGET_EVENTS[favorite.entityType];
+      if (targetEvent) this.dependencies.events.emit(targetEvent, storyId, favorite.entityId);
+    }
+  }
+
+  /**
    * Runs one full pull/push cycle: 'offline' when the server was unreachable, 'failed' when the
    * pull or the push failed, 'ok' when both phases ran (even with conflicts or skipped operations).
    *
@@ -414,21 +476,12 @@ export class SyncEngineService {
     };
     this.cycleBinding = binding;
     const { storyId, db } = binding;
+    const database = createSyncDatabase(db);
 
     try {
       throwIfSyncAborted(signal);
       // 1. Get local story details and initial server max operation version
-      const localStory = await db.query.stories.findFirst({
-        where: eq(schema.stories.id, storyId),
-        columns: {
-          id: true,
-          version: true,
-          lastServerSyncedLog: true,
-          lastPublicFavoriteLog: true,
-          myRole: true,
-          favoriteBehavior: true,
-        },
-      });
+      const localStory = await database.story(storyId);
 
       if (!localStory) {
         logger.debug(`Story with ID ${storyId} not found locally.`);
@@ -466,14 +519,11 @@ export class SyncEngineService {
       // durable regardless of the push outcome.
       const persistPullProgress = async (): Promise<void> => {
         const roleChanged = myRole && myRole !== localStory.myRole;
-        await db
-          .update(schema.stories)
-          .set({
-            lastServerSyncedLog: highestAppliedRemoteVersion,
-            lastPublicFavoriteLog: highestAppliedPublicFavoriteVersion,
-            ...(myRole ? { myRole } : {}),
-          })
-          .where(eq(schema.stories.id, storyId));
+        await database.writeStorySyncState(storyId, {
+          lastServerSyncedLog: highestAppliedRemoteVersion,
+          lastPublicFavoriteLog: highestAppliedPublicFavoriteVersion,
+          ...(myRole ? { myRole } : {}),
+        });
         if (roleChanged) {
           this.dependencies.events.emit('story_role_changed', storyId);
         }
@@ -507,51 +557,7 @@ export class SyncEngineService {
           logger.debug(`No new remote updates for story ${storyId} since version ${lastSyncedLog}`);
         }
 
-        // The public snapshot is the authoritative source for collaborators' favourites. It closes gaps left by
-        // stories imported without old logs and by cursors of clients that had already moved on before public
-        // visibility was enabled. The server excludes the current user's rows so as not to overwrite a local
-        // change of theirs that is still to be sent in the next step of this same cycle.
-        if (publicFavorites.length > 0) {
-          const favoriteHandler = this.entityHandlers.get('Favorite');
-          if (!favoriteHandler) {
-            throw new Error('Favorite sync handler is not registered.');
-          }
-
-          for (const favorite of publicFavorites) {
-            const localFavorite = (await favoriteHandler.getById(favorite.id)) as
-              | Favorite
-              | undefined;
-            const changed =
-              !localFavorite ||
-              localFavorite.version !== favorite.version ||
-              localFavorite.isDeleted !== favorite.isDeleted ||
-              localFavorite.entityId !== favorite.entityId ||
-              localFavorite.entityType !== favorite.entityType ||
-              localFavorite.userId !== favorite.userId;
-            if (!changed) continue;
-
-            await this.pull.applyRemoteCreate(
-              protectRemoteUpdate({
-                type: 'create',
-                entity: 'Favorite',
-                id: favorite.id,
-                data: favorite,
-                version: favorite.version,
-              } as CreateStoryUpdate) as CreateStoryUpdate,
-              favoriteHandler,
-            );
-
-            this.dependencies.events.emit(
-              'favorite_changed',
-              storyId,
-              favorite.entityType,
-              favorite.entityId,
-              favorite.userId,
-            );
-            const targetEvent = FAVORITE_TARGET_EVENTS[favorite.entityType];
-            if (targetEvent) this.dependencies.events.emit(targetEvent, storyId, favorite.entityId);
-          }
-        }
+        await this.pullExtras.apply({ scopeId: storyId, extras: { publicFavorites } });
       } catch (pullError) {
         if (isAbortError(pullError)) throw pullError;
         if (isOfflineError(pullError)) {

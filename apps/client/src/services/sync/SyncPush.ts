@@ -7,18 +7,15 @@ import type {
   UpdateStoryUpdate,
 } from '@keres/shared';
 import { MAX_SYNC_BATCH_SIZE, safeParseStoryUpdate } from '@keres/shared';
-import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm';
-import * as schema from '@/src/db/schema';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { withOpLogLock } from '@/src/utils/sync/opLogMutex';
-import { trimSyncedOperationLogs } from '@/src/services/sync/syncUtils';
-import { columnsOf, getEntityTable, toEntityColumns } from '@/src/db/entityTableRegistry';
 import { raiseConflictsServerVersion, withoutDerivedPosition } from './syncConflictHelpers';
 import {
   findContestedFields,
   mergeLocalOperationPayloads,
 } from '@/src/services/sync/SyncConflictService';
 import type { SyncContext } from './SyncContext';
+import { databaseOf, type OperationLogRow, type SyncDatabase } from './syncDatabase';
 import { foldIntoTwin, isFoldableDuplicate } from './duplicateFold';
 import { foldRoutePaths } from './routePaths';
 import {
@@ -55,6 +52,11 @@ export class SyncPush {
     this.maxRounds = options?.maxRounds ?? PUSH_MAX_ROUNDS;
   }
 
+  /** The engine's dialect-free view of the local database. */
+  private get database(): SyncDatabase {
+    return databaseOf(this.context);
+  }
+
   /** What the last push refused: read after `pushPendingOperations` by a save the person made by hand. */
   public get lastOutcome(): PushOutcomeReport {
     return this.outcome;
@@ -74,7 +76,7 @@ export class SyncPush {
     for (let chunk = 0; chunk < this.maxRounds; chunk += 1) {
       roundsRun = chunk + 1;
       const pending = await this.getPushableOperations();
-      const mapped: { op: schema.OperationLogSelect; update: StoryUpdate }[] = [];
+      const mapped: { op: OperationLogRow; update: StoryUpdate }[] = [];
       for (const op of pending) {
         const built = this.tryBuildStoryUpdateFromLocalOp(op);
         if (built.update) {
@@ -93,11 +95,7 @@ export class SyncPush {
               `Quarantine failed for operation ${op.id}, retrying on the next push:`,
               detailOf(quarantineError),
             );
-            await this.context
-              .db()!
-              .update(schema.operationLogs)
-              .set({ conflictState: null })
-              .where(eq(schema.operationLogs.id, op.id));
+            await this.database.setConflictState(op.id, null);
             continue;
           }
           quarantinedEntities.add(syncEntityKey(op.entityType, op.entityId));
@@ -155,7 +153,7 @@ export class SyncPush {
     // Retention: synchronized history beyond the newest 100 is display-only weight. Best effort -
     // a trim failure must never fail the push that just succeeded.
     try {
-      await trimSyncedOperationLogs(this.context.db()!, this.context.storyId()!);
+      await this.database.trim(this.context.storyId()!);
     } catch (trimError) {
       logger.debug(
         `Error trimming synchronized operations for story ${this.context.storyId()}:`,
@@ -176,7 +174,7 @@ export class SyncPush {
    * every retry - so an envelope it would refuse is quarantined here instead of sent.
    */
   private tryBuildStoryUpdateFromLocalOp(
-    op: schema.OperationLogSelect,
+    op: OperationLogRow,
   ): { update: StoryUpdate; reason: null } | { update: null; reason: string } {
     const built = this.buildStoryUpdateFromLocalOp(op);
     if (!built.update) return built;
@@ -190,7 +188,7 @@ export class SyncPush {
   }
 
   private buildStoryUpdateFromLocalOp(
-    op: schema.OperationLogSelect,
+    op: OperationLogRow,
   ): { update: StoryUpdate; reason: null } | { update: null; reason: string } {
     let payloadData: Record<string, unknown> | null = null;
     try {
@@ -283,7 +281,7 @@ export class SyncPush {
    * a silent loss, only a decision handed to the user.
    */
   private async quarantineUnpushableOperation(
-    op: schema.OperationLogSelect,
+    op: OperationLogRow,
     reason: string,
   ): Promise<void> {
     let localValues: Record<string, unknown> = {};
@@ -307,11 +305,7 @@ export class SyncPush {
         ? op.operationType
         : 'update';
 
-    await this.context
-      .db()!
-      .update(schema.operationLogs)
-      .set({ conflictState: 'conflicted' })
-      .where(eq(schema.operationLogs.id, op.id));
+    await this.database.setConflictState(op.id, 'conflicted');
     await this.context.conflictService().recordConflict({
       storyId: this.context.storyId()!,
       entityType: op.entityType,
@@ -332,21 +326,8 @@ export class SyncPush {
    * Excluding the conflicted ones is what stops the cycle from resending forever an operation the server
    * has already refused.
    */
-  private async getPushableOperations(): Promise<schema.OperationLogSelect[]> {
-    return this.context.db()!.query.operationLogs.findMany({
-      where: and(
-        eq(schema.operationLogs.storyId, this.context.storyId()!),
-        eq(schema.operationLogs.isSynced, false),
-        isNull(schema.operationLogs.conflictState),
-      ),
-      // Ordered by operationVersion (strictly monotonic per story), not createdAt: the SQLite
-      // timestamp column only has second precision, so two writes in the same second (e.g. a
-      // Gallery create immediately followed by its GalleryRelation create) could tie under
-      // createdAt and push in the wrong order, making the server reject the dependent create.
-      // The id tiebreak keeps the order deterministic even if two rows ever share a version
-      // (legacy imports), instead of pushing them in whatever order the query returns.
-      orderBy: ({ operationVersion, id }) => [asc(operationVersion), asc(id)],
-    });
+  private async getPushableOperations(): Promise<OperationLogRow[]> {
+    return this.database.readPushable(this.context.storyId()!);
   }
 
   /**
@@ -357,16 +338,8 @@ export class SyncPush {
   public async getUnsyncedOperationsForEntity(
     entityType: string,
     entityId: string,
-  ): Promise<schema.OperationLogSelect[]> {
-    return this.context.db()!.query.operationLogs.findMany({
-      where: and(
-        eq(schema.operationLogs.storyId, this.context.storyId()!),
-        eq(schema.operationLogs.entityType, entityType),
-        eq(schema.operationLogs.entityId, entityId),
-        eq(schema.operationLogs.isSynced, false),
-      ),
-      orderBy: ({ operationVersion, id }) => [asc(operationVersion), asc(id)],
-    });
+  ): Promise<OperationLogRow[]> {
+    return this.database.readPendingForEntity(this.context.storyId()!, entityType, entityId);
   }
 
   /**
@@ -375,7 +348,7 @@ export class SyncPush {
    * them in sequence.
    */
   public async rebasePendingOperations(
-    pendingLocalOps: schema.OperationLogSelect[],
+    pendingLocalOps: OperationLogRow[],
     newEntityVersion?: number,
   ): Promise<void> {
     if (typeof newEntityVersion !== 'number') {
@@ -401,11 +374,7 @@ export class SyncPush {
       }
       // The engine derives the base as `payload.version - 1`, so we write base + 1.
       payload.version = base + 1;
-      await this.context
-        .db()!
-        .update(schema.operationLogs)
-        .set({ payload: JSON.stringify(payload) })
-        .where(eq(schema.operationLogs.id, op.id));
+      await this.database.setPayload(op.id, payload);
       base += 1;
       rebased += 1;
     }
@@ -418,14 +387,9 @@ export class SyncPush {
     // has no row to advance.
     const first = pendingLocalOps[0];
     if (first) {
-      const table = getEntityTable(first.entityType);
-      if (table) {
-        await this.context
-          .db()!
-          .update(table)
-          .set({ version: newEntityVersion + rebased })
-          .where(eq(columnsOf(table).id, first.entityId));
-      }
+      await this.database.writeEntityFields(first.entityType, first.entityId, {
+        version: newEntityVersion + rebased,
+      });
     }
   }
 
@@ -438,7 +402,7 @@ export class SyncPush {
    */
   public async applyPushResult(
     result: SyncPushResult,
-    pushedOperations: schema.OperationLogSelect[],
+    pushedOperations: OperationLogRow[],
     options: { silent?: boolean } = {},
   ): Promise<{ applied: number; conflicts: number }> {
     const notifier = this.context.notifier();
@@ -453,13 +417,10 @@ export class SyncPush {
         'SyncEngineService: server did not report per-operation results, assuming the whole batch was applied.',
       );
       const firstVersion = (result?.serverMaxOperationVersion || 0) - pushedOperations.length + 1;
-      for (const [index, op] of pushedOperations.entries()) {
-        await this.context
-          .db()!
-          .update(schema.operationLogs)
-          .set({ isSynced: true, serverOperationVersion: firstVersion + index })
-          .where(eq(schema.operationLogs.id, op.id));
-      }
+      await this.database.markBatchApplied(
+        pushedOperations.map((op) => op.id),
+        firstVersion,
+      );
       entityEventEmitter.emit('operation_log_updated', this.context.storyId());
       return { applied: pushedOperations.length, conflicts: 0 };
     }
@@ -470,11 +431,7 @@ export class SyncPush {
         continue;
       }
       acceptedOperationIds.add(entry.clientOperationId);
-      await this.context
-        .db()!
-        .update(schema.operationLogs)
-        .set({ isSynced: true, serverOperationVersion: entry.operationVersion })
-        .where(eq(schema.operationLogs.id, entry.clientOperationId));
+      await this.database.markApplied(entry.clientOperationId, entry.operationVersion);
     }
 
     // An accepted operation moved its entity on the server; a conflict still pending on it must
@@ -634,32 +591,16 @@ export class SyncPush {
       relatedOps.length > 0 &&
       onlyMoves(entityType, localValues)
     ) {
-      await this.context
-        .db()!
-        .update(schema.operationLogs)
-        .set({ conflictState: 'abandoned', isSynced: true })
-        .where(
-          inArray(
-            schema.operationLogs.id,
-            relatedOps.map((op) => op.id),
-          ),
-        );
-      const table = getEntityTable(entityType);
-      if (table) {
-        const tombstone = toEntityColumns(
-          entityType,
-          withoutDerivedPosition(entityType, first.serverEntity ?? {}),
-        );
-        await this.context
-          .db()!
-          .update(table)
-          .set({
-            ...tombstone,
-            isDeleted: true,
-            ...(typeof first.serverVersion === 'number' ? { version: first.serverVersion } : {}),
-          } as never)
-          .where(eq(columnsOf(table).id, entityId));
-      }
+      await this.database.markAbandoned(relatedOps.map((op) => op.id));
+      const tombstone = this.database.entityColumns(
+        entityType,
+        withoutDerivedPosition(entityType, first.serverEntity ?? {}),
+      );
+      await this.database.writeEntityFields(entityType, entityId, {
+        ...tombstone,
+        isDeleted: true,
+        ...(typeof first.serverVersion === 'number' ? { version: first.serverVersion } : {}),
+      });
       return true;
     }
 
@@ -714,19 +655,12 @@ export class SyncPush {
         // visually) while the pending operation still carries them to the server, leaving the
         // row and the server diverged after the push succeeds. The derived position is never
         // written - it follows the rank.
-        const table = getEntityTable(entityType);
-        if (table) {
-          const columns = toEntityColumns(
-            entityType,
-            withoutDerivedPosition(entityType, { ...first.serverEntity, ...localValues }),
-          );
-          if (Object.keys(columns).length > 0) {
-            await this.context
-              .db()!
-              .update(table)
-              .set(columns)
-              .where(eq(columnsOf(table).id, entityId));
-          }
+        const columns = this.database.entityColumns(
+          entityType,
+          withoutDerivedPosition(entityType, { ...first.serverEntity, ...localValues }),
+        );
+        if (Object.keys(columns).length > 0) {
+          await this.database.writeEntityFields(entityType, entityId, columns);
         }
         await this.rebasePendingOperations(relatedOps, first.serverVersion);
         return true;
@@ -753,19 +687,11 @@ export class SyncPush {
 
   /** The latest server operation on the entity this device holds - pulled, or its own acked. */
   private async lastServerOperationOf(entityType: string, entityId: string): Promise<number> {
-    const rows = await this.context
-      .db()!
-      .select({ last: max(schema.operationLogs.serverOperationVersion) })
-      .from(schema.operationLogs)
-      .where(
-        and(
-          eq(schema.operationLogs.storyId, this.context.storyId()!),
-          eq(schema.operationLogs.entityType, entityType),
-          eq(schema.operationLogs.entityId, entityId),
-          eq(schema.operationLogs.isSynced, true),
-        ),
-      );
-    return rows[0]?.last ?? 0;
+    return this.database.maxServerVersionForEntity(
+      this.context.storyId()!,
+      entityType,
+      entityId,
+    );
   }
 }
 

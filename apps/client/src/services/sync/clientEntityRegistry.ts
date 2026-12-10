@@ -139,12 +139,3 @@ CLIENT_ENTITY_REGISTRY.assertComplete(getStorySyncEntityTypes());
 export function getClientEntityDefinition(name: string): ClientEntityDefinition | undefined {
   return CLIENT_ENTITY_REGISTRY.get(name);
 }
-
-/** A fresh, unbound handler for the entity; the caller binds its database. */
-export function getClientEntityHandler(name: string): ClientSyncEntityHandler | undefined {
-  return CLIENT_ENTITY_REGISTRY.get(name)?.createHandler();
-}
-
-export function clientProtectedFields(name: string): ReadonlySet<string> {
-  return new Set(CLIENT_ENTITY_REGISTRY.get(name)?.protectedFields ?? CLIENT_COMMON_PROTECTED_FIELDS);
-}

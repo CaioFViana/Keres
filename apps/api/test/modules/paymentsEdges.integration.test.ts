@@ -1,5 +1,5 @@
 import { PAYMENT_RENEWAL_GRACE_HOURS } from '@keres/shared/metadata/Payments';
-import { addBillingPeriod } from '@keres/shared/utils/billingPeriod';
+import { addBillingPeriod, dailyCents } from '@keres/shared/utils/billingPeriod';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
@@ -353,31 +353,65 @@ describe('changing plan while time is left', () => {
     return paidAt;
   }
 
-  /** How many days past one bought period from `paidAt` the subscription now runs: what the time left became. */
+  /**
+   * Where a switch of plan puts the new period's start: the time left on the old plan is valued at its
+   * daily price and bought back at the new plan's daily price. Measured from `paidAt`, so the day count
+   * never crosses two calendar months of different lengths (see `expectedSwitchUntil`).
+   */
+  const convertedStartFor = (paidAt: Date, runsUntil: Date, oldCents: number, newCents: number) =>
+    new Date(
+      paidAt.getTime() +
+        Math.floor(
+          (runsUntil.getTime() - paidAt.getTime()) *
+            (dailyCents(oldCents, 'monthly') / dailyCents(newCents, 'monthly')),
+        ),
+    );
+
+  /** The paid-until a switch should leave: the converted start plus the calendar month the payment buys. */
+  const expectedSwitchUntil = (paidAt: Date, runsUntil: Date, oldCents: number, newCents: number) =>
+    addBillingPeriod(convertedStartFor(paidAt, runsUntil, oldCents, newCents), 'monthly');
+
+  /** How many days past one bought period from `paidAt` the subscription now runs, for the no-conversion cases. */
   const extraDays = async (user: TestUser, paidAt: Date) =>
     daysBetween(addBillingPeriod(paidAt, 'monthly'), (await subscriptionOf(user)).paidUntil);
 
   it('converts twenty days of a R$ 25 plan into about seven days of a R$ 70 one, on top of what was bought', async () => {
     await subscribedTo(ana, cheapId, 20);
+    const runsUntil = (await subscriptionOf(ana)).paidUntil;
 
     const paidAt = await buyPlan(ana, dearId);
 
     expect((await subscriptionOf(ana)).tierId).toBe(dearId);
     // 20 days × 25/70 ≈ 7.1 - nowhere near the 20 a plain carry-over would have kept.
-    const extra = await extraDays(ana, paidAt);
-    expect(extra).toBeGreaterThan(6);
-    expect(extra).toBeLessThan(8);
+    const converted = daysBetween(paidAt, convertedStartFor(paidAt, runsUntil, 2500, 7000));
+    expect(converted).toBeGreaterThan(6);
+    expect(converted).toBeLessThan(8);
+    expect(
+      Math.abs(
+        (await subscriptionOf(ana)).paidUntil.getTime() -
+          expectedSwitchUntil(paidAt, runsUntil, 2500, 7000).getTime(),
+      ),
+    ).toBeLessThan(1000);
     expect((await tierEnforcementService.getEffectiveTier(ana.userId))?.id).toBe(dearId);
   });
 
   it('converts into more days when the new plan is the cheaper one', async () => {
     await subscribedTo(ana, dearId, 20, { amountCents: 7000 });
+    const runsUntil = (await subscriptionOf(ana)).paidUntil;
 
     const paidAt = await buyPlan(ana, cheapId);
 
-    const extra = await extraDays(ana, paidAt);
-    expect(extra).toBeGreaterThan(20 * (70 / 25) - 3);
-    expect(extra).toBeLessThan(20 * (70 / 25) + 3);
+    // 20 days at R$ 70 buy about 56 at R$ 25, more than the 20 a plain carry-over would keep. Counted from
+    // the payment; the old helper round-tripped through calendar months and lost the shorter month's days.
+    const converted = daysBetween(paidAt, convertedStartFor(paidAt, runsUntil, 7000, 2500));
+    expect(converted).toBeGreaterThan(20 * (70 / 25) - 1);
+    expect(converted).toBeLessThan(20 * (70 / 25) + 1);
+    expect(
+      Math.abs(
+        (await subscriptionOf(ana)).paidUntil.getTime() -
+          expectedSwitchUntil(paidAt, runsUntil, 7000, 2500).getTime(),
+      ),
+    ).toBeLessThan(1000);
   });
 
   it('does not turn a year of a cheap plan into a year of an expensive one', async () => {
@@ -398,11 +432,19 @@ describe('changing plan while time is left', () => {
       providerReference: null,
     });
 
+    const runsUntil = (await subscriptionOf(ana)).paidUntil;
+
     const paidAt = await buyPlan(ana, dearId);
 
-    const extra = await extraDays(ana, paidAt);
-    expect(extra).toBeGreaterThan(5);
-    expect(extra).toBeLessThan(9);
+    const converted = daysBetween(paidAt, convertedStartFor(paidAt, runsUntil, 2500, 7000));
+    expect(converted).toBeGreaterThan(5);
+    expect(converted).toBeLessThan(9);
+    expect(
+      Math.abs(
+        (await subscriptionOf(ana)).paidUntil.getTime() -
+          expectedSwitchUntil(paidAt, runsUntil, 2500, 7000).getTime(),
+      ),
+    ).toBeLessThan(1000);
   });
 
   it('converts nothing when the old plan has no price at all to value the time by', async () => {

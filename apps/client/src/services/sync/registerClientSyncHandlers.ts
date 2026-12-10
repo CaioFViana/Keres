@@ -10,7 +10,10 @@ import type { ClientSyncEntityHandler } from '@/src/services/entity-sync-handler
  */
 export function registerClientSyncHandlers(): Map<string, ClientSyncEntityHandler> {
   const handlers = new Map(
-    CLIENT_ENTITY_REGISTRY.list().map((definition) => [definition.name, definition.handler]),
+    CLIENT_ENTITY_REGISTRY.list().map((definition) => [
+      definition.name,
+      definition.createHandler(),
+    ]),
   );
   assertStorySyncHandlerCoverage(handlers.keys());
   return handlers;

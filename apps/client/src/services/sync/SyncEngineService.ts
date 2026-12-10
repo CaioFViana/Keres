@@ -24,6 +24,7 @@ import { SyncPush, type PushOutcomeReport } from './SyncPush';
 import { SyncMedia } from './SyncMedia';
 import type { SyncNotifier } from './SyncNotifier';
 import { heldStorySaveReport } from './heldStorySave';
+import { databaseOf } from './syncDatabase';
 import { protectRemoteUpdate, throwIfSyncAborted } from './syncPure';
 import { FAVORITE_TARGET_EVENTS, type SyncEventPublisher } from './syncEvents';
 import { logger } from '@/src/utils/logging/logger';
@@ -135,6 +136,7 @@ export class SyncEngineService {
     });
     this.pullApply = new SyncPullApply({
       pull: this.pull,
+      database: () => databaseOf(syncContext),
       getUnsyncedOperationsForEntity: (entityType, entityId) =>
         this.push.getUnsyncedOperationsForEntity(entityType, entityId),
       entityHandlers: this.entityHandlers,

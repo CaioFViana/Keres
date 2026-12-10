@@ -1,8 +1,5 @@
 import type { FavoriteEntityType, StoryUpdate } from '@keres/shared';
-import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { AppDrizzleClient, AppDrizzleTransaction } from '@/src/db';
-import * as schema from '@/src/db/schema';
-import type { OperationLogSelect } from '@/src/db/schema';
 import type { ClientSyncEntityHandler } from '@/src/services/entity-sync-handlers/ClientSyncEntityHandler';
 import { withOpLogLock } from '@/src/utils/sync/opLogMutex';
 import type { SyncNotifier } from './SyncNotifier';
@@ -16,6 +13,7 @@ import {
   syncEntityKey,
   withRankProtocol,
 } from './syncPure';
+import type { OperationLogRow, SyncDatabase } from './syncDatabase';
 import { logger } from '@/src/utils/logging/logger';
 
 /**
@@ -38,11 +36,13 @@ const remoteFailureKey = (update: StoryUpdate): number | string =>
 
 export interface SyncPullApplyDependencies {
   pull: SyncPull;
+  /** The engine's dialect-free view of the local database, bound to the active cycle. */
+  database: () => SyncDatabase;
   /** Every unsynchronized local operation of one entity (pushable or held in a conflict). */
   getUnsyncedOperationsForEntity: (
     entityType: string,
     entityId: string,
-  ) => Promise<OperationLogSelect[]>;
+  ) => Promise<OperationLogRow[]>;
   entityHandlers: Map<string, ClientSyncEntityHandler>;
   notifier: SyncNotifier;
   events: SyncEventPublisher;
@@ -79,28 +79,15 @@ export class SyncPullApply {
    * matter for it.
    */
   private async loadIncorporatedOperations(
-    db: AppDrizzleClient,
     storyId: string,
     remoteUpdates: StoryUpdate[],
   ): Promise<Map<string, IncorporatedOperation[]>> {
     const byEntity = new Map<string, IncorporatedOperation[]>();
     const versions = remoteUpdates.map((update) => update.operationVersion ?? 0);
     if (versions.length === 0) return byEntity;
-    const rows = await db.query.operationLogs.findMany({
-      where: and(
-        eq(schema.operationLogs.storyId, storyId),
-        eq(schema.operationLogs.isSynced, true),
-        isNull(schema.operationLogs.conflictState),
-        gt(schema.operationLogs.serverOperationVersion, Math.min(...versions)),
-      ),
-      columns: {
-        entityType: true,
-        entityId: true,
-        operationType: true,
-        payload: true,
-        serverOperationVersion: true,
-      },
-    });
+    const rows = await this.dependencies
+      .database()
+      .readIncorporatedOperations(storyId, Math.min(...versions));
     const add = (key: string, entry: IncorporatedOperation) => {
       const bucket = byEntity.get(key);
       if (bucket) bucket.push(entry);
@@ -137,7 +124,7 @@ export class SyncPullApply {
       const masked = maskSupersededUpdate(update, incorporated, exists);
       if (!masked) {
         // Everything it wrote was superseded by history this device already holds.
-        await db.transaction(record);
+        await this.dependencies.database().transaction(record);
         return false;
       }
       update = masked;
@@ -150,7 +137,7 @@ export class SyncPullApply {
     if (pendingLocalOps.length > 0) {
       const outcome = await pull.reconcileRemoteUpdate(update, pendingLocalOps, handler);
       markEntityUpdated(update.entity, update.id);
-      await db.transaction(record);
+      await this.dependencies.database().transaction(record);
       return outcome.conflicted;
     }
 
@@ -158,7 +145,7 @@ export class SyncPullApply {
     // next launch re-applies while the cursor already moved on. The lock held around the
     // transaction keeps a concurrent local write from joining it and being rolled back with an
     // apply failure.
-    await db.transaction(async (tx) => {
+    await this.dependencies.database().transaction(async (tx) => {
       // Handlers hold the database from bind time; rebind to the transaction for the apply so the
       // entity write joins it. The engine runs one cycle at a time and the binding is restored
       // below, so no other applier can observe the swap.
@@ -202,7 +189,7 @@ export class SyncPullApply {
 
     logger.debug(`Received ${totalUpdates} remote updates. Applying to local DB...`);
 
-    const incorporatedByEntity = await this.loadIncorporatedOperations(db, storyId, remoteUpdates);
+    const incorporatedByEntity = await this.loadIncorporatedOperations(storyId, remoteUpdates);
     let conflictsDetected = 0;
     let pullBlocked = false;
 
@@ -331,10 +318,7 @@ export class SyncPullApply {
       if (!eventName) continue;
       for (const entityId of ids) {
         if (entity === 'Favorite') {
-          const favorite = await db.query.favorites.findFirst({
-            where: eq(schema.favorites.id, entityId),
-            columns: { entityId: true, entityType: true, userId: true },
-          });
+          const favorite = await this.dependencies.database().favoriteTarget(entityId);
           if (favorite) {
             events.emit(
               'favorite_changed',

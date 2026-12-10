@@ -1,69 +1,30 @@
-import { getTableColumns } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
-import * as schema from '@/src/db/schema';
 import type { WireValues } from '@/src/types/wireValues';
+import { CLIENT_ENTITY_DEFINITIONS, getClientEntityDefinition } from '@/src/services/sync/clientEntityRegistry';
+import {
+  CLIENT_COMMON_PROTECTED_FIELDS,
+  normalizeEntityColumns,
+  omitProtectedFields,
+} from './entityColumns';
+
+export type EntityTable = SQLiteTable & Record<string, SQLiteColumn>;
 
 /**
  * A map from entity name (the same one used in the operation log and in the
  * synchronization protocol) to the corresponding local table.
  *
- * It exists because conflict resolution needs to write to an entity chosen at
- * runtime: the screen knows the conflict is a `'Chapter'` one, but it cannot
- * import the chapters table statically without repeating that switch in every path.
+ * It is derived from the client entity registry: the registry is the single list of synchronized
+ * entities, and this map exists for the call sites that need a table chosen at runtime (conflict
+ * resolution, global search, package export).
  */
-export const ENTITY_TABLES = {
-  AttributeValue: schema.attributeValues,
-  Board: schema.boards,
-  Sketch: schema.sketches,
-  ScenePage: schema.scenePages,
-  SceneMusic: schema.sceneMusic,
-  Song: schema.songs,
-  Chapter: schema.chapters,
-  Character: schema.characters,
-  ChapterAnchor: schema.chapterAnchors,
-  CharacterRelation: schema.characterRelations,
-  CharacterScene: schema.characterScenes,
-  Choice: schema.choices,
-  ChoiceCheck: schema.choiceChecks,
-  ChoiceCheckGroup: schema.choiceCheckGroups,
-  Comment: schema.comments,
-  Effect: schema.effects,
-  Favorite: schema.favorites,
-  Gallery: schema.galleries,
-  GalleryRelation: schema.galleryRelations,
-  Item: schema.items,
-  ItemJourney: schema.itemJourneys,
-  Location: schema.locations,
-  LocationMap: schema.locationMaps,
-  Mode: schema.modes,
-  LocationRelation: schema.locationRelations,
-  Note: schema.notes,
-  NoteRelation: schema.noteRelations,
-  Plot: schema.plots,
-  PlotScene: schema.plotScenes,
-  Route: schema.routes,
-  RouteStep: schema.routeSteps,
-  Scene: schema.scenes,
-  Stat: schema.stats,
-  StatRelation: schema.statRelations,
-  StatStrength: schema.statStrengths,
-  SeeAlsoRelation: schema.seeAlsoRelations,
-  Story: schema.stories,
-  StorySchemaField: schema.storySchemaFields,
-  Suggestion: schema.suggestions,
-  Tag: schema.tags,
-  TagRelation: schema.tagRelations,
-  StoryCalendar: schema.storyCalendars,
-  StoryArc: schema.storyArcs,
-  WorldRule: schema.worldRules,
-} as const;
+export const ENTITY_TABLES: Record<string, EntityTable> = Object.fromEntries(
+  CLIENT_ENTITY_DEFINITIONS.map((definition) => [definition.name, definition.table]),
+) as Record<string, EntityTable>;
 
-export type SyncableEntityName = keyof typeof ENTITY_TABLES;
+export type SyncableEntityName = string;
 
-export function getEntityTable(entityType: string) {
-  return (ENTITY_TABLES as Record<string, (typeof ENTITY_TABLES)[SyncableEntityName] | undefined>)[
-    entityType
-  ];
+export function getEntityTable(entityType: string): EntityTable | undefined {
+  return getClientEntityDefinition(entityType)?.table as EntityTable | undefined;
 }
 
 /**
@@ -75,60 +36,20 @@ export function columnsOf(table: SQLiteTable): Record<string, SQLiteColumn> {
   return table as unknown as Record<string, SQLiteColumn>;
 }
 
-/** Date fields: they arrive as strings in JSON while the local tables expect `Date`. */
-const DATE_FIELDS = new Set(['createdAt', 'updatedAt', 'deletedAt']);
-
-/**
- * Fields that must never be overwritten from an external payload, because they are the row's
- * identity or are administered by the synchronization engine itself.
- */
-const PROTECTED_FIELDS = new Set([
-  'id',
-  'storyId',
-  'serverId',
-  'lastOperationLog',
-  'lastServerSyncedLog',
-  'lastPublicFavoriteLog',
-  'myRole',
-]);
-
-const PROTECTED_BY_ENTITY: Record<string, ReadonlySet<string>> = {
-  Story: new Set(['userId']),
-  // Device-local transfer state: no remote payload may ever set it (a junk key from a
-  // compromised/newer server would otherwise reach Gallery's raw `.set()` spread and, e.g.,
-  // point `localPath` at an arbitrary path or flip a pending download to `downloaded`).
-  Gallery: new Set(['localPath', 'uploadState', 'downloadState', 'thumbnailPath']),
-};
-
 /**
  * Normalizes an object coming from JSON into something drizzle accepts in a `.set()`:
  * it converts dates, discards protected fields and ignores keys that do not exist in the table.
  */
 export function toEntityColumns(entityType: string, values: WireValues): WireValues {
-  const table = getEntityTable(entityType);
-  if (!table) {
+  const definition = getClientEntityDefinition(entityType);
+  if (!definition) {
     return {};
   }
-
-  const columns = new Set(Object.keys(getTableColumns(table)));
-  const normalized: WireValues = {};
-
-  for (const [key, value] of Object.entries(values)) {
-    if (
-      PROTECTED_FIELDS.has(key) ||
-      PROTECTED_BY_ENTITY[entityType]?.has(key) ||
-      !columns.has(key)
-    ) {
-      continue;
-    }
-    if (DATE_FIELDS.has(key)) {
-      normalized[key] = value ? new Date(value) : null;
-      continue;
-    }
-    normalized[key] = value;
-  }
-
-  return normalized;
+  return normalizeEntityColumns(
+    definition.table,
+    new Set(definition.protectedFields ?? CLIENT_COMMON_PROTECTED_FIELDS),
+    values,
+  );
 }
 
 /** It discards local bookkeeping columns even when the entity is not in the registry. */
@@ -136,12 +57,9 @@ export function omitClientProtectedFields(
   entityType: string,
   payload: WireValues | undefined,
 ): WireValues {
-  const out: WireValues = { ...(payload ?? {}) };
-  for (const key of PROTECTED_FIELDS) {
-    delete out[key];
-  }
-  for (const key of PROTECTED_BY_ENTITY[entityType] ?? []) {
-    delete out[key];
-  }
-  return out;
+  const definition = getClientEntityDefinition(entityType);
+  return omitProtectedFields(
+    new Set(definition?.protectedFields ?? CLIENT_COMMON_PROTECTED_FIELDS),
+    payload,
+  );
 }

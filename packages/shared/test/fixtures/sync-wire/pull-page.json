@@ -1,0 +1,79 @@
+{
+  "message": "Pull request received for story 01ARZ3NDEKTSV4RRFFQ69G5FAW",
+  "updates": [
+    {
+      "type": "create",
+      "entity": "Character",
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "version": 1,
+      "operationVersion": 4,
+      "operationTime": "2026-12-09T12:00:00.000Z",
+      "originatingUser": "01ARZ3NDEKTSV4RRFFQ69G5FB0",
+      "operationId": "01ARZ3NDEKTSV4RRFFQ69G5FC0",
+      "clientOperationId": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+      "data": {
+        "name": "Keres",
+        "version": 1,
+        "createdAt": "2026-12-09T12:00:00.000Z",
+        "updatedAt": "2026-12-09T12:00:00.000Z",
+        "isDeleted": false,
+        "deletedAt": null
+      }
+    },
+    {
+      "type": "update",
+      "entity": "Character",
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "version": 2,
+      "operationVersion": 5,
+      "operationTime": "2026-12-09T12:01:00.000Z",
+      "originatingUser": "01ARZ3NDEKTSV4RRFFQ69G5FB0",
+      "operationId": "01ARZ3NDEKTSV4RRFFQ69G5FC1",
+      "clientOperationId": "01ARZ3NDEKTSV4RRFFQ69G5FB2",
+      "changes": {
+        "name": "Nyx",
+        "version": 2,
+        "updatedAt": "2026-12-09T12:01:00.000Z"
+      }
+    },
+    {
+      "type": "delete",
+      "entity": "Character",
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "version": 3,
+      "operationVersion": 6,
+      "operationTime": "2026-12-09T12:02:00.000Z",
+      "originatingUser": "01ARZ3NDEKTSV4RRFFQ69G5FB0",
+      "operationId": "01ARZ3NDEKTSV4RRFFQ69G5FC2",
+      "clientOperationId": "01ARZ3NDEKTSV4RRFFQ69G5FB3",
+      "data": {
+        "name": "Nyx",
+        "version": 3,
+        "createdAt": "2026-12-09T12:00:00.000Z",
+        "updatedAt": "2026-12-09T12:02:00.000Z",
+        "isDeleted": true,
+        "deletedAt": "2026-12-09T12:02:00.000Z"
+      }
+    }
+  ],
+  "publicFavorites": [
+    {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FD0",
+      "storyId": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+      "entityId": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "entityType": "Character",
+      "userId": "01ARZ3NDEKTSV4RRFFQ69G5FD1",
+      "version": 1,
+      "createdAt": "2026-12-09T12:07:00.000Z",
+      "updatedAt": "2026-12-09T12:07:00.000Z",
+      "isDeleted": false,
+      "deletedAt": null
+    }
+  ],
+  "serverMaxOperationVersion": 6,
+  "role": "owner",
+  "favoritesFingerprint": {
+    "count": 1,
+    "maxVersion": 1
+  }
+}

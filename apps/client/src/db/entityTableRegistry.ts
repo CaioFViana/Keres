@@ -21,8 +21,6 @@ export const ENTITY_TABLES: Record<string, EntityTable> = Object.fromEntries(
   CLIENT_ENTITY_DEFINITIONS.map((definition) => [definition.name, definition.table]),
 ) as Record<string, EntityTable>;
 
-export type SyncableEntityName = string;
-
 export function getEntityTable(entityType: string): EntityTable | undefined {
   return getClientEntityDefinition(entityType)?.table as EntityTable | undefined;
 }

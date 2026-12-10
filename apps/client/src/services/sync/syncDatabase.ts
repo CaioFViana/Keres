@@ -23,7 +23,7 @@ export interface StorySyncState {
   lastServerSyncedLog: number | null;
   lastPublicFavoriteLog: number | null;
   myRole: 'owner' | 'writer' | 'reader' | null;
-  favoriteBehavior: FavoriteBehavior | null;
+  favoriteBehavior: FavoriteBehavior;
 }
 
 export interface FavoriteTargetRow {

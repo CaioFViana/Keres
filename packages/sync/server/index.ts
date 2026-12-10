@@ -9,6 +9,7 @@ export * from '../core/conflict';
 export * from '../core/compaction';
 export * from '../core/compactionTiming';
 export * from '../core/backoff';
-export * from '../ports/WireCodecPort';
+export * from '../registry';
+export * from '../ports';
 export * from '../codec/defaultJsonWireCodec';
 export * from '../codec/defineWireCodec';

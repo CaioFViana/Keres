@@ -1396,6 +1396,30 @@ pull, apply, conflicts, held save — 481 tests) pass through the shims.
 - **Exit:** API unit + integration suites pass; compaction tests run against in-memory, Postgres
   and SQLite; `HEAVY_ENTITY_TYPES` and the `Favorite` special case are gone from the algorithm.
 
+Delivered (2026-12-11): `packages/sync/server` now holds the whole server engine -
+`HistoryCompaction` (with the planner's `partitionBy` generalizing the old favourites-by-author
+rule), `OperationLogService`, `PushIdempotency`, `PushEnvelope`, `ConflictDetails`,
+`PullService`, `PushService` (behind `ServerEntityHandlerPort` and host policy hooks for plan
+room, gallery quota, twins, NSFW, arranged renumbering, media GC, audit and tiers) and the
+`ServerSyncService` facade. The API keeps every concrete handler, the registry, the policy
+port, the scope directory, `publicFavoriteRepair`, `arrangedRanks` and the realtime service;
+`SyncService` is now the composition root that wires them and translates scope errors back to
+HTTP. `HEAVY_ENTITY_TYPES` left the algorithm: the heavy tier is registry data
+(`heavyCompactionEntityNames` in `apiEntityRegistry`), and favourites partition by `userId`
+through their registry rule. Deviations from the sketch above: the server pull extras port
+(`prepare` returning a paging plan, then `apply`) is defined here, because the sketched
+`PullExtrasPort` is the client-side apply port; the push policies arrive as hooks plus an
+error classifier instead of one fat policy port; the facade's `appendOperation` uses the
+package operation log directly while the host's public append keeps its error wording; the
+compaction throttle instance stays host-owned (`pushPolicy`) and is injected; and the
+in-memory compaction surface is a fake `ServerOperationLogPort` in the package tests, since
+`adapters/memory` itself is still Phase 6. Exit evidence: compaction integration green on
+SQLite and Postgres, package suites over the moved modules green inside the sync floors, and
+`bun run check`, `bun run typecheck` and `bun run lint` green. `bun run test:report` still
+fails on items this phase did not touch: the two Drizzle adapter packages (untouched since
+Phase 4) miss their coverage floors standalone here, and two timeout flakes under full-report
+load (client `server.test`, API `chooseDB`) pass in isolation and with an adequate timeout.
+
 ### Phase 6 — codec and optional adapters
 
 - Add the Keres v1 `WireCodec` in both apps. Confirm the deployed JSON is byte-identical (golden

@@ -176,7 +176,3 @@ export const apiEntityRegistry = built.registry;
 
 /** The dialect adapter built for this process's driver; sync services take their ports from it. */
 export const apiSyncAdapter = built.adapter;
-
-export function getApiEntityDefinition(name: string): ApiEntityDefinition | undefined {
-  return apiEntityRegistry.get(name);
-}

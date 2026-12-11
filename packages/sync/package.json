@@ -13,7 +13,9 @@
     "./client": "./client/index.ts",
     "./server": "./server/index.ts",
     "./testing": "./testing/index.ts",
-    "./adapters/memory": "./adapters/memory/index.ts"
+    "./adapters/memory": "./adapters/memory/index.ts",
+    "./adapters/http": "./adapters/http/index.ts",
+    "./codec/zod": "./codec/zod/index.ts"
   },
   "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": {
@@ -28,10 +30,24 @@
       "./adapters/memory": {
         "types": "./dist/adapters/memory/index.d.ts",
         "import": "./dist/adapters/memory/index.js"
+      },
+      "./adapters/http": {
+        "types": "./dist/adapters/http/index.d.ts",
+        "import": "./dist/adapters/http/index.js"
+      },
+      "./codec/zod": {
+        "types": "./dist/codec/zod/index.d.ts",
+        "import": "./dist/codec/zod/index.js"
       }
     }
   },
   "dependencies": {},
+  "peerDependencies": {
+    "zod": ">=4 <5"
+  },
+  "peerDependenciesMeta": {
+    "zod": { "optional": true }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -43,6 +59,7 @@
     "@types/node": "^22.10.2",
     "@vitest/coverage-v8": "^4.1.10",
     "typescript": "^5.5.3",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "zod": "^4.4.3"
   }
 }

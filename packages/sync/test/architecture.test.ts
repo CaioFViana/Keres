@@ -47,7 +47,9 @@ describe('library dependency rule', () => {
   it.each(forbidden)('does not import $label', ({ pattern, label }) => {
     const offenders = files
       .filter((file) => pattern.test(readFileSync(file, 'utf8')))
-      .map((file) => relative(packageRoot, file));
+      .map((file) => relative(packageRoot, file))
+      // The one sanctioned exception (plan §9): the opt-in zod codec helper under codec/zod.
+      .filter((file) => !(label === 'zod' && file.startsWith(join('codec', 'zod'))));
     expect(offenders, `${label} is not allowed under packages/sync`).toEqual([]);
   });
 

@@ -4,6 +4,8 @@ import * as client from '../client/index';
 import * as server from '../server/index';
 import * as testing from '../testing/index';
 import * as memory from '../adapters/memory/index';
+import * as http from '../adapters/http/index';
+import * as zodCodec from '../codec/zod/index';
 
 /**
  * Every subpath entry point has to load: they are what a host imports, and a side-effect-free
@@ -35,6 +37,11 @@ describe('package entry points', () => {
     expect(memory.createMemoryServerOperationLog).toBeTypeOf('function');
     expect(memory.createMemoryEntityStore).toBeTypeOf('function');
     expect(memory.createMemoryClientDatabase).toBeTypeOf('function');
+  });
+
+  it('exposes the HTTP transport and the zod codec helper (phase 6)', () => {
+    expect(http.createHttpTransport).toBeTypeOf('function');
+    expect(zodCodec.createZodWireCodec).toBeTypeOf('function');
   });
 
   it('exposes the contract helper to adapter authors', () => {

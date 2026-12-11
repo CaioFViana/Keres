@@ -23,6 +23,13 @@ describe('package entry points', () => {
     expect(root.maskSupersededUpdate).toBeTypeOf('function');
   });
 
+  it('gives the client entry the scheduler and the operation-log mutex (phase 4)', () => {
+    expect(client.SyncScheduler).toBeTypeOf('function');
+    expect(client.Scheduler).toBe(client.SyncScheduler);
+    expect(client.withOpLogLock).toBeTypeOf('function');
+    expect(client.SYNC_INTERVAL_MS).toBe(30_000);
+  });
+
   it('exposes the contract helper to adapter authors', () => {
     expect(testing.assertWireCodecContract).toBeTypeOf('function');
     expect(testing.deepEqual).toBeTypeOf('function');

@@ -39,6 +39,23 @@ export function findContestedFields(
     .filter((key) => syncConflictValuesDiffer(localValues[key], serverValues[key]));
 }
 
+/**
+ * Whether a refusal is a `duplicate` this device can fold: the server named the live twin
+ * (a different row id than the refused operation's entity).
+ */
+export function isFoldableDuplicate(conflict: {
+  reason: string;
+  entityId?: string;
+  serverEntity?: Record<string, unknown> | null;
+}): boolean {
+  return (
+    conflict.reason === 'duplicate' &&
+    !!conflict.serverEntity &&
+    typeof conflict.serverEntity.id === 'string' &&
+    conflict.serverEntity.id !== conflict.entityId
+  );
+}
+
 /** Merges ordered local operation payloads; the last local edit wins for every content field. */
 export function mergeLocalOperationPayloads(
   operations: ReadonlyArray<{ payload: string }>,

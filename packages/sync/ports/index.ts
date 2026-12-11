@@ -8,3 +8,7 @@ export * from './TransportPort';
 export * from './PullExtrasPort';
 export * from './RuntimePorts';
 export * from './WireCodecPort';
+export * from './ClientDatabasePort';
+export * from './ClientEntityHandler';
+export * from './ConflictRecorderPort';
+export * from './ConflictStorePort';

@@ -10,6 +10,8 @@ export * from './core/compaction';
 export * from './core/compactionTiming';
 export * from './core/backoff';
 export * from './core/operationLog';
+export * from './core/arranged';
+export * from './core/conflictSnapshot';
 export * from './registry';
 export * from './ports';
 export * from './codec/defaultJsonWireCodec';

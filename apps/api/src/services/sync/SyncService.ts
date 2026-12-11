@@ -31,7 +31,7 @@ export class SyncService {
       this.entityHandlers,
       apiSyncAdapter.serverOperationLog,
     );
-    this.pullService = new SyncPullService();
+    this.pullService = new SyncPullService(policy, apiSyncAdapter.serverOperationLog);
     this.pushService = new SyncPushService(
       apiEntityRegistry,
       policy,

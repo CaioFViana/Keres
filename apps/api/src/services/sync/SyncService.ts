@@ -37,6 +37,7 @@ export class SyncService {
       policy,
       apiSyncAdapter.serverOperationLog,
       (args, database) => this.appendOperationLog(args, database),
+      this.entityHandlers,
     );
   }
 

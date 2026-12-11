@@ -1,4 +1,4 @@
-import type { ScopeId } from '../registry/EntityDefinition.js';
+import type { ScopeId } from '../registry/EntityDefinition';
 
 /**
  * Applied by the host on the pages of a pull, before or after the operations.

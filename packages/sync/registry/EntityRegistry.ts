@@ -1,4 +1,4 @@
-import type { EntityName, NamedDefinition } from './EntityDefinition.js';
+import type { EntityName, NamedDefinition } from './EntityDefinition';
 
 /**
  * The exhaustive list of synchronized entities for one host. Lookup is by logical name, and

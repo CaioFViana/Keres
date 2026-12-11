@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryEntityStore, MemoryServerOperationLog } from '../adapters/memory/index.js';
-import { createEntityRegistry } from '../registry/EntityRegistry.js';
-import { ConvergenceHarness } from '../testing/devices.js';
-import { runConvergenceFuzz } from '../testing/fuzz.js';
-import { ReferenceSyncServer } from '../testing/referenceServer.js';
+import { MemoryEntityStore, MemoryServerOperationLog } from '../adapters/memory/index';
+import { createEntityRegistry } from '../registry/EntityRegistry';
+import { ConvergenceHarness } from '../testing/devices';
+import { runConvergenceFuzz } from '../testing/fuzz';
+import { ReferenceSyncServer } from '../testing/referenceServer';
 
 /**
  * Generic convergence scenarios (Phase 7) over the in-memory adapters: several devices, one

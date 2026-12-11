@@ -3,16 +3,16 @@ import {
   maskSupersededUpdate,
   syncEntityKey,
   type IncorporatedOperation,
-} from '../core/operationLog.js';
-import type { ClientDatabasePort, LocalOperationRow } from '../ports/ClientDatabasePort.js';
-import type { ClientEntityHandler } from '../ports/ClientEntityHandler.js';
-import type { SyncDeleteOperation, SyncOperation } from '../protocol/SyncOperation.js';
+} from '../core/operationLog';
+import type { ClientDatabasePort, LocalOperationRow } from '../ports/ClientDatabasePort';
+import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
+import type { SyncDeleteOperation, SyncOperation } from '../protocol/SyncOperation';
 import {
   silentClientSyncLogger,
   type ClientNotifierPort,
   type ClientSyncLogger,
-} from './ClientSyncContext.js';
-import { withOpLogLock } from './OpLogMutex.js';
+} from './ClientSyncContext';
+import { withOpLogLock } from './OpLogMutex';
 
 /** What the applier reports to its host after a batch: the entities (and ids) it changed. */
 export interface AppliedBatchInfo {

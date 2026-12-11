@@ -3,16 +3,16 @@ import {
   MemoryClientDatabase,
   MemoryEntityStore,
   MemoryServerOperationLog,
-} from '../adapters/memory/index.js';
-import { PushConflictError } from '../server/PushService.js';
-import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler.js';
-import { ConvergenceHarness, ReferenceDevice } from '../testing/devices.js';
+} from '../adapters/memory/index';
+import { PushConflictError } from '../server/PushService';
+import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler';
+import { ConvergenceHarness, ReferenceDevice } from '../testing/devices';
 import {
   ReferenceDuplicateError,
   ReferenceSyncServer,
   createGenericServerEntityHandler,
   type ReferenceServerOptions,
-} from '../testing/referenceServer.js';
+} from '../testing/referenceServer';
 
 /**
  * The reference harness against itself: seeding/placing/history reads, malformed envelopes,

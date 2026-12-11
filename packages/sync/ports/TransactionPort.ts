@@ -1,4 +1,4 @@
-import type { UnitOfWork } from './EntityStore.js';
+import type { UnitOfWork } from './EntityStore';
 
 /**
  * Runs work as one unit. The adapter decides what a transaction means; the engine only needs the

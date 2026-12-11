@@ -1,10 +1,10 @@
-import { StaleVersionError, type EntityStore } from '../ports/EntityStore.js';
-import type { Row, ScopeId } from '../registry/EntityDefinition.js';
+import { StaleVersionError, type EntityStore } from '../ports/EntityStore';
+import type { Row, ScopeId } from '../registry/EntityDefinition';
 import {
   ScopeNotFoundError,
   type ServerLogEntry,
   type ServerOperationLogPort,
-} from '../ports/ServerOperationLogPort.js';
+} from '../ports/ServerOperationLogPort';
 
 /**
  * Shared conformance checks for sync adapters (plan §14.2): every adapter — in-memory, SQLite,

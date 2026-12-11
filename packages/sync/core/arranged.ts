@@ -1,4 +1,4 @@
-import { OPERATION_BOOKKEEPING } from './operationLog.js';
+import { OPERATION_BOOKKEEPING } from './operationLog';
 
 /**
  * Arranged rows: entities whose position on a device is derived from a rank, so the stored

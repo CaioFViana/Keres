@@ -1,5 +1,5 @@
-import type { Row, ScopeId } from '../../registry/EntityDefinition.js';
-import { StaleVersionError, type EntityStore, type UnitOfWork } from '../../ports/EntityStore.js';
+import type { Row, ScopeId } from '../../registry/EntityDefinition';
+import { StaleVersionError, type EntityStore, type UnitOfWork } from '../../ports/EntityStore';
 
 /**
  * In-memory `EntityStore`: one map per entity type. OCC semantics mirror the Drizzle adapters —

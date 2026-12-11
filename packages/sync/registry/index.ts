@@ -1,2 +1,2 @@
-export * from './EntityDefinition.js';
-export * from './EntityRegistry.js';
+export * from './EntityDefinition';
+export * from './EntityRegistry';

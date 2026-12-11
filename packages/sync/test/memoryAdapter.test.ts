@@ -3,25 +3,25 @@ import {
   MemoryClientDatabase,
   MemoryEntityStore,
   createMemoryServerOperationLog,
-} from '../adapters/memory/index.js';
-import { createConflictCoordinator } from '../client/ConflictCoordinator.js';
-import { SyncPull } from '../client/Pull.js';
-import { SyncPullApply } from '../client/PullApply.js';
-import type { ClientEntityHandler } from '../ports/ClientEntityHandler.js';
-import { SyncPush } from '../client/Push.js';
-import type { ClientSyncContext } from '../client/ClientSyncContext.js';
-import { StaleVersionError } from '../ports/EntityStore.js';
-import type { PolicyPort } from '../ports/PolicyPort.js';
-import type { SyncOperation } from '../protocol/SyncOperation.js';
-import type { TransportPort } from '../ports/TransportPort.js';
-import { createEntityMechanics } from '../server/EntityHandler.js';
-import { OperationLogService } from '../server/OperationLogService.js';
-import { PullService } from '../server/PullService.js';
-import { PushService } from '../server/PushService.js';
-import { readPushEnvelope } from '../server/PushEnvelope.js';
-import { ServerSyncService } from '../server/ServerSyncService.js';
-import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler.js';
-import { FakeEvents, FakeNotifier, fakeLogger } from './fakes.js';
+} from '../adapters/memory/index';
+import { createConflictCoordinator } from '../client/ConflictCoordinator';
+import { SyncPull } from '../client/Pull';
+import { SyncPullApply } from '../client/PullApply';
+import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
+import { SyncPush } from '../client/Push';
+import type { ClientSyncContext } from '../client/ClientSyncContext';
+import { StaleVersionError } from '../ports/EntityStore';
+import type { PolicyPort } from '../ports/PolicyPort';
+import type { SyncOperation } from '../protocol/SyncOperation';
+import type { TransportPort } from '../ports/TransportPort';
+import { createEntityMechanics } from '../server/EntityHandler';
+import { OperationLogService } from '../server/OperationLogService';
+import { PullService } from '../server/PullService';
+import { PushService } from '../server/PushService';
+import { readPushEnvelope } from '../server/PushEnvelope';
+import { ServerSyncService } from '../server/ServerSyncService';
+import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler';
+import { FakeEvents, FakeNotifier, fakeLogger } from './fakes';
 
 /**
  * Toy host (Phase 6 exit): the generic client and server engines wired only with the in-memory

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHttpTransport, HttpTransportError, type HttpFetch } from '../adapters/http/index.js';
+import { createHttpTransport, HttpTransportError, type HttpFetch } from '../adapters/http/index';
 
 interface FetchCall {
   url: string;

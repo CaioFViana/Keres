@@ -1,6 +1,6 @@
-import type { CompactableOperation, UpdateSquashRun } from '../core/compaction.js';
-import type { EntityName, Row, ScopeId } from '../registry/EntityDefinition.js';
-import type { UnitOfWork } from './EntityStore.js';
+import type { CompactableOperation, UpdateSquashRun } from '../core/compaction';
+import type { EntityName, Row, ScopeId } from '../registry/EntityDefinition';
+import type { UnitOfWork } from './EntityStore';
 
 export type ServerOperationType = 'create' | 'update' | 'delete';
 

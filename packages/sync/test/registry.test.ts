@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defineEntity } from '../registry/EntityDefinition.js';
-import { createEntityRegistry } from '../registry/EntityRegistry.js';
+import { defineEntity } from '../registry/EntityDefinition';
+import { createEntityRegistry } from '../registry/EntityRegistry';
 
 describe('defineEntity', () => {
   it('returns the same definition, frozen', () => {

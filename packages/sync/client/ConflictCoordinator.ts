@@ -2,23 +2,23 @@ import {
   EMPTY_ARRANGED,
   withoutDerivedPosition as stripDerivedPositionValue,
   type ArrangedMap,
-} from '../core/arranged.js';
-import { findContestedFields, syncConflictValuesDiffer } from '../core/conflict.js';
-import { foldServerSnapshot, parseJson, SNAPSHOT_BOOKKEEPING } from '../core/conflictSnapshot.js';
-import type { ClientDatabasePort } from '../ports/ClientDatabasePort.js';
-import type { ConflictRow, ConflictStorePort } from '../ports/ConflictStorePort.js';
+} from '../core/arranged';
+import { findContestedFields, syncConflictValuesDiffer } from '../core/conflict';
+import { foldServerSnapshot, parseJson, SNAPSHOT_BOOKKEEPING } from '../core/conflictSnapshot';
+import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
+import type { ConflictRow, ConflictStorePort } from '../ports/ConflictStorePort';
 import type {
   RecordConflictInput,
   RefreshServerSnapshotInput,
-} from '../ports/ConflictRecorderPort.js';
-import type { SyncConflictReason } from '../protocol/SyncConflictReason.js';
-import type { SyncOperationType } from '../protocol/SyncOperation.js';
+} from '../ports/ConflictRecorderPort';
+import type { SyncConflictReason } from '../protocol/SyncConflictReason';
+import type { SyncOperationType } from '../protocol/SyncOperation';
 import {
   silentClientSyncLogger,
   type ClientEventPort,
   type ClientSyncLogger,
-} from './ClientSyncContext.js';
-import { withOpLogLock } from './OpLogMutex.js';
+} from './ClientSyncContext';
+import { withOpLogLock } from './OpLogMutex';
 
 type WireValues = Record<string, unknown>;
 

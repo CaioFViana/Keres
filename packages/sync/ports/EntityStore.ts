@@ -1,4 +1,4 @@
-import type { Row, ScopeId } from '../registry/EntityDefinition.js';
+import type { Row, ScopeId } from '../registry/EntityDefinition';
 
 /**
  * Opaque handle for the current transaction. The adapter decides what it really is; the engine

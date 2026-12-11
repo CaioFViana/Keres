@@ -1,11 +1,11 @@
-import type { SyncOperation } from '../protocol/SyncOperation.js';
+import type { SyncOperation } from '../protocol/SyncOperation';
 import type {
   PullRequest,
   PullResponse,
   PushRequest,
   PushResponse,
-} from '../protocol/Transport.js';
-import type { WireCodec } from '../ports/WireCodecPort.js';
+} from '../protocol/Transport';
+import type { WireCodec } from '../ports/WireCodecPort';
 
 /**
  * Contract-test fixtures for a wire codec. A host supplies one sample of each wire value; the

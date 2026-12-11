@@ -1,11 +1,11 @@
-import type { SyncOperation } from '../protocol/SyncOperation.js';
+import type { SyncOperation } from '../protocol/SyncOperation';
 import type {
   PullRequest,
   PullResponse,
   PushRequest,
   PushResponse,
-} from '../protocol/Transport.js';
-import type { WireCodec } from '../ports/WireCodecPort.js';
+} from '../protocol/Transport';
+import type { WireCodec } from '../ports/WireCodecPort';
 
 /**
  * Tier 0: the canonical wire is the engine's own shape, so nothing is mapped. A server that speaks

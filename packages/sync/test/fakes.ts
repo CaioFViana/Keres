@@ -3,24 +3,24 @@ import type {
   LocalOperationRow,
   RemoteOperationWrite,
   ScopeSyncState,
-} from '../ports/ClientDatabasePort.js';
-import type { ConflictRow, ConflictStorePort } from '../ports/ConflictStorePort.js';
-import type { ClientEntityHandler } from '../ports/ClientEntityHandler.js';
-import type { TransportPort } from '../ports/TransportPort.js';
+} from '../ports/ClientDatabasePort';
+import type { ConflictRow, ConflictStorePort } from '../ports/ConflictStorePort';
+import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
+import type { TransportPort } from '../ports/TransportPort';
 import type {
   PullRequest,
   PullResponse,
   PushRequest,
   PushResponse,
-} from '../protocol/Transport.js';
+} from '../protocol/Transport';
 import type {
   ClientEventPort,
   ClientNotifierPort,
   ClientSyncContext,
   ClientSyncLogger,
-} from '../client/ClientSyncContext.js';
-import { createConflictCoordinator } from '../client/ConflictCoordinator.js';
-import { parseJson } from '../core/conflictSnapshot.js';
+} from '../client/ClientSyncContext';
+import { createConflictCoordinator } from '../client/ConflictCoordinator';
+import { parseJson } from '../core/conflictSnapshot';
 
 /**
  * In-memory fakes for the client ports, faithful to the SQLite/Drizzle semantics the engine

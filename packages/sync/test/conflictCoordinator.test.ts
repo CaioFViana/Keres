@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createConflictCoordinator,
   type ConflictCoordinatorService,
-} from '../client/ConflictCoordinator.js';
-import { FakeDatabase, FakeEvents, fakeLogger } from './fakes.js';
+} from '../client/ConflictCoordinator';
+import { FakeDatabase, FakeEvents, fakeLogger } from './fakes';
 
 describe('ConflictCoordinator', () => {
   let database: FakeDatabase;

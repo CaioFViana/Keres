@@ -1,13 +1,13 @@
 import type { ZodType } from 'zod';
-import type { SyncOperation } from '../../protocol/SyncOperation.js';
+import type { SyncOperation } from '../../protocol/SyncOperation';
 import type {
   PullRequest,
   PullResponse,
   PushRequest,
   PushResponse,
-} from '../../protocol/Transport.js';
-import type { WireCodec } from '../../ports/WireCodecPort.js';
-import { defineWireCodec } from '../defineWireCodec.js';
+} from '../../protocol/Transport';
+import type { WireCodec } from '../../ports/WireCodecPort';
+import { defineWireCodec } from '../defineWireCodec';
 
 /**
  * The zod-backed wire codec helper (plan §9, "Tier 2 with Zod"): decode sides validate through

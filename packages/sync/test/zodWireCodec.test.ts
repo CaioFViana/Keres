@@ -74,6 +74,19 @@ describe('createZodWireCodec', () => {
     expect(() => codec.decodeOperation({ kind: 'rename', recordId: 'x' })).toThrow();
   });
 
+  it('passes pull bodies through untouched without a pull schema or mapper', () => {
+    const request = {
+      scopeId: 'scope-1',
+      clientId: 'client-1',
+      protocolVersion: 1,
+      cursor: 4,
+      limit: 10,
+    };
+    expect(codec.encodePull(request)).toBe(request);
+    const raw = { operations: [], maxOperationVersion: 9, nextCursor: 9, hasMore: false };
+    expect(codec.decodePull(raw)).toBe(raw);
+  });
+
   it('encodes a push as the mapped operation array and decodes the result', () => {
     const body = codec.encodePush({
       scopeId: 'scope-1',
@@ -90,5 +103,116 @@ describe('createZodWireCodec', () => {
       processed: 1,
       maxOperationVersion: 9,
     });
+  });
+});
+
+const WirePullSchema = z.object({
+  rows: z.array(WireOperationSchema),
+  cursor: z.number(),
+});
+type WirePull = z.infer<typeof WirePullSchema>;
+
+const pullCodec = createZodWireCodec<
+  WireOperation,
+  z.infer<typeof WirePushResultSchema>,
+  WirePull
+>({
+  operation: WireOperationSchema,
+  pushResult: WirePushResultSchema,
+  pullResult: WirePullSchema,
+  fromOperation: (op) => ({
+    kind: op.type,
+    recordId: op.id ?? '',
+    version: op.version ?? 0,
+    ...(op.type === 'update' ? { changes: op.changes } : { data: op.data }),
+  }),
+  toOperation: (wire) =>
+    ({
+      entity: 'Todo',
+      id: wire.recordId,
+      type: wire.kind,
+      version: wire.version,
+      ...(wire.kind === 'update' ? { changes: wire.changes ?? {} } : { data: wire.data ?? {} }),
+    }) as never,
+  encodePush: (request) => ({ ops: request.operations.length, client: request.clientId }),
+  encodePull: (request) => ({ cursor: request.cursor }),
+  toPullResponse: (wire) => ({
+    operations: wire.rows.map((row) => pullCodecOperation(row)),
+    maxOperationVersion: wire.cursor,
+    nextCursor: wire.cursor,
+    hasMore: false,
+  }),
+});
+
+function pullCodecOperation(wire: WireOperation) {
+  return {
+    entity: 'Todo',
+    id: wire.recordId,
+    type: wire.kind,
+    version: wire.version,
+    ...(wire.kind === 'update' ? { changes: wire.changes ?? {} } : { data: wire.data ?? {} }),
+  } as never;
+}
+
+const castPullCodec = createZodWireCodec<
+  WireOperation,
+  z.infer<typeof WirePushResultSchema>,
+  WirePull
+>({
+  operation: WireOperationSchema,
+  pushResult: WirePushResultSchema,
+  pullResult: WirePullSchema,
+  fromOperation: (op) => ({
+    kind: op.type,
+    recordId: op.id ?? '',
+    version: op.version ?? 0,
+    ...(op.type === 'update' ? { changes: op.changes } : { data: op.data }),
+  }),
+  toOperation: (wire) =>
+    ({
+      entity: 'Todo',
+      id: wire.recordId,
+      type: wire.kind,
+      version: wire.version,
+      ...(wire.kind === 'update' ? { changes: wire.changes ?? {} } : { data: wire.data ?? {} }),
+    }) as never,
+});
+
+describe('createZodWireCodec pull side', () => {
+  it('validates and maps pull results and uses the custom pull/push bodies', () => {
+    expect(
+      pullCodec.encodePull({
+        scopeId: 'scope-1',
+        clientId: 'c',
+        protocolVersion: 1,
+        cursor: 7,
+        limit: 10,
+      }),
+    ).toEqual({ cursor: 7 });
+    expect(
+      pullCodec.encodePush({
+        scopeId: 'scope-1',
+        clientId: 'client-9',
+        protocolVersion: 1,
+        operations: [{ entity: 'Todo', id: 't1', type: 'create', version: 1, data: {} }],
+      }),
+    ).toEqual({ ops: 1, client: 'client-9' });
+    expect(
+      pullCodec.decodePull({
+        rows: [{ kind: 'create', recordId: 't1', version: 1, data: { title: 'A' } }],
+        cursor: 12,
+      }),
+    ).toMatchObject({
+      maxOperationVersion: 12,
+      nextCursor: 12,
+      operations: [{ id: 't1', data: { title: 'A' } }],
+    });
+    expect(() => pullCodec.decodePull({ rows: 'nope', cursor: 1 })).toThrow();
+  });
+
+  it('casts a validated pull result when no mapper is configured', () => {
+    const raw = { rows: [], cursor: 3 };
+    expect(castPullCodec.decodePull(raw)).toEqual(raw);
+    expect(() => castPullCodec.decodePull({ rows: [], cursor: 'x' })).toThrow();
   });
 });

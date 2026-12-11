@@ -72,7 +72,7 @@ jobs:
           --health-retries 20
     env:
       KERES_SYNC_CONFORMANCE_PG_URL: postgres://keres_test:keres_test@localhost:45432/keres_test
-      KERES_SYNC_CONFORMANCE_MYSQL_URL: mysql://root:keres_test@localhost:3307/keres_sync_test
+      KERES_SYNC_CONFORMANCE_MYSQL_URL: mysql://root:keres_test@localhost:3307/keres_sync_test?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup

@@ -329,7 +329,7 @@ export class ReferenceSyncBackend implements SyncBackend {
     const rawUpdates = JSON.parse(config.data ?? '[]') as unknown[];
     const blocked = new Set<string>();
     const refused = new Map<number, SyncConflict>();
-    const sendable: Array<{ index: number; clientOperationId?: string; op: SyncOperation }> = [];
+    const sendable: { index: number; clientOperationId?: string; op: SyncOperation }[] = [];
     rawUpdates.forEach((raw, index) => {
       const envelope = (raw ?? {}) as Record<string, unknown>;
       const key = `${String(envelope.entity ?? 'unknown')}:${String(envelope.id ?? '')}`;

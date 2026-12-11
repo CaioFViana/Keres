@@ -1425,6 +1425,10 @@ describe('remote-operation safety boundaries', () => {
     expect(() => (unconfigured as any).conflictService).toThrow(/before bindDatabase/i);
   });
 
+  it('exposes the conflict service once the database is bound', () => {
+    expect(engine.conflictService).toBeDefined();
+  });
+
   it('keeps the pull cursor behind a handler failure and reports one actionable error', async () => {
     await seedStory();
     pullResponse = {
@@ -1486,6 +1490,24 @@ describe('lifecycle and activation guards', () => {
     ).rejects.toThrow('bind the database before activating a story');
   });
 
+  it('relays a non-Error activation failure as an Error with the same text', async () => {
+    (engine as any).activateScope = async () => {
+      // eslint-disable-next-line -- a misbehaving dependency may reject with anything
+      throw 'plain string failure';
+    };
+    await expect(
+      engine.activateStory(STORY_ID, { ...SERVER, idUser: 'server-user' } as never),
+    ).rejects.toThrow('plain string failure');
+  });
+
+  it('answers preview lookups through the dependency when only the null form is asked', async () => {
+    const previews = [{ id: 'STORYREMOTEZZZZZZZZZZZZZZZ', title: 'Remota' }];
+    (pullResponse as any).storyPreviews = previews;
+    await expect(
+      engine.fetchServerStoryPreviewsOrNull({ ...SERVER, idUser: 'server-user' } as never),
+    ).resolves.toEqual(previews);
+  });
+
   it('forwards a bare sync request to the scheduler', () => {
     const request = jest.spyOn((engine as any).scheduler, 'request');
     engine.requestSync();
@@ -1503,6 +1525,11 @@ describe('lifecycle and activation guards', () => {
   it('runs media reconciliation against the live context outside a cycle', async () => {
     await expect((engine as any).media.sync()).resolves.toBe(false);
     expect(mockSyncStoryMedia).toHaveBeenCalled();
+  });
+
+  it('does nothing on the legacy media surface before anything is bound', async () => {
+    const fresh = createAppSyncEngine();
+    await expect((fresh as any).mediaInstance.sync()).resolves.toBe(false);
   });
 
   it('resolves the cycle database, story and client outside a cycle', () => {

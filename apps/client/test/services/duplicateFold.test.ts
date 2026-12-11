@@ -198,6 +198,21 @@ describe('foldIntoTwin', () => {
     );
   });
 
+  it('stamps a never-seen twin with the current time when the server row carries no dates', async () => {
+    await seedTag(MINE);
+    const before = Date.now();
+    await foldIntoTwin(context, 'Tag', MINE, twin({ createdAt: undefined, updatedAt: undefined }), [
+      operation('tag-create', 'create', { payload: JSON.stringify({ name: 'Mine', version: 1 }) }),
+    ]);
+    const held = await tagRow(TWIN);
+    expect(held).toBeDefined();
+    expect(held!.createdAt).toBeInstanceOf(Date);
+    // The integer-timestamp column keeps whole seconds.
+    expect(Math.floor((held!.createdAt as Date).getTime() / 1000)).toBeGreaterThanOrEqual(
+      Math.floor(before / 1000),
+    );
+  });
+
   it('tombstones a row the server holds live and moves the rows it pointed at as edits', async () => {
     await seedTag(MINE);
     await seedTag(TWIN, { name: 'Server', version: 5 });

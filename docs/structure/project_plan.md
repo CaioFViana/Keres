@@ -32,7 +32,9 @@ Keres/
 │ └── desktop/  # Electron wrapper around the client's web build
 │
 ├── packages/
-│ └── shared/   # shared entities (TS), Zod schemas, metadata and utils
+│ ├── shared/   # shared entities (TS), Zod schemas, metadata and utils
+│ ├── sync/     # @keres/sync: the sync engine (client/server/ports/testing), zero runtime deps
+│ └── sync-drizzle-{postgres,sqlite,mysql}/  # Drizzle adapters for @keres/sync
 │
 ├── package.json
 └── README.md

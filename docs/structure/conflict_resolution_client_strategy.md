@@ -1,6 +1,6 @@
 # Synchronization and conflict resolution
 
-A document of the **current** behaviour (`SyncService` / `SyncEngineService` / `SyncConflictService`). It is not a plan: what is here is what the code does.
+A document of the **current** behaviour (`SyncService` / `SyncEngineService` / `SyncConflictService`). It is not a plan: what is here is what the code does. The engines themselves live in `@keres/sync` (`packages/sync/client`, `packages/sync/server`); the app classes named here are the Keres composition roots that bind them (registry, handlers, wire codec, transport).
 
 ## Overview
 

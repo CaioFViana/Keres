@@ -59,7 +59,9 @@ Keres/
 │   ├── site/      # Landing page: GitHub Pages site + API-hosted variant - React + Vite
 │   └── verification/ # Separate age-verification service with a reviewer area - Bun
 ├── packages/
-│   └── shared/    # Entities, Zod schemas and metadata shared between api/admin/client
+│   ├── shared/    # Entities, Zod schemas and metadata shared between api/admin/client
+│   ├── sync/      # The sync engine (@keres/sync): client/server engines, ports, memory + HTTP adapters, testing harness, examples/todo
+│   └── sync-drizzle-{postgres,sqlite,mysql}/  # Drizzle adapters for @keres/sync (host declares tables; peers only)
 └── docs/          # Documentation, in folders by purpose (below)
 
 (`CONTRIBUTING.md` at the root is the short path into all of it.)

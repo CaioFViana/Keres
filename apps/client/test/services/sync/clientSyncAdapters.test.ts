@@ -5,7 +5,7 @@ import { appContextFromGenericContext } from '@/src/services/sync/clientSyncAdap
  * generic cycle context it was derived from, and the ones the folds must not use say so.
  */
 describe('appContextFromGenericContext', () => {
-  it('delegates transport, database, abort signal and the narrowed conflict recorder', () => {
+  it('delegates transport, database, abort signal and the narrowed conflict recorder', async () => {
     const database = { handle: true };
     const transport = { push: jest.fn(), pull: jest.fn() };
     const recordConflict = jest.fn();
@@ -33,7 +33,7 @@ describe('appContextFromGenericContext', () => {
     expect(app.abortSignal()).toBe(abort.signal);
 
     const recorder = app.conflictService()!;
-    recorder.recordConflict({
+    await recorder.recordConflict({
       storyId: 'story-1',
       entityType: 'Tag',
       entityId: 't1',
@@ -41,7 +41,7 @@ describe('appContextFromGenericContext', () => {
     expect(recordConflict).toHaveBeenCalledWith(
       expect.objectContaining({ scopeId: 'story-1', entityType: 'Tag' }),
     );
-    recorder.refreshServerSnapshot({
+    await recorder.refreshServerSnapshot({
       storyId: 'story-1',
       entityType: 'Tag',
       entityId: 't1',

@@ -1492,7 +1492,6 @@ describe('lifecycle and activation guards', () => {
 
   it('relays a non-Error activation failure as an Error with the same text', async () => {
     (engine as any).activateScope = async () => {
-      // eslint-disable-next-line -- a misbehaving dependency may reject with anything
       throw 'plain string failure';
     };
     await expect(

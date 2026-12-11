@@ -78,7 +78,9 @@ describe('keresServerWireCodec golden v1', () => {
     const body = encodePushResponse({
       processed: 3,
       maxOperationVersion: 6,
-      applied: [{ clientOperationId: 'x', operationVersion: 6 }],
+      applied: [
+        { clientOperationId: 'x', operationVersion: 6, entity: 'Character', entityId: 'char-1' },
+      ],
       conflicts: [],
     });
     expect(Object.keys(body)).toEqual([

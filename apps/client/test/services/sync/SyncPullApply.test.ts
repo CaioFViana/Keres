@@ -230,4 +230,8 @@ describe('SyncPullApply.applyBatch', () => {
     expect(pull.applyRemoteDelete.mock.calls[0][2]).toBeDefined();
     expect(pull.recordRemoteOperationLocally).toHaveBeenCalledTimes(1);
   });
+
+  it('resets the generic apply state without throwing', () => {
+    expect(() => makeApply().reset()).not.toThrow();
+  });
 });

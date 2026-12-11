@@ -57,6 +57,12 @@ describe('SyncMedia', () => {
     expect(emit).toHaveBeenCalledWith('gallery_changed', 'story-1');
   });
 
+  it('binds its own client in the default context instead of silently doing nothing', async () => {
+    await expect(new SyncMedia().sync()).rejects.toThrow(
+      'SyncMedia.syncWith binds its own client.',
+    );
+  });
+
   it('drops the cached service on reset and treats transfer failures as a non-fatal cycle', async () => {
     jest.spyOn(console, 'log').mockImplementation(() => {});
     const subject = createSubject();

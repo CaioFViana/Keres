@@ -1,0 +1,332 @@
+import { createEntityMechanics } from '../server/EntityHandler';
+import {
+  buildCompactionPolicy,
+  runCompaction,
+  type CompactionOptions,
+} from '../server/HistoryCompaction';
+import { OperationLogService } from '../server/OperationLogService';
+import { PullService } from '../server/PullService';
+import { PushService } from '../server/PushService';
+import { readPushEnvelope } from '../server/PushEnvelope';
+import { ServerSyncService } from '../server/ServerSyncService';
+import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler';
+import { StaleVersionError, type EntityStore } from '../ports/EntityStore';
+import type { PolicyPort } from '../ports/PolicyPort';
+import type { ScopeDirectoryPort } from '../ports/RuntimePorts';
+import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
+import type { TransportPort } from '../ports/TransportPort';
+import type { Row } from '../registry/EntityDefinition';
+import { createEntityRegistry, type EntityRegistry } from '../registry/EntityRegistry';
+import type { SyncEntityDefinition } from '../registry/EntityDefinition';
+import type { SyncOperation } from '../protocol/SyncOperation';
+
+/**
+ * The generic reference server (Phase 7): the package's real server services
+ * (`PushService`/`PullService`/`OperationLogService` behind `ServerSyncService`) over whatever
+ * `ServerOperationLogPort` and entity stores the host test supplies — the in-memory adapters in
+ * this package, or a real Drizzle adapter in an app package. One user owns the one scope by
+ * default; the policy and the handlers are replaceable per entity.
+ *
+ * This replaces the app-side hand-rolled protocol model: convergence scenarios now run against
+ * the shipped server code, so the reference cannot drift from production behaviour.
+ */
+
+const BOOKKEEPING = new Set([
+  'id',
+  'storyId',
+  'version',
+  'createdAt',
+  'updatedAt',
+  'isDeleted',
+  'deletedAt',
+]);
+
+/** A generic server handler over one entity store: OCC writes via the shared mechanics. */
+export function createGenericServerEntityHandler(
+  entityName: string,
+  store: EntityStore,
+  options: { readonly naturalKey?: readonly string[] } = {},
+): ServerEntityHandlerPort {
+  const mechanics = createEntityMechanics(store);
+  return {
+    entityName,
+    naturalKey: options.naturalKey,
+    findById: (id, uow) => mechanics.findById(id, uow) as Promise<Row | undefined>,
+    create: async (update, ctx) => {
+      const now = update.operationTime ?? new Date().toISOString();
+      await store.insert({
+        ...update.data,
+        id: update.id,
+        storyId: ctx.scopeId,
+        version: 1,
+        isDeleted: false,
+        deletedAt: null,
+        createdAt: (update.data.createdAt as string | undefined) ?? now,
+        updatedAt: (update.data.updatedAt as string | undefined) ?? now,
+      } as Row);
+    },
+    update: async (update) => {
+      await mechanics.applyGuardedWrite({
+        id: update.id,
+        expectedVersion: update.changes.version,
+        changes: update.changes,
+      });
+    },
+    delete: async (update) => {
+      await mechanics.applyTombstone({
+        id: update.id,
+        expectedVersion: update.version ?? 1,
+        at: update.operationTime ?? new Date().toISOString(),
+      });
+    },
+    sanitizePayloadForLog: (update) =>
+      update.type === 'update' ? { ...update.changes } : { ...(update.data ?? {}) },
+    isDeletedRow: (row) => mechanics.isDeletedRow(row),
+  };
+}
+
+/** Structural envelope validation for the reference wire (the canonical operation shape). */
+function parseReferenceOperation(
+  raw: unknown,
+): { success: true; update: SyncOperation } | { success: false; error: string } {
+  if (!raw || typeof raw !== 'object')
+    return { success: false, error: 'operation is not an object' };
+  const op = raw as Record<string, unknown>;
+  if (typeof op.entity !== 'string' || typeof op.id !== 'string') {
+    return { success: false, error: 'operation needs entity and id' };
+  }
+  if (op.type !== 'create' && op.type !== 'update' && op.type !== 'delete') {
+    return { success: false, error: 'operation needs a known type' };
+  }
+  if (op.type === 'update') {
+    const changes = op.changes as Record<string, unknown> | undefined;
+    if (!changes || typeof changes !== 'object' || typeof changes.version !== 'number') {
+      return { success: false, error: 'update needs changes.version' };
+    }
+  }
+  if (op.type === 'create' && (typeof op.data !== 'object' || op.data === null)) {
+    return { success: false, error: 'create needs data' };
+  }
+  return { success: true, update: raw as SyncOperation };
+}
+
+export interface ReferenceServerOptions {
+  /** The one scope the reference serves. Defaults to `scope-1`. */
+  readonly scopeId?: string;
+  /** The owner user. Defaults to `user-1`. */
+  readonly userId?: string;
+  /** Registered entity names; `assertComplete` guards them against the registry. */
+  readonly entities: readonly string[];
+  /** Host registry; built from `entities` when omitted. */
+  readonly registry?: EntityRegistry<SyncEntityDefinition>;
+  /** The server journal port under test (memory, SQLite, Postgres, MySQL adapters). */
+  readonly operationLog: ServerOperationLogPort;
+  /** Entity stores by name; the generic handler is built over each. */
+  readonly entityStoreFor: (name: string) => EntityStore;
+  /** Per-entity handler overrides (host policy stays host-side). */
+  readonly handlers?: ReadonlyMap<string, ServerEntityHandlerPort>;
+  /** Natural keys per entity for the generic handlers' twin checks. */
+  readonly naturalKeys?: Readonly<Record<string, readonly string[]>>;
+  /** Access policy. Default: `userId` owns the scope; nobody else has a role. */
+  readonly policy?: PolicyPort;
+  /** Pull page size; small values exercise paging. Defaults to the protocol batch. */
+  readonly pullPageSize?: number;
+}
+
+/** The reference server: real services, one scope, tracked rows for assertions. */
+export class ReferenceSyncServer {
+  readonly scopeId: string;
+  readonly userId: string;
+  readonly service: ServerSyncService;
+  readonly registry: EntityRegistry<SyncEntityDefinition>;
+  private readonly operationLog: ServerOperationLogPort;
+  private readonly stores = new Map<string, EntityStore>();
+  private readonly knownIds = new Map<string, Set<string>>();
+  private logCounter = 0;
+
+  constructor(private readonly options: ReferenceServerOptions) {
+    this.scopeId = options.scopeId ?? 'scope-1';
+    this.userId = options.userId ?? 'user-1';
+    this.operationLog = options.operationLog;
+    this.registry =
+      options.registry ?? createEntityRegistry(options.entities.map((name) => ({ name })));
+    this.registry.assertComplete(options.entities);
+
+    const handlers = new Map<string, ServerEntityHandlerPort>();
+    for (const name of options.entities) {
+      const override = options.handlers?.get(name);
+      if (override) {
+        handlers.set(name, override);
+        continue;
+      }
+      handlers.set(
+        name,
+        createGenericServerEntityHandler(name, this.storeFor(name), {
+          naturalKey: options.naturalKeys?.[name],
+        }),
+      );
+    }
+
+    const policy: PolicyPort = options.policy ?? {
+      resolveScope: async (scopeId) =>
+        scopeId === this.scopeId ? { ownerUserId: this.userId } : null,
+      readRole: async (userId, scopeId) =>
+        userId === this.userId && scopeId === this.scopeId ? 'owner' : null,
+    };
+
+    const logService = new OperationLogService({
+      handlers,
+      operationLog: this.operationLog,
+      ids: { next: () => `srv-op-${++this.logCounter}` },
+    });
+
+    this.service = new ServerSyncService({
+      push: new PushService({
+        policy,
+        operationLog: this.operationLog,
+        transactions: { run: (fn) => fn(undefined as never) },
+        handlers,
+        appendOperationLog: (args, uow) => logService.append(args, uow),
+        readEnvelope: (raw) =>
+          readPushEnvelope<SyncOperation>(raw, { parse: parseReferenceOperation }),
+        classifyError: (error) =>
+          error instanceof StaleVersionError
+            ? {
+                kind: 'conflict',
+                reason: 'version_conflict',
+                message: error.message,
+                clientVersion: error.expectedVersion,
+                serverVersion: error.actualVersion,
+              }
+            : undefined,
+      }),
+      pull: new PullService({
+        policy,
+        operationLog: this.operationLog,
+        batchSize: options.pullPageSize,
+      }),
+      operationLog: logService,
+      scopes: { list: async () => [{ scopeId: this.scopeId }] } satisfies ScopeDirectoryPort,
+    });
+  }
+
+  private storeFor(name: string): EntityStore {
+    let store = this.stores.get(name);
+    if (!store) {
+      store = this.options.entityStoreFor(name);
+      this.stores.set(name, store);
+    }
+    return store;
+  }
+
+  private track(entityType: string, id: string): void {
+    let ids = this.knownIds.get(entityType);
+    if (!ids) {
+      ids = new Set();
+      this.knownIds.set(entityType, ids);
+    }
+    ids.add(id);
+  }
+
+  /** Applies one client's batch and reports the canonical push outcome. */
+  async push(userId: string, scopeId: string, operations: readonly unknown[]) {
+    const result = await this.service.processBatch(userId, scopeId, operations);
+    for (const applied of result.applied) this.track(applied.entity, applied.entityId);
+    return result;
+  }
+
+  /** One pulled page for a user after `cursor` (canonical operations). */
+  async pull(userId: string, scopeId: string, cursor: number) {
+    return this.service.pullPage({ userId, scopeId, lastOperationVersion: cursor });
+  }
+
+  /** The transport a device uses to reach this server (in-process by default). */
+  transportFor(userId: string, scopeId: string = this.scopeId): TransportPort {
+    return {
+      push: async (request) => {
+        const result = await this.push(userId, scopeId, request.operations);
+        return {
+          processed: request.operations.length,
+          maxOperationVersion: result.lastOperationVersion,
+          applied: result.applied,
+          conflicts: result.conflicts,
+        };
+      },
+      pull: async (request) => {
+        const page = await this.pull(userId, scopeId, request.cursor);
+        return {
+          operations: page.updates,
+          maxOperationVersion: page.serverMaxOperationVersion,
+          nextCursor: page.serverMaxOperationVersion,
+          hasMore: page.updates.length > 0,
+          extras: page.extras,
+        };
+      },
+    };
+  }
+
+  /**
+   * Places a row with history, as if created through sync long ago: the store row plus a
+   * create entry in the log (through the port, so the scope counter advances like a push).
+   */
+  async seed(entityType: string, id: string, fields: Row): Promise<void> {
+    const now = new Date('2026-01-01T00:00:00.000Z').toISOString();
+    const store = this.storeFor(entityType);
+    await store.insert({
+      ...fields,
+      id,
+      storyId: this.scopeId,
+      version: 1,
+      isDeleted: false,
+      deletedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    } as Row);
+    const payload = {
+      id,
+      ...Object.fromEntries(Object.entries(fields).filter(([key]) => !BOOKKEEPING.has(key))),
+    };
+    await this.operationLog.appendApplied({
+      id: `seed-op-${++this.logCounter}`,
+      scopeId: this.scopeId,
+      userId: this.userId,
+      operationType: 'create',
+      entityType,
+      entityId: id,
+      payload,
+      entityVersion: 1,
+      operationTime: now,
+    });
+    this.track(entityType, id);
+  }
+
+  /** Every row the server holds of one entity (tombstones included), insertion-ordered by id. */
+  async rows(entityType: string): Promise<Row[]> {
+    const store = this.storeFor(entityType);
+    const rows: Row[] = [];
+    for (const id of [...(this.knownIds.get(entityType) ?? [])].sort()) {
+      const row = await store.get(id);
+      if (row) rows.push(row);
+    }
+    return rows;
+  }
+
+  /** One history compaction pass over the scope (age gate off unless overridden). */
+  async compact(
+    overrides: Partial<CompactionOptions> = {},
+  ): Promise<{ runs: number; removedRows: number }> {
+    const options: CompactionOptions = {
+      defaultRule: { olderThanMs: 0, keepRecent: 20 },
+      tiers: {},
+      throttleMs: 0,
+      trigger: 'manual',
+      ...overrides,
+    };
+    const policy = buildCompactionPolicy(this.registry, options, new Date());
+    return runCompaction(this.operationLog, this.scopeId, policy);
+  }
+
+  get lastOperationVersion(): Promise<number> {
+    return this.operationLog.maxVersion(this.scopeId);
+  }
+}

@@ -22,7 +22,9 @@ export default defineConfig({
     // bcryptjs on registration and the first `createApp()` leave the first test of each file
     // bem mais lento que os seguintes.
     testTimeout: 30_000,
-    hookTimeout: 30_000,
+    // The truncate hook must wait out a loaded CI runner (and a pool connection finishing the
+    // previous test's rollback); a genuinely hung truncate still fails, just later.
+    hookTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

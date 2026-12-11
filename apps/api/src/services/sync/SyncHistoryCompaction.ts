@@ -1,13 +1,14 @@
 import { mergeRunPayloads, planUpdateSquash } from '@keres/sync';
 import type {
-  CompactableOperation,
   EntityCompactionRule,
+  EntityRegistry,
   HistoryCompactionPolicy,
+  UnitOfWork,
 } from '@keres/sync';
-import { and, asc, eq, inArray } from 'drizzle-orm';
 import { env } from '@/config/env';
 import { db, type CompatibleDb } from '@/db';
-import { operationLog } from '@/db/schema';
+import { createSyncAdapter } from '@/db/chooseDB';
+import type { ApiEntityDefinition } from '@/services/entity-sync-handlers/apiEntityRegistry';
 
 /**
  * Server-side history compaction ("squash") for the sync operation log.
@@ -51,15 +52,26 @@ export const HEAVY_ENTITY_TYPES = ['Scene', 'Sketch', 'Board', 'LocationMap', 'S
 export const DEFAULT_HEAVY_KEEP_RECENT_PER_ENTITY = 3;
 export const DEFAULT_HEAVY_SQUASH_AGE_MS = 48 * 60 * 60 * 1000;
 
-export function defaultCompactionPolicy(now: Date = new Date()): HistoryCompactionPolicy {
+export function defaultCompactionPolicy(
+  now: Date = new Date(),
+  registry?: EntityRegistry<ApiEntityDefinition>,
+): HistoryCompactionPolicy {
   const heavy: EntityCompactionRule = {
     olderThan: new Date(now.getTime() - env.SYNC_SQUASH_HEAVY_AGE_HOURS * HOUR_MS),
     keepRecentPerEntity: env.SYNC_SQUASH_HEAVY_KEEP_RECENT,
   };
+  // The heavy tier comes from the entity registry when one is supplied (the push service does);
+  // the fallback list is the same set the registry itself was built from.
+  const heavyTypes = registry
+    ? registry
+        .list()
+        .filter((definition) => definition.compaction?.tier === 'heavy')
+        .map((definition) => definition.name)
+    : [...HEAVY_ENTITY_TYPES];
   return {
     olderThan: new Date(now.getTime() - env.SYNC_SQUASH_AGE_DAYS * 24 * HOUR_MS),
     keepRecentPerEntity: env.SYNC_SQUASH_KEEP_RECENT,
-    byEntityType: Object.fromEntries(HEAVY_ENTITY_TYPES.map((type) => [type, heavy])),
+    byEntityType: Object.fromEntries(heavyTypes.map((type) => [type, heavy])),
   };
 }
 
@@ -76,43 +88,35 @@ export async function compactStoryUpdateHistory(
   policy: HistoryCompactionPolicy = defaultCompactionPolicy(),
   database: CompatibleDb = db,
 ): Promise<{ runs: number; removedRows: number }> {
-  const metas = (await database.query.operationLog.findMany({
-    where: eq(operationLog.storyId, storyId),
-    columns: {
-      id: true,
-      entityType: true,
-      entityId: true,
-      userId: true,
-      operationType: true,
-      operationVersion: true,
-      createdAt: true,
-    },
-    orderBy: [asc(operationLog.operationVersion)],
-  })) as CompactableOperation[];
+  const serverOperationLog = createSyncAdapter({}, database).serverOperationLog;
+  const uow = database as unknown as UnitOfWork;
+  const metas = await serverOperationLog.listForCompaction(storyId, uow);
+  const metaById = new Map(metas.map((meta) => [meta.id, meta]));
 
   const runs = planUpdateSquash(metas, policy);
   let removedRows = 0;
   for (const run of runs) {
-    const rows = await database.query.operationLog.findMany({
-      where: and(
-        eq(operationLog.storyId, storyId),
-        inArray(operationLog.id, [...run.deleteIds, run.keepId]),
-      ),
-      columns: { id: true, payload: true, operationVersion: true },
-      orderBy: [asc(operationLog.operationVersion)],
-    });
+    const keepMeta = metaById.get(run.keepId);
+    if (!keepMeta) continue;
+    const history = await serverOperationLog.listForEntity(
+      storyId,
+      keepMeta.entityType,
+      keepMeta.entityId,
+      uow,
+    );
+    const memberIds = new Set([...run.deleteIds, run.keepId]);
+    const rows = history.filter((row) => memberIds.has(row.id));
     // A concurrent compaction (or admin restore rewriting history) may have taken the run first:
     // only squash when every member is still exactly where the plan left it.
     if (rows.length !== run.deleteIds.length + 1) continue;
     const merged = mergeRunPayloads(
       rows.map((row) => (row.payload ?? {}) as Record<string, unknown>),
     );
-    await database
-      .update(operationLog)
-      .set({ payload: merged })
-      .where(eq(operationLog.id, run.keepId));
-    await database.delete(operationLog).where(inArray(operationLog.id, run.deleteIds));
-    removedRows += run.deleteIds.length;
+    const { removed } = await serverOperationLog.squash(
+      { scopeId: storyId, runs: [{ ...run, mergedPayload: merged }] },
+      uow,
+    );
+    removedRows += removed;
   }
   return { runs: runs.length, removedRows };
 }

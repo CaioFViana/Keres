@@ -12,7 +12,8 @@
     ".": "./index.ts",
     "./client": "./client/index.ts",
     "./server": "./server/index.ts",
-    "./testing": "./testing/index.ts"
+    "./testing": "./testing/index.ts",
+    "./adapters/memory": "./adapters/memory/index.ts"
   },
   "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": {
@@ -23,7 +24,11 @@
       ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
       "./client": { "types": "./dist/client/index.d.ts", "import": "./dist/client/index.js" },
       "./server": { "types": "./dist/server/index.d.ts", "import": "./dist/server/index.js" },
-      "./testing": { "types": "./dist/testing/index.d.ts", "import": "./dist/testing/index.js" }
+      "./testing": { "types": "./dist/testing/index.d.ts", "import": "./dist/testing/index.js" },
+      "./adapters/memory": {
+        "types": "./dist/adapters/memory/index.d.ts",
+        "import": "./dist/adapters/memory/index.js"
+      }
     }
   },
   "dependencies": {},

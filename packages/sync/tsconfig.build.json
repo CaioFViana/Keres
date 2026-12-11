@@ -15,6 +15,7 @@
     "codec/**/*.ts",
     "client/**/*.ts",
     "server/**/*.ts",
-    "testing/**/*.ts"
+    "testing/**/*.ts",
+    "adapters/**/*.ts"
   ]
 }

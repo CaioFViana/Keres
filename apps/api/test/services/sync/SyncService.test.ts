@@ -145,6 +145,52 @@ describe('SyncService facade', () => {
     expect(ports.operationLogService.append).toHaveBeenLastCalledWith(args, expect.anything());
   });
 
+  it('mints server log ids through the wired ULID generator on the generic append path', async () => {
+    const service = new SyncService();
+    // The generic engine's append is the recovery path: everything stays real (handler
+    // sanitisation, ULID minting) except the store write at the database boundary.
+    const genericLog = (
+      service as unknown as {
+        sync: {
+          deps: {
+            operationLog: {
+              deps: {
+                operationLog: {
+                  appendApplied: (entry: { id: string }) => Promise<unknown>;
+                };
+              };
+            };
+          };
+        };
+      }
+    ).sync.deps.operationLog;
+    genericLog.deps.operationLog.appendApplied = vi.fn(
+      async (entry: { id: string; entityType: string; entityId: string }) => ({
+        id: entry.id,
+        operationVersion: 11,
+        entityType: entry.entityType,
+        entityId: entry.entityId,
+        entityVersion: null,
+      }),
+    ) as never;
+
+    const appended = await (
+      service as unknown as {
+        sync: {
+          appendOperation(args: unknown): Promise<{ id: string; operationVersion: number }>;
+        };
+      }
+    ).sync.appendOperation({
+      scopeId: 'story-1',
+      userId: 'user-1',
+      update: { entity: 'Character', id: 'char-1', type: 'delete', version: 2 },
+      entityId: 'char-1',
+    });
+
+    expect(appended.operationVersion).toBe(11);
+    expect(appended.id).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
+  });
+
   it('maps the user scopes to story ids with their last operation versions', async () => {
     const { service, ports } = makeSubject();
     ports.sync.listScopesForUser.mockResolvedValue([

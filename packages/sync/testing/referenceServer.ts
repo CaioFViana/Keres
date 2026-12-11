@@ -82,21 +82,30 @@ export function createGenericServerEntityHandler(
         deletedAt: null,
         createdAt: asDate(update.data.createdAt),
         updatedAt: asDate(update.data.updatedAt),
-      } as Row);
+      } as Row, ctx.database);
     },
-    update: async (update) => {
-      await mechanics.applyGuardedWrite({
-        id: update.id,
-        expectedVersion: update.changes.version,
-        changes: update.changes,
-      });
+    // Writes must run through the push transaction (`ctx.database`): writing outside it breaks
+    // atomicity on every dialect and, under MySQL's REPEATABLE READ, the read-back of the
+    // written row (`entityAfter`) sees the pre-write snapshot.
+    update: async (update, _currentEntity, ctx) => {
+      await mechanics.applyGuardedWrite(
+        {
+          id: update.id,
+          expectedVersion: update.changes.version,
+          changes: update.changes,
+        },
+        ctx.database,
+      );
     },
-    delete: async (update) => {
-      await mechanics.applyTombstone({
-        id: update.id,
-        expectedVersion: update.version ?? 1,
-        at: update.operationTime ?? new Date().toISOString(),
-      });
+    delete: async (update, _currentEntity, ctx) => {
+      await mechanics.applyTombstone(
+        {
+          id: update.id,
+          expectedVersion: update.version ?? 1,
+          at: update.operationTime ?? new Date().toISOString(),
+        },
+        ctx.database,
+      );
     },
     sanitizePayloadForLog: (update) =>
       update.type === 'update' ? { ...update.changes } : { ...(update.data ?? {}) },

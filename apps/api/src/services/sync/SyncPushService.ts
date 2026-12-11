@@ -33,7 +33,7 @@ import {
   getEntityLastOperationVersion,
   serializeSyncEntity,
 } from './SyncConflictDetails';
-import { compactStoryUpdateHistory } from './SyncHistoryCompaction';
+import { compactStoryUpdateHistory, defaultCompactionPolicy } from './SyncHistoryCompaction';
 import { findIdempotentHit } from './SyncPushIdempotency';
 import {
   shouldCompactStoryNow,
@@ -56,7 +56,7 @@ export class SyncPushService {
   private readonly entityHandlers: ReadonlyMap<string, SyncEntityHandler>;
 
   constructor(
-    registry: EntityRegistry<ApiEntityDefinition>,
+    private readonly registry: EntityRegistry<ApiEntityDefinition>,
     private readonly policy: PolicyPort,
     private readonly serverOperationLog: ServerOperationLogPort,
     private readonly appendOperationLog: SyncOperationLogService['append'],
@@ -575,7 +575,10 @@ export class SyncPushService {
       // compaction failure must never fail the push that just succeeded.
       if (shouldCompactStoryNow(storyId)) {
         try {
-          await compactStoryUpdateHistory(storyId);
+          await compactStoryUpdateHistory(
+            storyId,
+            defaultCompactionPolicy(new Date(), this.registry),
+          );
         } catch (error) {
           logger.error('SyncService: history compaction failed', error);
         }

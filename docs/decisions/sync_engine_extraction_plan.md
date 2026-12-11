@@ -1430,6 +1430,21 @@ load (client `server.test`, API `chooseDB`) pass in isolation and with an adequa
 - **Exit:** a toy host works with the memory adapter; a greenfield host needs no codec;
   `@keres/sync` still has zero runtime dependencies.
 
+Status after Phase 6 (2026-12-11): delivered in four slices. (1) Server-side Keres v1 codec
+(`keresServerWireCodec.ts`) wired into both sync routes; golden operations pinned byte-identical
+on both apps against the Phase 0 fixtures. (2) `adapters/memory` in `@keres/sync`
+(`MemoryServerOperationLog`, `MemoryEntityStore`, `MemoryClientDatabase`) with a toy-host
+push/pull cycle test over the generic engines. (3) `adapters/http` fetch transport and
+`codec/zod` (`createZodWireCodec`, zod as an optional peer; the package's one sanctioned zod
+import, exempted in the architecture test). `@keres/sync` still declares zero runtime
+dependencies. (4) Shared conformance suite in `@keres/sync/testing` (`checkServerOperationLogConformance`,
+`checkEntityStoreConformance`): green against the memory adapter and SQLite (better-sqlite3) and
+against a real Postgres 16 (env-gated on `KERES_SYNC_CONFORMANCE_PG_URL`). The MySQL adapter,
+still a Phase 1 scaffold, was implemented in this slice (full template parity with the SQLite and
+Postgres adapters, MySQL idioms for no-`RETURNING` guarded writes); its conformance suite is
+env-gated on `KERES_SYNC_CONFORMANCE_MYSQL_URL` and has not yet run against a live MySQL server
+(no MySQL was reachable in the Phase 6 environment) — treat that one validation as pending.
+
 ### Phase 7 — testing package and convergence
 
 - Move `referenceSyncServer`, `syncDevices`, the fuzz support and the convergence assertions into

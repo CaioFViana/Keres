@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db';
 import { operationLog, stories, users } from '@/db/schema';
 import { apiSyncAdapter } from '@/services/entity-sync-handlers/apiEntityRegistry';
-import { getChangedFieldsSinceVersion } from '@/services/sync/SyncConflictDetails';
+import { getChangedFieldsSinceVersion } from '@keres/sync/server';
 import { newId } from '@test/helpers/app';
 import { truncateAll } from '@test/helpers/database';
 

@@ -136,6 +136,21 @@ function parsePayload(raw: unknown): Row | null {
  * `[ResultSetHeader, ...]`; other bindings may differ, so unknown shapes yield `undefined` and
  * the caller falls back to a read-back check.
  */
+/** Whether a driver error reports a duplicate primary key, unwrapping driver-side causes. */
+function isDuplicateKeyError(error: unknown): boolean {
+  let current: unknown = error;
+  while (current !== null && typeof current === 'object') {
+    const record = current as Record<string, unknown>;
+    if (record.code === 'ER_DUP_ENTRY' || record.errno === 1062) return true;
+    if (typeof record.message === 'string' && /duplicate/i.test(record.message)) return true;
+    if (typeof record.sqlMessage === 'string' && /duplicate/i.test(record.sqlMessage)) {
+      return true;
+    }
+    current = record.cause;
+  }
+  return typeof current === 'string' && /duplicate/i.test(current);
+}
+
 function affectedRows(result: unknown): number | undefined {
   const header = Array.isArray(result) ? result[0] : result;
   if (!header || typeof header !== 'object') return undefined;
@@ -502,7 +517,8 @@ function createOperationLog(
           } as never);
         } catch (error) {
           // MySQL has no ON CONFLICT DO NOTHING; a duplicate primary key is the same signal.
-          if (!/duplicate/i.test(error instanceof Error ? error.message : String(error))) {
+          // Drizzle wraps the driver error, so the duplicate report sits on the cause chain.
+          if (!isDuplicateKeyError(error)) {
             throw error;
           }
         }

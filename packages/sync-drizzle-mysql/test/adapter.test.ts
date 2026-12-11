@@ -865,6 +865,239 @@ describeDb('misconfigured columns and counter-less fallback', () => {
   });
 });
 
+describeDb('driver-shape and column-variant branches', () => {
+  it('finds a live twin by a null natural-key value', async () => {
+    const store = adapter.entityStore('Character');
+    await seedCharacter({ id: 'char-1', relationType: null });
+
+    const twin = await store.findLiveTwin('story-1', {
+      id: 'char-9',
+      storyId: 'story-1',
+      relationType: null,
+    });
+    expect(twin?.id).toBe('char-1');
+  });
+
+  it('tolerates a duplicate client journal append (same primary key)', async () => {
+    await adapter.operationLog.appendRemote({
+      id: 'op-1',
+      scopeId: 'story-1',
+      userId: 'user-1',
+      operationType: 'create',
+      entityType: 'Character',
+      entityId: 'char-1',
+      payload: { name: 'Ada' },
+      operationTime: NOW.toISOString(),
+      serverOperationVersion: 1,
+    });
+    await adapter.operationLog.appendRemote({
+      id: 'op-1',
+      scopeId: 'story-1',
+      userId: 'user-1',
+      operationType: 'create',
+      entityType: 'Character',
+      entityId: 'char-1',
+      payload: { name: 'Ada' },
+      operationTime: NOW.toISOString(),
+      serverOperationVersion: 1,
+    });
+
+    expect((await adapter.operationLog.readById('op-1'))?.operationVersion).toBe(1);
+  });
+
+  it('reads an empty page with maxVersion zero', async () => {
+    await expect(
+      adapter.serverOperationLog.readPage({ scopeId: 'missing', afterVersion: 0, limit: 10 }),
+    ).resolves.toEqual({ entries: [], maxVersion: 0 });
+  });
+
+  it('defaults a null stored payload to an empty object on read', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied({
+      id: 'op-1',
+      scopeId: 'story-1',
+      userId: 'user-1',
+      operationType: 'create',
+      entityType: 'Character',
+      entityId: 'char-1',
+      payload: { name: 'Ada' },
+      entityVersion: 1,
+      clientOperationId: 'client-op-1',
+      operationTime: NOW.toISOString(),
+    });
+    await pool.query(`UPDATE operation_logs SET payload = NULL WHERE id = 'op-1'`);
+
+    const page = await log.readPage({ scopeId: 'story-1', afterVersion: 0, limit: 10 });
+    expect(page.entries[0]?.payload).toEqual({});
+  });
+
+  it('appends without a client-operation-id column when none is configured', async () => {
+    const local = createMysqlSyncAdapter({
+      ...config(),
+      operationLog: {
+        table: operationLogs,
+        columns: { ...config().operationLog.columns, clientOperationId: undefined },
+      },
+    });
+
+    await expect(
+      local.serverOperationLog.appendApplied({
+        id: 'op-1',
+        scopeId: 'story-1',
+        userId: 'user-1',
+        operationType: 'create',
+        entityType: 'Character',
+        entityId: 'char-1',
+        payload: { name: 'Ada' },
+        entityVersion: 1,
+        clientOperationId: 'client-op-1',
+        operationTime: NOW.toISOString(),
+      }),
+    ).resolves.toMatchObject({ operationVersion: 1 });
+  });
+
+  it('round-trips payloads through a text payload column', async () => {
+    const textLogs = mysqlTable('operation_logs', {
+      id: text('id').primaryKey(),
+      storyId: text('story_id').notNull(),
+      userId: text('user_id').notNull(),
+      operationVersion: int('operation_version').notNull(),
+      operationType: text('operation_type').notNull(),
+      entityType: text('entity_type').notNull(),
+      entityId: text('entity_id').notNull(),
+      payload: text('payload'),
+      createdAt: datetime('created_at').notNull(),
+      entityVersion: int('entity_version'),
+      clientOperationId: text('client_operation_id'),
+    });
+    await pool.query(`ALTER TABLE operation_logs MODIFY payload TEXT`);
+    const local = createMysqlSyncAdapter({
+      ...config(),
+      operationLog: {
+        table: textLogs,
+        columns: {
+          id: textLogs.id,
+          scopeId: textLogs.storyId,
+          userId: textLogs.userId,
+          operationVersion: textLogs.operationVersion,
+          operationType: textLogs.operationType,
+          entityType: textLogs.entityType,
+          entityId: textLogs.entityId,
+          payload: textLogs.payload,
+          createdAt: textLogs.createdAt,
+          entityVersion: textLogs.entityVersion,
+          clientOperationId: textLogs.clientOperationId,
+        },
+      },
+    });
+
+    await local.serverOperationLog.appendApplied({
+      id: 'op-1',
+      scopeId: 'story-1',
+      userId: 'user-1',
+      operationType: 'create',
+      entityType: 'Character',
+      entityId: 'char-1',
+      payload: { name: 'Ada' },
+      entityVersion: 1,
+      clientOperationId: 'client-op-1',
+      operationTime: NOW.toISOString(),
+    });
+    const page = await local.serverOperationLog.readPage({
+      scopeId: 'story-1',
+      afterVersion: 0,
+      limit: 10,
+    });
+    expect(page.entries[0]?.payload).toEqual({ name: 'Ada' });
+  });
+
+  it('squashes inside a caller transaction and tolerates an empty delete run', async () => {
+    const log = adapter.serverOperationLog;
+    const entry = (id: string, version: number, payload: Record<string, unknown>) => ({
+      id,
+      scopeId: 'story-1',
+      userId: 'user-1',
+      operationType: 'create' as const,
+      entityType: 'Character',
+      entityId: 'char-1',
+      payload,
+      entityVersion: version,
+      clientOperationId: `client-${id}`,
+      operationTime: NOW.toISOString(),
+    });
+    await log.appendApplied(entry('op-1', 1, { name: 'A' }));
+    await log.appendApplied(entry('op-2', 2, { name: 'B' }));
+
+    await adapter.transaction.run(async (uow) => {
+      await expect(
+        log.squash(
+          {
+            scopeId: 'story-1',
+            runs: [
+              {
+                keepId: 'op-2',
+                operationVersion: 2,
+                deleteIds: ['op-1'],
+                mergedPayload: { name: 'B2' },
+              },
+              { keepId: 'op-2', operationVersion: 2, deleteIds: [], mergedPayload: { name: 'B3' } },
+            ],
+          },
+          uow,
+        ),
+      ).resolves.toEqual({ removed: 1 });
+    });
+
+    const page = await log.readPage({ scopeId: 'story-1', afterVersion: 0, limit: 10 });
+    expect(page.entries.map((row) => row.id)).toEqual(['op-2']);
+    expect(page.entries[0]?.payload).toEqual({ name: 'B3' });
+  });
+});
+
+describe('driver result shapes (fake handle)', () => {
+  const fakeDb = (shape: unknown, row: Record<string, unknown>) => ({
+    update: () => ({ set: () => ({ where: async () => shape }) }),
+    select: () => ({
+      from: () => ({ where: () => ({ limit: async () => [row] }) }),
+    }),
+  });
+
+  it('falls back to a read-back when the driver result has no affected count', async () => {
+    const local = createMysqlSyncAdapter(config(fakeDb({}, { id: 'char-1', version: 2 })));
+    await expect(
+      local.entityStore('Character').update('char-1', 1, { name: 'X' }),
+    ).resolves.toEqual({ version: 2 });
+  });
+
+  it('reads the alternate affected property on a bare header object', async () => {
+    const local = createMysqlSyncAdapter(
+      config(fakeDb({ affected: 1 }, { id: 'char-1', version: 2 })),
+    );
+    await expect(
+      local.entityStore('Character').update('char-1', 1, { name: 'X' }),
+    ).resolves.toEqual({ version: 2 });
+  });
+
+  it('refuses the write when the read-back shows a different version', async () => {
+    const local = createMysqlSyncAdapter(config(fakeDb([null], { id: 'char-1', version: 5 })));
+    await expect(
+      local.entityStore('Character').update('char-1', 1, { name: 'X' }),
+    ).rejects.toThrow(StaleVersionError);
+    await expect(
+      local.entityStore('Character').softDelete('char-1', 1, NOW.toISOString()),
+    ).rejects.toThrow(StaleVersionError);
+  });
+
+  it('treats a soft delete whose read-back already shows the tombstone as done', async () => {
+    const local = createMysqlSyncAdapter(
+      config(fakeDb({}, { id: 'char-1', version: 2, isDeleted: true })),
+    );
+    await expect(
+      local.entityStore('Character').softDelete('char-1', 1, NOW.toISOString()),
+    ).resolves.toBeUndefined();
+  });
+});
+
 describe('createMysqlSyncAdapter (fake handle)', () => {
   it('builds every port without touching the database handle', () => {
     const fakeAdapter = createMysqlSyncAdapter(config({}));

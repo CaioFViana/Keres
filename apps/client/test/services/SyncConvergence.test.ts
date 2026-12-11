@@ -26,7 +26,7 @@ let ana: SyncDevice;
 let bia: SyncDevice;
 
 async function expectConverged(entityId = X) {
-  const server = contentOf(harness.server.row('Character', entityId));
+  const server = contentOf(await harness.server.row('Character', entityId));
   for (const device of harness.devices) {
     expect({ device: device.name, row: contentOf(await device.character(entityId)) }).toEqual({
       device: device.name,
@@ -41,7 +41,11 @@ beforeEach(async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   harness = new SyncHarness();
   harness.install();
-  harness.server.seed('Character', X, { name: 'Keres', title: 'Deusa', description: 'Origem' });
+  await harness.server.seed('Character', X, {
+    name: 'Keres',
+    title: 'Deusa',
+    description: 'Origem',
+  });
   ana = await harness.addDevice('ana');
   bia = await harness.addDevice('bia');
   await ana.sync();
@@ -60,7 +64,10 @@ describe('baseline', () => {
     await harness.settle();
 
     await expectConverged();
-    expect(harness.server.row('Character', X)).toMatchObject({ name: 'Ana', description: 'Bia' });
+    expect(await harness.server.row('Character', X)).toMatchObject({
+      name: 'Ana',
+      description: 'Bia',
+    });
   });
 });
 
@@ -81,7 +88,7 @@ describe('open conflicts and later remote operations', () => {
     await harness.settle();
 
     await expectConverged();
-    expect(harness.server.row('Character', X)?.name).toBe('Bia 2');
+    expect((await harness.server.row('Character', X))?.name).toBe('Bia 2');
   });
 
   it('keep-local after a later remote operation still lands the local value everywhere', async () => {
@@ -98,7 +105,7 @@ describe('open conflicts and later remote operations', () => {
     await harness.settle();
 
     await expectConverged();
-    expect(harness.server.row('Character', X)).toMatchObject({
+    expect(await harness.server.row('Character', X)).toMatchObject({
       name: 'Ana',
       description: 'Bia desc',
     });
@@ -166,7 +173,7 @@ describe('a pull lagging behind the push', () => {
     await harness.settle();
 
     await expectConverged();
-    expect(harness.server.row('Character', X)?.name).toBe('Ana');
+    expect((await harness.server.row('Character', X))?.name).toBe('Ana');
   });
 
   it('keeps the version in step after a silent merge made while the pull was failing', async () => {
@@ -203,7 +210,7 @@ describe('interrupted cycles', () => {
 
     expect(await ana.pendingConflicts()).toEqual([]);
     await expectConverged();
-    expect(harness.server.row('Character', X)?.name).toBe('Ana');
+    expect((await harness.server.row('Character', X))?.name).toBe('Ana');
   });
 });
 
@@ -231,7 +238,7 @@ describe('local edits racing the push', () => {
 
     expect(await ana.pendingConflicts()).toEqual([]);
     await expectConverged();
-    expect(harness.server.row('Character', X)).toMatchObject({
+    expect(await harness.server.row('Character', X)).toMatchObject({
       name: 'Ana 2',
       description: 'Bia',
     });
@@ -242,7 +249,7 @@ describe('content created on another device', () => {
   it('arrives for every entity scoped to the story, not only the ones whose handler sets it', async () => {
     const chapterId = '01J0000000000000000CHAPTR1';
     const sceneId = '01J0000000000000000SC00001';
-    harness.server.seed('Chapter', chapterId, { name: 'Um', index: 1, type: 'chapter' });
+    await harness.server.seed('Chapter', chapterId, { name: 'Um', index: 1, type: 'chapter' });
     await ana.sync();
     await bia.sync();
 
@@ -257,7 +264,7 @@ describe('content created on another device', () => {
 
     expect(await ana.row('Scene', sceneId)).toMatchObject({ name: 'Nova cena', chapterId });
     expect(contentOf(await ana.row('Scene', sceneId), 'Scene')).toEqual(
-      contentOf(harness.server.row('Scene', sceneId), 'Scene'),
+      contentOf(await harness.server.row('Scene', sceneId), 'Scene'),
     );
   });
 });
@@ -277,8 +284,8 @@ describe('the same thing made twice offline', () => {
       extraNotes: null,
     } as never);
 
-  const serverLive = (entityType: string) =>
-    [...harness.server.rows.entries()]
+  const serverLive = async (entityType: string) =>
+    [...(await harness.server.rowsMap()).entries()]
       .filter(([key, row]) => key.startsWith(`${entityType}:`) && !row.isDeleted)
       .map(([, row]) => row);
 
@@ -300,8 +307,8 @@ describe('the same thing made twice offline', () => {
     await ana.sync();
     await harness.settle();
 
-    expect(serverLive('Tag').map((row) => row.id)).toEqual([ANA_TAG]);
-    expect(serverLive('TagRelation')).toEqual([
+    expect((await serverLive('Tag')).map((row) => row.id)).toEqual([ANA_TAG]);
+    expect(await serverLive('TagRelation')).toEqual([
       expect.objectContaining({ tagId: ANA_TAG, relationId: X }),
     ]);
     for (const device of [ana, bia]) {
@@ -329,19 +336,22 @@ describe('the same thing made twice offline', () => {
     await bia.conflicts.resolveKeepLocal(conflict!.id);
     await harness.settle();
 
-    expect(harness.server.row('Tag', ANA_TAG)).toMatchObject({ name: 'vilão', color: 'blue' });
+    expect(await harness.server.row('Tag', ANA_TAG)).toMatchObject({
+      name: 'vilão',
+      color: 'blue',
+    });
     for (const device of [ana, bia]) {
       expect(await device.row('Tag', ANA_TAG)).toMatchObject({
         color: 'blue',
-        version: harness.server.row('Tag', ANA_TAG)!.version,
+        version: (await harness.server.row('Tag', ANA_TAG))!.version,
       });
     }
   });
 
   it('merges a tag renamed into a name another device just made, relations and all', async () => {
     const OLD = '01J0000000000000000TAG0DEF';
-    harness.server.seed('Tag', OLD, { storyId: STORY, name: 'herói', isFavorite: false });
-    harness.server.seed('TagRelation', '01J0000000000000000TRX0001', {
+    await harness.server.seed('Tag', OLD, { storyId: STORY, name: 'herói', isFavorite: false });
+    await harness.server.seed('TagRelation', '01J0000000000000000TRX0001', {
       storyId: STORY,
       tagId: OLD,
       relationId: X,
@@ -355,9 +365,9 @@ describe('the same thing made twice offline', () => {
     await ana.sync();
     await harness.settle();
 
-    expect(serverLive('Tag').map((row) => row.id)).toEqual([ANA_TAG]);
-    expect(harness.server.row('Tag', OLD)).toMatchObject({ isDeleted: true });
-    expect(serverLive('TagRelation')).toEqual([
+    expect((await serverLive('Tag')).map((row) => row.id)).toEqual([ANA_TAG]);
+    expect(await harness.server.row('Tag', OLD)).toMatchObject({ isDeleted: true });
+    expect(await serverLive('TagRelation')).toEqual([
       expect.objectContaining({ tagId: ANA_TAG, relationId: X }),
     ]);
     for (const device of [ana, bia]) {
@@ -366,7 +376,7 @@ describe('the same thing made twice offline', () => {
         expect.objectContaining({ tagId: ANA_TAG, relationId: X }),
       ]);
       expect(contentOf(await device.row('Tag', OLD), 'Tag')).toEqual(
-        contentOf(harness.server.row('Tag', OLD), 'Tag'),
+        contentOf(await harness.server.row('Tag', OLD), 'Tag'),
       );
       expect(await device.unsyncedOperations()).toEqual([]);
     }
@@ -374,7 +384,7 @@ describe('the same thing made twice offline', () => {
 
   it('returns a restored tag to the server tombstone when a live one took its name', async () => {
     const OLD = '01J0000000000000000TAG0DEF';
-    harness.server.seed('Tag', OLD, { storyId: STORY, name: 'herói', isFavorite: false });
+    await harness.server.seed('Tag', OLD, { storyId: STORY, name: 'herói', isFavorite: false });
     await ana.sync();
     await bia.sync();
 
@@ -390,10 +400,10 @@ describe('the same thing made twice offline', () => {
     await harness.settle();
 
     // The restore folds into the live twin: the old tag stays deleted, exactly as the server has it.
-    expect(harness.server.row('Tag', OLD)).toMatchObject({ isDeleted: true });
+    expect(await harness.server.row('Tag', OLD)).toMatchObject({ isDeleted: true });
     for (const device of [ana, bia]) {
       expect(contentOf(await device.row('Tag', OLD), 'Tag')).toEqual(
-        contentOf(harness.server.row('Tag', OLD), 'Tag'),
+        contentOf(await harness.server.row('Tag', OLD), 'Tag'),
       );
       expect(await localLive(device, 'tags')).toEqual([expect.objectContaining({ id: ANA_TAG })]);
       expect(await device.unsyncedOperations()).toEqual([]);
@@ -405,7 +415,7 @@ describe('the same thing made twice offline', () => {
 
   it('still deletes a tag renamed into a taken name and then deleted, before either was sent', async () => {
     const OLD = '01J0000000000000000TAG0DEF';
-    harness.server.seed('Tag', OLD, { storyId: STORY, name: 'herói', isFavorite: false });
+    await harness.server.seed('Tag', OLD, { storyId: STORY, name: 'herói', isFavorite: false });
     await ana.sync();
     await bia.sync();
 
@@ -415,10 +425,10 @@ describe('the same thing made twice offline', () => {
     await bia.tags.deleteTag('server-user', OLD);
     await harness.settle();
 
-    expect(harness.server.row('Tag', OLD)).toMatchObject({ isDeleted: true, name: 'herói' });
+    expect(await harness.server.row('Tag', OLD)).toMatchObject({ isDeleted: true, name: 'herói' });
     for (const device of [ana, bia]) {
       expect(contentOf(await device.row('Tag', OLD), 'Tag')).toEqual(
-        contentOf(harness.server.row('Tag', OLD), 'Tag'),
+        contentOf(await harness.server.row('Tag', OLD), 'Tag'),
       );
       expect(await device.pendingConflicts()).toEqual([]);
       expect(await device.unsyncedOperations()).toEqual([]);
@@ -437,8 +447,8 @@ describe('one route, two new paths', () => {
   ];
   const CHOICE = '01J0000000000000000CH000012';
 
-  const serverPath = () =>
-    [...harness.server.rows.entries()]
+  const serverPath = async () =>
+    [...(await harness.server.rowsMap()).entries()]
       .filter(
         ([key, row]) => key.startsWith('RouteStep:') && !row.isDeleted && row.routeId === ROUTE,
       )
@@ -455,27 +465,27 @@ describe('one route, two new paths', () => {
     await harness.dispose();
     harness = new SyncHarness(undefined, 'branching');
     harness.install();
-    harness.server.seed('Chapter', CHAPTER, {
+    await harness.server.seed('Chapter', CHAPTER, {
       storyId: STORY,
       name: 'Um',
       index: 1,
       type: 'chapter',
     });
     for (const [position, id] of [S1, S2, S3].entries()) {
-      harness.server.seed('Scene', id, {
+      await harness.server.seed('Scene', id, {
         storyId: STORY,
         chapterId: CHAPTER,
         name: `S${position + 1}`,
         index: position + 1,
       });
     }
-    harness.server.seed('Choice', CHOICE, {
+    await harness.server.seed('Choice', CHOICE, {
       storyId: STORY,
       sceneId: S1,
       nextSceneId: S2,
       text: 'Seguir',
     });
-    harness.server.seed('Route', ROUTE, { storyId: STORY, name: 'Fuga', details: null });
+    await harness.server.seed('Route', ROUTE, { storyId: STORY, name: 'Fuga', details: null });
     ana = await harness.addDevice('ana');
     bia = await harness.addDevice('bia');
     await ana.sync();
@@ -492,7 +502,7 @@ describe('one route, two new paths', () => {
     await harness.settle();
 
     // Ana's path stands whole: none of Bia's steps stayed behind it.
-    expect(serverPath()).toEqual([S3]);
+    expect(await serverPath()).toEqual([S3]);
     for (const device of [ana, bia]) expect(await localPath(device)).toEqual([S3]);
     const [decision] = await bia.pendingConflicts();
     expect(decision).toMatchObject({ entityType: 'Route', entityId: ROUTE });
@@ -504,7 +514,7 @@ describe('one route, two new paths', () => {
     await bia.conflicts.resolveKeepLocal(decision!.id);
     await harness.settle();
 
-    expect(serverPath()).toEqual([S1, S2]);
+    expect(await serverPath()).toEqual([S1, S2]);
     for (const device of [ana, bia]) {
       expect(await localPath(device)).toEqual([S1, S2]);
       expect(await device.pendingConflicts()).toEqual([]);

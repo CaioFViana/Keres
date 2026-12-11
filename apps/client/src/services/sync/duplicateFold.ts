@@ -5,7 +5,7 @@ import * as schema from '@/src/db/schema';
 import type { OperationLogSelect } from '@/src/db/schema';
 import { recordLocalOperationSync } from '@/src/services/sync/syncUtils';
 import { columnsOf, getEntityTable, toEntityColumns } from '@/src/db/entityTableRegistry';
-import { mergeLocalOperationPayloads } from '@/src/services/sync/SyncConflictService';
+import { mergeLocalOperationPayloads } from '@keres/sync/client';
 import type { SyncContext } from './SyncContext';
 import { SNAPSHOT_BOOKKEEPING, withoutDerivedPosition } from './syncConflictHelpers';
 import { deriveBaseVersion } from './syncPure';

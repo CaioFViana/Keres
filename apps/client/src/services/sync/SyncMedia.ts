@@ -17,21 +17,42 @@ interface SyncMediaContext {
 export class SyncMedia {
   private service: MediaSyncService | null = null;
 
-  public constructor(private readonly context: SyncMediaContext) {}
+  public constructor(
+    private readonly context: SyncMediaContext = {
+      db: () => null,
+      storyId: () => null,
+      server: () => null,
+      client: () => {
+        throw new Error('SyncMedia.syncWith binds its own client.');
+      },
+    },
+  ) {}
 
   public reset(): void {
     this.service = null;
   }
 
   public async sync(): Promise<boolean> {
-    const db = this.context.db();
-    const storyId = this.context.storyId();
-    const server = this.context.server();
+    return this.syncWith(
+      this.context.db(),
+      this.context.storyId(),
+      this.context.server(),
+      this.context.client(),
+    );
+  }
+
+  /** One reconciliation with explicit bindings; used by the generic engine's media hook. */
+  public async syncWith(
+    db: AppDrizzleClient | null,
+    storyId: string | null,
+    server: ServerSelect | null,
+    client: KeresAxiosInstance,
+  ): Promise<boolean> {
     if (!db || !storyId || !server) return false;
 
     try {
       this.service ??= createMediaSyncService(db);
-      const summary = await this.service.syncStoryMedia(this.context.client(), server, storyId);
+      const summary = await this.service.syncStoryMedia(client, server, storyId);
       if (summary.uploaded > 0 || summary.downloaded > 0) {
         logger.debug(
           `Media sync for story ${storyId}: ${summary.uploaded} uploaded, ${summary.downloaded} downloaded, ${summary.failed} failed.`,

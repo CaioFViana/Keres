@@ -26,9 +26,7 @@ import { omitClientProtectedFields, toEntityColumns } from '@/src/db/entityTable
 export {
   deriveBaseVersion,
   describeIncorporatedOperation,
-  detailOf,
   syncEntityKey,
-  throwIfSyncAborted,
 } from '@keres/sync';
 export type { IncorporatedOperation } from '@keres/sync';
 
@@ -109,14 +107,3 @@ export function onlyPlaces(entityType: string, values: Record<string, unknown>):
   );
 }
 
-/** Values that move a row and do nothing else: a place is there, and no content. */
-export function onlyMoves(entityType: string, values: Record<string, unknown>): boolean {
-  const arranged = ARRANGED[entityType];
-  return (
-    !!arranged &&
-    onlyPlaces(entityType, values) &&
-    Object.keys(values).some(
-      (field) => field === 'rank' || arranged.containerFields.includes(field),
-    )
-  );
-}

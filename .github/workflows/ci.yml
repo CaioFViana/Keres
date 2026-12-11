@@ -40,6 +40,39 @@ jobs:
           - name: site
     name: verify (${{ matrix.name }})
     runs-on: ubuntu-latest
+    # The sync-drizzle-postgres/mysql entries gate their conformance and convergence suites on
+    # these URLs: without real databases the suites skip and the coverage floors measure the
+    # skip, not the adapter. Other entries ignore the variables.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: keres_test
+          POSTGRES_PASSWORD: keres_test
+          POSTGRES_DB: keres_test
+        ports:
+          - 45432:5432
+        options: >-
+          --tmpfs /var/lib/postgresql/data:rw
+          --health-cmd "pg_isready -U keres_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: keres_test
+          MYSQL_DATABASE: keres_sync_test
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -u root -pkeres_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      KERES_SYNC_CONFORMANCE_PG_URL: postgres://keres_test:keres_test@localhost:45432/keres_test
+      KERES_SYNC_CONFORMANCE_MYSQL_URL: mysql://root:keres_test@localhost:3307/keres_sync_test
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup

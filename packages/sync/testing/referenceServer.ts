@@ -42,6 +42,21 @@ const BOOKKEEPING = new Set([
   'deletedAt',
 ]);
 
+/**
+ * A duplicate refusal naming the live row another id would duplicate. Hosts throw this from a
+ * `refuseTwin` hook; the reference server classifies it into a `duplicate` conflict carrying
+ * the row, like the production duplicate fold expects.
+ */
+export class ReferenceDuplicateError extends Error {
+  constructor(
+    message: string,
+    readonly existing: Row,
+  ) {
+    super(message);
+    this.name = 'ReferenceDuplicateError';
+  }
+}
+
 /** A generic server handler over one entity store: OCC writes via the shared mechanics. */
 export function createGenericServerEntityHandler(
   entityName: string,
@@ -141,6 +156,11 @@ export interface ReferenceServerOptions {
   readonly hooks?: PushHooks;
   /** Brings an accepted operation to the host's write protocol before it applies. */
   readonly normalizeUpdate?: (update: SyncOperation) => SyncOperation;
+  /**
+   * Content columns per entity: seeded/placed rows are blank-filled with them (a real table
+   * row always carries every column), while logged payloads keep only the given fields.
+   */
+  readonly blankColumns?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** The reference server: real services, one scope, tracked rows for assertions. */
@@ -201,16 +221,28 @@ export class ReferenceSyncServer {
           readPushEnvelope<SyncOperation>(raw, { parse: parseReferenceOperation }),
         hooks: options.hooks,
         normalizeUpdate: options.normalizeUpdate,
-        classifyError: (error) =>
-          error instanceof StaleVersionError
-            ? {
-                kind: 'conflict',
-                reason: 'version_conflict',
-                message: error.message,
-                clientVersion: error.expectedVersion,
-                serverVersion: error.actualVersion,
-              }
-            : undefined,
+        classifyError: (error) => {
+          if (error instanceof StaleVersionError) {
+            return {
+              kind: 'conflict',
+              reason: 'version_conflict',
+              message: error.message,
+              clientVersion: error.expectedVersion,
+              serverVersion: error.actualVersion,
+            };
+          }
+          if (error instanceof ReferenceDuplicateError) {
+            return {
+              kind: 'conflict',
+              reason: 'duplicate',
+              message: error.message,
+              serverVersion:
+                typeof error.existing.version === 'number' ? error.existing.version : undefined,
+              existing: error.existing,
+            };
+          }
+          return undefined;
+        },
       }),
       pull: new PullService({
         policy,
@@ -281,11 +313,18 @@ export class ReferenceSyncServer {
    * Places a row with history, as if created through sync long ago: the store row plus a
    * create entry in the log (through the port, so the scope counter advances like a push).
    */
+  private blankRow(entityType: string, fields: Row): Row {
+    const blank = Object.fromEntries(
+      (this.options.blankColumns?.[entityType] ?? []).map((column) => [column, null]),
+    );
+    return { ...blank, ...fields };
+  }
+
   async seed(entityType: string, id: string, fields: Row): Promise<void> {
     const now = new Date('2026-01-01T00:00:00.000Z');
     const store = this.storeFor(entityType);
     await store.insert({
-      ...fields,
+      ...this.blankRow(entityType, fields),
       id,
       storyId: this.scopeId,
       version: 1,
@@ -316,7 +355,7 @@ export class ReferenceSyncServer {
   async place(entityType: string, id: string, fields: Row = {}): Promise<void> {
     const now = new Date('2026-01-01T00:00:00.000Z');
     await this.storeFor(entityType).insert({
-      ...fields,
+      ...this.blankRow(entityType, fields),
       id,
       storyId: this.scopeId,
       version: 1,

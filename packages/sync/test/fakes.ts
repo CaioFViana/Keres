@@ -7,12 +7,7 @@ import type {
 import type { ConflictRow, ConflictStorePort } from '../ports/ConflictStorePort';
 import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
 import type { TransportPort } from '../ports/TransportPort';
-import type {
-  PullRequest,
-  PullResponse,
-  PushRequest,
-  PushResponse,
-} from '../protocol/Transport';
+import type { PullRequest, PullResponse, PushRequest, PushResponse } from '../protocol/Transport';
 import type {
   ClientEventPort,
   ClientNotifierPort,

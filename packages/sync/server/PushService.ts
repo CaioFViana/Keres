@@ -4,10 +4,7 @@ import type { PolicyPort } from '../ports/PolicyPort';
 import type { LoggerPort } from '../ports/RuntimePorts';
 import type { UnitOfWork } from '../ports/EntityStore';
 import type { TransactionPort } from '../ports/TransactionPort';
-import {
-  ScopeNotFoundError,
-  type ServerOperationLogPort,
-} from '../ports/ServerOperationLogPort';
+import { ScopeNotFoundError, type ServerOperationLogPort } from '../ports/ServerOperationLogPort';
 import {
   getChangedFieldsSinceVersion,
   getEntityLastOperationVersion,

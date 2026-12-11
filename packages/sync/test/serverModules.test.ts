@@ -13,10 +13,7 @@ import {
   getEntityLastOperationVersion,
   serializeSyncEntity,
 } from '../server/ConflictDetails';
-import {
-  ScopeNotFoundError,
-  type ServerOperationLogPort,
-} from '../ports/ServerOperationLogPort';
+import { ScopeNotFoundError, type ServerOperationLogPort } from '../ports/ServerOperationLogPort';
 import type { SyncOperation } from '../protocol/SyncOperation';
 
 const update = (over: Record<string, unknown> = {}): SyncOperation =>

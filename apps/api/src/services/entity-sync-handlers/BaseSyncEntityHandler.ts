@@ -253,6 +253,8 @@ export abstract class BaseSyncEntityHandler<
    * handler's own declaration) and cached per handler instance.
    */
   protected get mechanics(): EntityMechanics<SyncEntityRow> {
+    // An unregistered entity keeps the host's plain error, not the adapter's missing-table one.
+    void this.table;
     this.mechanicsCache ??= createEntityMechanics<SyncEntityRow>(
       createSyncAdapter({ [this.entityName]: this.naturalKey }).entityStore(
         this.entityName,

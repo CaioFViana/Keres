@@ -73,16 +73,19 @@ export function createGenericServerEntityHandler(
       // Timestamp-mode columns (SQLite integer timestamps) expect Dates, not ISO strings.
       const asDate = (value: unknown): Date =>
         value instanceof Date ? value : new Date(typeof value === 'string' ? value : now);
-      await store.insert({
-        ...update.data,
-        id: update.id,
-        storyId: ctx.scopeId,
-        version: 1,
-        isDeleted: false,
-        deletedAt: null,
-        createdAt: asDate(update.data.createdAt),
-        updatedAt: asDate(update.data.updatedAt),
-      } as Row, ctx.database);
+      await store.insert(
+        {
+          ...update.data,
+          id: update.id,
+          storyId: ctx.scopeId,
+          version: 1,
+          isDeleted: false,
+          deletedAt: null,
+          createdAt: asDate(update.data.createdAt),
+          updatedAt: asDate(update.data.updatedAt),
+        } as Row,
+        ctx.database,
+      );
     },
     // Writes must run through the push transaction (`ctx.database`): writing outside it breaks
     // atomicity on every dialect and, under MySQL's REPEATABLE READ, the read-back of the

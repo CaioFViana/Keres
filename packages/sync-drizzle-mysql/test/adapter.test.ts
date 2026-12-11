@@ -1080,9 +1080,9 @@ describe('driver result shapes (fake handle)', () => {
 
   it('refuses the write when the read-back shows a different version', async () => {
     const local = createMysqlSyncAdapter(config(fakeDb([null], { id: 'char-1', version: 5 })));
-    await expect(
-      local.entityStore('Character').update('char-1', 1, { name: 'X' }),
-    ).rejects.toThrow(StaleVersionError);
+    await expect(local.entityStore('Character').update('char-1', 1, { name: 'X' })).rejects.toThrow(
+      StaleVersionError,
+    );
     await expect(
       local.entityStore('Character').softDelete('char-1', 1, NOW.toISOString()),
     ).rejects.toThrow(StaleVersionError);

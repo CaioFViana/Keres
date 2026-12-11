@@ -1,10 +1,5 @@
 import type { SyncOperation } from '../protocol/SyncOperation';
-import type {
-  PullRequest,
-  PullResponse,
-  PushRequest,
-  PushResponse,
-} from '../protocol/Transport';
+import type { PullRequest, PullResponse, PushRequest, PushResponse } from '../protocol/Transport';
 import type { WireCodec } from '../ports/WireCodecPort';
 
 /**

@@ -3,12 +3,7 @@ import { defaultJsonWireCodec } from '../codec/defaultJsonWireCodec';
 import { defineWireCodec } from '../codec/defineWireCodec';
 import { assertWireCodecContract, deepEqual } from '../codec/contractTests';
 import type { SyncOperation } from '../protocol/SyncOperation';
-import type {
-  PullRequest,
-  PullResponse,
-  PushRequest,
-  PushResponse,
-} from '../protocol/Transport';
+import type { PullRequest, PullResponse, PushRequest, PushResponse } from '../protocol/Transport';
 
 const operation: SyncOperation = {
   type: 'update',

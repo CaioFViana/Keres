@@ -737,6 +737,37 @@ function createServerOperationLog(
       return rows[0] ? toRecord(rows[0]) : undefined;
     },
 
+    async listForEntity(scopeId, entityType, entityId, uow) {
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      const rows = (await runner
+        .select()
+        .from(table)
+        .where(
+          and(
+            eq(columns.scopeId, scopeId),
+            eq(columns.entityType, entityType),
+            eq(columns.entityId, entityId),
+          ),
+        )
+        .orderBy(asc(columns.operationVersion))) as unknown as RawJournalRow[];
+      return rows.map(toRecord);
+    },
+
+    async maxVersionForEntity(scopeId, entityType, entityId, uow) {
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      const rows = (await runner
+        .select({ value: max(columns.operationVersion) })
+        .from(table)
+        .where(
+          and(
+            eq(columns.scopeId, scopeId),
+            eq(columns.entityType, entityType),
+            eq(columns.entityId, entityId),
+          ),
+        )) as unknown as Array<{ value: number | null }>;
+      return Number(rows[0]?.value ?? 0);
+    },
+
     async listForCompaction(scopeId, uow) {
       const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
       const rows = (await runner

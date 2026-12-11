@@ -724,6 +724,28 @@ describe('server operation log', () => {
     ).toBeUndefined();
   });
 
+  it('lists one entity history and its highest version', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied(entry());
+    await log.appendApplied(
+      entry({ id: 'op-2', operationType: 'update', clientOperationId: 'client-op-2' }),
+    );
+    await log.appendApplied(
+      entry({
+        id: 'op-3',
+        entityId: 'char-2',
+        clientOperationId: 'client-op-3',
+      }),
+    );
+
+    expect(
+      (await log.listForEntity('story-1', 'Character', 'char-1')).map((row) => row.id),
+    ).toEqual(['op-1', 'op-2']);
+    expect(await log.listForEntity('story-1', 'Character', 'missing')).toEqual([]);
+    expect(await log.maxVersionForEntity('story-1', 'Character', 'char-1')).toBe(2);
+    expect(await log.maxVersionForEntity('story-1', 'Character', 'missing')).toBe(0);
+  });
+
   it('lists compaction metadata in operation order', async () => {
     const log = adapter.serverOperationLog;
     await log.appendApplied(entry());

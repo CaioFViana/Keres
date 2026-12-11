@@ -10,6 +10,12 @@ import { z } from 'zod';
 import { env } from '@/config/env';
 import type { JWTPayload } from '@/index';
 import { syncService } from '@/services/sync/SyncService';
+import {
+  decodePullQuery,
+  encodePullResponse,
+  encodePushResponse,
+  keresServerWireCodec,
+} from '@/services/sync/keresServerWireCodec';
 import { logger } from '@/utils/logger';
 import { AppError } from '@/utils/errors';
 import { createAttemptLimiter } from '@/utils/rateLimiter';
@@ -115,12 +121,14 @@ export const syncRoute = new Elysia()
 
       return {
         message: `Sync updates received and processed for story ${storyId}`,
-        processedUpdates: parsedUpdates.length,
-        serverMaxOperationVersion: lastOperationVersion,
         // A per-operation result: without it the client cannot tell which operations went through and which
         // were refused, and ends up marking the refused ones as synchronized.
-        applied,
-        conflicts,
+        ...encodePushResponse({
+          processed: parsedUpdates.length,
+          maxOperationVersion: lastOperationVersion,
+          applied,
+          conflicts,
+        }),
       };
     },
     {
@@ -181,19 +189,11 @@ export const syncRoute = new Elysia()
       }
 
       const { storyId } = params;
-      const {
-        lastOperationVersion,
-        lastPublicFavoriteVersion,
-        favoritesCount,
-        favoritesMaxVersion,
-      } = query;
+      const { lastOperationVersion, lastPublicFavoriteVersion } = query;
 
       // Both halves of the roster checksum or neither: a half-sent fingerprint is treated
       // as no fingerprint, which keeps old clients on the legacy always-send behaviour.
-      const clientFavorites =
-        favoritesCount !== undefined && favoritesMaxVersion !== undefined
-          ? { count: favoritesCount, maxVersion: favoritesMaxVersion }
-          : undefined;
+      const pullRequest = decodePullQuery(query);
 
       const { updates, publicFavorites, serverMaxOperationVersion, role, favoritesFingerprint } =
         await syncService.getUpdatesForStory(
@@ -201,7 +201,7 @@ export const syncRoute = new Elysia()
           storyId,
           lastOperationVersion,
           lastPublicFavoriteVersion,
-          clientFavorites,
+          pullRequest.extras?.favorites,
         );
 
       logger.info('Received pull request', {
@@ -213,11 +213,13 @@ export const syncRoute = new Elysia()
 
       return {
         message: `Pull request received for story ${storyId}`,
-        updates: updates,
-        publicFavorites,
-        serverMaxOperationVersion: serverMaxOperationVersion,
-        role,
-        favoritesFingerprint,
+        ...encodePullResponse({
+          operations: updates.map((update) => keresServerWireCodec.decodeOperation(update)),
+          maxOperationVersion: serverMaxOperationVersion,
+          nextCursor: serverMaxOperationVersion,
+          hasMore: updates.length > 0,
+          extras: { publicFavorites, favoritesFingerprint, role },
+        }),
       };
     },
     {

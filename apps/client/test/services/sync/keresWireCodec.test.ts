@@ -128,6 +128,58 @@ describe('keresV1Codec', () => {
     expect(withoutSnapshot.extras?.publicFavorites).toBeUndefined();
   });
 
+  it('encodes the golden v1 operations to the pinned bytes shared with the server codec', () => {
+    // Phase 6: these literals are asserted identically in
+    // apps/api/test/services/sync/keresServerWireCodec.test.ts against the frozen fixtures in
+    // packages/shared/test/fixtures/sync-wire. Both apps must stay byte-identical.
+    const goldenPushOps = [
+      {
+        type: 'create',
+        entity: 'Character',
+        id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+        version: 0,
+        operationTime: '2026-12-09T12:00:00.000Z',
+        originatingUser: '01ARZ3NDEKTSV4RRFFQ69G5FB0',
+        clientOperationId: '01ARZ3NDEKTSV4RRFFQ69G5FB1',
+        data: {
+          id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+          storyId: '01ARZ3NDEKTSV4RRFFQ69G5FAW',
+          name: 'Keres',
+        },
+      },
+      {
+        type: 'update',
+        entity: 'Character',
+        id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+        version: 1,
+        operationTime: '2026-12-09T12:01:00.000Z',
+        originatingUser: '01ARZ3NDEKTSV4RRFFQ69G5FB0',
+        clientOperationId: '01ARZ3NDEKTSV4RRFFQ69G5FB2',
+        changes: { version: 1, name: 'Nyx' },
+      },
+      {
+        type: 'delete',
+        entity: 'Character',
+        id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+        version: 2,
+        operationTime: '2026-12-09T12:02:00.000Z',
+        originatingUser: '01ARZ3NDEKTSV4RRFFQ69G5FB0',
+        clientOperationId: '01ARZ3NDEKTSV4RRFFQ69G5FB3',
+      },
+    ];
+    const pinned = [
+      '{"entity":"Character","id":"01ARZ3NDEKTSV4RRFFQ69G5FAV","type":"create","version":0,"operationTime":"2026-12-09T12:00:00.000Z","originatingUser":"01ARZ3NDEKTSV4RRFFQ69G5FB0","clientOperationId":"01ARZ3NDEKTSV4RRFFQ69G5FB1","data":{"id":"01ARZ3NDEKTSV4RRFFQ69G5FAV","storyId":"01ARZ3NDEKTSV4RRFFQ69G5FAW","name":"Keres"}}',
+      '{"entity":"Character","id":"01ARZ3NDEKTSV4RRFFQ69G5FAV","type":"update","version":1,"operationTime":"2026-12-09T12:01:00.000Z","originatingUser":"01ARZ3NDEKTSV4RRFFQ69G5FB0","clientOperationId":"01ARZ3NDEKTSV4RRFFQ69G5FB2","changes":{"version":1,"name":"Nyx"}}',
+      '{"entity":"Character","id":"01ARZ3NDEKTSV4RRFFQ69G5FAV","type":"delete","version":2,"operationTime":"2026-12-09T12:02:00.000Z","originatingUser":"01ARZ3NDEKTSV4RRFFQ69G5FB0","clientOperationId":"01ARZ3NDEKTSV4RRFFQ69G5FB3","data":{}}',
+    ];
+    const encoded = goldenPushOps.map((operation) =>
+      JSON.stringify(
+        keresV1Codec.encodeOperation(keresV1Codec.decodeOperation(operation as never)),
+      ),
+    );
+    expect(encoded).toEqual(pinned);
+  });
+
   it('maps a decoded push response back to the shared result shape', () => {
     expect(
       toSyncPushResult({

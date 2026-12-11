@@ -270,7 +270,12 @@ describe('database portability boundary', () => {
   });
 
   it('passes the active transaction into sync handlers from the push coordinator', () => {
-    const push = readFileSync(resolve(SOURCE_ROOT, 'services/sync/SyncPushService.ts'), 'utf8');
+    // The coordinator now lives in the shared sync engine; the invariant it must keep is the
+    // same, so the test reads the engine where it lives.
+    const push = readFileSync(
+      resolve(SOURCE_ROOT, '../../../packages/sync/server/PushService.ts'),
+      'utf8',
+    );
 
     expect(push).toContain('handler.findById(entityId, tx)');
     for (const method of ['create', 'update', 'delete']) {

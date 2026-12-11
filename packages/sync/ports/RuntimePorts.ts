@@ -1,4 +1,5 @@
 import type { ScopeId } from '../registry/EntityDefinition';
+import type { ScopeRole } from './PolicyPort';
 
 /**
  * Trivial, injectable runtime services. The engine never reads the wall clock, generates an id or
@@ -36,9 +37,20 @@ export interface NotifierPort {
   conflictsDetected?(count: number): void;
 }
 
+/** One scope a user may access, with the role it carries there. */
+export interface ScopeDirectoryEntry {
+  readonly scopeId: ScopeId;
+  readonly role: ScopeRole;
+  /** The scope's current server operation counter, when the host tracks it. */
+  readonly lastOperationVersion?: number;
+  readonly meta?: unknown;
+}
+
 /** Which scopes to sync. Host data, not an operation: Keres maps `pullpreviews` here. */
 export interface ScopeDirectoryPort<TMeta = unknown> {
   list(): Promise<Array<{ scopeId: ScopeId; meta?: TMeta }>>;
+  /** The scopes one user may access (ownership included), for the preview listing. */
+  listForUser?(userId: string): Promise<ScopeDirectoryEntry[]>;
 }
 
 /** A post-cycle hook, not a protocol concern. */

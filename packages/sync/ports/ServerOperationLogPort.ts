@@ -105,6 +105,22 @@ export interface ServerOperationLogPort {
 
   maxVersion(scopeId: ScopeId, uow?: UnitOfWork): Promise<number>;
 
+  /** Every recorded operation on one entity, in `operationVersion` order (conflict detail). */
+  listForEntity(
+    scopeId: ScopeId,
+    entityType: EntityName,
+    entityId: string,
+    uow?: UnitOfWork,
+  ): Promise<ServerLogRecord[]>;
+
+  /** Highest `operationVersion` recorded on one entity, or 0 when none was. */
+  maxVersionForEntity(
+    scopeId: ScopeId,
+    entityType: EntityName,
+    entityId: string,
+    uow?: UnitOfWork,
+  ): Promise<number>;
+
   /** The earliest recorded operation of one type on one entity (for example its create). */
   findFirstOperation(
     scopeId: ScopeId,

@@ -6,13 +6,13 @@ import type {
   UpdateStoryUpdate,
 } from '@keres/shared';
 import { MAX_SYNC_PULL_BATCH } from '@keres/shared';
-import { and, eq, gt, max, ne, or } from 'drizzle-orm';
+import type { PolicyPort, ServerLogRecord, ServerOperationLogPort } from '@keres/sync';
+import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
-import { favorites, operationLog, stories } from '@/db/schema';
+import { favorites, stories } from '@/db/schema';
 import { eventManager } from '@/utils/EventManager';
 import { AppError } from '@/utils/errors';
 import { logger } from '@/utils/logger';
-import { storyPermissionService } from '@/services/stories/StoryPermissionService';
 import {
   ensurePublicFavoriteOperationLogs,
   getFavoritesFingerprint,
@@ -32,6 +32,11 @@ export class UnknownSyncOperationTypeError extends Error {
  * converts persisted operations into the shared wire format. It never mutates domain entities.
  */
 export class SyncPullService {
+  constructor(
+    private readonly policy: PolicyPort,
+    private readonly serverOperationLog: ServerOperationLogPort,
+  ) {}
+
   async getUpdatesForStory(
     userId: string,
     storyId: string,
@@ -50,7 +55,7 @@ export class SyncPullService {
     // deactivates instead of retrying forever.
     if (!story) throw new AppError(404, 'Story not found.');
 
-    const role = await this.getReadRole(userId, storyId, story.userId);
+    const role = await this.policy.readRole(userId, storyId);
     if (!role) {
       throw new AppError(403, 'Unauthorized: User does not have read permission for this story.');
     }
@@ -93,32 +98,26 @@ export class SyncPullService {
     // advances past them - a silent permanent stall, with new history piling up above a window
     // that never moves. Filtering in SQL makes every page carry visible progress, or be honestly
     // empty only at the end of history.
-    const favoriteVisibility = publishesFavorites
-      ? undefined
-      : or(ne(operationLog.entityType, 'Favorite'), eq(operationLog.userId, userId));
-    const visibleOperations = await db.query.operationLog.findMany({
-      where: and(
-        eq(operationLog.storyId, storyId),
-        gt(operationLog.operationVersion, lastOperationVersion),
-        favoriteVisibility,
-      ),
-      orderBy: [operationLog.operationVersion],
+    const visiblePage = await this.serverOperationLog.readPage({
+      scopeId: storyId,
+      afterVersion: lastOperationVersion,
       limit: MAX_SYNC_PULL_BATCH,
+      visibility: publishesFavorites ? undefined : { entityType: 'Favorite', onlyUserId: userId },
     });
+    const visibleOperations = visiblePage.entries;
 
     // A separate cursor exposes favourites which predate a change to public visibility. It carries
     // the same batch ceiling as the main query: when history exceeds it, the client's cursor simply
     // continues on the next cycle instead of one pull loading the whole favourite history at once.
     const historicalPublicFavorites = publishesFavorites
-      ? await db.query.operationLog.findMany({
-          where: and(
-            eq(operationLog.storyId, storyId),
-            eq(operationLog.entityType, 'Favorite'),
-            gt(operationLog.operationVersion, lastPublicFavoriteVersion),
-          ),
-          orderBy: [operationLog.operationVersion],
-          limit: MAX_SYNC_PULL_BATCH,
-        })
+      ? (
+          await this.serverOperationLog.readPage({
+            scopeId: storyId,
+            afterVersion: lastPublicFavoriteVersion,
+            limit: MAX_SYNC_PULL_BATCH,
+            entityType: 'Favorite',
+          })
+        ).entries
       : [];
     // The same row can arrive through both cursors, so the merge dedupes by id and restores
     // version order: the client applies updates in sequence and must never see one twice.
@@ -158,7 +157,7 @@ export class SyncPullService {
         });
       }
     }
-    const serverMaxOperationVersion = await this.getMaxOperationVersion(storyId);
+    const serverMaxOperationVersion = visiblePage.maxVersion;
     const publicFavorites = includeFavoritesSnapshot
       ? await db.query.favorites.findMany({
           where: and(eq(favorites.storyId, storyId), ne(favorites.userId, userId)),
@@ -174,27 +173,7 @@ export class SyncPullService {
     };
   }
 
-  private async getReadRole(
-    userId: string,
-    storyId: string,
-    ownerId: string,
-  ): Promise<EffectiveStoryRole | undefined> {
-    if (ownerId === userId) return 'owner';
-    const permission = await storyPermissionService.getUserPermissionForStory(userId, storyId);
-    return permission?.permissionType === 'reader' || permission?.permissionType === 'writer'
-      ? permission.permissionType
-      : undefined;
-  }
-
-  private async getMaxOperationVersion(storyId: string): Promise<number> {
-    const result = await db
-      .select({ maxVersion: max(operationLog.operationVersion) })
-      .from(operationLog)
-      .where(eq(operationLog.storyId, storyId));
-    return result.at(0)?.maxVersion || 0;
-  }
-
-  private toStoryUpdate(operation: typeof operationLog.$inferSelect): StoryUpdate {
+  private toStoryUpdate(operation: ServerLogRecord): StoryUpdate {
     const payload = operation.payload as Record<string, unknown>;
     const operationTime = operation.createdAt.toISOString();
     // entityVersion was added after operationVersion. Retain the old fallback for historical rows.

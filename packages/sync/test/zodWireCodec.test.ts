@@ -112,37 +112,35 @@ const WirePullSchema = z.object({
 });
 type WirePull = z.infer<typeof WirePullSchema>;
 
-const pullCodec = createZodWireCodec<
-  WireOperation,
-  z.infer<typeof WirePushResultSchema>,
-  WirePull
->({
-  operation: WireOperationSchema,
-  pushResult: WirePushResultSchema,
-  pullResult: WirePullSchema,
-  fromOperation: (op) => ({
-    kind: op.type,
-    recordId: op.id ?? '',
-    version: op.version ?? 0,
-    ...(op.type === 'update' ? { changes: op.changes } : { data: op.data }),
-  }),
-  toOperation: (wire) =>
-    ({
-      entity: 'Todo',
-      id: wire.recordId,
-      type: wire.kind,
-      version: wire.version,
-      ...(wire.kind === 'update' ? { changes: wire.changes ?? {} } : { data: wire.data ?? {} }),
-    }) as never,
-  encodePush: (request) => ({ ops: request.operations.length, client: request.clientId }),
-  encodePull: (request) => ({ cursor: request.cursor }),
-  toPullResponse: (wire) => ({
-    operations: wire.rows.map((row) => pullCodecOperation(row)),
-    maxOperationVersion: wire.cursor,
-    nextCursor: wire.cursor,
-    hasMore: false,
-  }),
-});
+const pullCodec = createZodWireCodec<WireOperation, z.infer<typeof WirePushResultSchema>, WirePull>(
+  {
+    operation: WireOperationSchema,
+    pushResult: WirePushResultSchema,
+    pullResult: WirePullSchema,
+    fromOperation: (op) => ({
+      kind: op.type,
+      recordId: op.id ?? '',
+      version: op.version ?? 0,
+      ...(op.type === 'update' ? { changes: op.changes } : { data: op.data }),
+    }),
+    toOperation: (wire) =>
+      ({
+        entity: 'Todo',
+        id: wire.recordId,
+        type: wire.kind,
+        version: wire.version,
+        ...(wire.kind === 'update' ? { changes: wire.changes ?? {} } : { data: wire.data ?? {} }),
+      }) as never,
+    encodePush: (request) => ({ ops: request.operations.length, client: request.clientId }),
+    encodePull: (request) => ({ cursor: request.cursor }),
+    toPullResponse: (wire) => ({
+      operations: wire.rows.map((row) => pullCodecOperation(row)),
+      maxOperationVersion: wire.cursor,
+      nextCursor: wire.cursor,
+      hasMore: false,
+    }),
+  },
+);
 
 function pullCodecOperation(wire: WireOperation) {
   return {

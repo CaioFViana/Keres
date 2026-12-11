@@ -872,8 +872,8 @@ describe('misconfigured columns and counter-less fallback', () => {
       },
     });
 
-    await expect(
-      local.serverOperationLog.findIdempotent('story-1', 'client-op-1'),
-    ).rejects.toThrow(/'clientOperationId' is not configured/);
+    await expect(local.serverOperationLog.findIdempotent('story-1', 'client-op-1')).rejects.toThrow(
+      /'clientOperationId' is not configured/,
+    );
   });
 });

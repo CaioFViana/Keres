@@ -69,7 +69,11 @@ describe('reference server reads', () => {
 
     const history = await server.history();
     expect(history).toHaveLength(1);
-    expect(history[0]).toMatchObject({ entityType: 'Todo', entityId: 't1', operationType: 'create' });
+    expect(history[0]).toMatchObject({
+      entityType: 'Todo',
+      entityId: 't1',
+      operationType: 'create',
+    });
     expect(await server.lastOperationVersion).toBe(1);
   });
 
@@ -100,7 +104,10 @@ describe('reference server hook refusals', () => {
     const result = await server.push(USER, SCOPE, [createOp('t1', { title: 'A' })]);
 
     expect(result.applied).toHaveLength(0);
-    expect(result.conflicts[0]).toMatchObject({ reason: 'unauthorized', message: 'blocked by hook' });
+    expect(result.conflicts[0]).toMatchObject({
+      reason: 'unauthorized',
+      message: 'blocked by hook',
+    });
   });
 
   it('classifies an assertOperationAllowed refusal from a handler override', async () => {
@@ -146,7 +153,10 @@ describe('reference server hook refusals', () => {
     });
     server = made.server;
 
-    await server.push(USER, SCOPE, [createOp('t1', { title: 'A' }), createOp('t2', { title: 'B' })]);
+    await server.push(USER, SCOPE, [
+      createOp('t1', { title: 'A' }),
+      createOp('t2', { title: 'B' }),
+    ]);
     const result = await server.push(USER, SCOPE, [
       { entity: 'Todo', id: 't2', type: 'update', changes: { version: 1, title: 'A' } },
     ]);

@@ -1,0 +1,104 @@
+import type { ServerPullExtrasPort } from '@keres/sync';
+import { and, eq, ne } from 'drizzle-orm';
+import { db } from '@/db';
+import { favorites, stories } from '@/db/schema';
+import { eventManager } from '@/utils/EventManager';
+import { logger } from '@/utils/logger';
+import {
+  ensurePublicFavoriteOperationLogs,
+  getFavoritesFingerprint,
+  type FavoritesFingerprint,
+} from './publicFavoriteRepair';
+
+/** What the pulling client sends about its favourites roster. */
+export interface SyncPullExtrasInput {
+  lastPublicFavoriteVersion?: number;
+  clientFavorites?: FavoritesFingerprint | null;
+}
+
+/** What the host adds to a pull page beyond the operations themselves. */
+export interface SyncPullExtras {
+  publicFavorites: (typeof favorites.$inferSelect)[];
+  favoritesFingerprint: FavoritesFingerprint | undefined;
+}
+
+interface PullState {
+  includeSnapshot: boolean;
+  favoritesFingerprint: FavoritesFingerprint | undefined;
+}
+
+/**
+ * The API's pull extras: public favourites. A story keeping favourites private filters them to
+ * the caller's own in the main page; a public story instead sends a second cursor over the
+ * historical favourites, and its roster rides along as a snapshot only when the client's
+ * fingerprint says it does not already mirror it. The repair that materializes missing
+ * favourite history runs in `prepare`, before paging, so the pages below include its rows.
+ */
+export function createSyncPullExtrasPort(): ServerPullExtrasPort<
+  SyncPullExtras,
+  SyncPullExtrasInput
+> {
+  return {
+    async prepare({ scopeId, userId, input }) {
+      const story = await db.query.stories.findFirst({ where: eq(stories.id, scopeId) });
+      const publishesFavorites = story?.favoriteBehavior === 'individual_public';
+      if (!publishesFavorites) {
+        return {
+          visibility: { entityType: 'Favorite', onlyUserId: userId },
+          state: { includeSnapshot: false, favoritesFingerprint: undefined } satisfies PullState,
+        };
+      }
+
+      // The full roster used to be re-sent (and the repair re-run) on every pull of every public
+      // story - O(roster) rows per client every 30s to almost always deliver nothing new. Now a
+      // one-row fingerprint decides: a match means the client's table already mirrors this one,
+      // so both the repair and the snapshot are skipped. A mismatch (or a client too old to send
+      // one) falls back to the old behaviour - repair first so the cursors also carry the newly
+      // materialised history, then the full roster once.
+      const favoritesFingerprint = await getFavoritesFingerprint(scopeId);
+      const clientFavorites = input?.clientFavorites;
+      const includeSnapshot =
+        !clientFavorites ||
+        clientFavorites.count !== favoritesFingerprint.count ||
+        clientFavorites.maxVersion !== favoritesFingerprint.maxVersion;
+      if (includeSnapshot) {
+        const repairedFavorites = await ensurePublicFavoriteOperationLogs(scopeId);
+        if (repairedFavorites.count > 0) {
+          logger.info('Created missing operation logs for public favorites', {
+            storyId: scopeId,
+            count: repairedFavorites.count,
+          });
+          eventManager.emit(`storyUpdate:${scopeId}`, {
+            type: 'story_update',
+            storyId: scopeId,
+            updates: repairedFavorites.count,
+            maxOperationVersion: repairedFavorites.maxOperationVersion,
+          });
+        }
+      }
+      return {
+        // A separate cursor exposes favourites which predate a change to public visibility.
+        // It carries the same batch ceiling as the main query: when history exceeds it, the
+        // client's cursor simply continues on the next cycle instead of one pull loading the
+        // whole favourite history at once.
+        extraPages: [
+          { entityType: 'Favorite', afterVersion: input?.lastPublicFavoriteVersion ?? 0 },
+        ],
+        state: { includeSnapshot, favoritesFingerprint } satisfies PullState,
+      };
+    },
+
+    async apply({ scopeId, userId, state }) {
+      const { includeSnapshot, favoritesFingerprint } = (state ?? {
+        includeSnapshot: false,
+        favoritesFingerprint: undefined,
+      }) as PullState;
+      const publicFavorites = includeSnapshot
+        ? await db.query.favorites.findMany({
+            where: and(eq(favorites.storyId, scopeId), ne(favorites.userId, userId)),
+          })
+        : [];
+      return { publicFavorites, favoritesFingerprint };
+    },
+  };
+}

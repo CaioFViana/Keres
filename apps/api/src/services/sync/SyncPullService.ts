@@ -1,41 +1,32 @@
-import type {
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  EffectiveStoryRole,
-  StoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
-import { MAX_SYNC_PULL_BATCH } from '@keres/shared';
-import type { PolicyPort, ServerLogRecord, ServerOperationLogPort } from '@keres/sync';
-import { and, eq, ne } from 'drizzle-orm';
-import { db } from '@/db';
-import { favorites, stories } from '@/db/schema';
-import { eventManager } from '@/utils/EventManager';
+import type { EffectiveStoryRole, StoryUpdate } from '@keres/shared';
+import type { PolicyPort, ServerOperationLogPort } from '@keres/sync';
+import { PullService, ScopeAccessDeniedError, ScopeNotFoundError } from '@keres/sync/server';
+import type { favorites } from '@/db/schema';
 import { AppError } from '@/utils/errors';
-import { logger } from '@/utils/logger';
-import {
-  ensurePublicFavoriteOperationLogs,
-  getFavoritesFingerprint,
-  type FavoritesFingerprint,
-} from './publicFavoriteRepair';
-
-/** A log row carrying an operation type this server does not know - legacy or future. */
-export class UnknownSyncOperationTypeError extends Error {
-  constructor(operationType: string, entityType: string) {
-    super(`Unknown sync operation: ${operationType}/${entityType}`);
-  }
-}
+import type { FavoritesFingerprint } from './publicFavoriteRepair';
+import { createSyncPullExtrasPort, type SyncPullExtrasInput } from './syncPullExtras';
 
 /**
- * Read side of the API sync protocol. It authorizes access, applies operation-log visibility and
- * cursor rules (including public favourites), repairs legacy favourite history when needed, and
- * converts persisted operations into the shared wire format. It never mutates domain entities.
+ * Read side of the API sync protocol, bound to the generic `PullService` in `@keres/sync/server`.
+ * This binding keeps the API vocabulary (story ids, the favourites fingerprint) and translates
+ * the package's access errors back to the HTTP errors the routes have always returned.
  */
 export class SyncPullService {
-  constructor(
-    private readonly policy: PolicyPort,
-    private readonly serverOperationLog: ServerOperationLogPort,
-  ) {}
+  private readonly pull: PullService<
+    {
+      publicFavorites: (typeof favorites.$inferSelect)[];
+      favoritesFingerprint: FavoritesFingerprint | undefined;
+    },
+    SyncPullExtrasInput
+  >;
+
+  constructor(policy: PolicyPort, serverOperationLog: ServerOperationLogPort) {
+    this.pull = new PullService({
+      policy,
+      operationLog: serverOperationLog,
+      extras: createSyncPullExtrasPort(),
+    });
+  }
 
   async getUpdatesForStory(
     userId: string,
@@ -50,190 +41,28 @@ export class SyncPullService {
     role: EffectiveStoryRole;
     favoritesFingerprint: FavoritesFingerprint | undefined;
   }> {
-    const story = await db.query.stories.findFirst({ where: eq(stories.id, storyId) });
-    // 404, not 500: a deleted story is a settled fact, not a broken server. The client
-    // deactivates instead of retrying forever.
-    if (!story) throw new AppError(404, 'Story not found.');
-
-    const role = await this.policy.readRole(userId, storyId);
-    if (!role) {
-      throw new AppError(403, 'Unauthorized: User does not have read permission for this story.');
-    }
-
-    const publishesFavorites = story.favoriteBehavior === 'individual_public';
-    // The full roster used to be re-sent (and the repair re-run) on every pull of every
-    // public story - O(roster) rows per client every 30s to almost always deliver nothing
-    // new. Now a one-row fingerprint decides: a match means the client's table already
-    // mirrors this one, so both the repair and the snapshot are skipped. A mismatch (or a
-    // client too old to send one) falls back to the old behaviour - repair first so the
-    // cursors below also carry the newly materialised history, then the full roster once.
-    let favoritesFingerprint: FavoritesFingerprint | undefined;
-    let includeFavoritesSnapshot = false;
-    if (publishesFavorites) {
-      favoritesFingerprint = await getFavoritesFingerprint(storyId);
-      includeFavoritesSnapshot =
-        !clientFavorites ||
-        clientFavorites.count !== favoritesFingerprint.count ||
-        clientFavorites.maxVersion !== favoritesFingerprint.maxVersion;
-      if (includeFavoritesSnapshot) {
-        const repairedFavorites = await ensurePublicFavoriteOperationLogs(storyId);
-        if (repairedFavorites.count > 0) {
-          logger.info('Created missing operation logs for public favorites', {
-            storyId,
-            count: repairedFavorites.count,
-          });
-          eventManager.emit(`storyUpdate:${storyId}`, {
-            type: 'story_update',
-            storyId,
-            updates: repairedFavorites.count,
-            maxOperationVersion: repairedFavorites.maxOperationVersion,
-          });
-        }
-      }
-    }
-
-    // Visibility belongs in the query, not in a post-filter. With LIMIT-before-filter, a
-    // run of MAX_SYNC_PULL_BATCH invisible favorites (someone else's, on a story keeping them
-    // private) fills the whole page, the client receives an empty list, stops paging, and never
-    // advances past them - a silent permanent stall, with new history piling up above a window
-    // that never moves. Filtering in SQL makes every page carry visible progress, or be honestly
-    // empty only at the end of history.
-    const visiblePage = await this.serverOperationLog.readPage({
-      scopeId: storyId,
-      afterVersion: lastOperationVersion,
-      limit: MAX_SYNC_PULL_BATCH,
-      visibility: publishesFavorites ? undefined : { entityType: 'Favorite', onlyUserId: userId },
-    });
-    const visibleOperations = visiblePage.entries;
-
-    // A separate cursor exposes favourites which predate a change to public visibility. It carries
-    // the same batch ceiling as the main query: when history exceeds it, the client's cursor simply
-    // continues on the next cycle instead of one pull loading the whole favourite history at once.
-    const historicalPublicFavorites = publishesFavorites
-      ? (
-          await this.serverOperationLog.readPage({
-            scopeId: storyId,
-            afterVersion: lastPublicFavoriteVersion,
-            limit: MAX_SYNC_PULL_BATCH,
-            entityType: 'Favorite',
-          })
-        ).entries
-      : [];
-    // The same row can arrive through both cursors, so the merge dedupes by id and restores
-    // version order: the client applies updates in sequence and must never see one twice.
-    // The merge joins two full cursors, so without the cap it can reach twice the batch size -
-    // and the client advances a SINGLE max-cursor per page, which is only valid when the page
-    // is prefix-closed. Favorites above the main page top would otherwise drag the cursor past
-    // undelivered main rows, skipping them forever. Keeping the lowest batch restores the
-    // invariant: versions are unique per story, so cut rows sort strictly above the page max
-    // and the next page picks them up.
-    const operations = Array.from(
-      new Map(
-        [...visibleOperations, ...historicalPublicFavorites].map((operation) => [
-          operation.id,
-          operation,
-        ]),
-      ).values(),
-    )
-      .sort((left, right) => left.operationVersion - right.operationVersion)
-      .slice(0, MAX_SYNC_PULL_BATCH);
-
-    // A single legacy/future row must not poison the whole page: an unknown operation type is
-    // skipped with a warning and the rest of the page still goes out. Conversion failures for
-    // *known* types still throw - a corrupt row of a kind this server understands is a bug worth
-    // failing loudly on, not silent data loss.
-    const updates: StoryUpdate[] = [];
-    for (const operation of operations) {
-      try {
-        updates.push(this.toStoryUpdate(operation));
-      } catch (error) {
-        if (!(error instanceof UnknownSyncOperationTypeError)) throw error;
-        logger.warn('SyncPullService: skipping unknown sync operation type', {
-          storyId,
-          operationId: operation.id,
-          operationVersion: operation.operationVersion,
-          operationType: operation.operationType,
-          entityType: operation.entityType,
-        });
-      }
-    }
-    const serverMaxOperationVersion = visiblePage.maxVersion;
-    const publicFavorites = includeFavoritesSnapshot
-      ? await db.query.favorites.findMany({
-          where: and(eq(favorites.storyId, storyId), ne(favorites.userId, userId)),
-        })
-      : [];
-
-    return {
-      updates,
-      publicFavorites,
-      serverMaxOperationVersion,
-      role,
-      favoritesFingerprint,
-    };
-  }
-
-  private toStoryUpdate(operation: ServerLogRecord): StoryUpdate {
-    const payload = operation.payload as Record<string, unknown>;
-    const operationTime = operation.createdAt.toISOString();
-    // entityVersion was added after operationVersion. Retain the old fallback for historical rows.
-    const entityVersion = operation.entityVersion ?? operation.operationVersion;
-    const metadata = {
-      id: operation.entityId,
-      version: entityVersion,
-      operationVersion: operation.operationVersion,
-      operationTime,
-      originatingUser: operation.userId,
-      operationId: operation.id,
-      // The pushing device's own id for the operation: a device whose push answer was lost
-      // recognises it here as its own, already applied, instead of as someone else's edit.
-      ...(operation.clientOperationId ? { clientOperationId: operation.clientOperationId } : {}),
-    };
-
-    if (operation.operationType === 'create') {
-      const data: Record<string, unknown> = {
-        ...payload,
-        createdAt: operationTime,
-        updatedAt: operationTime,
-        version: entityVersion,
-        isDeleted: false,
-        deletedAt: null,
+    try {
+      const result = await this.pull.getUpdatesForScope({
+        userId,
+        scopeId: storyId,
+        lastOperationVersion,
+        input: { lastPublicFavoriteVersion, clientFavorites },
+      });
+      return {
+        updates: result.updates as unknown as StoryUpdate[],
+        publicFavorites: result.extras?.publicFavorites ?? [],
+        serverMaxOperationVersion: result.serverMaxOperationVersion,
+        role: result.role,
+        favoritesFingerprint: result.extras?.favoritesFingerprint,
       };
-      delete data.storyId;
-      return {
-        type: 'create',
-        entity: operation.entityType,
-        data,
-        ...metadata,
-      } as CreateStoryUpdate;
+    } catch (error) {
+      // 404, not 500: a deleted story is a settled fact, not a broken server. The client
+      // deactivates instead of retrying forever.
+      if (error instanceof ScopeNotFoundError) throw new AppError(404, 'Story not found.');
+      if (error instanceof ScopeAccessDeniedError) {
+        throw new AppError(403, 'Unauthorized: User does not have read permission for this story.');
+      }
+      throw error;
     }
-    if (operation.operationType === 'update') {
-      const changes: Record<string, unknown> = {
-        ...payload,
-        updatedAt: operationTime,
-        version: entityVersion,
-      };
-      delete changes.storyId;
-      return {
-        type: 'update',
-        entity: operation.entityType,
-        changes,
-        ...metadata,
-      } as UpdateStoryUpdate;
-    }
-    if (operation.operationType === 'delete') {
-      // Deletions recorded since they carry the tombstone relay it (see `wholeRowPayload`);
-      // older ones hold only the id and go out exactly as before.
-      const tombstone: Record<string, unknown> = { ...payload };
-      delete tombstone.id;
-      delete tombstone.storyId;
-      return {
-        type: 'delete',
-        entity: operation.entityType,
-        ...metadata,
-        ...(Object.keys(tombstone).length > 0 ? { data: tombstone } : {}),
-      } as DeleteStoryUpdate;
-    }
-    throw new UnknownSyncOperationTypeError(operation.operationType, operation.entityType);
   }
 }

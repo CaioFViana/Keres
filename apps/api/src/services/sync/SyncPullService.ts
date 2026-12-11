@@ -1,6 +1,7 @@
 import type { PolicyPort, ServerOperationLogPort } from '@keres/sync';
-import { PullService } from '@keres/sync/server';
+import { PullService, type LoggerPort } from '@keres/sync/server';
 import type { favorites } from '@/db/schema';
+import { logger } from '@/utils/logger';
 import type { FavoritesFingerprint } from './publicFavoriteRepair';
 import { createSyncPullExtrasPort, type SyncPullExtrasInput } from './syncPullExtras';
 
@@ -23,5 +24,28 @@ export function createApiPullService(
     policy,
     operationLog: serverOperationLog,
     extras: createSyncPullExtrasPort(),
+    logger: apiLoggerPort,
   });
 }
+
+/**
+ * The host logger behind the package's `LoggerPort`, translating the engine's `scopeId` meta
+ * key to the `storyId` every API log line carries.
+ */
+const apiLoggerPort: LoggerPort = {
+  debug: () => {},
+  info: (message, meta) => logger.info(message, meta as Record<string, unknown>),
+  warn: (message, meta) =>
+    logger.warn(
+      message,
+      meta && typeof meta === 'object' && 'scopeId' in meta
+        ? { ...(meta as Record<string, unknown>), storyId: (meta as { scopeId?: unknown }).scopeId }
+        : (meta as Record<string, unknown> | undefined),
+    ),
+  error: (message, meta) =>
+    logger.error(
+      message,
+      meta instanceof Error ? meta : undefined,
+      meta instanceof Error ? undefined : (meta as Record<string, unknown>),
+    ),
+};

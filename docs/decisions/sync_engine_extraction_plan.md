@@ -1456,6 +1456,21 @@ env-gated on `KERES_SYNC_CONFORMANCE_MYSQL_URL` and has not yet run against a li
 - **Exit:** the same convergence scenarios pass against in-memory, SQLite and Postgres; every
   registered entity is covered by `assertComplete`.
 
+Status after Phase 7 (2026-12-11): delivered, with one recorded deviation. The generic harness
+moved into `@keres/sync/testing`: `ReferenceSyncServer` (the shipped server services over any
+`ServerOperationLogPort` + entity stores, with a generic handler factory and registry
+`assertComplete` guard), `ReferenceDevice`/`ConvergenceHarness` (real client engine pieces over
+a `ClientDatabasePort`, with offline/failing-pull/lost-response toggles and a convergence
+assertion), and `runConvergenceFuzz` (seeded, owner-partitioned edits, parameterised over entity
+specs). The same scenarios pass against the memory adapters (package tests), against the SQLite
+adapter (better-sqlite3, in `sync-drizzle-sqlite`), and against a real Postgres 16 (env-gated,
+in `sync-drizzle-postgres`); the MySQL wiring is in place behind the same env gate and still
+awaits a live MySQL run. Deviation: the client app's service-driven harness (`syncDevices`,
+`syncFuzzWorld`/`Narrative`/`Collaboration`/`Media`, the hand-rolled `referenceSyncServer`
+model) stays in `apps/client` unchanged — it drives edits through the real entity services,
+which the generic harness deliberately does not model. The generic harness is the package-level
+convergence surface; the Keres matrix remains the app-level one.
+
 ### Phase 8 — publication readiness and documentation
 
 - Remove `private: true`, validate `publishConfig` with `npm pack --dry-run`, and install the

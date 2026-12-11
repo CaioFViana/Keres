@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withOpLogLock, withScopeLock } from '../client/OpLogMutex.js';
+import { withOpLogLock, withScopeLock } from '../client/OpLogMutex';
 
 const flush = async () => {
   for (let index = 0; index < 8; index += 1) await Promise.resolve();

@@ -48,7 +48,7 @@
     "zod": { "optional": true }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/rewrite-dist-imports.mjs dist",
     "prepack": "node ../../scripts/pack-manifest.mjs apply",
     "postpack": "node ../../scripts/pack-manifest.mjs restore",
     "typecheck": "tsc --noEmit -p tsconfig.json",

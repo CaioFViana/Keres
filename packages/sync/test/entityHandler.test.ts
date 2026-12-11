@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { EntityStore, Row } from '../index.js';
-import { StaleVersionError } from '../index.js';
-import { createEntityMechanics } from '../server/EntityHandler.js';
+import type { EntityStore, Row } from '../index';
+import { StaleVersionError } from '../index';
+import { createEntityMechanics } from '../server/EntityHandler';
 
 /** A minimal in-memory `EntityStore` with the port's OCC semantics, for the mechanics tests. */
 function fakeStore(seed: Row[], naturalKey: readonly string[] = ['name']): EntityStore {

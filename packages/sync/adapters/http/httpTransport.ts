@@ -1,7 +1,7 @@
-import { defaultJsonWireCodec } from '../../codec/defaultJsonWireCodec.js';
-import type { WireCodec } from '../../ports/WireCodecPort.js';
-import type { TransportPort } from '../../ports/TransportPort.js';
-import type { PullRequest, PushRequest } from '../../protocol/Transport.js';
+import { defaultJsonWireCodec } from '../../codec/defaultJsonWireCodec';
+import type { WireCodec } from '../../ports/WireCodecPort';
+import type { TransportPort } from '../../ports/TransportPort';
+import type { PullRequest, PushRequest } from '../../protocol/Transport';
 
 /**
  * The optional HTTP transport: a `TransportPort` over `fetch` for hosts that speak HTTP.

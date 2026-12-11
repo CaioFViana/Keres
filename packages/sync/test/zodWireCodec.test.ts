@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { createZodWireCodec } from '../codec/zod/index.js';
+import { createZodWireCodec } from '../codec/zod/index';
 
 /**
  * The opt-in zod codec helper: decode sides validate through the host schemas before the

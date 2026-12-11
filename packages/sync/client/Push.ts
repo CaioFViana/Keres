@@ -3,31 +3,31 @@ import {
   onlyMoves,
   withoutDerivedPosition as stripDerivedPositionValue,
   type ArrangedMap,
-} from '../core/arranged.js';
+} from '../core/arranged';
 import {
   findContestedFields,
   isFoldableDuplicate,
   mergeLocalOperationPayloads,
-} from '../core/conflict.js';
-import { deriveBaseVersion, detailOf, syncEntityKey } from '../core/operationLog.js';
-import type { ClientDatabasePort, LocalOperationRow } from '../ports/ClientDatabasePort.js';
+} from '../core/conflict';
+import { deriveBaseVersion, detailOf, syncEntityKey } from '../core/operationLog';
+import type { ClientDatabasePort, LocalOperationRow } from '../ports/ClientDatabasePort';
 import type {
   SyncCreateOperation,
   SyncDeleteOperation,
   SyncOperation,
   SyncUpdateOperation,
-} from '../protocol/SyncOperation.js';
-import { MAX_SYNC_BATCH_SIZE } from '../protocol/limits.js';
-import type { SyncConflict } from '../protocol/SyncResults.js';
-import type { PushResponse } from '../protocol/Transport.js';
-import type { ClientSyncContext } from './ClientSyncContext.js';
-import { withOpLogLock } from './OpLogMutex.js';
+} from '../protocol/SyncOperation';
+import { MAX_SYNC_BATCH_SIZE } from '../protocol/limits';
+import type { SyncConflict } from '../protocol/SyncResults';
+import type { PushResponse } from '../protocol/Transport';
+import type { ClientSyncContext } from './ClientSyncContext';
+import { withOpLogLock } from './OpLogMutex';
 import {
   createStillOnItsWay,
   inSettlingOrder,
   onlyMissingReference,
   waitingOperationIds,
-} from './PushRefusals.js';
+} from './PushRefusals';
 
 /** Host hooks for the refusals whose mechanics are entity-specific. */
 export interface SyncPushOptions {

@@ -1,10 +1,10 @@
-import type { SyncOperation } from '../protocol/SyncOperation.js';
-import type { IdPort } from '../ports/RuntimePorts.js';
+import type { SyncOperation } from '../protocol/SyncOperation';
+import type { IdPort } from '../ports/RuntimePorts';
 import type {
   ServerOperationLogPort,
   ServerOperationType,
-} from '../ports/ServerOperationLogPort.js';
-import type { UnitOfWork } from '../ports/EntityStore.js';
+} from '../ports/ServerOperationLogPort';
+import type { UnitOfWork } from '../ports/EntityStore';
 
 const OPERATION_TYPES: readonly ServerOperationType[] = ['create', 'update', 'delete'];
 

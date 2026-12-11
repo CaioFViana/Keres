@@ -1,4 +1,4 @@
-import type { WireCodec } from '../ports/WireCodecPort.js';
+import type { WireCodec } from '../ports/WireCodecPort';
 
 /**
  * Tier 1/2: a named home for a host's codec. The helper adds nothing at runtime; it exists so a

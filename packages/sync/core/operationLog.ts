@@ -2,7 +2,7 @@ import type {
   SyncDeleteOperation,
   SyncOperation,
   SyncUpdateOperation,
-} from '../protocol/SyncOperation.js';
+} from '../protocol/SyncOperation';
 
 /**
  * Pure helpers shared by the client engine. They are free of database and network access so they

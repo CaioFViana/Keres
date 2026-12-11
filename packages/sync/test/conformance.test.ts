@@ -3,13 +3,13 @@ import {
   MemoryClientDatabase,
   MemoryEntityStore,
   MemoryServerOperationLog,
-} from '../adapters/memory/index.js';
-import type { Row } from '../registry/EntityDefinition.js';
-import type { ServerLogEntry } from '../ports/ServerOperationLogPort.js';
+} from '../adapters/memory/index';
+import type { Row } from '../registry/EntityDefinition';
+import type { ServerLogEntry } from '../ports/ServerOperationLogPort';
 import {
   checkEntityStoreConformance,
   checkServerOperationLogConformance,
-} from '../testing/conformance.js';
+} from '../testing/conformance';
 
 /**
  * The shared conformance suite over the in-memory reference adapters (Phase 6). The Drizzle

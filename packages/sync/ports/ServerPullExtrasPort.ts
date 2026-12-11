@@ -1,6 +1,6 @@
-import type { ScopeRole } from './PolicyPort.js';
-import type { PageVisibility } from './ServerOperationLogPort.js';
-import type { ScopeId } from '../registry/EntityDefinition.js';
+import type { ScopeRole } from './PolicyPort';
+import type { PageVisibility } from './ServerOperationLogPort';
+import type { ScopeId } from '../registry/EntityDefinition';
 
 /** What the host's pull extras may look at: who is pulling, and the non-operation input. */
 export interface PullExtrasContext<TInput = unknown> {

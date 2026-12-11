@@ -1,6 +1,6 @@
-import { isFoldableDuplicate } from '../core/conflict.js';
-import type { LocalOperationRow } from '../ports/ClientDatabasePort.js';
-import type { SyncConflict } from '../protocol/SyncResults.js';
+import { isFoldableDuplicate } from '../core/conflict';
+import type { LocalOperationRow } from '../ports/ClientDatabasePort';
+import type { SyncConflict } from '../protocol/SyncResults';
 
 /**
  * The order and the patience with which a push settles the server's refusals.

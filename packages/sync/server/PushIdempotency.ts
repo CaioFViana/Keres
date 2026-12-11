@@ -1,5 +1,5 @@
-import type { SyncAppliedOperation } from '../protocol/SyncResults.js';
-import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort.js';
+import type { SyncAppliedOperation } from '../protocol/SyncResults';
+import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
 
 /** The one live-row read an idempotent replay needs: the entity's current version, when known. */
 export interface LiveVersionReader {

@@ -1,6 +1,6 @@
-import type { ClientDatabasePort } from '../ports/ClientDatabasePort.js';
-import type { ConflictRecorderPort } from '../ports/ConflictRecorderPort.js';
-import type { TransportPort } from '../ports/TransportPort.js';
+import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
+import type { ConflictRecorderPort } from '../ports/ConflictRecorderPort';
+import type { TransportPort } from '../ports/TransportPort';
 
 /** The diagnostics sink the client cycle emits through; silent by default in the engine. */
 export interface ClientSyncLogger {

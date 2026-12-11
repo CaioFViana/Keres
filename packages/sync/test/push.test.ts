@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SyncPush, type SyncPushOptions } from '../client/Push.js';
-import { FakeDatabase, FakeNotifier, FakeTransport, makeContext } from './fakes.js';
+import { SyncPush, type SyncPushOptions } from '../client/Push';
+import { FakeDatabase, FakeNotifier, FakeTransport, makeContext } from './fakes';
 
 describe('SyncPush', () => {
   let database: FakeDatabase;

@@ -5,16 +5,16 @@ import {
   planUpdateSquash,
   type EntityCompactionRule,
   type HistoryCompactionPolicy,
-} from '../core/compaction.js';
+} from '../core/compaction';
 import {
   DEFAULT_COMPACTION_MIN_INTERVAL_MS,
   createCompactionThrottle,
   type CompactionThrottle,
-} from '../core/compactionTiming.js';
-import type { UnitOfWork } from '../ports/EntityStore.js';
-import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort.js';
-import type { SyncEntityDefinition } from '../registry/EntityDefinition.js';
-import type { EntityRegistry } from '../registry/EntityRegistry.js';
+} from '../core/compactionTiming';
+import type { UnitOfWork } from '../ports/EntityStore';
+import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
+import type { SyncEntityDefinition } from '../registry/EntityDefinition';
+import type { EntityRegistry } from '../registry/EntityRegistry';
 
 /** One age/retention pair: how old updates must be, and how many newest per row stay granular. */
 export interface CompactionTierRule {

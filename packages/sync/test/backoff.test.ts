@@ -4,7 +4,7 @@ import {
   FAILED_RETRY_MAX_MS,
   FAILED_RETRY_MAX_SHIFT,
   failedRetryDelayMs,
-} from '../core/backoff.js';
+} from '../core/backoff';
 
 describe('failedRetryDelayMs', () => {
   it('doubles the base per consecutive failure', () => {

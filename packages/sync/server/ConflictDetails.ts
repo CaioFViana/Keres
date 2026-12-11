@@ -1,4 +1,4 @@
-import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort.js';
+import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
 
 /**
  * Conflict-response helpers for the sync protocol. They derive the fields changed since a

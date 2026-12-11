@@ -7,15 +7,15 @@ export {
   MemoryServerOperationLog,
   createMemoryServerOperationLog,
   type MemoryServerOperationLogOptions,
-} from './memoryServerOperationLog.js';
+} from './memoryServerOperationLog';
 export {
   MemoryEntityStore,
   createMemoryEntityStore,
   type MemoryEntityStoreOptions,
-} from './memoryEntityStore.js';
+} from './memoryEntityStore';
 export {
   MemoryClientDatabase,
   createMemoryClientDatabase,
   type MemoryClientDatabaseOptions,
   type MemoryScopeRecord,
-} from './memoryClientDatabase.js';
+} from './memoryClientDatabase';

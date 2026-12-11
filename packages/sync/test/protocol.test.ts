@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { SYNC_CONFLICT_REASONS } from '../protocol/SyncConflictReason.js';
-import { assertSyncCursor, isSyncCursor } from '../protocol/SyncCursors.js';
+import { SYNC_CONFLICT_REASONS } from '../protocol/SyncConflictReason';
+import { assertSyncCursor, isSyncCursor } from '../protocol/SyncCursors';
 import {
   MAX_SYNC_BATCH_SIZE,
   MAX_SYNC_PULL_BATCH,
   SYNC_PROTOCOL_VERSION,
-} from '../protocol/limits.js';
+} from '../protocol/limits';
 import {
   SYNC_CLIENT_IMMUTABLE_FIELDS,
   SYNC_CLIENT_IMMUTABLE_FIELD_SET,
   omitSyncImmutableFields,
-} from '../protocol/immutableFields.js';
+} from '../protocol/immutableFields';
 
 describe('protocol constants', () => {
   it('keeps the ceilings and the canonical wire version explicit', () => {

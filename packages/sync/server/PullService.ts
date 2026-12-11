@@ -1,13 +1,13 @@
-import { MAX_SYNC_PULL_BATCH } from '../protocol/limits.js';
-import type { SyncOperation } from '../protocol/SyncOperation.js';
-import type { PolicyPort, ScopeRole } from '../ports/PolicyPort.js';
-import type { LoggerPort } from '../ports/RuntimePorts.js';
-import type { ServerPullExtrasPort } from '../ports/ServerPullExtrasPort.js';
+import { MAX_SYNC_PULL_BATCH } from '../protocol/limits';
+import type { SyncOperation } from '../protocol/SyncOperation';
+import type { PolicyPort, ScopeRole } from '../ports/PolicyPort';
+import type { LoggerPort } from '../ports/RuntimePorts';
+import type { ServerPullExtrasPort } from '../ports/ServerPullExtrasPort';
 import {
   ScopeNotFoundError,
   type ServerLogRecord,
   type ServerOperationLogPort,
-} from '../ports/ServerOperationLogPort.js';
+} from '../ports/ServerOperationLogPort';
 
 /** A log row carrying an operation type this server does not know - legacy or future. */
 export class UnknownSyncOperationTypeError extends Error {

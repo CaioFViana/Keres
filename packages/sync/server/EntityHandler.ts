@@ -1,5 +1,5 @@
-import { StaleVersionError, type EntityStore, type UnitOfWork } from '../ports/EntityStore.js';
-import type { Row, ScopeId } from '../registry/EntityDefinition.js';
+import { StaleVersionError, type EntityStore, type UnitOfWork } from '../ports/EntityStore';
+import type { Row, ScopeId } from '../registry/EntityDefinition';
 
 /**
  * The generic mechanics every server entity handler shares, over an `EntityStore`: lookups by id

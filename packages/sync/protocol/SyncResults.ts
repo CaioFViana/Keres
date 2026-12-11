@@ -1,5 +1,5 @@
-import type { SyncConflictReason } from './SyncConflictReason.js';
-import type { SyncOperationType, SyncValues } from './SyncOperation.js';
+import type { SyncConflictReason } from './SyncConflictReason';
+import type { SyncOperationType, SyncValues } from './SyncOperation';
 
 /**
  * The payloads the engine exchanges with a host. They are wire-shaped: the default JSON codec uses

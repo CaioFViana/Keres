@@ -2,28 +2,28 @@ import {
   findContestedFields,
   mergeLocalOperationPayloads,
   syncConflictValuesDiffer,
-} from '../core/conflict.js';
+} from '../core/conflict';
 import {
   EMPTY_ARRANGED,
   onlyMoves,
   onlyPlaces,
   withoutDerivedPosition as stripDerivedPositionValue,
   type ArrangedMap,
-} from '../core/arranged.js';
-import { deriveBaseVersion, throwIfSyncAborted } from '../core/operationLog.js';
-import type { ScopeFingerprint } from '../ports/ClientDatabasePort.js';
-import type { ClientEntityHandler } from '../ports/ClientEntityHandler.js';
-import type { LocalOperationRow } from '../ports/ClientDatabasePort.js';
-import type { ClientDatabasePort } from '../ports/ClientDatabasePort.js';
+} from '../core/arranged';
+import { deriveBaseVersion, throwIfSyncAborted } from '../core/operationLog';
+import type { ScopeFingerprint } from '../ports/ClientDatabasePort';
+import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
+import type { LocalOperationRow } from '../ports/ClientDatabasePort';
+import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
 import type {
   SyncCreateOperation,
   SyncDeleteOperation,
   SyncOperation,
   SyncUpdateOperation,
-} from '../protocol/SyncOperation.js';
-import { MAX_SYNC_PULL_BATCH } from '../protocol/limits.js';
-import type { ClientSyncContext } from './ClientSyncContext.js';
-import { withOpLogLock } from './OpLogMutex.js';
+} from '../protocol/SyncOperation';
+import { MAX_SYNC_PULL_BATCH } from '../protocol/limits';
+import type { ClientSyncContext } from './ClientSyncContext';
+import { withOpLogLock } from './OpLogMutex';
 
 /** The per-page state a host's pull-extras builder maps to its request extras. */
 export interface PullPageState {

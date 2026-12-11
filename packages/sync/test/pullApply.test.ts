@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SyncPullApply, type RemoteOperationPort } from '../client/PullApply.js';
-import type { SyncOperation } from '../protocol/SyncOperation.js';
-import { FakeDatabase, FakeHandler, FakeNotifier, fakeLogger } from './fakes.js';
+import { SyncPullApply, type RemoteOperationPort } from '../client/PullApply';
+import type { SyncOperation } from '../protocol/SyncOperation';
+import { FakeDatabase, FakeHandler, FakeNotifier, fakeLogger } from './fakes';
 
 const update = (over: Partial<SyncOperation> = {}): SyncOperation =>
   ({

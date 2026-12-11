@@ -1,6 +1,6 @@
-import type { ScopeId } from '../registry/EntityDefinition.js';
-import type { SyncCursor } from '../protocol/SyncCursors.js';
-import type { UnitOfWork } from './EntityStore.js';
+import type { ScopeId } from '../registry/EntityDefinition';
+import type { SyncCursor } from '../protocol/SyncCursors';
+import type { UnitOfWork } from './EntityStore';
 
 /**
  * Persists how far a scope has been pulled. The cursor is opaque to the engine: a host with more

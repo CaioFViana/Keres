@@ -1,5 +1,7 @@
 export * from './EntityStore';
 export * from './OperationLogPort';
+export * from './ServerOperationLogPort';
+export * from './PolicyPort';
 export * from './CheckpointPort';
 export * from './TransactionPort';
 export * from './TransportPort';

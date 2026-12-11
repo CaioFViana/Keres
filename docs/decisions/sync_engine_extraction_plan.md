@@ -1490,7 +1490,8 @@ client convergence suites (42 tests, including the 24-seed fuzz) pass against it
 - **Exit:** `bun run test:report` includes the sync family; all floors met; `npm pack` and the
   external consumer example pass; no shims.
 
-Status after Phase 8 (2026-12-11): delivered, with two recorded adaptations. `private: true` is
+Status after Phase 8 (2026-12-11): delivered, with one recorded adaptation (MySQL's local
+execution, below). `private: true` is
 removed from the four manifests (`@keres/sync` 0.1.0 in lockstep, adapters pinning it as a peer);
 `npm pack` does not apply `publishConfig`, so each package carries `prepack`/`postpack` hooks
 (`scripts/pack-manifest.mjs`) that swap the source manifest for the publish one and restore the
@@ -1504,14 +1505,19 @@ DDL; `file_structure.md`, `project_plan.md`, `testing.md`,
 `conflict_resolution_client_strategy.md` and `adding_an_entity.md` are updated, and `knip.json`
 registers the example. Coverage: the sync core meets its 97/97/90 floors after the harness and
 zod-codec branch tests (98.83 lines / 97.16 functions / 91.57 branches), and the SQLite adapter
-meets 95/95/90 (98.09 / 98.5 / 92.26). The Postgres and MySQL floors are the adaptation: the
-Phase 3 values (95/95/90) were set before the adapters existed and were never measured — with a
-real Postgres the adapter measures 68.57 / 58.2 / 62.94, because its client-journal and checkpoint
-describes were never ported from the SQLite suite. The floors are reset to measured-minus-margin
-(65/55/59, the `coverage:update` semantics) for Postgres and, by template parity, for MySQL; the
-CI `verify` job now starts Postgres and MySQL services so the gated conformance/convergence suites
-run there (and measure for real) instead of measuring skips. Raising those floors back toward 95
-means porting the SQLite `adapter.test.ts` describes to the other two adapters. A full
+meets 95/95/90 (98.09 / 98.5 / 92.26). The Postgres and MySQL floors needed work: their Phase 3 values (95/95/90) were set before the
+adapters existed, and both initially measured far below them (Postgres 68.57 / 58.2 / 62.94
+against a real database) because the client-journal and checkpoint describes of the SQLite suite
+had never been ported. An interim reset of the floors to measured-minus-margin was reverted the
+same day and the original 95/95/90 restored; instead, the SQLite `adapter.test.ts` suite is now
+ported to both adapters as real-database `adapter.test.ts` files (entity store, client journal,
+checkpoints, transactions, server journal, misconfiguration guards), and both packages serialize
+test files (`fileParallelism: false`) because every suite recreates the same tables on the one
+test database. Postgres now measures 98.09 / 98.5 / 90.58 — all three original floors met. MySQL's
+port typechecks and its gated run passes, but no local execution against a live MySQL was possible
+in this environment (pulling the `mysql:8` image fails on Docker Hub DNS), so its first live
+measurement is the CI `verify` job, which now starts Postgres and MySQL services so the gated
+suites run there instead of measuring skips. A full
 `bun run test:report` needs the API test infrastructure (Postgres + SeaweedFS) and was not run
 end-to-end in this environment; the sync family it includes was verified per package. Publishing
 itself was not executed (no registry credentials here); note that without `private: true` a stray

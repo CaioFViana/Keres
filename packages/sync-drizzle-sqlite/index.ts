@@ -606,13 +606,19 @@ function createServerOperationLog(
   ): Promise<AppliedLogEntry> => {
     let version: number;
     if (scope) {
-      const rows = (await runner
-        .select({ value: scope.lastOperationVersion })
-        .from(scope.table)
+      // Atomic increment: safe even when the caller holds no per-scope lock.
+      const updated = (await runner
+        .update(scope.table)
+        .set({
+          [columnKey(scope.table, scope.lastOperationVersion)]:
+            sql`${scope.lastOperationVersion} + 1`,
+        } as never)
         .where(eq(scope.id, entry.scopeId))
-        .limit(1)) as unknown as Array<{ value: number }>;
-      if (!rows[0]) throw new ScopeNotFoundError(entry.scopeId);
-      version = Number(rows[0].value) + 1;
+        .returning({ value: scope.lastOperationVersion })) as unknown as Array<{
+        value: number;
+      }>;
+      if (!updated[0]) throw new ScopeNotFoundError(entry.scopeId);
+      version = Number(updated[0].value);
     } else {
       const rows = (await runner
         .select({ value: max(columns.operationVersion) })
@@ -643,12 +649,6 @@ function createServerOperationLog(
       values[columnKey(table, columns.clientOperationId)] = entry.clientOperationId ?? null;
     }
     await runner.insert(table).values(values as never);
-    if (scope) {
-      await runner
-        .update(scope.table)
-        .set({ [columnKey(scope.table, scope.lastOperationVersion)]: version } as never)
-        .where(eq(scope.id, entry.scopeId));
-    }
     return {
       id: entry.id,
       operationVersion: version,

@@ -1,4 +1,4 @@
-import { ScopeNotFoundError, type ServerLogEntry } from '@keres/sync';
+import { ScopeNotFoundError, StaleVersionError, type ServerLogEntry } from '@keres/sync';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -196,6 +196,24 @@ describe('entity store', () => {
     await seedCharacter();
 
     await expect(store.update('char-1', 7, { name: 'Grace' })).rejects.toThrow(/expected 7/);
+  });
+
+  it('lets only one of two concurrent updates based on the same version land', async () => {
+    const store = adapter.entityStore('Character');
+    await seedCharacter();
+
+    const results = await Promise.allSettled([
+      store.update('char-1', 1, { name: 'First' }),
+      store.update('char-1', 1, { name: 'Second' }),
+    ]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.filter((result) => result.status === 'rejected');
+    expect(rejected).toHaveLength(1);
+    if (rejected[0]?.status === 'rejected') {
+      expect(rejected[0].reason).toBeInstanceOf(StaleVersionError);
+    }
+    expect(await store.get('char-1')).toMatchObject({ version: 2 });
   });
 
   it('updates a missing row as a no-op and still reports the next version', async () => {

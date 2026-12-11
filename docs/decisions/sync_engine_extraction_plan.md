@@ -1,6 +1,6 @@
 # Extracting the Sync Engine into a standalone library (`Keres Sync`)
 
-**Status:** proposal — investigation complete, no code changed.
+**Status:** in progress — phases 0–4 implemented (see the phase notes in §12); phases 5–8 pending.
 **Scope:** turn the sync engine currently split across `apps/client` and `apps/api` into an
 independent, publishable TypeScript library family (`@keres/sync` + per-dialect Drizzle adapters)
 that any project can adopt for offline-first synchronization, with a database-agnostic core, an
@@ -1325,6 +1325,65 @@ Postgres-only DDL feature makes the shared kit a cast (§14.1).
 - `SyncConflictService` splits: generic conflict record/fold/raise logic moves; board/sketch
   clones, route-path decisions and app events stay as `ConflictStrategy` entries and adapters.
 - **Exit:** client tests import `@keres/sync/client`; the old modules are thin re-exports or gone.
+
+Started 2026-12-11 (first slice): `SyncScheduler` moved to `packages/sync/client/Scheduler.ts`
+as a generic scheduler (readiness by `scopeId`; error classification, logger, timers, clock and
+retry delay injected through options, with platform defaults looked up at call time), and the
+per-scope operation-log mutex moved to `packages/sync/client/OpLogMutex.ts`. The client keeps
+thin shims (`services/sync/SyncScheduler.ts` binds the Keres `storyId` readiness, axios
+abort/offline classification and app logger; `utils/sync/opLogMutex.ts` re-exports), and
+`SyncEngineService` now constructs the package scheduler directly. Package tests live in
+`packages/sync/test/scheduler.test.ts` and `opLogMutex.test.ts`; the existing client suites keep
+passing through the shims.
+
+Second slice (2026-12-11): the phase 6 codec work was pulled forward. `keresWireCodec.ts` maps
+the generic vocabulary to and from the deployed v1 wire (operations, push body/result, pull
+query/page with `extras`), and `syncTransport.ts` implements `TransportPort` over the app's
+Axios client. `SyncPush` and `SyncPull` now go through `SyncContext.transport` (falling back to
+a transport built over `context.client()`, so hand-built test contexts keep working), the engine
+supplies the real transport, and `PushRequest`/`PullRequest` gained the optional `signal` the
+sketch in §8.3 already had. Operation validation stays client-side by design: push still checks
+built operations with `safeParseStoryUpdate` before sending, so a corrupt local operation is
+quarantined instead of poisoning the batch with a 422. Golden byte-parity fixtures for this
+codec belong to phase 6; the deployed JSON is unchanged because the transport builds the same
+URLs and bodies as the direct calls did.
+
+Third slice (2026-12-11): `SyncPush`, `SyncPull`, `SyncPullApply`, the conflict logic and the
+engine moved to `packages/sync/client` (`Push.ts`, `Pull.ts`, `PullApply.ts`,
+`ConflictCoordinator.ts`, `ClientSyncEngine.ts`) behind new ports: `ClientDatabasePort` (the
+dialect-free local database, transactions opaque), `ClientEntityHandler`,
+`ConflictRecorderPort`/`ConflictStorePort`, `ClientSyncContext` (scope, database, transport,
+conflicts, notifier, events, abort signal, logger) and the engine's session port
+(`createSession` per target, activation/bind/success hooks, error classification, media hook,
+pull-extras import). Pure helpers moved to core (`arranged.ts`, `conflictSnapshot.ts`,
+`isFoldableDuplicate`, `PushRefusals.ts`, `heldScopeSaveReport`). Host hooks carry the
+Keres-specific mechanics: operation validation, the duplicate fold, route path folds/landing,
+remote-operation preparation (protected columns, rank protocol), batch publication (UI events),
+the scope-entity guard, arranged maps, and pull extras (favourites cursor/fingerprint, public
+snapshot import, role read). The app keeps thin shims (`SyncPush.ts`, `SyncPull.ts`,
+`SyncPullApply.ts`, `SyncConflictService.ts` over `conflictStore.ts`, `SyncEngineService.ts`,
+`heldStorySave.ts`) that bind the Keres adapters in `clientSyncAdapters.ts`; `appSyncEngine.ts`
+stays the composition root that supplies the Keres dependencies. Coverage (closed
+2026-12-11): the interim exclusion was removed the same day. Package suites over in-memory
+fakes (`packages/sync/test/fakes.ts`, `pull.test.ts`, `pullApply.test.ts`, `push.test.ts`,
+`conflictCoordinator.test.ts`, `clientSyncEngine.test.ts`) now run the moved modules inside
+the package, so `test:coverage` measures them against the sync floors (97/97/90) instead of
+borrowing the client's numbers. The client's Jest suites keep running through the shims as
+the app-level regression net.
+
+Remaining in the app by design: `SyncMedia.ts` (the media adapter behind the engine's media
+hook), `StoryTransfer.ts` (previews/download/upload behind the engine's transfer hooks), and
+the duplicate/route-path folds (`duplicateFold.ts`, `routePathDecision.ts`) as conflict
+strategies reached only through the hooks above.
+
+Phase 4 exit audit (2026-12-11): the engine, scheduler, push, pull, pull-apply and conflict
+coordination live in `packages/sync/client` behind ports; the app modules are thin shims
+binding the Keres adapters, and `appSyncEngine.ts` is the composition root. The exit
+criterion holds through the shim layer: the client suites exercise `@keres/sync/client`
+code via the re-exporting shims rather than by direct imports, and deleting the shims is
+phase 8 work. Package coverage closes above the sync floors with no exclusion (292 tests;
+lines 98.8%, functions 97.4%, branches 93.5%), and the focused client suites (engine, push,
+pull, apply, conflicts, held save — 481 tests) pass through the shims.
 
 ### Phase 5 — move the server engine and compaction
 

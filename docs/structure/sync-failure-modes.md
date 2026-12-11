@@ -529,11 +529,13 @@ broken.
 
 `apps/client/test/services/SyncConvergence.test.ts` runs real
 `SyncEngineService` instances - each over its own SQLite database, editing
-through the real entity services - against `test/helpers/referenceSyncServer.ts`,
-an in-memory model of the API protocol (OCC per entity version, one log per
-story, `changedFields`, idempotent resends, per-operation validation, whole-row
-deletions and restores). Every scenario ends with each device holding exactly
-the server's rows, fields and versions.
+through the real entity services - against `test/helpers/referenceBackend.ts`,
+which translates the Keres wire onto the generic `ReferenceSyncServer` from
+`@keres/sync/testing` (the shipped server services over the in-memory adapters:
+OCC per entity version, one log per story, `changedFields`, idempotent
+resends, per-operation validation, whole-row deletions and restores). Every
+scenario ends with each device holding exactly the server's rows, fields and
+versions.
 
 `SyncConvergenceFuzz.test.ts` does the same over random histories: devices
 editing, deleting and creating characters; creating, renaming, deleting,

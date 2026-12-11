@@ -1,17 +1,27 @@
 import type { StoryUpdate } from '@keres/shared';
-import { eq, sql } from 'drizzle-orm';
+import {
+  ScopeNotFoundError,
+  type Row,
+  type ServerOperationLogPort,
+  type ServerOperationType,
+  type UnitOfWork,
+} from '@keres/sync';
 import { ulid } from 'ulid';
 import { db, type CompatibleDb } from '@/db';
-import { operationLog, operationTypeEnum, stories } from '@/db/schema';
 import type { SyncEntityHandler } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
 
+const OPERATION_TYPES: readonly ServerOperationType[] = ['create', 'update', 'delete'];
+
 /**
- * API persistence for sync operation history. It atomically advances the story-local operation
- * counter and writes the corresponding log row. Kept independent from the push coordinator so
- * administrative recovery can record a mutation through exactly the same ordering mechanism.
+ * API persistence for sync operation history. Sanitizing the payload (what was written, never
+ * the client's raw JSON) stays here with the handlers; assigning the story-local version and
+ * writing the row is the `ServerOperationLogPort`'s job, in the caller's transaction.
  */
 export class SyncOperationLogService {
-  constructor(private readonly entityHandlers: ReadonlyMap<string, SyncEntityHandler>) {}
+  constructor(
+    private readonly entityHandlers: ReadonlyMap<string, SyncEntityHandler>,
+    private readonly serverOperationLog: ServerOperationLogPort,
+  ) {}
 
   async append(
     args: {
@@ -44,31 +54,32 @@ export class SyncOperationLogService {
       payload = { id: entityId };
     }
 
-    const [{ nextOperationVersion } = { nextOperationVersion: undefined }] = await database
-      .update(stories)
-      .set({ lastOperationVersion: sql`${stories.lastOperationVersion} + 1` })
-      .where(eq(stories.id, storyId))
-      .returning({ nextOperationVersion: stories.lastOperationVersion });
-    if (nextOperationVersion === undefined) {
-      throw new Error(`SyncService: story ${storyId} not found while appending an operation log.`);
+    try {
+      const applied = await this.serverOperationLog.appendApplied(
+        {
+          id: ulid(),
+          scopeId: storyId,
+          userId,
+          operationType: (OPERATION_TYPES as readonly string[]).includes(update.type)
+            ? (update.type as ServerOperationType)
+            : 'update',
+          entityType: update.entity,
+          entityId,
+          payload: payload as Row,
+          entityVersion: entityVersion ?? null,
+          clientOperationId: update.clientOperationId || null,
+          operationTime: update.operationTime,
+        },
+        database as unknown as UnitOfWork,
+      );
+      return { id: applied.id, operationVersion: applied.operationVersion };
+    } catch (error) {
+      if (error instanceof ScopeNotFoundError) {
+        throw new Error(
+          `SyncService: story ${storyId} not found while appending an operation log.`,
+        );
+      }
+      throw error;
     }
-
-    const id = ulid();
-    await database.insert(operationLog).values({
-      id,
-      storyId,
-      userId,
-      operationVersion: nextOperationVersion,
-      operationType: (operationTypeEnum.enumValues as readonly string[]).includes(update.type)
-        ? (update.type as (typeof operationTypeEnum.enumValues)[number])
-        : 'update',
-      entityType: update.entity,
-      entityId,
-      payload,
-      entityVersion: entityVersion ?? null,
-      clientOperationId: update.clientOperationId || null,
-      createdAt: update.operationTime ? new Date(update.operationTime) : new Date(),
-    });
-    return { id, operationVersion: nextOperationVersion };
   }
 }

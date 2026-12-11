@@ -1,15 +1,15 @@
 import type {
   CreateStoryUpdate,
   DeleteStoryUpdate,
-  EffectiveStoryRole,
   SyncAppliedOperation,
   SyncConflict,
   UpdateStoryUpdate,
 } from '@keres/shared';
-import { and, asc, eq, max, sql } from 'drizzle-orm';
+import type { EntityRegistry, PolicyPort, ServerOperationLogPort, UnitOfWork } from '@keres/sync';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, withWriteTransaction } from '@/db';
-import { operationLog, stories } from '@/db/schema';
+import { stories } from '@/db/schema';
 import { AppError } from '@/utils/errors';
 import { eventManager } from '@/utils/EventManager';
 import { logger } from '@/utils/logger';
@@ -19,7 +19,7 @@ import type {
   SyncPayload,
 } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
 import { SyncConflictError } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
-import { storyPermissionService } from '@/services/stories/StoryPermissionService';
+import type { ApiEntityDefinition } from '@/services/entity-sync-handlers/apiEntityRegistry';
 import { TierLimitExceededError } from '@/services/tiers/TierEnforcementService';
 import { readPushEnvelope, writtenPayload } from './pushEnvelope';
 import { assertPlanRoomFor } from './pushPlanRoom';
@@ -53,10 +53,18 @@ import { auditService } from '@/services/compliance/AuditService';
  * and turns expected refusals into per-operation conflicts without aborting unrelated operations.
  */
 export class SyncPushService {
+  private readonly entityHandlers: ReadonlyMap<string, SyncEntityHandler>;
+
   constructor(
-    private readonly entityHandlers: ReadonlyMap<string, SyncEntityHandler>,
+    registry: EntityRegistry<ApiEntityDefinition>,
+    private readonly policy: PolicyPort,
+    private readonly serverOperationLog: ServerOperationLogPort,
     private readonly appendOperationLog: SyncOperationLogService['append'],
-  ) {}
+  ) {
+    this.entityHandlers = new Map(
+      registry.list().map((definition) => [definition.name, definition.handler]),
+    );
+  }
 
   /**
    * Applies a batch of operations coming from a client, one at a time.
@@ -91,18 +99,7 @@ export class SyncPushService {
       throw new AppError(404, 'Story not found.');
     }
 
-    let role: EffectiveStoryRole | undefined;
-    if (story.userId === userId) {
-      role = 'owner';
-    } else {
-      const permission = await storyPermissionService.getUserPermissionForStory(userId, storyId);
-      if (
-        permission &&
-        (permission.permissionType === 'writer' || permission.permissionType === 'reader')
-      ) {
-        role = permission.permissionType;
-      }
-    }
+    const role = (await this.policy.readRole(userId, storyId)) ?? undefined;
 
     if (!role) {
       throw new AppError(403, 'Unauthorized: User does not have access to this story.');
@@ -119,7 +116,7 @@ export class SyncPushService {
      */
     const blockedEntities = new Set<string>();
 
-    let lastOperationVersion = await this.getMaxOperationVersion(storyId);
+    let lastOperationVersion = await this.serverOperationLog.maxVersion(storyId);
 
     for (const rawUpdate of rawUpdates) {
       const envelope = readPushEnvelope(rawUpdate);
@@ -137,7 +134,13 @@ export class SyncPushService {
       // already-applied work. Ops without a clientOperationId (old clients) keep the previous
       // behaviour.
       if (update.clientOperationId) {
-        const hit = await findIdempotentHit(storyId, update, entityId, this.entityHandlers);
+        const hit = await findIdempotentHit(
+          storyId,
+          update,
+          entityId,
+          this.entityHandlers,
+          this.serverOperationLog,
+        );
         if (hit) {
           applied.push(hit);
           continue;
@@ -293,22 +296,13 @@ export class SyncPushService {
               // The entity may have changed since its creation, so its current row is not always
               // the correct reference for a retried create. The server's operation log preserves
               // the original accepted create payload and is the authoritative idempotency record.
-              const [recordedCreate] = await tx
-                .select({
-                  payload: operationLog.payload,
-                  operationVersion: operationLog.operationVersion,
-                })
-                .from(operationLog)
-                .where(
-                  and(
-                    eq(operationLog.storyId, storyId),
-                    eq(operationLog.entityType, update.entity),
-                    eq(operationLog.entityId, entityId),
-                    eq(operationLog.operationType, 'create'),
-                  ),
-                )
-                .orderBy(asc(operationLog.operationVersion))
-                .limit(1);
+              const recordedCreate = await this.serverOperationLog.findFirstOperation(
+                storyId,
+                update.entity,
+                entityId,
+                'create',
+                tx as unknown as UnitOfWork,
+              );
               const matchesCurrent = handler.createPayloadMatches(currentEntity, createData);
               const matchesRecordedCreate =
                 !!recordedCreate &&
@@ -439,7 +433,13 @@ export class SyncPushService {
           // `version_conflict` against it would be false. A genuine concurrent edit carries a
           // different key, misses the lookup, and still conflicts below.
           if (update.clientOperationId) {
-            const raced = await findIdempotentHit(storyId, update, entityId, this.entityHandlers);
+            const raced = await findIdempotentHit(
+              storyId,
+              update,
+              entityId,
+              this.entityHandlers,
+              this.serverOperationLog,
+            );
             if (raced) {
               applied.push(raced);
               continue;
@@ -455,13 +455,24 @@ export class SyncPushService {
             update.type === 'update' &&
             currentEntity &&
             typeof clientVersion === 'number'
-              ? await getChangedFieldsSinceVersion(storyId, update.entity, entityId, clientVersion)
+              ? await getChangedFieldsSinceVersion(
+                  this.serverOperationLog,
+                  storyId,
+                  update.entity,
+                  entityId,
+                  clientVersion,
+                )
               : undefined;
           const entityOperationVersion =
             error.reason === 'version_conflict' &&
             (update.type === 'update' || update.type === 'delete') &&
             currentEntity
-              ? await getEntityLastOperationVersion(storyId, update.entity, entityId)
+              ? await getEntityLastOperationVersion(
+                  this.serverOperationLog,
+                  storyId,
+                  update.entity,
+                  entityId,
+                )
               : undefined;
           recordConflict(error.reason, error.message, {
             ...context,
@@ -493,7 +504,13 @@ export class SyncPushService {
         // can lose the (storyId, clientOperationId) unique race after the twin committed, and
         // reporting that as 'unknown' would manufacture a conflict for an applied op.
         if (update.clientOperationId) {
-          const raced = await findIdempotentHit(storyId, update, entityId, this.entityHandlers);
+          const raced = await findIdempotentHit(
+            storyId,
+            update,
+            entityId,
+            this.entityHandlers,
+            this.serverOperationLog,
+          );
           if (raced) {
             applied.push(raced);
             continue;
@@ -574,13 +591,5 @@ export class SyncPushService {
     }
 
     return { lastOperationVersion, applied, conflicts };
-  }
-
-  private async getMaxOperationVersion(storyId: string): Promise<number> {
-    const result = await db
-      .select({ maxVersion: max(operationLog.operationVersion) })
-      .from(operationLog)
-      .where(eq(operationLog.storyId, storyId));
-    return result.at(0)?.maxVersion || 0;
   }
 }

@@ -1,7 +1,5 @@
 import type { StoryUpdate, SyncAppliedOperation } from '@keres/shared';
-import { and, eq } from 'drizzle-orm';
-import { db } from '@/db';
-import { operationLog } from '@/db/schema';
+import type { ServerOperationLogPort } from '@keres/sync';
 import type { SyncEntityHandler } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
 
 /**
@@ -16,22 +14,10 @@ export async function findIdempotentHit(
   update: StoryUpdate,
   entityId: string,
   entityHandlers: ReadonlyMap<string, SyncEntityHandler>,
+  serverOperationLog: ServerOperationLogPort,
 ): Promise<SyncAppliedOperation | null> {
-  const [recorded] = await db
-    .select({
-      operationVersion: operationLog.operationVersion,
-      entityVersion: operationLog.entityVersion,
-      entityType: operationLog.entityType,
-      entityId: operationLog.entityId,
-    })
-    .from(operationLog)
-    .where(
-      and(
-        eq(operationLog.storyId, storyId),
-        eq(operationLog.clientOperationId, update.clientOperationId!),
-      ),
-    )
-    .limit(1);
+  if (!update.clientOperationId) return null;
+  const recorded = await serverOperationLog.findIdempotent(storyId, update.clientOperationId);
   if (!recorded) return null;
   let entityVersion = recorded.entityVersion ?? undefined;
   // The live version is read from the entity the RECORDED row names, never from the incoming

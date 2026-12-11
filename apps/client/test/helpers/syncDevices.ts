@@ -19,7 +19,8 @@ import { createTagService } from '@/src/services/storymanagement/notes-tags-comm
 import { createSyncConflictService } from '@/src/services/sync/SyncConflictService';
 import type { SyncEngineService } from '@/src/services/sync/SyncEngineService';
 import { createAppSyncEngine } from '@/src/services/sync/appSyncEngine';
-import { ReferenceSyncServer } from './referenceSyncServer';
+import type { ReferenceSyncServer } from '@keres/sync/testing';
+import { ReferenceSyncBackend } from './referenceBackend';
 import { createTestDatabase, type TestDatabase } from './testDb';
 
 /**
@@ -263,49 +264,8 @@ export interface SyncBackend {
   log(): Promise<TracedOperation[]>;
 }
 
-export class ReferenceSyncBackend implements SyncBackend {
-  readonly server = new ReferenceSyncServer(STORY_ID, MODELLED_COLUMNS);
-
-  async prepare(
-    seeds: readonly SeedRow[],
-    _seeder: () => Promise<SyncDevice>,
-    type: StoryType,
-  ): Promise<string> {
-    this.server.place('Story', STORY_ID, { type, title: 'Convergence' });
-    for (const seed of seeds) this.server.seed(seed.entityType, seed.id, seed.fields);
-    return USER_ID;
-  }
-
-  async handle(config: any, kind: RequestKind): Promise<unknown> {
-    if (kind === 'pull') {
-      const cursor = Number(/lastOperationVersion=(\d+)/.exec(`${config.url}`)?.[1] ?? 0);
-      return this.server.pull(cursor);
-    }
-    return this.server.push(JSON.parse(config.data));
-  }
-
-  async lastOperationVersion(): Promise<number> {
-    return this.server.lastOperationVersion;
-  }
-
-  async rows(): Promise<Map<string, Record<string, any>>> {
-    return this.server.rows as Map<string, Record<string, any>>;
-  }
-
-  async compact(keepRecentPerEntity: number): Promise<void> {
-    this.server.compact(keepRecentPerEntity);
-  }
-
-  async log(): Promise<TracedOperation[]> {
-    return this.server.log.map((row) => [
-      row.operationVersion,
-      row.operationType,
-      `${row.entityType}:${row.entityId}`,
-      row.payload,
-      row.entityVersion,
-    ]);
-  }
-}
+/** The reference backend (generic server, Keres wire): see `referenceBackend.ts`. */
+export { ReferenceSyncBackend };
 
 /**
  * A plain HTTP exchange through Node itself: the `fetch` in this environment is Expo's
@@ -461,7 +421,12 @@ export class SyncHarness {
    *   finish scenes around.
    */
   constructor(
-    readonly backend: SyncBackend = new ReferenceSyncBackend(),
+    readonly backend: SyncBackend = new ReferenceSyncBackend({
+      storyId: STORY_ID,
+      userId: USER_ID,
+      entities: [...MODELLED_ENTITY_TYPES, 'Story'],
+      columns: MODELLED_COLUMNS,
+    }),
     readonly storyType: StoryType = 'linear',
   ) {}
 

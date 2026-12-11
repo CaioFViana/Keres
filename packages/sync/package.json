@@ -3,8 +3,7 @@
   "version": "0.1.0",
   "description": "Offline-first synchronization engine: OCC, operation log, conflict review, cursors and compaction.",
   "license": "MPL-2.0",
-  "private": true,
-  "type": "module",
+    "type": "module",
   "main": "index.ts",
   "types": "index.ts",
   "sideEffects": false,
@@ -50,6 +49,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepack": "node ../../scripts/pack-manifest.mjs apply",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "biome lint --error-on-warnings .",
     "test": "vitest run",

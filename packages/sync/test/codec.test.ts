@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { defaultJsonWireCodec } from '../codec/defaultJsonWireCodec';
-import { defineWireCodec } from '../codec/defineWireCodec';
-import { assertWireCodecContract, deepEqual } from '../codec/contractTests';
-import type { SyncOperation } from '../protocol/SyncOperation';
-import type { PullRequest, PullResponse, PushRequest, PushResponse } from '../protocol/Transport';
+import { defaultJsonWireCodec } from '../codec/defaultJsonWireCodec.js';
+import { defineWireCodec } from '../codec/defineWireCodec.js';
+import { assertWireCodecContract, deepEqual } from '../codec/contractTests.js';
+import type { SyncOperation } from '../protocol/SyncOperation.js';
+import type {
+  PullRequest,
+  PullResponse,
+  PushRequest,
+  PushResponse,
+} from '../protocol/Transport.js';
 
 const operation: SyncOperation = {
   type: 'update',

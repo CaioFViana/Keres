@@ -6,7 +6,7 @@ import {
   SyncScheduler,
   type SchedulerReadiness,
   type SyncCycleOutcome,
-} from '../client/Scheduler';
+} from '../client/Scheduler.js';
 
 const flush = async () => {
   for (let index = 0; index < 8; index += 1) await Promise.resolve();

@@ -1,4 +1,4 @@
-import type { ScopeId } from '../registry/EntityDefinition';
+import type { ScopeId } from '../registry/EntityDefinition.js';
 
 export type ScopeRole = 'owner' | 'writer' | 'reader';
 

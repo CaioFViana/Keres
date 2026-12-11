@@ -1,7 +1,7 @@
-import { omitSyncImmutableFields } from '../protocol/immutableFields';
-import type { SyncOperation, SyncValues } from '../protocol/SyncOperation';
-import type { SyncConflict } from '../protocol/SyncResults';
-import { serializeSyncEntity } from './ConflictDetails';
+import { omitSyncImmutableFields } from '../protocol/immutableFields.js';
+import type { SyncOperation, SyncValues } from '../protocol/SyncOperation.js';
+import type { SyncConflict } from '../protocol/SyncResults.js';
+import { serializeSyncEntity } from './ConflictDetails.js';
 
 /**
  * The host's wire validation, injected: parse one raw element into the engine's operation

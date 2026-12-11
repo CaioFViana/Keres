@@ -6,17 +6,17 @@ import {
   withRankProtocol,
   withoutDerivedPosition,
   type ArrangedMap,
-} from '../index';
-import { foldServerSnapshot, parseJson, SNAPSHOT_BOOKKEEPING } from '../core/conflictSnapshot';
-import { silentClientSyncLogger } from '../client/ClientSyncContext';
+} from '../index.js';
+import { foldServerSnapshot, parseJson, SNAPSHOT_BOOKKEEPING } from '../core/conflictSnapshot.js';
+import { silentClientSyncLogger } from '../client/ClientSyncContext.js';
 import {
   createStillOnItsWay,
   inSettlingOrder,
   onlyMissingReference,
   waitingOperationIds,
-} from '../client/PushRefusals';
-import type { LocalOperationRow } from '../ports/ClientDatabasePort';
-import type { SyncConflict } from '../protocol/SyncResults';
+} from '../client/PushRefusals.js';
+import type { LocalOperationRow } from '../ports/ClientDatabasePort.js';
+import type { SyncConflict } from '../protocol/SyncResults.js';
 
 const arranged: ArrangedMap = {
   Scene: { positionField: 'index', containerFields: ['chapterId'] },

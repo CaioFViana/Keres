@@ -1,7 +1,7 @@
-import { failedRetryDelayMs } from '../core/backoff';
-import type { TimerPort } from '../ports/RuntimePorts';
+import { failedRetryDelayMs } from '../core/backoff.js';
+import type { TimerPort } from '../ports/RuntimePorts.js';
 
-export { failedRetryDelayMs, FAILED_RETRY_MAX_MS } from '../core/backoff';
+export { failedRetryDelayMs, FAILED_RETRY_MAX_MS } from '../core/backoff.js';
 
 /** Normal cadence while the server is responding. */
 export const SYNC_INTERVAL_MS = 30_000;

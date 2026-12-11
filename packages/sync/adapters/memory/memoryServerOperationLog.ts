@@ -1,5 +1,5 @@
-import type { CompactableOperation } from '../../core/compaction';
-import type { Row, ScopeId } from '../../registry/EntityDefinition';
+import type { CompactableOperation } from '../../core/compaction.js';
+import type { Row, ScopeId } from '../../registry/EntityDefinition.js';
 import {
   ScopeNotFoundError,
   type AppliedLogEntry,
@@ -8,7 +8,7 @@ import {
   type ServerLogRecord,
   type ServerOperationLogPort,
   type SquashRunInput,
-} from '../../ports/ServerOperationLogPort';
+} from '../../ports/ServerOperationLogPort.js';
 
 /**
  * In-memory `ServerOperationLogPort`: the reference implementation a toy host (and the shared

@@ -1,4 +1,4 @@
-import type { Row } from '../../registry/EntityDefinition';
+import type { Row } from '../../registry/EntityDefinition.js';
 import type {
   ClientDatabasePort,
   LocalOperationRow,
@@ -6,14 +6,14 @@ import type {
   RemoteOperationWrite,
   ScopeFingerprint,
   ScopeSyncState,
-} from '../../ports/ClientDatabasePort';
+} from '../../ports/ClientDatabasePort.js';
 import type {
   AppendLocalOperationInput,
   ConflictInsert,
   ConflictPatch,
   ConflictRow,
   ConflictStorePort,
-} from '../../ports/ConflictStorePort';
+} from '../../ports/ConflictStorePort.js';
 
 /**
  * In-memory client database: one implementation of both client ports (`ClientDatabasePort` and

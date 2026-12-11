@@ -1,5 +1,5 @@
-import type { Row } from '../registry/EntityDefinition';
-import type { ConvergenceHarness } from './devices';
+import type { Row } from '../registry/EntityDefinition.js';
+import type { ConvergenceHarness } from './devices.js';
 
 /**
  * The generic convergence fuzz driver (Phase 7): seeded random create/update/delete edits by

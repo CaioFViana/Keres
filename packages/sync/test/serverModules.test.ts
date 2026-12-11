@@ -1,20 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import { OperationLogService } from '../server/OperationLogService';
-import { findIdempotentHit } from '../server/PushIdempotency';
+import { OperationLogService } from '../server/OperationLogService.js';
+import { findIdempotentHit } from '../server/PushIdempotency.js';
 import {
   describeInvalidUpdate,
   readPushEnvelope,
   wholeRowPayload,
   writtenPayload,
   type PayloadHandler,
-} from '../server/PushEnvelope';
+} from '../server/PushEnvelope.js';
 import {
   getChangedFieldsSinceVersion,
   getEntityLastOperationVersion,
   serializeSyncEntity,
-} from '../server/ConflictDetails';
-import { ScopeNotFoundError, type ServerOperationLogPort } from '../ports/ServerOperationLogPort';
-import type { SyncOperation } from '../protocol/SyncOperation';
+} from '../server/ConflictDetails.js';
+import {
+  ScopeNotFoundError,
+  type ServerOperationLogPort,
+} from '../ports/ServerOperationLogPort.js';
+import type { SyncOperation } from '../protocol/SyncOperation.js';
 
 const update = (over: Record<string, unknown> = {}): SyncOperation =>
   ({

@@ -1,5 +1,5 @@
-import type { ScopeId } from '../registry/EntityDefinition';
-import type { ScopeRole } from './PolicyPort';
+import type { ScopeId } from '../registry/EntityDefinition.js';
+import type { ScopeRole } from './PolicyPort.js';
 
 /**
  * Trivial, injectable runtime services. The engine never reads the wall clock, generates an id or

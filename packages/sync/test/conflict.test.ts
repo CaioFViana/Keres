@@ -3,7 +3,7 @@ import {
   findContestedFields,
   mergeLocalOperationPayloads,
   syncConflictValuesDiffer,
-} from '../core/conflict';
+} from '../core/conflict.js';
 
 describe('sync conflict rules', () => {
   it('compares primitives, nulls, dates, and structured values consistently', () => {

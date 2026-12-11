@@ -1,20 +1,23 @@
-import type { SyncOperation, SyncValues } from '../protocol/SyncOperation';
-import type { SyncAppliedOperation, SyncConflict } from '../protocol/SyncResults';
-import type { PolicyPort } from '../ports/PolicyPort';
-import type { LoggerPort } from '../ports/RuntimePorts';
-import type { UnitOfWork } from '../ports/EntityStore';
-import type { TransactionPort } from '../ports/TransactionPort';
-import { ScopeNotFoundError, type ServerOperationLogPort } from '../ports/ServerOperationLogPort';
+import type { SyncOperation, SyncValues } from '../protocol/SyncOperation.js';
+import type { SyncAppliedOperation, SyncConflict } from '../protocol/SyncResults.js';
+import type { PolicyPort } from '../ports/PolicyPort.js';
+import type { LoggerPort } from '../ports/RuntimePorts.js';
+import type { UnitOfWork } from '../ports/EntityStore.js';
+import type { TransactionPort } from '../ports/TransactionPort.js';
+import {
+  ScopeNotFoundError,
+  type ServerOperationLogPort,
+} from '../ports/ServerOperationLogPort.js';
 import {
   getChangedFieldsSinceVersion,
   getEntityLastOperationVersion,
   serializeSyncEntity,
-} from './ConflictDetails';
-import type { HistoryCompaction } from './HistoryCompaction';
-import { findIdempotentHit } from './PushIdempotency';
-import { writtenPayload } from './PushEnvelope';
-import { ScopeAccessDeniedError } from './PullService';
-import type { ServerEntityHandlerPort, ServerEntityPolicyContext } from './ServerEntityHandler';
+} from './ConflictDetails.js';
+import type { HistoryCompaction } from './HistoryCompaction.js';
+import { findIdempotentHit } from './PushIdempotency.js';
+import { writtenPayload } from './PushEnvelope.js';
+import { ScopeAccessDeniedError } from './PullService.js';
+import type { ServerEntityHandlerPort, ServerEntityPolicyContext } from './ServerEntityHandler.js';
 
 /**
  * A refusal raised by the engine itself (ownership, stale base, duplicate id). Host handlers

@@ -1,15 +1,15 @@
-import { createConflictCoordinator } from '../client/ConflictCoordinator';
-import { SyncPull } from '../client/Pull';
-import { SyncPullApply } from '../client/PullApply';
-import { SyncPush } from '../client/Push';
-import type { ClientSyncContext } from '../client/ClientSyncContext';
-import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
-import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
-import type { ConflictStorePort } from '../ports/ConflictStorePort';
-import type { TransportPort } from '../ports/TransportPort';
-import type { Row } from '../registry/EntityDefinition';
-import { MemoryClientDatabase } from '../adapters/memory/memoryClientDatabase';
-import type { ReferenceSyncServer } from './referenceServer';
+import { createConflictCoordinator } from '../client/ConflictCoordinator.js';
+import { SyncPull } from '../client/Pull.js';
+import { SyncPullApply } from '../client/PullApply.js';
+import { SyncPush } from '../client/Push.js';
+import type { ClientSyncContext } from '../client/ClientSyncContext.js';
+import type { ClientDatabasePort } from '../ports/ClientDatabasePort.js';
+import type { ClientEntityHandler } from '../ports/ClientEntityHandler.js';
+import type { ConflictStorePort } from '../ports/ConflictStorePort.js';
+import type { TransportPort } from '../ports/TransportPort.js';
+import type { Row } from '../registry/EntityDefinition.js';
+import { MemoryClientDatabase } from '../adapters/memory/memoryClientDatabase.js';
+import type { ReferenceSyncServer } from './referenceServer.js';
 
 /**
  * Generic convergence devices (Phase 7): real client engine pieces (`SyncPush`, `SyncPull`,

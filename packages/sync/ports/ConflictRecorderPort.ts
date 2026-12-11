@@ -1,5 +1,5 @@
-import type { SyncConflictReason } from '../protocol/SyncConflictReason';
-import type { SyncOperationType, SyncValues } from '../protocol/SyncOperation';
+import type { SyncConflictReason } from '../protocol/SyncConflictReason.js';
+import type { SyncOperationType, SyncValues } from '../protocol/SyncOperation.js';
 
 /**
  * The slice of conflict handling the push/pull cycle itself drives: recording a freshly

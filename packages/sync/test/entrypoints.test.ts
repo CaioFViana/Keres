@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import * as root from '../index';
-import * as client from '../client/index';
-import * as server from '../server/index';
-import * as testing from '../testing/index';
-import * as memory from '../adapters/memory/index';
-import * as http from '../adapters/http/index';
-import * as zodCodec from '../codec/zod/index';
+import * as root from '../index.js';
+import * as client from '../client/index.js';
+import * as server from '../server/index.js';
+import * as testing from '../testing/index.js';
+import * as memory from '../adapters/memory/index.js';
+import * as http from '../adapters/http/index.js';
+import * as zodCodec from '../codec/zod/index.js';
 
 /**
  * Every subpath entry point has to load: they are what a host imports, and a side-effect-free

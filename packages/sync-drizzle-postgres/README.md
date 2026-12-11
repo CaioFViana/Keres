@@ -1,9 +1,73 @@
 # `@keres/sync-drizzle-postgres`
 
-Postgres adapter for [`@keres/sync`](../sync). **Phase 1 scaffold.**
+PostgreSQL Drizzle adapter for [`@keres/sync`](../sync): the server operation log, the generic
+entity store, the client journal port, checkpoints and transactions over host-declared tables.
 
-The host declares every table - `jsonb`, native enums, GIN/partial indexes, generated columns and
-all - creates the `pg` Drizzle instance and passes both in. This package declares no table, creates
-no connection and ships no driver: `pg` is the host's dependency, and `drizzle-orm` is a peer.
+The host declares every table, creates the Drizzle instance (over `pg` or any other Postgres
+binding) and passes both in. This package declares no table, creates no connection and ships
+no driver; `drizzle-orm` and `@keres/sync` are peers, pinned to the matching core version.
 
-The runtime adapter lands in Phase 3 of `docs/decisions/sync_engine_extraction_plan.md`.
+## Usage
+
+```ts
+import { createPostgresSyncAdapter } from '@keres/sync-drizzle-postgres';
+
+const syncAdapter = createPostgresSyncAdapter({
+  db, // the host's Drizzle Postgres handle
+  tables: { Character: characters }, // host-declared entity tables, by logical name
+  operationLog: {
+    table: operationLogs,
+    columns: {
+      id: operationLogs.id,
+      scopeId: operationLogs.storyId,
+      userId: operationLogs.userId,
+      operationVersion: operationLogs.operationVersion,
+      operationType: operationLogs.operationType,
+      entityType: operationLogs.entityType,
+      entityId: operationLogs.entityId,
+      payload: operationLogs.payload, // jsonb holds the object directly
+      createdAt: operationLogs.createdAt,
+      entityVersion: operationLogs.entityVersion, // server journal columns
+      clientOperationId: operationLogs.clientOperationId,
+    },
+  },
+  entities: { Character: { naturalKey: ['name'] } }, // optional duplicate-fold keys
+  scope: { table: stories, id: stories.id, lastOperationVersion: stories.lastOperationLog },
+});
+```
+
+`syncAdapter.entityStore(name)`, `.operationLog`, `.serverOperationLog`, `.checkpoints` and
+`.transaction` are the ports the engines consume. Client journal columns may be added to the
+same table when one host runs both sides.
+
+## Reference DDL (Postgres)
+
+```sql
+CREATE TABLE operation_logs (
+  id TEXT PRIMARY KEY,
+  story_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  operation_version INTEGER NOT NULL,
+  operation_type TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  entity_version INTEGER,
+  client_operation_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL,
+  UNIQUE (story_id, operation_version),
+  UNIQUE (story_id, client_operation_id)
+);
+CREATE INDEX operation_logs_scope_version ON operation_logs (story_id, operation_version);
+CREATE TABLE stories (
+  id TEXT PRIMARY KEY,
+  last_operation_log INTEGER NOT NULL DEFAULT 0
+);
+```
+
+Entity tables follow the conventions in the `@keres/sync` README (`id`, `storyId`,
+`version`, `isDeleted`, `deletedAt`, timestamps).
+
+## Licence
+
+MPL-2.0. See `LICENSE`.

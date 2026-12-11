@@ -95,6 +95,8 @@ One global floor per workspace cannot say "sync is held to a higher standard", s
 | Client sync handlers | 97% |
 | Client story services | 94.4% |
 | API combined (unit + integration) | 89.5% |
+| Sync package (`@keres/sync`) | 97% |
+| Sync Drizzle adapters (each) | 95% |
 | API sync core | 97% |
 | API sync handlers | 96.2% |
 | API export/import | 97% |

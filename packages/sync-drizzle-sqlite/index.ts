@@ -1,15 +1,21 @@
 import type {
+  AppliedLogEntry,
   AppliedOperationResult,
   CheckpointPort,
+  CompactableOperation,
   EntityStore,
   LocalOperation,
   OperationLogPort,
   RemoteOperationRecord,
   Row,
   ScopeId,
+  ServerLogEntry,
+  ServerLogRecord,
+  ServerOperationLogPort,
   TransactionPort,
   UnitOfWork,
 } from '@keres/sync';
+import { ScopeNotFoundError } from '@keres/sync';
 import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, ne, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase, SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
@@ -33,7 +39,14 @@ export type SqliteSyncDatabase = BaseSQLiteDatabase<
   Record<string, unknown>
 >;
 
-/** The column map for the host's operation journal. */
+/**
+ * The column map for the host's operation journal.
+ *
+ * The first block is shared by both journal ports. The client columns (`isSynced`,
+ * `serverOperationVersion`, `conflictState`) are required only by the client `OperationLogPort`;
+ * the server columns (`entityVersion`, `clientOperationId`) only by `ServerOperationLogPort`.
+ * A host that serves one side (the API server's log has no sync flags) omits the other's.
+ */
 export interface SqliteOperationLogColumns {
   readonly id: SQLiteColumn;
   readonly scopeId: SQLiteColumn;
@@ -44,9 +57,11 @@ export interface SqliteOperationLogColumns {
   readonly entityId: SQLiteColumn;
   readonly payload: SQLiteColumn;
   readonly createdAt: SQLiteColumn;
-  readonly isSynced: SQLiteColumn;
-  readonly serverOperationVersion: SQLiteColumn;
-  readonly conflictState: SQLiteColumn;
+  readonly isSynced?: SQLiteColumn;
+  readonly serverOperationVersion?: SQLiteColumn;
+  readonly conflictState?: SQLiteColumn;
+  readonly entityVersion?: SQLiteColumn;
+  readonly clientOperationId?: SQLiteColumn;
 }
 
 export interface SqliteOperationLogConfig {
@@ -93,6 +108,7 @@ export interface SqliteSyncAdapter {
   readonly dialect: typeof SYNC_DRIZZLE_DIALECT;
   entityStore(name: string): EntityStore;
   readonly operationLog: OperationLogPort;
+  readonly serverOperationLog: ServerOperationLogPort;
   readonly checkpoints: CheckpointPort<Record<string, unknown>> | undefined;
   readonly transaction: TransactionPort;
 }
@@ -107,6 +123,8 @@ function asDatabase(db: unknown): SqliteSyncDatabase {
 }
 
 function parsePayload(raw: unknown): Row | null {
+  // A `json`-mode column (and every Postgres `jsonb`) already hands back the parsed object.
+  if (raw && typeof raw === 'object') return raw as Row;
   if (typeof raw !== 'string') return null;
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -199,7 +217,12 @@ function createEntityStore(
       const naturalKey = config?.naturalKey;
       if (!naturalKey?.length) return undefined;
       const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
-      const conditions = naturalKey.map((name) => eq(columns[name]!, row[name]));
+      const conditions = naturalKey.map((name) => {
+        const value = row[name];
+        return value === null || value === undefined
+          ? isNull(columns[name]!)
+          : eq(columns[name]!, value);
+      });
       conditions.push(eq(scopeColumn, scopeId));
       conditions.push(eq(deletedColumn, false));
       conditions.push(ne(idColumn, String(row.id)));
@@ -255,6 +278,31 @@ function createOperationLog(
 ): OperationLogPort {
   const { table, columns } = config;
 
+  const requireColumn = <T>(column: T | undefined, name: string): T => {
+    if (!column) {
+      throw new Error(
+        `SqliteSyncAdapter: operationLog column '${name}' is not configured; the client journal port needs it.`,
+      );
+    }
+    return column;
+  };
+  let checkedClientColumns:
+    | {
+        isSynced: SQLiteColumn;
+        serverOperationVersion: SQLiteColumn;
+        conflictState: SQLiteColumn;
+      }
+    | undefined;
+  const clientColumns = () =>
+    (checkedClientColumns ??= {
+      isSynced: requireColumn(columns.isSynced, 'isSynced'),
+      serverOperationVersion: requireColumn(
+        columns.serverOperationVersion,
+        'serverOperationVersion',
+      ),
+      conflictState: requireColumn(columns.conflictState, 'conflictState'),
+    });
+
   const toLocal = (raw: RawJournalRow): LocalOperation => ({
     id: String(raw.id),
     storyId: String(raw.storyId),
@@ -306,8 +354,8 @@ function createOperationLog(
       select(
         and(
           eq(columns.scopeId, scopeId),
-          eq(columns.isSynced, false),
-          isNull(columns.conflictState),
+          eq(clientColumns().isSynced, false),
+          isNull(clientColumns().conflictState),
         ),
         [asc(columns.operationVersion), asc(columns.id)],
       ),
@@ -318,7 +366,7 @@ function createOperationLog(
           eq(columns.scopeId, scopeId),
           eq(columns.entityType, entity),
           eq(columns.entityId, entityId),
-          eq(columns.isSynced, false),
+          eq(clientColumns().isSynced, false),
         ),
         [asc(columns.operationVersion), asc(columns.id)],
       ),
@@ -332,8 +380,8 @@ function createOperationLog(
       const rows = await select(
         and(
           eq(columns.scopeId, scopeId),
-          eq(columns.serverOperationVersion, serverOperationVersion),
-          eq(columns.isSynced, true),
+          eq(clientColumns().serverOperationVersion, serverOperationVersion),
+          eq(clientColumns().isSynced, true),
           eq(columns.entityType, entity),
           eq(columns.entityId, entityId),
         ),
@@ -345,22 +393,22 @@ function createOperationLog(
       select(
         and(
           eq(columns.scopeId, scopeId),
-          eq(columns.isSynced, true),
-          isNull(columns.conflictState),
-          sql`${columns.serverOperationVersion} > ${afterServerVersion}`,
+          eq(clientColumns().isSynced, true),
+          isNull(clientColumns().conflictState),
+          sql`${clientColumns().serverOperationVersion} > ${afterServerVersion}`,
         ),
       ),
 
     async maxServerVersionForEntity(scopeId, entity, entityId) {
       const rows = (await db
-        .select({ value: max(columns.serverOperationVersion) })
+        .select({ value: max(clientColumns().serverOperationVersion) })
         .from(table)
         .where(
           and(
             eq(columns.scopeId, scopeId),
             eq(columns.entityType, entity),
             eq(columns.entityId, entityId),
-            eq(columns.isSynced, true),
+            eq(clientColumns().isSynced, true),
           ),
         )) as unknown as Array<{ value: number | null }>;
       return Number(rows[0]?.value ?? 0);
@@ -427,8 +475,9 @@ function createOperationLog(
             [columnKey(table, columns.createdAt)]: record.operationTime
               ? new Date(record.operationTime)
               : new Date(),
-            [columnKey(table, columns.isSynced)]: true,
-            [columnKey(table, columns.serverOperationVersion)]: record.serverOperationVersion,
+            [columnKey(table, clientColumns().isSynced)]: true,
+            [columnKey(table, clientColumns().serverOperationVersion)]:
+              record.serverOperationVersion,
           } as never)
           .onConflictDoNothing();
         if (scope) {
@@ -452,8 +501,8 @@ function createOperationLog(
         .where(
           and(
             eq(columns.scopeId, scopeId),
-            eq(columns.isSynced, true),
-            isNull(columns.conflictState),
+            eq(clientColumns().isSynced, true),
+            isNull(clientColumns().conflictState),
           ),
         )
         .orderBy(desc(columns.operationVersion))) as unknown as Array<{ id: string }>;
@@ -479,6 +528,264 @@ function columnKey(table: SQLiteTable, column: SQLiteColumn): string {
     if (value === column) return key;
   }
   return column.name;
+}
+
+/**
+ * The server journal port over the same host table. Appends take the next per-scope version from
+ * the scope counter (read-modify-write inside the caller's transaction, which the host serializes
+ * per scope) and reject with `ScopeNotFoundError` when the scope row is absent.
+ */
+function createServerOperationLog(
+  db: SqliteSyncDatabase,
+  config: SqliteOperationLogConfig,
+  scope: SqliteScopeConfig | undefined,
+  transaction: TransactionRunner,
+): ServerOperationLogPort {
+  const { table, columns } = config;
+
+  const payloadValue = (payload: Row): Row | string =>
+    // A `json`-mode payload column takes the object; a text column takes its JSON form.
+    columns.payload.dataType === 'json' ? payload : JSON.stringify(payload);
+
+  const toRecord = (raw: RawJournalRow): ServerLogRecord => ({
+    id: String(raw.id),
+    scopeId: String(raw.storyId),
+    userId: String(raw.userId),
+    operationVersion: Number(raw.operationVersion),
+    operationType: raw.operationType as ServerLogRecord['operationType'],
+    entityType: String(raw.entityType),
+    entityId: String(raw.entityId),
+    payload: parsePayload(raw.payload) ?? {},
+    entityVersion:
+      raw.entityVersion === null || raw.entityVersion === undefined
+        ? null
+        : Number(raw.entityVersion),
+    clientOperationId:
+      raw.clientOperationId === null || raw.clientOperationId === undefined
+        ? null
+        : String(raw.clientOperationId),
+    createdAt: new Date(raw.createdAt as string | number),
+  });
+
+  const toApplied = (raw: RawJournalRow): AppliedLogEntry => {
+    const record = toRecord(raw);
+    return {
+      id: record.id,
+      operationVersion: record.operationVersion,
+      entityType: record.entityType,
+      entityId: record.entityId,
+      entityVersion: record.entityVersion,
+    };
+  };
+
+  const requireServerColumn = <T>(column: T | undefined, name: string): T => {
+    if (!column) {
+      throw new Error(
+        `SqliteSyncAdapter: operationLog column '${name}' is not configured; the server journal port needs it.`,
+      );
+    }
+    return column;
+  };
+
+  const readRows = async (
+    runner: SqliteSyncDatabase,
+    where: unknown,
+    options?: { limit?: number; columns?: Record<string, SQLiteColumn> },
+  ): Promise<RawJournalRow[]> => {
+    const query = options?.columns
+      ? runner.select(options.columns).from(table)
+      : runner.select().from(table);
+    const withWhere = query.where(where as never);
+    const limited = options?.limit === undefined ? withWhere : withWhere.limit(options.limit);
+    return (await limited) as unknown as RawJournalRow[];
+  };
+
+  const appendIn = async (
+    runner: SqliteSyncDatabase,
+    entry: ServerLogEntry,
+  ): Promise<AppliedLogEntry> => {
+    let version: number;
+    if (scope) {
+      const rows = (await runner
+        .select({ value: scope.lastOperationVersion })
+        .from(scope.table)
+        .where(eq(scope.id, entry.scopeId))
+        .limit(1)) as unknown as Array<{ value: number }>;
+      if (!rows[0]) throw new ScopeNotFoundError(entry.scopeId);
+      version = Number(rows[0].value) + 1;
+    } else {
+      const rows = (await runner
+        .select({ value: max(columns.operationVersion) })
+        .from(table)
+        .where(eq(columns.scopeId, entry.scopeId))) as unknown as Array<{
+        value: number | null;
+      }>;
+      version = Number(rows[0]?.value ?? 0) + 1;
+    }
+
+    const values: Record<string, unknown> = {
+      [columnKey(table, columns.id)]: entry.id,
+      [columnKey(table, columns.scopeId)]: entry.scopeId,
+      [columnKey(table, columns.userId)]: entry.userId,
+      [columnKey(table, columns.operationVersion)]: version,
+      [columnKey(table, columns.operationType)]: entry.operationType,
+      [columnKey(table, columns.entityType)]: entry.entityType,
+      [columnKey(table, columns.entityId)]: entry.entityId,
+      [columnKey(table, columns.payload)]: payloadValue(entry.payload),
+      [columnKey(table, columns.createdAt)]: entry.operationTime
+        ? new Date(entry.operationTime)
+        : new Date(),
+    };
+    if (columns.entityVersion) {
+      values[columnKey(table, columns.entityVersion)] = entry.entityVersion ?? null;
+    }
+    if (columns.clientOperationId) {
+      values[columnKey(table, columns.clientOperationId)] = entry.clientOperationId ?? null;
+    }
+    await runner.insert(table).values(values as never);
+    if (scope) {
+      await runner
+        .update(scope.table)
+        .set({ [columnKey(scope.table, scope.lastOperationVersion)]: version } as never)
+        .where(eq(scope.id, entry.scopeId));
+    }
+    return {
+      id: entry.id,
+      operationVersion: version,
+      entityType: entry.entityType,
+      entityId: entry.entityId,
+      entityVersion: entry.entityVersion ?? null,
+    };
+  };
+
+  return {
+    appendApplied(entry, uow) {
+      if (uow) return appendIn(uow as unknown as SqliteSyncDatabase, entry);
+      return transaction((unit) => appendIn(unit as unknown as SqliteSyncDatabase, entry));
+    },
+
+    async findIdempotent(scopeId, clientOperationId, uow) {
+      const clientOperationIdColumn = requireServerColumn(
+        columns.clientOperationId,
+        'clientOperationId',
+      );
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      const rows = await readRows(
+        runner,
+        and(eq(columns.scopeId, scopeId), eq(clientOperationIdColumn, clientOperationId)),
+        { limit: 1 },
+      );
+      return rows[0] ? toApplied(rows[0]) : undefined;
+    },
+
+    async readPage(input, uow) {
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      const conditions = [
+        eq(columns.scopeId, input.scopeId),
+        sql`${columns.operationVersion} > ${input.afterVersion}`,
+      ];
+      if (input.entityType) conditions.push(eq(columns.entityType, input.entityType));
+      const visibility = input.visibility;
+      if (visibility?.entityType && visibility.onlyUserId) {
+        conditions.push(
+          // sql`` keeps the OR a single condition for `and` to consume.
+          sql`(${columns.entityType} <> ${visibility.entityType} OR ${columns.userId} = ${visibility.onlyUserId})`,
+        );
+      }
+      const rows = (await runner
+        .select()
+        .from(table)
+        .where(and(...conditions))
+        .orderBy(asc(columns.operationVersion))
+        .limit(input.limit)) as unknown as RawJournalRow[];
+      const maxRows = (await runner
+        .select({ value: max(columns.operationVersion) })
+        .from(table)
+        .where(eq(columns.scopeId, input.scopeId))) as unknown as Array<{
+        value: number | null;
+      }>;
+      return {
+        entries: rows.map(toRecord),
+        maxVersion: Number(maxRows[0]?.value ?? 0),
+      };
+    },
+
+    async maxVersion(scopeId, uow) {
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      const rows = (await runner
+        .select({ value: max(columns.operationVersion) })
+        .from(table)
+        .where(eq(columns.scopeId, scopeId))) as unknown as Array<{ value: number | null }>;
+      return Number(rows[0]?.value ?? 0);
+    },
+
+    async findFirstOperation(scopeId, entityType, entityId, operationType, uow) {
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      const rows = (await runner
+        .select()
+        .from(table)
+        .where(
+          and(
+            eq(columns.scopeId, scopeId),
+            eq(columns.entityType, entityType),
+            eq(columns.entityId, entityId),
+            eq(columns.operationType, operationType),
+          ),
+        )
+        .orderBy(asc(columns.operationVersion))
+        .limit(1)) as unknown as RawJournalRow[];
+      return rows[0] ? toRecord(rows[0]) : undefined;
+    },
+
+    async listForCompaction(scopeId, uow) {
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      const rows = (await runner
+        .select({
+          id: columns.id,
+          entityType: columns.entityType,
+          entityId: columns.entityId,
+          userId: columns.userId,
+          operationType: columns.operationType,
+          operationVersion: columns.operationVersion,
+          createdAt: columns.createdAt,
+        })
+        .from(table)
+        .where(eq(columns.scopeId, scopeId))
+        .orderBy(asc(columns.operationVersion))) as unknown as Array<Record<string, unknown>>;
+      return rows.map((row) => ({
+        id: String(row.id),
+        entityType: String(row.entityType),
+        entityId: String(row.entityId),
+        userId: String(row.userId),
+        operationType: String(row.operationType),
+        operationVersion: Number(row.operationVersion),
+        createdAt: new Date(row.createdAt as string | number),
+      })) satisfies CompactableOperation[];
+    },
+
+    async squash(input, uow) {
+      const squashIn = async (runner: SqliteSyncDatabase): Promise<{ removed: number }> => {
+        let removed = 0;
+        for (const run of input.runs) {
+          const kept = await readRows(runner, eq(columns.id, run.keepId), { limit: 1 });
+          // Rewrite first, delete second: a crash in between leaves the merged row beside the
+          // originals, and the next plan finishes the job idempotently.
+          if (!kept[0]) continue;
+          await runner
+            .update(table)
+            .set({ [columnKey(table, columns.payload)]: payloadValue(run.mergedPayload) } as never)
+            .where(eq(columns.id, run.keepId));
+          if (run.deleteIds.length > 0) {
+            await runner.delete(table).where(inArray(columns.id, [...run.deleteIds]));
+            removed += run.deleteIds.length;
+          }
+        }
+        return { removed };
+      };
+      if (uow) return squashIn(uow as unknown as SqliteSyncDatabase);
+      return transaction((unit) => squashIn(unit as unknown as SqliteSyncDatabase));
+    },
+  };
 }
 
 function createCheckpoints(
@@ -532,6 +839,12 @@ export function createSqliteSyncAdapterWithDatabase(
   };
 
   const operationLog = createOperationLog(db, config.operationLog, config.scope, transaction);
+  const serverOperationLog = createServerOperationLog(
+    db,
+    config.operationLog,
+    config.scope,
+    transaction,
+  );
 
   return {
     dialect: SYNC_DRIZZLE_DIALECT,
@@ -543,6 +856,7 @@ export function createSqliteSyncAdapterWithDatabase(
       return createEntityStore(db, table, config.entities?.[name]);
     },
     operationLog,
+    serverOperationLog,
     checkpoints: config.checkpoints ? createCheckpoints(db, config.checkpoints) : undefined,
     transaction: {
       run: <T>(fn: (uow: UnitOfWork) => Promise<T>): Promise<T> => transaction(fn),

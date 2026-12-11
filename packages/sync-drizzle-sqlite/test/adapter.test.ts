@@ -1,3 +1,4 @@
+import { ScopeNotFoundError, type ServerLogEntry } from '@keres/sync';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -34,6 +35,8 @@ const operationLogs = sqliteTable('operation_logs', {
   isSynced: integer('is_synced', { mode: 'boolean' }).notNull().default(false),
   serverOperationVersion: integer('server_operation_version'),
   conflictState: text('conflict_state'),
+  entityVersion: integer('entity_version'),
+  clientOperationId: text('client_operation_id'),
 });
 
 const stories = sqliteTable('stories', {
@@ -103,6 +106,8 @@ const config = () => ({
       isSynced: operationLogs.isSynced,
       serverOperationVersion: operationLogs.serverOperationVersion,
       conflictState: operationLogs.conflictState,
+      entityVersion: operationLogs.entityVersion,
+      clientOperationId: operationLogs.clientOperationId,
     },
   },
   entities: { Character: { naturalKey: ['relationType'] } },
@@ -153,7 +158,8 @@ beforeEach(() => {
       operation_version INTEGER NOT NULL, operation_type TEXT NOT NULL,
       entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, payload TEXT,
       created_at INTEGER NOT NULL, is_synced INTEGER NOT NULL DEFAULT 0,
-      server_operation_version INTEGER, conflict_state TEXT
+      server_operation_version INTEGER, conflict_state TEXT,
+      entity_version INTEGER, client_operation_id TEXT
     );
     CREATE TABLE stories (
       id TEXT PRIMARY KEY, last_operation_log INTEGER NOT NULL DEFAULT 0,
@@ -599,5 +605,177 @@ describe('factory variants', () => {
     expect(manifest.peerDependencies?.['drizzle-orm']).toBeTruthy();
     expect(manifest.peerDependencies?.['@keres/sync']).toBeTruthy();
     expect(Object.keys(manifest.peerDependencies ?? {})).not.toContain('better-sqlite3');
+  });
+});
+
+describe('server operation log', () => {
+  const entry = (over: Partial<ServerLogEntry> = {}): ServerLogEntry => ({
+    id: 'op-1',
+    scopeId: 'story-1',
+    userId: 'user-1',
+    operationType: 'create',
+    entityType: 'Character',
+    entityId: 'char-1',
+    payload: { name: 'Ada' },
+    entityVersion: 1,
+    clientOperationId: 'client-op-1',
+    operationTime: NOW.toISOString(),
+    ...over,
+  });
+
+  it('appends with the next scope version and bumps the counter', async () => {
+    const log = adapter.serverOperationLog;
+
+    await expect(log.appendApplied(entry())).resolves.toMatchObject({
+      id: 'op-1',
+      operationVersion: 1,
+      entityVersion: 1,
+    });
+    await expect(
+      log.appendApplied(entry({ id: 'op-2', clientOperationId: 'client-op-2' })),
+    ).resolves.toMatchObject({ operationVersion: 2 });
+    expect(await log.maxVersion('story-1')).toBe(2);
+
+    const [story] = await db.select().from(stories);
+    expect(story?.lastOperationLog).toBe(2);
+  });
+
+  it('rejects appends for a scope with no row', async () => {
+    await expect(
+      adapter.serverOperationLog.appendApplied(entry({ scopeId: 'missing-story' })),
+    ).rejects.toThrow(ScopeNotFoundError);
+  });
+
+  it('finds an idempotent replay by client operation id', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied(entry());
+
+    await expect(log.findIdempotent('story-1', 'client-op-1')).resolves.toMatchObject({
+      id: 'op-1',
+      operationVersion: 1,
+      entityType: 'Character',
+      entityId: 'char-1',
+      entityVersion: 1,
+    });
+    await expect(log.findIdempotent('story-1', 'never-seen')).resolves.toBeUndefined();
+  });
+
+  it('reads a page in order, with visibility and entity filters applied in SQL', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied(entry());
+    await log.appendApplied(
+      entry({
+        id: 'op-2',
+        userId: 'user-2',
+        entityType: 'Favorite',
+        entityId: 'fav-1',
+        clientOperationId: 'client-op-2',
+      }),
+    );
+    await log.appendApplied(
+      entry({
+        id: 'op-3',
+        entityType: 'Favorite',
+        entityId: 'fav-2',
+        clientOperationId: 'client-op-3',
+      }),
+    );
+
+    const page = await log.readPage({
+      scopeId: 'story-1',
+      afterVersion: 1,
+      limit: 10,
+      visibility: { entityType: 'Favorite', onlyUserId: 'user-1' },
+    });
+    expect(page.maxVersion).toBe(3);
+    expect(page.entries.map((row) => row.id)).toEqual(['op-3']);
+    expect(page.entries[0]).toMatchObject({
+      operationVersion: 3,
+      entityType: 'Favorite',
+      payload: { name: 'Ada' },
+      clientOperationId: 'client-op-3',
+    });
+
+    const favorites = await log.readPage({
+      scopeId: 'story-1',
+      afterVersion: 0,
+      limit: 10,
+      entityType: 'Favorite',
+    });
+    expect(favorites.entries.map((row) => row.id)).toEqual(['op-2', 'op-3']);
+  });
+
+  it('finds the first recorded operation of an entity', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied(entry());
+    await log.appendApplied(
+      entry({ id: 'op-2', operationType: 'update', clientOperationId: 'client-op-2' }),
+    );
+
+    expect(await log.findFirstOperation('story-1', 'Character', 'char-1', 'create')).toMatchObject({
+      id: 'op-1',
+      payload: { name: 'Ada' },
+    });
+    expect((await log.findFirstOperation('story-1', 'Character', 'char-1', 'update'))?.id).toBe(
+      'op-2',
+    );
+    expect(
+      await log.findFirstOperation('story-1', 'Character', 'missing', 'create'),
+    ).toBeUndefined();
+  });
+
+  it('lists compaction metadata in operation order', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied(entry());
+    await log.appendApplied(
+      entry({ id: 'op-2', operationType: 'update', clientOperationId: 'client-op-2' }),
+    );
+
+    const listed = await log.listForCompaction('story-1');
+    expect(listed.map((row) => [row.id, row.operationVersion, row.operationType])).toEqual([
+      ['op-1', 1, 'create'],
+      ['op-2', 2, 'update'],
+    ]);
+    expect(listed[0]?.createdAt).toBeInstanceOf(Date);
+  });
+
+  it('squashes by rewriting the kept row before deleting its run', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied(entry({ payload: { name: 'A' } }));
+    await log.appendApplied(
+      entry({
+        id: 'op-2',
+        operationType: 'update',
+        payload: { name: 'B' },
+        clientOperationId: 'client-op-2',
+      }),
+    );
+    await log.appendApplied(
+      entry({
+        id: 'op-3',
+        operationType: 'update',
+        payload: { name: 'C' },
+        clientOperationId: 'client-op-3',
+      }),
+    );
+
+    await expect(
+      log.squash({
+        scopeId: 'story-1',
+        runs: [
+          {
+            keepId: 'op-3',
+            operationVersion: 3,
+            deleteIds: ['op-2'],
+            mergedPayload: { name: 'C' },
+          },
+          { keepId: 'missing', operationVersion: 9, deleteIds: ['op-1'], mergedPayload: {} },
+        ],
+      }),
+    ).resolves.toEqual({ removed: 1 });
+
+    const page = await log.readPage({ scopeId: 'story-1', afterVersion: 0, limit: 10 });
+    expect(page.entries.map((row) => row.id)).toEqual(['op-1', 'op-3']);
+    expect(page.entries[1]?.payload).toEqual({ name: 'C' });
   });
 });

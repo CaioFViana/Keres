@@ -20,5 +20,6 @@ export * from './PushEnvelope';
 export * from './PullService';
 export * from './ServerEntityHandler';
 export * from './PushService';
+export * from './ServerSyncService';
 export * from '../codec/defaultJsonWireCodec';
 export * from '../codec/defineWireCodec';

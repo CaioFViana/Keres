@@ -11,5 +11,6 @@ export * from '../core/compactionTiming';
 export * from '../core/backoff';
 export * from '../registry';
 export * from '../ports';
+export * from './EntityHandler';
 export * from '../codec/defaultJsonWireCodec';
 export * from '../codec/defineWireCodec';

@@ -1,0 +1,124 @@
+import type { CompactableOperation, UpdateSquashRun } from '../core/compaction';
+import type { EntityName, Row, ScopeId } from '../registry/EntityDefinition';
+import type { UnitOfWork } from './EntityStore';
+
+export type ServerOperationType = 'create' | 'update' | 'delete';
+
+/** One accepted operation to append to a scope's log. The `operationVersion` is the adapter's to assign. */
+export interface ServerLogEntry {
+  readonly id: string;
+  readonly scopeId: ScopeId;
+  readonly userId: string;
+  readonly operationType: ServerOperationType;
+  readonly entityType: EntityName;
+  readonly entityId: string;
+  readonly payload: Row;
+  /** The entity's version after this operation, when the host tracks it separately. */
+  readonly entityVersion?: number | null;
+  /** The originating client's operation id, when the client supplied one (idempotency). */
+  readonly clientOperationId?: string | null;
+  /** ISO timestamp for the row's creation time; the adapter defaults to now. */
+  readonly operationTime?: string;
+}
+
+/** One row of a scope's log as the server reads it back. */
+export interface ServerLogRecord {
+  readonly id: string;
+  readonly scopeId: ScopeId;
+  readonly userId: string;
+  readonly operationVersion: number;
+  readonly operationType: ServerOperationType;
+  readonly entityType: EntityName;
+  readonly entityId: string;
+  readonly payload: Row;
+  readonly entityVersion: number | null;
+  readonly clientOperationId: string | null;
+  readonly createdAt: Date;
+}
+
+/** What an append (or an idempotent replay of one) reports back. */
+export interface AppliedLogEntry {
+  readonly id: string;
+  readonly operationVersion: number;
+  readonly entityType: EntityName;
+  readonly entityId: string;
+  readonly entityVersion: number | null;
+}
+
+/**
+ * Per-entity visibility inside a page, applied in SQL before the limit so a page never stalls on
+ * rows the reader may not see. When both fields are set, rows of `entityType` are visible only
+ * when their `userId` is `onlyUserId`; every other row is visible.
+ */
+export interface PageVisibility {
+  readonly entityType?: EntityName;
+  readonly onlyUserId?: string;
+}
+
+export interface ServerLogPage {
+  readonly entries: ServerLogRecord[];
+  /** Highest `operationVersion` in the scope, ignoring the page's filters. */
+  readonly maxVersion: number;
+}
+
+/** One compaction run to apply: the kept row takes the merged payload, the rest are deleted. */
+export interface SquashRunInput extends UpdateSquashRun {
+  readonly mergedPayload: Row;
+}
+
+/** Thrown by `appendApplied` when the adapter's scope table has no row for the scope. */
+export class ScopeNotFoundError extends Error {
+  constructor(readonly scopeId: ScopeId) {
+    super(`No scope row for '${scopeId}'.`);
+    this.name = 'ScopeNotFoundError';
+  }
+}
+
+/**
+ * The server's append-only operation journal, one ordered sequence per scope.
+ *
+ * `appendApplied` assigns the next `operationVersion` atomically with the scope's counter when
+ * the adapter is configured with one, and rejects with `ScopeNotFoundError` when that row is
+ * missing. `squash` rewrites each kept row before deleting its run, so a crash between the two
+ * writes leaves a merged row beside the not-yet-deleted originals — safe to re-plan and retry.
+ */
+export interface ServerOperationLogPort {
+  appendApplied(entry: ServerLogEntry, uow?: UnitOfWork): Promise<AppliedLogEntry>;
+
+  /** The entry an earlier push already applied under this client operation id, if any. */
+  findIdempotent(
+    scopeId: ScopeId,
+    clientOperationId: string,
+    uow?: UnitOfWork,
+  ): Promise<AppliedLogEntry | undefined>;
+
+  readPage(
+    input: {
+      readonly scopeId: ScopeId;
+      readonly afterVersion: number;
+      readonly limit: number;
+      readonly entityType?: EntityName;
+      readonly visibility?: PageVisibility;
+    },
+    uow?: UnitOfWork,
+  ): Promise<ServerLogPage>;
+
+  maxVersion(scopeId: ScopeId, uow?: UnitOfWork): Promise<number>;
+
+  /** The earliest recorded operation of one type on one entity (for example its create). */
+  findFirstOperation(
+    scopeId: ScopeId,
+    entityType: EntityName,
+    entityId: string,
+    operationType: ServerOperationType,
+    uow?: UnitOfWork,
+  ): Promise<ServerLogRecord | undefined>;
+
+  /** The metadata compaction planning needs, in `operationVersion` order. */
+  listForCompaction(scopeId: ScopeId, uow?: UnitOfWork): Promise<CompactableOperation[]>;
+
+  squash(
+    input: { readonly scopeId: ScopeId; readonly runs: readonly SquashRunInput[] },
+    uow?: UnitOfWork,
+  ): Promise<{ removed: number }>;
+}

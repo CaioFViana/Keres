@@ -1,0 +1,20 @@
+import type { ScopeId } from '../registry/EntityDefinition';
+
+export type ScopeRole = 'owner' | 'writer' | 'reader';
+
+/** What the host knows about a scope before any per-user question is asked. */
+export interface ScopePolicy {
+  readonly ownerUserId: string;
+}
+
+/**
+ * Host policy the server engine must not reinvent: who owns a scope and what role a user holds
+ * in it. Membership, invites and permission tables stay with the host.
+ */
+export interface PolicyPort {
+  /** The scope's owner, or `null` when the scope does not exist. */
+  resolveScope(scopeId: ScopeId): Promise<ScopePolicy | null>;
+
+  /** The user's role in the scope (`owner` included), or `null` without access. */
+  readRole(userId: string, scopeId: ScopeId): Promise<ScopeRole | null>;
+}

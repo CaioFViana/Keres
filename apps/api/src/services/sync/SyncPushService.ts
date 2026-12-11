@@ -53,18 +53,15 @@ import { auditService } from '@/services/compliance/AuditService';
  * and turns expected refusals into per-operation conflicts without aborting unrelated operations.
  */
 export class SyncPushService {
-  private readonly entityHandlers: ReadonlyMap<string, SyncEntityHandler>;
-
   constructor(
     private readonly registry: EntityRegistry<ApiEntityDefinition>,
     private readonly policy: PolicyPort,
     private readonly serverOperationLog: ServerOperationLogPort,
     private readonly appendOperationLog: SyncOperationLogService['append'],
-  ) {
-    this.entityHandlers = new Map(
-      registry.list().map((definition) => [definition.name, definition.handler]),
-    );
-  }
+    // The service-owned live handler map: SyncService exposes this same instance, so an entity
+    // losing its handler here is the containment boundary the defensive conflict path relies on.
+    private readonly entityHandlers: ReadonlyMap<string, SyncEntityHandler>,
+  ) {}
 
   /**
    * Applies a batch of operations coming from a client, one at a time.

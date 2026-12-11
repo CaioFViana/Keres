@@ -154,8 +154,11 @@ export class ReferenceDevice {
     overrides?: ReadonlyMap<string, ClientEntityHandler>,
   ): Map<string, ClientEntityHandler> {
     const handlers = new Map<string, ClientEntityHandler>();
+    // `ensure` must read through the raw `get`: after the override below is installed, the
+    // public `handlers.get` routes back into `ensure`, which would recurse forever on a miss.
+    const originalGet = handlers.get.bind(handlers);
     const ensure = (name: string): ClientEntityHandler => {
-      let handler = handlers.get(name);
+      let handler = originalGet(name);
       if (!handler) {
         handler = overrides?.get(name) ?? createGenericClientEntityHandler(name, this.database);
         handlers.set(name, handler);
@@ -165,7 +168,6 @@ export class ReferenceDevice {
     // PullApply reads the map by entity name at apply time; seed it with the known entities and
     // grow it through the proxy-free getter the apply path uses (a plain Map subclass).
     for (const name of this.handlerNames) ensure(name);
-    const originalGet = handlers.get.bind(handlers);
     handlers.get = (name: string) => {
       if (originalGet(name)) return originalGet(name);
       if (!this.handlerNames.has(name) && !overrides?.has(name)) {

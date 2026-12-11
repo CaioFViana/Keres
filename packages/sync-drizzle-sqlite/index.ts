@@ -15,7 +15,7 @@ import type {
   TransactionPort,
   UnitOfWork,
 } from '@keres/sync';
-import { ScopeNotFoundError } from '@keres/sync';
+import { ScopeNotFoundError, StaleVersionError } from '@keres/sync';
 import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, ne, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase, SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
@@ -148,6 +148,7 @@ function createEntityStore(
   const idColumn = columns.id!;
   const deletedColumn = columns.isDeleted!;
   const scopeColumn = columns.storyId!;
+  const versionColumn = columns.version!;
 
   const read = async (id: string, uow?: UnitOfWork): Promise<Row | undefined> => {
     const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
@@ -181,12 +182,18 @@ function createEntityStore(
       changes: Row,
       uow?: UnitOfWork,
     ): Promise<{ version: number }> {
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      // One guarded statement: the loser of a race based on the same version matches no row
+      // instead of overwriting the winner (a read-check-write would let both through).
+      const updated = (await runner
+        .update(table)
+        .set({ ...changes, version: expectedVersion + 1 } as never)
+        .where(and(eq(idColumn, id), eq(versionColumn, expectedVersion)))
+        .returning({ id: idColumn })) as unknown as Array<{ id: string }>;
+      if (updated.length > 0) return { version: expectedVersion + 1 };
       const current = await read(id, uow);
-      if (current && Number(current.version) !== expectedVersion) {
-        throw staleVersion(id, expectedVersion, Number(current.version));
-      }
-      await write(id, { ...changes, version: expectedVersion + 1 }, uow);
-      return { version: expectedVersion + 1 };
+      if (!current) return { version: expectedVersion + 1 };
+      throw new StaleVersionError(id, expectedVersion, Number(current.version));
     },
 
     async softDelete(
@@ -195,22 +202,27 @@ function createEntityStore(
       at: string,
       uow?: UnitOfWork,
     ): Promise<void> {
-      const current = await read(id, uow);
-      if (!current) return;
-      if (current.isDeleted === true) return;
-      const actual = Number(current.version);
-      if (expectedVersion !== undefined && actual !== expectedVersion) {
-        throw staleVersion(id, expectedVersion, actual);
+      const runner = (uow as SqliteSyncDatabase | undefined) ?? db;
+      const conditions = [eq(idColumn, id), eq(deletedColumn, false)];
+      if (expectedVersion !== undefined) {
+        conditions.push(eq(versionColumn, expectedVersion));
       }
-      await write(
-        id,
-        {
+      const updated = (await runner
+        .update(table)
+        .set({
           isDeleted: true,
           deletedAt: new Date(at),
           ...(expectedVersion !== undefined ? { version: expectedVersion + 1 } : {}),
-        },
-        uow,
-      );
+        } as never)
+        .where(and(...conditions))
+        .returning({ id: idColumn })) as unknown as Array<{ id: string }>;
+      if (updated.length > 0) return;
+      const current = await read(id, uow);
+      if (!current || current.isDeleted === true) return;
+      if (expectedVersion !== undefined) {
+        throw new StaleVersionError(id, expectedVersion, Number(current.version));
+      }
+      await write(id, { isDeleted: true, deletedAt: new Date(at) }, uow);
     },
 
     async findLiveTwin(scopeId: ScopeId, row: Row, uow?: UnitOfWork): Promise<Row | undefined> {
@@ -256,14 +268,6 @@ function createEntityStore(
       return rows;
     },
   } satisfies EntityStore;
-}
-
-function staleVersion(id: string, expectedVersion: number, actualVersion: number): Error {
-  const error = new Error(
-    `Stale version for row '${id}': expected ${expectedVersion}, found ${actualVersion}.`,
-  ) as Error & { name: string };
-  error.name = 'StaleVersionError';
-  return error;
 }
 
 /**

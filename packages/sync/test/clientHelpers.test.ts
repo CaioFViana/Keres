@@ -88,9 +88,11 @@ describe('conflict snapshot helpers', () => {
       stale: false,
     });
     expect(foldServerSnapshot(existing, { b: 3 }, undefined).serverVersion).toBe(5);
-    expect(
-      foldServerSnapshot({ serverValues: null, serverVersion: null }, { b: 3 }, 2),
-    ).toEqual({ serverValues: '{"b":3}', serverVersion: 2, stale: false });
+    expect(foldServerSnapshot({ serverValues: null, serverVersion: null }, { b: 3 }, 2)).toEqual({
+      serverValues: '{"b":3}',
+      serverVersion: 2,
+      stale: false,
+    });
   });
 });
 
@@ -139,7 +141,11 @@ describe('push refusals', () => {
   });
 
   it('settles duplicates first and missing references last', () => {
-    const missing = { entityType: 'Note', entityId: 'n1', group: [conflict({ reason: 'referenced_entity_deleted' })] };
+    const missing = {
+      entityType: 'Note',
+      entityId: 'n1',
+      group: [conflict({ reason: 'referenced_entity_deleted' })],
+    };
     const duplicate = {
       entityType: 'Tag',
       entityId: 't1',
@@ -167,12 +173,10 @@ describe('push refusals', () => {
       anyOperationPending: (ids: readonly string[]) => Promise.resolve(ids.includes('op-2')),
     };
     const pushed = [row({ id: 'op-1' }), row({ id: 'op-2', entityId: 'ch-2' })];
-    expect(
-      await createStillOnItsWay(database, pushed, 'Chapter', 'ch-1', new Set()),
-    ).toBe(true);
-    expect(
-      await createStillOnItsWay(database, pushed, 'Chapter', 'ch-1', new Set(['op-2'])),
-    ).toBe(false);
+    expect(await createStillOnItsWay(database, pushed, 'Chapter', 'ch-1', new Set())).toBe(true);
+    expect(await createStillOnItsWay(database, pushed, 'Chapter', 'ch-1', new Set(['op-2']))).toBe(
+      false,
+    );
     expect(await createStillOnItsWay(database, [], 'Chapter', 'ch-1', new Set())).toBe(false);
   });
 });

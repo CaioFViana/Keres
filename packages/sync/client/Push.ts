@@ -4,7 +4,11 @@ import {
   withoutDerivedPosition as stripDerivedPositionValue,
   type ArrangedMap,
 } from '../core/arranged';
-import { findContestedFields, isFoldableDuplicate, mergeLocalOperationPayloads } from '../core/conflict';
+import {
+  findContestedFields,
+  isFoldableDuplicate,
+  mergeLocalOperationPayloads,
+} from '../core/conflict';
 import { deriveBaseVersion, detailOf, syncEntityKey } from '../core/operationLog';
 import type { ClientDatabasePort, LocalOperationRow } from '../ports/ClientDatabasePort';
 import type {
@@ -165,7 +169,9 @@ export class SyncPush {
       if (prepared.length === 0) break;
 
       if (chunk === 0) {
-        this.context.logger.debug(`Pushing local operations for story ${this.context.scopeId()} to server...`);
+        this.context.logger.debug(
+          `Pushing local operations for story ${this.context.scopeId()} to server...`,
+        );
       }
 
       const transport = this.context.transport();
@@ -177,9 +183,13 @@ export class SyncPush {
         signal: this.context.abortSignal(),
       });
       const pushResult = pushResponse;
-      const summary = await this.applyPushResult(pushResult, prepared.map((entry) => entry.op), {
-        silent: true,
-      });
+      const summary = await this.applyPushResult(
+        pushResult,
+        prepared.map((entry) => entry.op),
+        {
+          silent: true,
+        },
+      );
       totalApplied += summary.applied;
       totalConflicts += summary.conflicts;
       if (summary.conflicts > 0) refusals.push(...(pushResponse.conflicts ?? []));
@@ -332,7 +342,10 @@ export class SyncPush {
    * and surfaces it on the review sheet, where keep-server/dismiss abandons the op - so this is never
    * a silent loss, only a decision handed to the user.
    */
-  private async quarantineUnpushableOperation(op: LocalOperationRow, reason: string): Promise<void> {
+  private async quarantineUnpushableOperation(
+    op: LocalOperationRow,
+    reason: string,
+  ): Promise<void> {
     let localValues: Record<string, unknown> = {};
     let unparseable = false;
     try {
@@ -418,7 +431,9 @@ export class SyncPush {
         // A corrupted op cannot be rebased; the push quarantines it visibly instead. Skipping it
         // here - without advancing the chain, since it will never push - keeps one bad row from
         // aborting the rebase of every other op on the entity.
-        this.context.logger.warn(`Skipping rebase of local operation ${op.id}: payload cannot be parsed.`);
+        this.context.logger.warn(
+          `Skipping rebase of local operation ${op.id}: payload cannot be parsed.`,
+        );
         continue;
       }
       // The engine derives the base as `payload.version - 1`, so we write base + 1.
@@ -465,7 +480,10 @@ export class SyncPush {
       this.context.logger.debug(
         'SyncEngineService: server did not report per-operation results, assuming the whole batch was applied.',
       );
-      const firstVersion = ((result?.maxOperationVersion ?? result?.serverMaxOperationVersion) || 0) - pushedOperations.length + 1;
+      const firstVersion =
+        ((result?.maxOperationVersion ?? result?.serverMaxOperationVersion) || 0) -
+        pushedOperations.length +
+        1;
       await this.database.markBatchApplied(
         pushedOperations.map((op) => op.id),
         firstVersion,
@@ -590,7 +608,8 @@ export class SyncPush {
     this.context.events.emit('operation_log_updated', this.context.scopeId());
 
     const appliedCount = (result.applied || []).length;
-    const realConflictCount = conflictsByEntity.size - autoMergedCount + (routePaths.conflicts ?? 0);
+    const realConflictCount =
+      conflictsByEntity.size - autoMergedCount + (routePaths.conflicts ?? 0);
     if (appliedCount > 0) {
       this.context.logger.debug(
         `Successfully pushed ${appliedCount} operations for story ${this.context.scopeId()}.`,

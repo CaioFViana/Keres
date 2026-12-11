@@ -6,10 +6,7 @@ import {
 } from '../core/operationLog';
 import type { ClientDatabasePort, LocalOperationRow } from '../ports/ClientDatabasePort';
 import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
-import type {
-  SyncDeleteOperation,
-  SyncOperation,
-} from '../protocol/SyncOperation';
+import type { SyncDeleteOperation, SyncOperation } from '../protocol/SyncOperation';
 import {
   silentClientSyncLogger,
   type ClientNotifierPort,
@@ -250,7 +247,9 @@ export class SyncPullApply {
     for (const rawUpdate of remoteUpdates) {
       if (pullBlocked) break;
 
-      const update = (this.dependencies.prepareRemoteOperation ?? ((update: SyncOperation) => update))(rawUpdate);
+      const update = (
+        this.dependencies.prepareRemoteOperation ?? ((update: SyncOperation) => update)
+      )(rawUpdate);
       const handler = entityHandlers.get(update.entity);
       if (!handler) {
         // An entity this build cannot store: the server is newer than the app. The pull
@@ -295,7 +294,10 @@ export class SyncPullApply {
             incorporated.length > 0 ? maskSupersededUpdate(update, incorporated, true) : update;
           if (masked) await pull.alignEchoedWholeRow(masked, handler);
         }).catch((alignError) => {
-          this.logger.warn(`Could not align ${update.entity} ${update.id} with its echo:`, alignError);
+          this.logger.warn(
+            `Could not align ${update.entity} ${update.id} with its echo:`,
+            alignError,
+          );
         });
         markSuccess(rawUpdate);
         continue;

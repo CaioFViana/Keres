@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createConflictCoordinator, type ConflictCoordinatorService } from '../client/ConflictCoordinator';
+import {
+  createConflictCoordinator,
+  type ConflictCoordinatorService,
+} from '../client/ConflictCoordinator';
 import { FakeDatabase, FakeEvents, fakeLogger } from './fakes';
 
 describe('ConflictCoordinator', () => {
@@ -37,7 +40,9 @@ describe('ConflictCoordinator', () => {
     });
   });
 
-  const record = (over: Partial<Parameters<ConflictCoordinatorService['recordConflict']>[0]> = {}) =>
+  const record = (
+    over: Partial<Parameters<ConflictCoordinatorService['recordConflict']>[0]> = {},
+  ) =>
     coordinator.recordConflict({
       scopeId: 'story-1',
       entityType: 'Chapter',
@@ -753,7 +758,11 @@ describe('ConflictCoordinator', () => {
     });
     const pending = await coordinator.getPendingConflicts();
     expect(pending).toHaveLength(1);
-    expect(pending[0]).toMatchObject({ reason: 'concurrent_edit', clientVersion: 2, serverVersion: 5 });
+    expect(pending[0]).toMatchObject({
+      reason: 'concurrent_edit',
+      clientVersion: 2,
+      serverVersion: 5,
+    });
     expect(pending[0].serverValues).toMatchObject({ title: 'Theirs' });
     expect(pending[0].localValues).toMatchObject({ name: 'Quarantined' });
   });

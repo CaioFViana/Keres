@@ -1,8 +1,4 @@
-import type {
-  DeleteStoryUpdate,
-  Favorite,
-  StoryUpdate,
-} from '@keres/shared';
+import type { DeleteStoryUpdate, Favorite, StoryUpdate } from '@keres/shared';
 import {
   SyncPull as GenericSyncPull,
   type FetchRemoteUpdatesInput as GenericFetchRemoteUpdatesInput,
@@ -83,10 +79,7 @@ export class SyncPull {
     return this.generic.isOwnEchoedOperation(update as never);
   }
 
-  public applyRemoteCreate(
-    update: StoryUpdate,
-    handler: ClientSyncEntityHandler,
-  ): Promise<void> {
+  public applyRemoteCreate(update: StoryUpdate, handler: ClientSyncEntityHandler): Promise<void> {
     return this.generic.applyRemoteCreate(update as never, handler as never);
   }
 
@@ -98,10 +91,7 @@ export class SyncPull {
     return this.generic.applyRemoteDelete(update as never, handler as never, tx);
   }
 
-  public alignEchoedWholeRow(
-    update: StoryUpdate,
-    handler: ClientSyncEntityHandler,
-  ): Promise<void> {
+  public alignEchoedWholeRow(update: StoryUpdate, handler: ClientSyncEntityHandler): Promise<void> {
     return this.generic.alignEchoedWholeRow(update as never, handler as never);
   }
 
@@ -117,6 +107,10 @@ export class SyncPull {
     pendingLocalOps: OperationLogRow[],
     handler: ClientSyncEntityHandler,
   ): Promise<{ conflicted: boolean }> {
-    return this.generic.reconcileRemoteUpdate(update as never, pendingLocalOps as never, handler as never);
+    return this.generic.reconcileRemoteUpdate(
+      update as never,
+      pendingLocalOps as never,
+      handler as never,
+    );
   }
 }

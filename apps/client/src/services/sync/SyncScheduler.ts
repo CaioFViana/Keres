@@ -35,7 +35,11 @@ export class SyncScheduler extends GenericSyncScheduler {
       ...options,
       readiness: () => {
         const ready = options.readiness();
-        return { scopeId: ready.storyId, hasServer: ready.hasServer, hasDatabase: ready.hasDatabase };
+        return {
+          scopeId: ready.storyId,
+          hasServer: ready.hasServer,
+          hasDatabase: ready.hasDatabase,
+        };
       },
       classifyError: (error) =>
         isAbortError(error) ? 'aborted' : isOfflineError(error) ? 'offline' : 'failed',

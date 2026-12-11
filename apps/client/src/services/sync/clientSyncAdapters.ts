@@ -87,8 +87,7 @@ export function toGenericClientContext(
     scopeId: () => context.storyId(),
     database: () => databaseOf(context),
     databaseHandle: () => context.db(),
-    transport: () =>
-      context.transport?.() ?? createKeresSyncTransport(() => context.client()),
+    transport: () => context.transport?.() ?? createKeresSyncTransport(() => context.client()),
     conflictService: () => conflictRecorderFor(context.conflictService()),
     notifier: () => context.notifier(),
     events: events as unknown as ClientSyncContext<KeresPullExtras>['events'],
@@ -122,9 +121,7 @@ export function validateKeresOperation(operation: SyncOperation): string | null 
  * context: raw database handle, scope id as story id, and the conflict recorder narrowed
  * back to the app service's `storyId` vocabulary.
  */
-export function appContextFromGenericContext(
-  context: ClientSyncContext<unknown>,
-): SyncContext {
+export function appContextFromGenericContext(context: ClientSyncContext<unknown>): SyncContext {
   const recorder = () => context.conflictService();
   return {
     db: () => context.databaseHandle?.() as never,
@@ -186,7 +183,11 @@ export function foldKeresRoutePaths(context: ClientSyncContext<unknown>) {
     refused: readonly {
       entityType: string;
       entityId: string;
-      group: readonly { reason: string; serverEntity?: Record<string, unknown> | null; entityId?: string }[];
+      group: readonly {
+        reason: string;
+        serverEntity?: Record<string, unknown> | null;
+        entityId?: string;
+      }[];
     }[];
     pushedOperations: readonly unknown[];
   }): Promise<{ handled: Set<string>; conflicts: number }> =>
@@ -253,16 +254,19 @@ export async function importKeresPublicFavorites(args: {
       favoriteHandler,
     );
 
-    args.events.emit('favorite_changed', args.scopeId, favorite.entityType, favorite.entityId, favorite.userId);
+    args.events.emit(
+      'favorite_changed',
+      args.scopeId,
+      favorite.entityType,
+      favorite.entityId,
+      favorite.userId,
+    );
     const targetEvent = FAVORITE_TARGET_EVENTS[favorite.entityType];
     if (targetEvent) args.events.emit(targetEvent, args.scopeId, favorite.entityId);
   }
 }
 
-export function publishKeresAppliedBatch(
-  events: SyncEventPublisher,
-  database: () => SyncDatabase,
-) {
+export function publishKeresAppliedBatch(events: SyncEventPublisher, database: () => SyncDatabase) {
   return async ({ scopeId, changedEntityIds }: AppliedBatchInfo): Promise<void> => {
     for (const [entity, ids] of changedEntityIds) {
       const eventName = SYNC_ENTITY_EVENTS[entity];

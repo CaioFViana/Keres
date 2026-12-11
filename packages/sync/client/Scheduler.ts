@@ -122,7 +122,9 @@ export class SyncScheduler {
       return;
     }
     if (!readiness.hasServer) {
-      this.logger.debug('Cannot start sync: server URL is not set. Activate a scope with a server.');
+      this.logger.debug(
+        'Cannot start sync: server URL is not set. Activate a scope with a server.',
+      );
       return;
     }
     if (!readiness.hasDatabase) {
@@ -258,8 +260,10 @@ export class SyncScheduler {
     if (outcome === 'offline') return OFFLINE_RETRY_MS;
     if (outcome === 'failed') {
       this.consecutiveFailures += 1;
-      return this.options.retryDelayMs?.(this.consecutiveFailures) ??
-        failedRetryDelayMs(this.consecutiveFailures);
+      return (
+        this.options.retryDelayMs?.(this.consecutiveFailures) ??
+        failedRetryDelayMs(this.consecutiveFailures)
+      );
     }
     this.consecutiveFailures = 0;
     return this.options.isRealtimeLive?.()

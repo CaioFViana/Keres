@@ -397,10 +397,7 @@ export class SyncPull<TExtras = unknown> {
    * increments) and trip the unique index. A re-recorded op (same server id) is still skipped by
    * `onConflictDoNothing`, at the cost of a harmless gap in the counter.
    */
-  public async recordRemoteOperationLocally(
-    update: SyncOperation,
-    tx?: unknown,
-  ): Promise<void> {
+  public async recordRemoteOperationLocally(update: SyncOperation, tx?: unknown): Promise<void> {
     const payloadToStore =
       update.type === 'create'
         ? update.data
@@ -516,7 +513,9 @@ export class SyncPull<TExtras = unknown> {
         localOperationType,
         localOperationIds,
         localValues,
-        serverValues: serverValues ? this.withoutDerivedPosition(update.entity, serverValues) : null,
+        serverValues: serverValues
+          ? this.withoutDerivedPosition(update.entity, serverValues)
+          : null,
         clientVersion: fieldOps[0]
           ? await this.deriveFreshClientVersion(fieldOps[0], firstOpSnapshot)
           : null,

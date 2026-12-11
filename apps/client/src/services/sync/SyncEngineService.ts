@@ -98,8 +98,7 @@ export class SyncEngineService extends ClientSyncEngine<
         (legacy().storyId as string | null) ??
         null,
       server: () =>
-        (legacy().cycleBinding as { activeTarget?: ServerSelect | null } | null)
-          ?.activeTarget ??
+        (legacy().cycleBinding as { activeTarget?: ServerSelect | null } | null)?.activeTarget ??
         (legacy().activeServer as ServerSelect | null) ??
         null,
       client: () => legacy().client as KeresAxiosInstance,
@@ -195,10 +194,7 @@ export class SyncEngineService extends ClientSyncEngine<
       pullHooks: keresPullHooks(),
       prepareRemoteOperation: prepareKeresRemoteOperation,
       publishApplied: (info) =>
-        publishKeresAppliedBatch(
-          dependencies.events,
-          () => info.database as never,
-        )(info),
+        publishKeresAppliedBatch(dependencies.events, () => info.database as never)(info),
     });
     this.appDependencies = dependencies;
     this.mediaInstance = media;

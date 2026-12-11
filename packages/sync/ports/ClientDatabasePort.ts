@@ -92,11 +92,7 @@ export interface ClientDatabasePort {
     entityType: string,
     entityId: string,
   ): Promise<boolean>;
-  maxServerVersionForEntity(
-    scopeId: string,
-    entityType: string,
-    entityId: string,
-  ): Promise<number>;
+  maxServerVersionForEntity(scopeId: string, entityType: string, entityId: string): Promise<number>;
 
   markApplied(id: string, serverOperationVersion: number): Promise<void>;
   markBatchApplied(ids: readonly string[], firstServerVersion: number): Promise<void>;
@@ -109,10 +105,7 @@ export interface ClientDatabasePort {
 
   entityExists(entityType: string): boolean;
   entityHasStoryColumn(entityType: string): boolean;
-  entityColumns(
-    entityType: string,
-    values: Record<string, unknown>,
-  ): Record<string, unknown>;
+  entityColumns(entityType: string, values: Record<string, unknown>): Record<string, unknown>;
   readEntity(
     entityType: string,
     id: string,

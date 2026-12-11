@@ -4,16 +4,9 @@ import {
   type ArrangedMap,
 } from '../core/arranged';
 import { findContestedFields, syncConflictValuesDiffer } from '../core/conflict';
-import {
-  foldServerSnapshot,
-  parseJson,
-  SNAPSHOT_BOOKKEEPING,
-} from '../core/conflictSnapshot';
+import { foldServerSnapshot, parseJson, SNAPSHOT_BOOKKEEPING } from '../core/conflictSnapshot';
 import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
-import type {
-  ConflictRow,
-  ConflictStorePort,
-} from '../ports/ConflictStorePort';
+import type { ConflictRow, ConflictStorePort } from '../ports/ConflictStorePort';
 import type {
   RecordConflictInput,
   RefreshServerSnapshotInput,
@@ -258,8 +251,7 @@ export function createConflictCoordinator(
       );
       return;
     }
-    const serverVersion =
-      conflict.serverVersion ?? Number(conflict.serverValues.version ?? 1);
+    const serverVersion = conflict.serverVersion ?? Number(conflict.serverValues.version ?? 1);
     const revived =
       conflict.isLocalDelete && !conflict.isDeletedOnServer
         ? { isDeleted: false, deletedAt: null }
@@ -308,7 +300,10 @@ export function createConflictCoordinator(
     }
 
     // An arranged row's position follows its rank here (the rank triggers); it is never written.
-    const columns = database().entityColumns(entityType, withoutDerivedPosition(entityType, values));
+    const columns = database().entityColumns(
+      entityType,
+      withoutDerivedPosition(entityType, values),
+    );
     await database().writeEntityFields(entityType, entityId, {
       ...columns,
       version,

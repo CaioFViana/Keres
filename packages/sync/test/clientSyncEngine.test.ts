@@ -7,7 +7,14 @@ import {
 } from '../client/ClientSyncEngine';
 import { createConflictCoordinator } from '../client/ConflictCoordinator';
 import type { SyncOperation } from '../protocol/SyncOperation';
-import { FakeDatabase, FakeEvents, FakeHandler, FakeNotifier, FakeTransport, fakeLogger } from './fakes';
+import {
+  FakeDatabase,
+  FakeEvents,
+  FakeHandler,
+  FakeNotifier,
+  FakeTransport,
+  fakeLogger,
+} from './fakes';
 
 interface TestExtras {
   role?: string;
@@ -125,7 +132,9 @@ describe('ClientSyncEngine', () => {
       engine.activateScope('story-1', { id: 's', url: 'http://x.test' }),
     ).rejects.toThrow(/bind the database/);
     await engine.bindDatabase(database);
-    expect(() => engine.activateScope('', { id: 's', url: 'http://x.test' })).toThrow(/scope is required/);
+    expect(() => engine.activateScope('', { id: 's', url: 'http://x.test' })).toThrow(
+      /scope is required/,
+    );
     expect(() => engine.activateScope('story-1', { id: 's' })).toThrow(/target URL is required/);
   });
 
@@ -164,9 +173,7 @@ describe('ClientSyncEngine', () => {
     expect(events.emitted).toContainEqual(['story_role_changed', 'story-1']);
     expect(onSyncSucceeded).toHaveBeenCalled();
     expect(mediaSync).toHaveBeenCalled();
-    expect(importPullExtras).toHaveBeenCalledWith(
-      expect.objectContaining({ scopeId: 'story-1' }),
-    );
+    expect(importPullExtras).toHaveBeenCalledWith(expect.objectContaining({ scopeId: 'story-1' }));
   });
 
   it('skips the push and the cursor when the pull is offline', async () => {
@@ -238,8 +245,12 @@ describe('ClientSyncEngine', () => {
     const target = { id: 'server-1', url: 'http://server.test' };
     expect(await engine.fetchScopePreviews(target)).toEqual([]);
     expect(await engine.fetchScopePreviewsOrNull(target)).toBeNull();
-    await expect(engine.downloadAndImportScope('server-1', 'story-9', 'user-1', 'owner')).resolves.toBeUndefined();
-    await expect(engine.uploadNewScope('story-9', target, 'user-1')).rejects.toThrow(/no scope upload/);
+    await expect(
+      engine.downloadAndImportScope('server-1', 'story-9', 'user-1', 'owner'),
+    ).resolves.toBeUndefined();
+    await expect(engine.uploadNewScope('story-9', target, 'user-1')).rejects.toThrow(
+      /no scope upload/,
+    );
 
     const hooked = new ClientSyncEngine({
       ...options,
@@ -277,14 +288,24 @@ describe('ClientSyncEngine', () => {
 
   it('performSync guards return ok without a scope, server or database', async () => {
     const signal = new AbortController().signal;
-    await expect((engine as never as { performSync(s: AbortSignal): Promise<string> }).performSync(signal)).resolves.toBe('ok');
+    await expect(
+      (engine as never as { performSync(s: AbortSignal): Promise<string> }).performSync(signal),
+    ).resolves.toBe('ok');
     await bindAndActivate();
-    (engine as unknown as { session: unknown }).session = { transport: () => transport, hasServer: false, handle: null };
-    await expect((engine as never as { performSync(s: AbortSignal): Promise<string> }).performSync(signal)).resolves.toBe('ok');
+    (engine as unknown as { session: unknown }).session = {
+      transport: () => transport,
+      hasServer: false,
+      handle: null,
+    };
+    await expect(
+      (engine as never as { performSync(s: AbortSignal): Promise<string> }).performSync(signal),
+    ).resolves.toBe('ok');
     expect(engine.lifecycle).toBe('idle');
     await bindAndActivate();
     (engine as unknown as { _db: unknown })._db = null;
-    await expect((engine as never as { performSync(s: AbortSignal): Promise<string> }).performSync(signal)).resolves.toBe('ok');
+    await expect(
+      (engine as never as { performSync(s: AbortSignal): Promise<string> }).performSync(signal),
+    ).resolves.toBe('ok');
   });
 
   it('performSync deactivates when the story is not stored locally', async () => {
@@ -357,9 +378,10 @@ describe('ClientSyncEngine', () => {
     });
     await engine.syncScopeNow('story-1');
     if (note) expect(notifier.calls).toContainEqual([note]);
-    else expect(notifier.calls.map((call) => call[0])).not.toEqual(
-      expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'storyNotFound']),
-    );
+    else
+      expect(notifier.calls.map((call) => call[0])).not.toEqual(
+        expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'storyNotFound']),
+      );
     expect(transport.pushRequests).toHaveLength(1);
   });
 
@@ -408,9 +430,10 @@ describe('ClientSyncEngine', () => {
     }) as never;
     await engine.syncScopeNow('story-1');
     if (note) expect(notifier.calls).toContainEqual([note]);
-    else expect(notifier.calls.map((call) => call[0])).not.toEqual(
-      expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'storyNotFound']),
-    );
+    else
+      expect(notifier.calls.map((call) => call[0])).not.toEqual(
+        expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'storyNotFound']),
+      );
     // The pull progress persists even when the push cannot complete.
     expect((await database.story('story-1'))?.lastServerSyncedLog).toBe(21);
   });
@@ -494,7 +517,9 @@ describe('ClientSyncEngine', () => {
       /before bindDatabase/,
     );
     expect(() =>
-      (engine as unknown as { push: { context: { abortSignal(): AbortSignal } } }).push.context.abortSignal(),
+      (
+        engine as unknown as { push: { context: { abortSignal(): AbortSignal } } }
+      ).push.context.abortSignal(),
     ).toThrow(/outside an active cycle/);
   });
 

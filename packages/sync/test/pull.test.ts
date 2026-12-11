@@ -224,7 +224,10 @@ describe('SyncPull', () => {
       storyId: 'story-1',
     });
 
-    await pull.applyRemoteCreate({ ...create, data: { title: 'Changed', version: 2 } } as SyncOperation, handler);
+    await pull.applyRemoteCreate(
+      { ...create, data: { title: 'Changed', version: 2 } } as SyncOperation,
+      handler,
+    );
     expect(database.entity('Chapter', 'chapter-9')).toMatchObject({ title: 'Changed' });
   });
 
@@ -268,7 +271,9 @@ describe('SyncPull', () => {
     await pull.foldVersionIntoConflicts(update({ id: undefined }));
   });
 
-  const seedPending = (over: { operationType?: string; payload: object } = { payload: { version: 3, title: 'Mine' } }) =>
+  const seedPending = (
+    over: { operationType?: string; payload: object } = { payload: { version: 3, title: 'Mine' } },
+  ) =>
     database.seedOperation({
       id: 'local-1',
       operationType: over.operationType ?? 'update',
@@ -557,12 +562,15 @@ describe('SyncPull', () => {
   });
 
   it('tolerates a pull page without operations and version-less operations', async () => {
-    transport.onPull = vi.fn(async () => ({
-      maxOperationVersion: 0,
-      nextCursor: 0,
-      hasMore: false,
-      extras: {},
-    }) as never);
+    transport.onPull = vi.fn(
+      async () =>
+        ({
+          maxOperationVersion: 0,
+          nextCursor: 0,
+          hasMore: false,
+          extras: {},
+        }) as never,
+    );
     const empty = await pull.fetchRemoteUpdates({
       lastSyncedLog: 0,
       lastPublicFavoriteLog: 0,
@@ -681,10 +689,17 @@ describe('SyncPull', () => {
       data: { title: 'Retitled' },
     } as unknown as SyncOperation;
     await pull.applyRemoteCreate(existing, handler);
-    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ title: 'Retitled', version: 7 });
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({
+      title: 'Retitled',
+      version: 7,
+    });
 
     await pull.applyRemoteCreate(
-      { ...existing, version: undefined, data: { title: 'Again', version: 'x' } } as unknown as SyncOperation,
+      {
+        ...existing,
+        version: undefined,
+        data: { title: 'Again', version: 'x' },
+      } as unknown as SyncOperation,
       handler,
     );
     expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ title: 'Again', version: 0 });
@@ -753,7 +768,10 @@ describe('SyncPull', () => {
     reseed();
     await pull.applyRemoteDelete({ ...base, id: undefined, version: 3 } as never, handler);
     expect(writes).not.toHaveBeenCalled();
-    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ title: 'Original', version: 2 });
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({
+      title: 'Original',
+      version: 2,
+    });
 
     reseed();
     await pull.applyRemoteDelete(base as never, handler);
@@ -784,7 +802,10 @@ describe('SyncPull', () => {
       handler,
     );
     await pull.alignEchoedWholeRow(update({ changes: undefined }), handler);
-    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ title: 'Original', version: 2 });
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({
+      title: 'Original',
+      version: 2,
+    });
   });
 
   it('alignEchoedWholeRow writes only differing fields the row actually has', async () => {
@@ -819,15 +840,13 @@ describe('SyncPull', () => {
     expect(created).toMatchObject({ userId: 'unknown', operationType: 'create' });
     expect(JSON.parse(created!.payload)).toMatchObject({ title: 'Made' });
 
-    await pull.recordRemoteOperationLocally(
-      {
-        entity: 'Chapter',
-        id: 'chapter-8',
-        type: 'delete',
-        operationVersion: undefined,
-        originatingUser: 'user-9',
-      } as unknown as SyncOperation,
-    );
+    await pull.recordRemoteOperationLocally({
+      entity: 'Chapter',
+      id: 'chapter-8',
+      type: 'delete',
+      operationVersion: undefined,
+      originatingUser: 'user-9',
+    } as unknown as SyncOperation);
     const deleted = database.journal.find((row) => row.entityId === 'chapter-8');
     expect(deleted).toMatchObject({ userId: 'user-9', serverOperationVersion: 0 });
     expect(JSON.parse(deleted!.payload)).toEqual({ id: 'chapter-8' });
@@ -922,7 +941,10 @@ describe('SyncPull', () => {
       handler,
     );
     expect(outcome.conflicted).toBe(false);
-    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ rank: 'a', name: 'Server name' });
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({
+      rank: 'a',
+      name: 'Server name',
+    });
     expect(database.conflicts).toHaveLength(0);
   });
 
@@ -975,7 +997,10 @@ describe('SyncPull', () => {
     expect(database.conflicts[0]).toMatchObject({ clientVersion: null });
 
     database.conflicts.length = 0;
-    database.journal.splice(database.journal.findIndex((row) => row.id === 'local-scalar'), 1);
+    database.journal.splice(
+      database.journal.findIndex((row) => row.id === 'local-scalar'),
+      1,
+    );
     seedPending({ payload: { title: 'Mine' } });
     const versionless = await pull.reconcileRemoteUpdate(
       update({ version: 5, changes: { version: 5, title: 'Theirs' } }),

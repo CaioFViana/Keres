@@ -68,7 +68,9 @@ describe('keresV1Codec', () => {
       message: 'ok',
       processedUpdates: 3,
       serverMaxOperationVersion: 42,
-      applied: [{ clientOperationId: 'local-op-1', operationVersion: 42, entity: 'Chapter', entityId: 'x' }],
+      applied: [
+        { clientOperationId: 'local-op-1', operationVersion: 42, entity: 'Chapter', entityId: 'x' },
+      ],
       conflicts: [],
     });
     expect(decoded).toMatchObject({ processed: 3, maxOperationVersion: 42 });
@@ -141,11 +143,15 @@ describe('keresV1Codec', () => {
 describe('createKeresSyncTransport', () => {
   it('posts the encoded array to the deployed push URL and decodes the result', async () => {
     const post = jest.fn(async () => ({
-      data: { message: '', processedUpdates: 1, serverMaxOperationVersion: 5, applied: [], conflicts: [] },
+      data: {
+        message: '',
+        processedUpdates: 1,
+        serverMaxOperationVersion: 5,
+        applied: [],
+        conflicts: [],
+      },
     }));
-    const transport = createKeresSyncTransport(
-      () => ({ post }) as unknown as KeresAxiosInstance,
-    );
+    const transport = createKeresSyncTransport(() => ({ post }) as unknown as KeresAxiosInstance);
     const signal = new AbortController().signal;
     const response = await transport.push({
       scopeId: 'story-1',

@@ -219,7 +219,10 @@ describe('SyncPullApply', () => {
       expect.objectContaining({ changes: expect.objectContaining({ name: 'Fresh' }) }),
       'story-1',
     );
-    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ title: 'Newer', name: 'Fresh' });
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({
+      title: 'Newer',
+      name: 'Fresh',
+    });
   });
 
   it('survives a failing echo alignment and still marks the operation applied', async () => {

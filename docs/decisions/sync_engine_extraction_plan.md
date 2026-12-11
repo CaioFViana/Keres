@@ -1247,8 +1247,9 @@ This section is the regression contract. Every item is already covered by
 
 ## 12. Migration plan (phased, always green)
 
-Each phase ends with `bun run test:report`, `bun run typecheck`, `bun run lint` and `bun run knip`
-passing, and with the coverage report at or above the floors.
+Every phase must pass `bun run check` before it closes. Each phase also ends with
+`bun run test:report`, `bun run typecheck`, `bun run lint` and `bun run knip` passing, and
+with the coverage report at or above the floors.
 
 ### Phase 0 — freeze the contract
 

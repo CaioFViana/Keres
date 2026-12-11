@@ -3,6 +3,7 @@ import * as root from '../index';
 import * as client from '../client/index';
 import * as server from '../server/index';
 import * as testing from '../testing/index';
+import * as memory from '../adapters/memory/index';
 
 /**
  * Every subpath entry point has to load: they are what a host imports, and a side-effect-free
@@ -28,6 +29,12 @@ describe('package entry points', () => {
     expect(client.Scheduler).toBe(client.SyncScheduler);
     expect(client.withOpLogLock).toBeTypeOf('function');
     expect(client.SYNC_INTERVAL_MS).toBe(30_000);
+  });
+
+  it('exposes the in-memory adapters (phase 6)', () => {
+    expect(memory.createMemoryServerOperationLog).toBeTypeOf('function');
+    expect(memory.createMemoryEntityStore).toBeTypeOf('function');
+    expect(memory.createMemoryClientDatabase).toBeTypeOf('function');
   });
 
   it('exposes the contract helper to adapter authors', () => {

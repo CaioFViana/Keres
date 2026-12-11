@@ -1540,6 +1540,24 @@ test URLs gained `allowPublicKeyRetrieval=true` for `caching_sha2_password`, and
 (9737 tests), sync-fuzz 24/24 seeds against the real API, e2e pages and online green, desktop
 SQLite smoke green in Electron, MySQL adapter 57/57 against a live server.
 
+Compatibility audit against `master` (same day): `master`'s tree is identical to the merge base
+(verified by tree hash), so the pre-extraction system is exactly the code this branch diverged
+from. Storage compatibility holds by diff: server migrations and table schemas, client migrations,
+and the client `operationLogs` schema are unchanged, so databases created by the old client/server
+open unchanged in the new code; the client entity registry still names the same 44 entities. Wire
+compatibility holds by diff as well: `packages/shared/schemas/sync` is unchanged, so old clients
+and new servers (and vice versa) exchange the same `StoryUpdate` shapes, and the golden codec
+tests pin the server codec byte-identical to the client codec. Behavioral compatibility was run,
+not inferred: all 35 of `master`'s sync integration files (457 tests) pass against the extracted
+server over its HTTP routes, with the only overlay adjustment being the internal
+`getChangedFieldsSinceVersion` call signature (the operation-log port is now an explicit
+parameter instead of module-internal reach) — the deleted `SyncConflictDetails` shim path was the
+same kind of internal-only change, with no external consumers. The client side is covered by the
+909-suite run and the API fuzz against the real server; `master`'s client tests were not overlaid
+because Phase 7 deliberately replaced their hand-rolled reference model with the generic harness.
+Verdict: wire- and storage-compatible with the pre-extraction system, and a future merge carries
+no `master`-side sync changes to reconcile.
+
 ---
 
 ## 13. File-by-file mapping

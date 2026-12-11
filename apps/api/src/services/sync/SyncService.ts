@@ -3,7 +3,12 @@ import { and, eq, or } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { stories, storyPermissions } from '@/db/schema';
 import type { SyncEntityHandler } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
+import {
+  apiEntityRegistry,
+  apiSyncAdapter,
+} from '@/services/entity-sync-handlers/apiEntityRegistry';
 import { registerApiSyncHandlers } from '@/services/entity-sync-handlers/registerApiSyncHandlers';
+import { createApiPolicyPort } from './apiPolicyPort';
 import { SyncOperationLogService } from './SyncOperationLogService';
 import { SyncPullService } from './SyncPullService';
 import { SyncPushService } from './SyncPushService';
@@ -21,10 +26,17 @@ export class SyncService {
 
   constructor() {
     this.entityHandlers = registerApiSyncHandlers();
-    this.operationLogService = new SyncOperationLogService(this.entityHandlers);
+    const policy = createApiPolicyPort();
+    this.operationLogService = new SyncOperationLogService(
+      this.entityHandlers,
+      apiSyncAdapter.serverOperationLog,
+    );
     this.pullService = new SyncPullService();
-    this.pushService = new SyncPushService(this.entityHandlers, (args, database) =>
-      this.appendOperationLog(args, database),
+    this.pushService = new SyncPushService(
+      apiEntityRegistry,
+      policy,
+      apiSyncAdapter.serverOperationLog,
+      (args, database) => this.appendOperationLog(args, database),
     );
   }
 

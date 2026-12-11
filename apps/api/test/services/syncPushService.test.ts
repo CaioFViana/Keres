@@ -66,7 +66,7 @@ describe('storyUpdateFlipsFavorites', () => {
 
 describe('SyncOperationLogService.append', () => {
   it('refuses an operation log without an entity id instead of inventing one', async () => {
-    const service = new SyncOperationLogService(new Map());
+    const service = new SyncOperationLogService(new Map(), {} as never);
 
     await expect(
       service.append({

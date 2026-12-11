@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db';
 import { operationLog, stories, users } from '@/db/schema';
+import { apiSyncAdapter } from '@/services/entity-sync-handlers/apiEntityRegistry';
 import { getChangedFieldsSinceVersion } from '@/services/sync/SyncConflictDetails';
 import { newId } from '@test/helpers/app';
 import { truncateAll } from '@test/helpers/database';
@@ -57,7 +58,13 @@ describe('getChangedFieldsSinceVersion', () => {
         logRow(entityId, 3, 3, { title: 'Deusa' }),
       ]);
 
-    const fields = await getChangedFieldsSinceVersion(storyId, 'Character', entityId, 1);
+    const fields = await getChangedFieldsSinceVersion(
+      apiSyncAdapter.serverOperationLog,
+      storyId,
+      'Character',
+      entityId,
+      1,
+    );
 
     expect(fields?.sort()).toEqual(['name', 'title']);
   });
@@ -66,8 +73,14 @@ describe('getChangedFieldsSinceVersion', () => {
     const entityId = newId();
     await db.insert(operationLog).values([logRow(entityId, 1, 1, { name: 'Antigo' })]);
 
-    await expect(getChangedFieldsSinceVersion(storyId, 'Character', entityId, 1)).resolves.toEqual(
-      [],
-    );
+    await expect(
+      getChangedFieldsSinceVersion(
+        apiSyncAdapter.serverOperationLog,
+        storyId,
+        'Character',
+        entityId,
+        1,
+      ),
+    ).resolves.toEqual([]);
   });
 });

@@ -6,7 +6,7 @@ import {
 } from '../server/HistoryCompaction';
 import { OperationLogService } from '../server/OperationLogService';
 import { PullService } from '../server/PullService';
-import { PushService } from '../server/PushService';
+import { PushService, type PushHooks } from '../server/PushService';
 import { readPushEnvelope } from '../server/PushEnvelope';
 import { ServerSyncService } from '../server/ServerSyncService';
 import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler';
@@ -137,6 +137,10 @@ export interface ReferenceServerOptions {
   readonly pullPageSize?: number;
   /** Transaction runner for the push path. Default: pass-through (the memory adapter needs none). */
   readonly transactions?: TransactionPort;
+  /** Host push hooks (scene-alive guard, arranged renumbering) forwarded to the push service. */
+  readonly hooks?: PushHooks;
+  /** Brings an accepted operation to the host's write protocol before it applies. */
+  readonly normalizeUpdate?: (update: SyncOperation) => SyncOperation;
 }
 
 /** The reference server: real services, one scope, tracked rows for assertions. */
@@ -195,6 +199,8 @@ export class ReferenceSyncServer {
         appendOperationLog: (args, uow) => logService.append(args, uow),
         readEnvelope: (raw) =>
           readPushEnvelope<SyncOperation>(raw, { parse: parseReferenceOperation }),
+        hooks: options.hooks,
+        normalizeUpdate: options.normalizeUpdate,
         classifyError: (error) =>
           error instanceof StaleVersionError
             ? {
@@ -276,7 +282,7 @@ export class ReferenceSyncServer {
    * create entry in the log (through the port, so the scope counter advances like a push).
    */
   async seed(entityType: string, id: string, fields: Row): Promise<void> {
-    const now = new Date('2026-01-01T00:00:00.000Z').toISOString();
+    const now = new Date('2026-01-01T00:00:00.000Z');
     const store = this.storeFor(entityType);
     await store.insert({
       ...fields,
@@ -301,9 +307,56 @@ export class ReferenceSyncServer {
       entityId: id,
       payload,
       entityVersion: 1,
-      operationTime: now,
+      operationTime: now.toISOString(),
     });
     this.track(entityType, id);
+  }
+
+  /** Places a row with no history — the scope's own row, created outside sync. */
+  async place(entityType: string, id: string, fields: Row = {}): Promise<void> {
+    const now = new Date('2026-01-01T00:00:00.000Z');
+    await this.storeFor(entityType).insert({
+      ...fields,
+      id,
+      storyId: this.scopeId,
+      version: 1,
+      isDeleted: false,
+      deletedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    } as Row);
+    this.track(entityType, id);
+  }
+
+  /** One held row by id, tombstones included. */
+  async row(entityType: string, id: string): Promise<Row | undefined> {
+    return this.storeFor(entityType).get(id);
+  }
+
+  /** Every held row keyed `${entityType}:${id}` — the assertion shape the app harnesses use. */
+  async rowsMap(): Promise<Map<string, Row>> {
+    const map = new Map<string, Row>();
+    for (const name of this.registry.names()) {
+      for (const row of await this.rows(name)) map.set(`${name}:${String(row.id)}`, row);
+    }
+    return map;
+  }
+
+  /** The scope's whole journal in version order (failure traces). */
+  async history(): Promise<import('../ports/ServerOperationLogPort').ServerLogRecord[]> {
+    const records: import('../ports/ServerOperationLogPort').ServerLogRecord[] = [];
+    let afterVersion = 0;
+    for (;;) {
+      const page = await this.operationLog.readPage({
+        scopeId: this.scopeId,
+        afterVersion,
+        limit: 500,
+      });
+      records.push(...page.entries);
+      if (page.entries.length === 0) break;
+      afterVersion = page.entries[page.entries.length - 1]!.operationVersion;
+    }
+    return records;
   }
 
   /** Every row the server holds of one entity (tombstones included), insertion-ordered by id. */

@@ -3,7 +3,7 @@ import type {
   SyncCreateOperation,
   SyncDeleteOperation,
   SyncUpdateOperation,
-} from '../protocol/SyncOperation';
+} from '../protocol/SyncOperation.js';
 import {
   deriveBaseVersion,
   describeIncorporatedOperation,
@@ -11,7 +11,7 @@ import {
   maskSupersededUpdate,
   syncEntityKey,
   throwIfSyncAborted,
-} from '../core/operationLog';
+} from '../core/operationLog.js';
 
 describe('deriveBaseVersion', () => {
   it('returns the version the edit rested on', () => {

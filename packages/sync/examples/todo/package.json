@@ -1,0 +1,10 @@
+{
+  "name": "@keres/sync-example-todo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A two-device todo list syncing through @keres/sync with only the in-memory adapters.",
+  "scripts": {
+    "start": "bun run example.ts"
+  }
+}

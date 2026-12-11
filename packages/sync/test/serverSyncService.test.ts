@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ServerSyncService } from '../server/ServerSyncService';
-import { OperationLogService } from '../server/OperationLogService';
-import type { ScopeDirectoryPort } from '../ports/RuntimePorts';
-import type { SyncOperation } from '../protocol/SyncOperation';
+import { ServerSyncService } from '../server/ServerSyncService.js';
+import { OperationLogService } from '../server/OperationLogService.js';
+import type { ScopeDirectoryPort } from '../ports/RuntimePorts.js';
+import type { SyncOperation } from '../protocol/SyncOperation.js';
 
 const update = (over: Record<string, unknown> = {}): SyncOperation =>
   ({

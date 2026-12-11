@@ -2,7 +2,7 @@ import type {
   SyncCreateOperation,
   SyncDeleteOperation,
   SyncUpdateOperation,
-} from '../protocol/SyncOperation';
+} from '../protocol/SyncOperation.js';
 
 /**
  * Contract every entity's pull-path handler implements. The engine calls

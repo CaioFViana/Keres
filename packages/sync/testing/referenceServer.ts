@@ -1,25 +1,25 @@
-import { createEntityMechanics } from '../server/EntityHandler';
+import { createEntityMechanics } from '../server/EntityHandler.js';
 import {
   buildCompactionPolicy,
   runCompaction,
   type CompactionOptions,
-} from '../server/HistoryCompaction';
-import { OperationLogService } from '../server/OperationLogService';
-import { PullService } from '../server/PullService';
-import { PushService, type PushHooks } from '../server/PushService';
-import { readPushEnvelope } from '../server/PushEnvelope';
-import { ServerSyncService } from '../server/ServerSyncService';
-import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler';
-import { StaleVersionError, type EntityStore } from '../ports/EntityStore';
-import type { PolicyPort } from '../ports/PolicyPort';
-import type { ScopeDirectoryPort } from '../ports/RuntimePorts';
-import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
-import type { TransactionPort } from '../ports/TransactionPort';
-import type { TransportPort } from '../ports/TransportPort';
-import type { Row } from '../registry/EntityDefinition';
-import { createEntityRegistry, type EntityRegistry } from '../registry/EntityRegistry';
-import type { SyncEntityDefinition } from '../registry/EntityDefinition';
-import type { SyncOperation } from '../protocol/SyncOperation';
+} from '../server/HistoryCompaction.js';
+import { OperationLogService } from '../server/OperationLogService.js';
+import { PullService } from '../server/PullService.js';
+import { PushService, type PushHooks } from '../server/PushService.js';
+import { readPushEnvelope } from '../server/PushEnvelope.js';
+import { ServerSyncService } from '../server/ServerSyncService.js';
+import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler.js';
+import { StaleVersionError, type EntityStore } from '../ports/EntityStore.js';
+import type { PolicyPort } from '../ports/PolicyPort.js';
+import type { ScopeDirectoryPort } from '../ports/RuntimePorts.js';
+import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort.js';
+import type { TransactionPort } from '../ports/TransactionPort.js';
+import type { TransportPort } from '../ports/TransportPort.js';
+import type { Row } from '../registry/EntityDefinition.js';
+import { createEntityRegistry, type EntityRegistry } from '../registry/EntityRegistry.js';
+import type { SyncEntityDefinition } from '../registry/EntityDefinition.js';
+import type { SyncOperation } from '../protocol/SyncOperation.js';
 
 /**
  * The generic reference server (Phase 7): the package's real server services

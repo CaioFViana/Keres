@@ -4,9 +4,9 @@ import type {
   SyncOperation,
   SyncUpdateOperation,
   SyncValues,
-} from '../protocol/SyncOperation';
-import type { ScopeRole } from '../ports/PolicyPort';
-import type { UnitOfWork } from '../ports/EntityStore';
+} from '../protocol/SyncOperation.js';
+import type { ScopeRole } from '../ports/PolicyPort.js';
+import type { UnitOfWork } from '../ports/EntityStore.js';
 
 /** Who is writing and into which scope, for the handler methods that write. */
 export interface ServerEntityWriteContext {

@@ -1,20 +1,20 @@
-import { detailOf, throwIfSyncAborted } from '../core/operationLog';
-import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
-import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
-import type { ConflictRecorderPort } from '../ports/ConflictRecorderPort';
-import type { TransportPort } from '../ports/TransportPort';
-import type { SyncOperation } from '../protocol/SyncOperation';
-import type { SyncConflict } from '../protocol/SyncResults';
+import { detailOf, throwIfSyncAborted } from '../core/operationLog.js';
+import type { ClientDatabasePort } from '../ports/ClientDatabasePort.js';
+import type { ClientEntityHandler } from '../ports/ClientEntityHandler.js';
+import type { ConflictRecorderPort } from '../ports/ConflictRecorderPort.js';
+import type { TransportPort } from '../ports/TransportPort.js';
+import type { SyncOperation } from '../protocol/SyncOperation.js';
+import type { SyncConflict } from '../protocol/SyncResults.js';
 import {
   silentClientSyncLogger,
   type ClientNotifierPort,
   type ClientSyncContext,
   type ClientSyncLogger,
-} from './ClientSyncContext';
-import { SyncPull, type SyncPullOptions } from './Pull';
-import { SyncPullApply } from './PullApply';
-import { SyncPush, type PushOutcomeReport, type SyncPushOptions } from './Push';
-import { SyncScheduler, type SyncCycleOutcome } from './Scheduler';
+} from './ClientSyncContext.js';
+import { SyncPull, type SyncPullOptions } from './Pull.js';
+import { SyncPullApply } from './PullApply.js';
+import { SyncPush, type PushOutcomeReport, type SyncPushOptions } from './Push.js';
+import { SyncScheduler, type SyncCycleOutcome } from './Scheduler.js';
 
 /** The target a scope is activated against: a host server record (id + base URL). */
 export interface SyncScopeTarget {

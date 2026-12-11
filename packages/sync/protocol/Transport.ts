@@ -1,5 +1,5 @@
-import type { SyncOperation } from './SyncOperation';
-import type { SyncAppliedOperation, SyncConflict } from './SyncResults';
+import type { SyncOperation } from './SyncOperation.js';
+import type { SyncAppliedOperation, SyncConflict } from './SyncResults.js';
 
 /**
  * Transport-shaped requests and responses. A host's HTTP client implements the transport port over

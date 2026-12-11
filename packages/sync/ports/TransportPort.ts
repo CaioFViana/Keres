@@ -1,5 +1,10 @@
-import type { ScopeId } from '../registry/EntityDefinition';
-import type { PullRequest, PullResponse, PushRequest, PushResponse } from '../protocol/Transport';
+import type { ScopeId } from '../registry/EntityDefinition.js';
+import type {
+  PullRequest,
+  PullResponse,
+  PushRequest,
+  PushResponse,
+} from '../protocol/Transport.js';
 
 /**
  * The only I/O the engine performs. HTTP, auth, retries and codecs live behind this port; the

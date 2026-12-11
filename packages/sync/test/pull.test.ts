@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SyncPull } from '../client/Pull';
-import type { SyncOperation } from '../protocol/SyncOperation';
-import { FakeDatabase, FakeHandler, FakeTransport, makeContext } from './fakes';
+import { SyncPull } from '../client/Pull.js';
+import type { SyncOperation } from '../protocol/SyncOperation.js';
+import { FakeDatabase, FakeHandler, FakeTransport, makeContext } from './fakes.js';
 
 interface TestExtras {
   lastPublicFavoriteVersion?: number;

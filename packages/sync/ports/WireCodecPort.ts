@@ -1,5 +1,10 @@
-import type { SyncOperation } from '../protocol/SyncOperation';
-import type { PullRequest, PullResponse, PushRequest, PushResponse } from '../protocol/Transport';
+import type { SyncOperation } from '../protocol/SyncOperation.js';
+import type {
+  PullRequest,
+  PullResponse,
+  PushRequest,
+  PushResponse,
+} from '../protocol/Transport.js';
 
 /**
  * Maps the engine's canonical operations to and from a host's wire. Pure and stateless: no HTTP,

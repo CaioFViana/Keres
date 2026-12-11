@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PushService, PushConflictError, type PushHooks } from '../server/PushService';
-import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler';
-import { readPushEnvelope } from '../server/PushEnvelope';
-import { ScopeAccessDeniedError } from '../server/PullService';
+import { PushService, PushConflictError, type PushHooks } from '../server/PushService.js';
+import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler.js';
+import { readPushEnvelope } from '../server/PushEnvelope.js';
+import { ScopeAccessDeniedError } from '../server/PullService.js';
 import {
   ScopeNotFoundError,
   type ServerLogEntry,
   type ServerLogRecord,
   type ServerOperationLogPort,
-} from '../ports/ServerOperationLogPort';
-import type { PolicyPort } from '../ports/PolicyPort';
-import type { SyncOperation, SyncValues } from '../protocol/SyncOperation';
+} from '../ports/ServerOperationLogPort.js';
+import type { PolicyPort } from '../ports/PolicyPort.js';
+import type { SyncOperation, SyncValues } from '../protocol/SyncOperation.js';
 
 class FakeHandler implements ServerEntityHandlerPort {
   public rows = new Map<string, SyncValues>();

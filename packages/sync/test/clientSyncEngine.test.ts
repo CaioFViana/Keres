@@ -4,9 +4,9 @@ import {
   heldScopeSaveReport,
   type ClientSyncEngineOptions,
   type SyncErrorCategory,
-} from '../client/ClientSyncEngine';
-import { createConflictCoordinator } from '../client/ConflictCoordinator';
-import type { SyncOperation } from '../protocol/SyncOperation';
+} from '../client/ClientSyncEngine.js';
+import { createConflictCoordinator } from '../client/ConflictCoordinator.js';
+import type { SyncOperation } from '../protocol/SyncOperation.js';
 import {
   FakeDatabase,
   FakeEvents,
@@ -14,7 +14,7 @@ import {
   FakeNotifier,
   FakeTransport,
   fakeLogger,
-} from './fakes';
+} from './fakes.js';
 
 interface TestExtras {
   role?: string;

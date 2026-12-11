@@ -1,5 +1,5 @@
-import type { EntityName, Row, ScopeId } from '../registry/EntityDefinition';
-import type { UnitOfWork } from './EntityStore';
+import type { EntityName, Row, ScopeId } from '../registry/EntityDefinition.js';
+import type { UnitOfWork } from './EntityStore.js';
 
 /** One operation in the local journal, as the engine reads it. */
 export interface LocalOperation {

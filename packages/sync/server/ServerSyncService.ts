@@ -1,9 +1,9 @@
-import type { SyncAppliedOperation, SyncConflict } from '../protocol/SyncResults';
-import type { ScopeRole } from '../ports/PolicyPort';
-import type { ScopeDirectoryPort } from '../ports/RuntimePorts';
-import type { UnitOfWork } from '../ports/EntityStore';
-import type { OperationLogService } from './OperationLogService';
-import type { PullService } from './PullService';
+import type { SyncAppliedOperation, SyncConflict } from '../protocol/SyncResults.js';
+import type { ScopeRole } from '../ports/PolicyPort.js';
+import type { ScopeDirectoryPort } from '../ports/RuntimePorts.js';
+import type { UnitOfWork } from '../ports/EntityStore.js';
+import type { OperationLogService } from './OperationLogService.js';
+import type { PullService } from './PullService.js';
 
 /** The write side the facade needs; the generic `PushService` satisfies it structurally. */
 export interface PushBatchPort {

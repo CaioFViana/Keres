@@ -4,16 +4,16 @@ import {
   createHistoryCompaction,
   runCompaction,
   type CompactionOptions,
-} from '../server/HistoryCompaction';
-import type { EntityRegistry } from '../registry/EntityRegistry';
-import { createEntityRegistry } from '../registry/EntityRegistry';
-import { defineEntity, type SyncEntityDefinition } from '../registry/EntityDefinition';
+} from '../server/HistoryCompaction.js';
+import type { EntityRegistry } from '../registry/EntityRegistry.js';
+import { createEntityRegistry } from '../registry/EntityRegistry.js';
+import { defineEntity, type SyncEntityDefinition } from '../registry/EntityDefinition.js';
 import type {
   ServerLogRecord,
   ServerOperationLogPort,
   SquashRunInput,
-} from '../ports/ServerOperationLogPort';
-import type { CompactableOperation } from '../core/compaction';
+} from '../ports/ServerOperationLogPort.js';
+import type { CompactableOperation } from '../core/compaction.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-09-19T12:00:00.000Z').getTime();

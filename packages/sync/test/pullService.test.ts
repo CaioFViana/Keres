@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PullService, ScopeAccessDeniedError } from '../server/PullService';
-import { ScopeNotFoundError, type ServerLogRecord } from '../ports/ServerOperationLogPort';
-import type { PolicyPort } from '../ports/PolicyPort';
-import type { ServerPullExtrasPort } from '../ports/ServerPullExtrasPort';
+import { PullService, ScopeAccessDeniedError } from '../server/PullService.js';
+import { ScopeNotFoundError, type ServerLogRecord } from '../ports/ServerOperationLogPort.js';
+import type { PolicyPort } from '../ports/PolicyPort.js';
+import type { ServerPullExtrasPort } from '../ports/ServerPullExtrasPort.js';
 
 const policy = (over: Partial<PolicyPort> = {}): PolicyPort => ({
   resolveScope: async () => ({ ownerUserId: 'ana' }),

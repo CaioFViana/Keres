@@ -3,7 +3,7 @@ import {
   DEFAULT_COMPACTION_MIN_INTERVAL_MS,
   DEFAULT_COMPACTION_THROTTLE_MAX_SCOPES,
   createCompactionThrottle,
-} from '../core/compactionTiming';
+} from '../core/compactionTiming.js';
 
 const HOUR = 60 * 60 * 1000;
 

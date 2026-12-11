@@ -7,4 +7,4 @@ export {
   HttpTransportError,
   type HttpFetch,
   type HttpTransportOptions,
-} from './httpTransport';
+} from './httpTransport.js';

@@ -13,7 +13,6 @@ import {
 import { createSyncAdapter, type SyncAdapter } from '@/db/chooseDB';
 import { API_ENTITY_TABLES } from '@/db/entityTables';
 import type { ApplicationTable } from '@/db/schema/columns';
-import { HEAVY_ENTITY_TYPES } from '@/services/sync/SyncHistoryCompaction';
 import { AttributeValueSyncHandler } from './AttributeValueSyncHandler';
 import type { SyncEntityHandler } from './BaseSyncEntityHandler';
 import { BoardSyncHandler } from './BoardSyncHandler';
@@ -122,6 +121,19 @@ const HANDLER_FACTORIES: readonly (() => SyncEntityHandler)[] = [
   () => new StatRelationSyncHandler(),
 ];
 
+/**
+ * The entity types whose updates are big - a scene's body, a sketch's strokes, a board, a map, a
+ * song - so history squashes them sooner and keeps fewer granular updates. Host policy data for
+ * the registry below; the compaction algorithm itself knows no entity names.
+ */
+export const heavyCompactionEntityNames: ReadonlySet<string> = new Set([
+  'Scene',
+  'Sketch',
+  'Board',
+  'LocationMap',
+  'Song',
+]);
+
 function buildApiEntityRegistry(): {
   registry: EntityRegistry<ApiEntityDefinition>;
   adapter: SyncAdapter;
@@ -154,7 +166,7 @@ function buildApiEntityRegistry(): {
       // The server's never-overwrite list is the shared immutable set the handlers strip and
       // refuse on (`stripImmutableFields`/`assertNoImmutableFieldWrites` in the base handler).
       protectedFields: [...SYNC_CLIENT_IMMUTABLE_FIELD_SET],
-      compaction: (HEAVY_ENTITY_TYPES as readonly string[]).includes(handler.entityName)
+      compaction: heavyCompactionEntityNames.has(handler.entityName)
         ? { tier: 'heavy' }
         : handler.entityName === 'Favorite'
           ? { partitionBy: ['userId'] }

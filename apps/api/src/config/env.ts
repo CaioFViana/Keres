@@ -153,6 +153,13 @@ const envSchema = z.object({
   SYNC_SQUASH_KEEP_RECENT: z.coerce.number().int().min(1).max(1000).optional().default(20),
   SYNC_SQUASH_HEAVY_AGE_HOURS: z.coerce.number().int().min(1).max(8760).optional().default(48),
   SYNC_SQUASH_HEAVY_KEEP_RECENT: z.coerce.number().int().min(1).max(1000).optional().default(3),
+  /**
+   * Automatic compaction after push: at most one pass per story in this many minutes (default 60,
+   * today's behaviour). Set `SYNC_COMPACTION_TRIGGER=manual` to disable the after-push pass and
+   * run compaction from a job instead.
+   */
+  SYNC_COMPACTION_THROTTLE_MINUTES: z.coerce.number().int().min(0).max(10080).optional(),
+  SYNC_COMPACTION_TRIGGER: z.enum(['after-push', 'manual']).optional(),
   /** How many days a landing-page contact message is kept; older ones are dropped once a day. */
   CONTACT_MESSAGE_RETENTION_DAYS: z.coerce.number().int().min(1).optional().default(90),
   /**

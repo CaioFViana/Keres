@@ -13,9 +13,15 @@ export function createApiPolicyPort(): PolicyPort {
   const resolveScope: PolicyPort['resolveScope'] = async (scopeId) => {
     const story = await db.query.stories.findFirst({
       where: eq(stories.id, scopeId),
-      columns: { userId: true },
+      columns: { userId: true, isDeleted: true, allowReaderComments: true },
     });
-    return story ? { ownerUserId: story.userId } : null;
+    return story
+      ? {
+          ownerUserId: story.userId,
+          deleted: story.isDeleted,
+          meta: { allowReaderComments: story.allowReaderComments },
+        }
+      : null;
   };
 
   return {

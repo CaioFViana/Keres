@@ -5,7 +5,7 @@ import {
 } from '@keres/sync';
 import type { StoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 
-const compactionThrottle = createCompactionThrottle({
+export const compactionThrottle = createCompactionThrottle({
   minIntervalMs: DEFAULT_COMPACTION_MIN_INTERVAL_MS,
   maxScopes: DEFAULT_COMPACTION_THROTTLE_MAX_SCOPES,
 });

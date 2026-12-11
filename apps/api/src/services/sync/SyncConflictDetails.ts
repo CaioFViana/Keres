@@ -4,8 +4,4 @@
  * history they read comes from the `ServerOperationLogPort`; only the serialization was ever
  * host-side, and it is dialect-free, so it moved with them.
  */
-export {
-  getChangedFieldsSinceVersion,
-  getEntityLastOperationVersion,
-  serializeSyncEntity,
-} from '@keres/sync/server';
+export { getChangedFieldsSinceVersion } from '@keres/sync/server';

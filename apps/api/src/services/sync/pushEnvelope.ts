@@ -1,16 +1,9 @@
 import type { StoryUpdate, SyncConflict } from '@keres/shared';
 import { safeParseStoryUpdate } from '@keres/shared';
-import {
-  readPushEnvelope as readGenericEnvelope,
-  writtenPayload as genericWrittenPayload,
-} from '@keres/sync/server';
+import { readPushEnvelope as readGenericEnvelope } from '@keres/sync/server';
 import {
   clampOperationTime,
   SyncConflictError,
-} from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
-import type {
-  SyncEntityHandler,
-  SyncEntityRow,
 } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
 
 /**
@@ -37,18 +30,4 @@ export function readPushEnvelope(
         ? { reason: error.reason, message: error.message }
         : undefined,
   }) as { update: StoryUpdate } | { refusal: SyncConflict };
-}
-
-/**
- * The payload an applied operation records: what the handler wrote, not what arrived.
- * See `writtenPayload` in `@keres/sync/server`.
- */
-export function writtenPayload(
-  handler: SyncEntityHandler,
-  update: StoryUpdate,
-  before: SyncEntityRow | undefined,
-  after: SyncEntityRow | undefined,
-  actingUserId: string,
-): Record<string, unknown> | undefined {
-  return genericWrittenPayload(handler, update as never, before, after, actingUserId);
 }

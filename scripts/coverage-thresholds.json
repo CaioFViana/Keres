@@ -14,9 +14,9 @@
     "branches": 90
   },
   "syncDrizzlePostgres": {
-    "lines": 65,
-    "functions": 55,
-    "branches": 59
+    "lines": 95,
+    "functions": 95,
+    "branches": 90
   },
   "syncDrizzleSqlite": {
     "lines": 95,
@@ -24,9 +24,9 @@
     "branches": 90
   },
   "syncDrizzleMysql": {
-    "lines": 65,
-    "functions": 55,
-    "branches": 59
+    "lines": 95,
+    "functions": 95,
+    "branches": 90
   },
   "client": {
     "lines": 90.3,

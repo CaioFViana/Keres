@@ -48,4 +48,11 @@ describe('package entry points', () => {
     expect(testing.assertWireCodecContract).toBeTypeOf('function');
     expect(testing.deepEqual).toBeTypeOf('function');
   });
+
+  it('exposes the phase 7 convergence harness', () => {
+    expect(testing.ReferenceSyncServer).toBeTypeOf('function');
+    expect(testing.ConvergenceHarness).toBeTypeOf('function');
+    expect(testing.runConvergenceFuzz).toBeTypeOf('function');
+    expect(testing.checkServerOperationLogConformance).toBeTypeOf('function');
+  });
 });

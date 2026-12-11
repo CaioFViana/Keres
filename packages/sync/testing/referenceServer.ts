@@ -14,6 +14,7 @@ import { StaleVersionError, type EntityStore } from '../ports/EntityStore';
 import type { PolicyPort } from '../ports/PolicyPort';
 import type { ScopeDirectoryPort } from '../ports/RuntimePorts';
 import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
+import type { TransactionPort } from '../ports/TransactionPort';
 import type { TransportPort } from '../ports/TransportPort';
 import type { Row } from '../registry/EntityDefinition';
 import { createEntityRegistry, type EntityRegistry } from '../registry/EntityRegistry';
@@ -54,6 +55,9 @@ export function createGenericServerEntityHandler(
     findById: (id, uow) => mechanics.findById(id, uow) as Promise<Row | undefined>,
     create: async (update, ctx) => {
       const now = update.operationTime ?? new Date().toISOString();
+      // Timestamp-mode columns (SQLite integer timestamps) expect Dates, not ISO strings.
+      const asDate = (value: unknown): Date =>
+        value instanceof Date ? value : new Date(typeof value === 'string' ? value : now);
       await store.insert({
         ...update.data,
         id: update.id,
@@ -61,8 +65,8 @@ export function createGenericServerEntityHandler(
         version: 1,
         isDeleted: false,
         deletedAt: null,
-        createdAt: (update.data.createdAt as string | undefined) ?? now,
-        updatedAt: (update.data.updatedAt as string | undefined) ?? now,
+        createdAt: asDate(update.data.createdAt),
+        updatedAt: asDate(update.data.updatedAt),
       } as Row);
     },
     update: async (update) => {
@@ -131,6 +135,8 @@ export interface ReferenceServerOptions {
   readonly policy?: PolicyPort;
   /** Pull page size; small values exercise paging. Defaults to the protocol batch. */
   readonly pullPageSize?: number;
+  /** Transaction runner for the push path. Default: pass-through (the memory adapter needs none). */
+  readonly transactions?: TransactionPort;
 }
 
 /** The reference server: real services, one scope, tracked rows for assertions. */
@@ -184,7 +190,7 @@ export class ReferenceSyncServer {
       push: new PushService({
         policy,
         operationLog: this.operationLog,
-        transactions: { run: (fn) => fn(undefined as never) },
+        transactions: options.transactions ?? { run: (fn) => fn(undefined as never) },
         handlers,
         appendOperationLog: (args, uow) => logService.append(args, uow),
         readEnvelope: (raw) =>

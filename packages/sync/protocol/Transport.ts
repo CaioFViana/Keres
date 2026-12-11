@@ -11,6 +11,8 @@ export interface PushRequest {
   operations: SyncOperation[];
   clientId: string;
   protocolVersion: number;
+  /** Aborts the in-flight request when the owning cycle is cancelled. */
+  signal?: AbortSignal;
 }
 
 export interface PushResponse {
@@ -28,6 +30,8 @@ export interface PullRequest<TExtras = unknown> {
   protocolVersion: number;
   /** Host query data, opaque to the engine. Keres: favourites cursor + roster fingerprint. */
   extras?: TExtras;
+  /** Aborts the in-flight request when the owning cycle is cancelled. */
+  signal?: AbortSignal;
 }
 
 export interface PullResponse<TExtras = unknown> {

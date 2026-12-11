@@ -17,5 +17,6 @@ export * from './ConflictDetails';
 export * from './OperationLogService';
 export * from './PushIdempotency';
 export * from './PushEnvelope';
+export * from './PullService';
 export * from '../codec/defaultJsonWireCodec';
 export * from '../codec/defineWireCodec';

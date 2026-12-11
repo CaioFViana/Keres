@@ -6,6 +6,7 @@ export * from './CheckpointPort';
 export * from './TransactionPort';
 export * from './TransportPort';
 export * from './PullExtrasPort';
+export * from './ServerPullExtrasPort';
 export * from './RuntimePorts';
 export * from './WireCodecPort';
 export * from './ClientDatabasePort';

@@ -1304,6 +1304,18 @@ passing, and with the coverage report at or above the floors.
 - **Exit:** API sync suites and integration suites (`postgres` and `sqlite`) pass; the swap is
   proven by pointing `chooseDB.ts` at another folder in a test; coverage floor unchanged.
 
+Delivered shape (accepted deviation from the folder restructure above, 2026-12-11): the API kept
+its single dialect-parameterized schema kit (`db/schema/columns.ts`, one logical definition per
+table) instead of splitting into `postgres/entities` and `sqlite/entities` — the alternative §14.1
+and §14.3 explicitly allow. `db/chooseDB.ts` is the only dialect-aware sync file: it binds the
+adapter selected by `DATABASE_DRIVER` to the shared tables, and `test/db/chooseDB.test.ts` proves
+both selections build. The mechanics move is likewise partial by design: `BaseSyncEntityHandler`
+delegates OCC/tombstone/lookup/count mechanics to `server/EntityHandler.ts`, while host policy
+(plain legacy count when an entity declares no tombstone column, `findDeleted` display mapping)
+stays in the handler. The host-side driver isolation in §14.2 was not part of this phase and is
+still pending (see §14.2). Revisit the folder split if a third dialect (MySQL/MariaDB) or a
+Postgres-only DDL feature makes the shared kit a cast (§14.1).
+
 ### Phase 4 — move the client engine
 
 - Move `SyncEngineService`, `SyncScheduler`, `SyncPush`, `SyncPull`, `SyncPullApply`,
@@ -1517,6 +1529,11 @@ clients would recreate the problem; either the deployment build aliases `chooseD
 implementation, or `chooseDB.ts` uses a dynamic import for the chosen dialect. The library guarantee
 is per adapter; the host guarantee is per build.
 
+Status after Phase 3 (2026-12-11): still pending on the host side — `apps/api/src/db/index.ts`
+still statically imports `pg` and `@libsql/client`, and `apps/api/src/db/chooseDB.ts` statically
+imports both adapter packages. The library guarantee (per adapter) holds; the host guarantee (per
+build) remains open follow-up work, not a Phase 3 exit criterion.
+
 ### 14.3 The `chooseDB.ts` pattern
 
 Host structure:
@@ -1547,6 +1564,11 @@ today) does not need three folders: it keeps one `entities/` and points `tables`
 still selects the adapter and the `db` instance. The folder split is for dialects whose column
 builders diverge enough that the shared kit becomes a cast, which is the expected case for MySQL if
 it is added later.
+
+Keres exercised this option in Phase 3 (2026-12-11): one `db/schema/` kit parameterized by
+`DATABASE_DRIVER`, with `chooseDB.ts` selecting only the adapter. The revisit trigger is the same
+one named above — a dialect whose column builders diverge (expected for MySQL) or Postgres-only DDL
+(GIN/partial indexes, generated columns) that the kit cannot express without casts.
 
 Postgres `chooseDB.ts`:
 

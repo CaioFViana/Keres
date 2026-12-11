@@ -819,3 +819,61 @@ describe('server operation log', () => {
     expect(page.entries[1]?.payload).toEqual({ name: 'C' });
   });
 });
+
+describe('misconfigured columns and counter-less fallback', () => {
+  const entry = (over: Partial<ServerLogEntry> = {}): ServerLogEntry => ({
+    id: 'op-1',
+    scopeId: 'story-1',
+    userId: 'user-1',
+    operationType: 'create',
+    entityType: 'Character',
+    entityId: 'char-1',
+    payload: { name: 'Ada' },
+    entityVersion: 1,
+    clientOperationId: 'client-op-1',
+    operationTime: NOW.toISOString(),
+    ...over,
+  });
+
+  it('versions the server journal by max-plus-one without a scope counter', async () => {
+    const local = createSqliteSyncAdapter({ ...config(), scope: undefined });
+
+    await expect(local.serverOperationLog.appendApplied(entry())).resolves.toMatchObject({
+      operationVersion: 1,
+    });
+    await expect(
+      local.serverOperationLog.appendApplied(
+        entry({ id: 'op-2', clientOperationId: 'client-op-2' }),
+      ),
+    ).resolves.toMatchObject({ operationVersion: 2 });
+    expect(await local.serverOperationLog.maxVersion('story-1')).toBe(2);
+  });
+
+  it('names the missing client-journal column instead of failing obscurely', () => {
+    const local = createSqliteSyncAdapter({
+      ...config(),
+      operationLog: {
+        table: operationLogs,
+        columns: { ...config().operationLog.columns, isSynced: undefined },
+      },
+    });
+
+    expect(() => local.operationLog.readPushable('story-1')).toThrow(
+      /'isSynced' is not configured/,
+    );
+  });
+
+  it('names the missing server-journal idempotency column', async () => {
+    const local = createSqliteSyncAdapter({
+      ...config(),
+      operationLog: {
+        table: operationLogs,
+        columns: { ...config().operationLog.columns, clientOperationId: undefined },
+      },
+    });
+
+    await expect(
+      local.serverOperationLog.findIdempotent('story-1', 'client-op-1'),
+    ).rejects.toThrow(/'clientOperationId' is not configured/);
+  });
+});

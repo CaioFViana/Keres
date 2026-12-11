@@ -114,8 +114,49 @@ describe('planUpdateSquash', () => {
     const ana = op({ entityType: 'Favorite', userId: 'ana' });
     const biaOne = op({ entityType: 'Favorite', userId: 'bia' });
     const biaTwo = op({ entityType: 'Favorite', userId: 'bia' });
-    expect(planUpdateSquash([ana, biaOne, biaTwo], policy())).toEqual([
+    const partitioned = policy({
+      byEntityType: {
+        Favorite: { olderThan: CUTOFF, keepRecentPerEntity: 0, partitionBy: ['userId'] },
+      },
+    });
+    expect(planUpdateSquash([ana, biaOne, biaTwo], partitioned)).toEqual([
       { keepId: biaTwo.id, operationVersion: biaTwo.operationVersion, deleteIds: [biaOne.id] },
+    ]);
+    // Without the partition rule the same rows are one run: the boundary comes from the rule,
+    // not from any entity name in the planner.
+    expect(planUpdateSquash([ana, biaOne, biaTwo], policy())).toEqual([
+      {
+        keepId: biaTwo.id,
+        operationVersion: biaTwo.operationVersion,
+        deleteIds: [ana.id, biaOne.id],
+      },
+    ]);
+  });
+
+  it('partitions any entity by the fields its rule names, and a structural op closes every partition', () => {
+    sequence = 0;
+    const anaOne = op({ entityType: 'Bookmark', entityId: 'bm-1', userId: 'ana' });
+    const biaOne = op({ entityType: 'Bookmark', entityId: 'bm-1', userId: 'bia' });
+    const anaTwo = op({ entityType: 'Bookmark', entityId: 'bm-1', userId: 'ana' });
+    const created = op({
+      entityType: 'Bookmark',
+      entityId: 'bm-1',
+      userId: 'ana',
+      operationType: 'create',
+    });
+    const anaThree = op({ entityType: 'Bookmark', entityId: 'bm-1', userId: 'ana' });
+    const anaFour = op({ entityType: 'Bookmark', entityId: 'bm-1', userId: 'ana' });
+    const runs = planUpdateSquash(
+      [anaOne, biaOne, anaTwo, created, anaThree, anaFour],
+      policy({
+        byEntityType: {
+          Bookmark: { olderThan: CUTOFF, keepRecentPerEntity: 0, partitionBy: ['userId'] },
+        },
+      }),
+    );
+    expect(runs).toEqual([
+      { keepId: anaTwo.id, operationVersion: anaTwo.operationVersion, deleteIds: [anaOne.id] },
+      { keepId: anaFour.id, operationVersion: anaFour.operationVersion, deleteIds: [anaThree.id] },
     ]);
   });
 

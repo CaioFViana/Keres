@@ -1,12 +1,11 @@
+import { createEntityRegistry, defineEntity } from '@keres/sync';
 import { ulid } from 'ulid';
 import { describe, expect, it } from 'vitest';
 import {
+  compactionOptionsFromEnv,
   defaultCompactionPolicy,
-  DEFAULT_HEAVY_KEEP_RECENT_PER_ENTITY,
-  DEFAULT_HEAVY_SQUASH_AGE_MS,
   DEFAULT_KEEP_RECENT_PER_ENTITY,
   DEFAULT_SQUASH_AGE_MS,
-  HEAVY_ENTITY_TYPES,
   mergeRunPayloads,
   planUpdateSquash,
   recordedAt,
@@ -107,7 +106,13 @@ describe('planUpdateSquash', () => {
       op({ entityType: 'Favorite', userId: 'bia' }),
     ];
 
-    const runs = planUpdateSquash(rows, { olderThan: CUTOFF, keepRecentPerEntity: 0 });
+    const runs = planUpdateSquash(rows, {
+      olderThan: CUTOFF,
+      keepRecentPerEntity: 0,
+      byEntityType: {
+        Favorite: { olderThan: CUTOFF, keepRecentPerEntity: 0, partitionBy: ['userId'] },
+      },
+    });
 
     expect(runs).toHaveLength(1);
     expect(runs[0]!.keepId).toBe(rows[2]!.id);
@@ -165,16 +170,37 @@ describe('defaultCompactionPolicy', () => {
 
   it('squashes the heavy types after two days and keeps only their newest 3', () => {
     const now = new Date('2026-09-19T12:00:00.000Z');
-    const policy = defaultCompactionPolicy(now);
+    const heavyTypes = ['Scene', 'Sketch', 'Board', 'LocationMap', 'Song'];
+    const registry = createEntityRegistry([
+      ...heavyTypes.map((name) => defineEntity({ name, compaction: { tier: 'heavy' } })),
+      defineEntity({ name: 'Favorite', compaction: { partitionBy: ['userId'] } }),
+    ]);
+    const policy = defaultCompactionPolicy(now, registry);
 
-    expect(Object.keys(policy.byEntityType ?? {}).sort()).toEqual([...HEAVY_ENTITY_TYPES].sort());
-    for (const type of HEAVY_ENTITY_TYPES) {
+    expect(Object.keys(policy.byEntityType ?? {}).sort()).toEqual(
+      [...heavyTypes, 'Favorite'].sort(),
+    );
+    for (const type of heavyTypes) {
       expect(policy.byEntityType?.[type]).toEqual({
         olderThan: new Date('2026-09-17T12:00:00.000Z'),
-        keepRecentPerEntity: DEFAULT_HEAVY_KEEP_RECENT_PER_ENTITY,
+        keepRecentPerEntity: 3,
       });
     }
-    expect(DEFAULT_HEAVY_SQUASH_AGE_MS).toBe(48 * 60 * 60 * 1000);
+    expect(policy.byEntityType?.Favorite?.partitionBy).toEqual(['userId']);
+    expect(compactionOptionsFromEnv().tiers.heavy).toEqual({
+      olderThanMs: 48 * 60 * 60 * 1000,
+      keepRecent: 3,
+    });
+  });
+
+  it("reads the trigger and throttle from the environment with today's defaults", () => {
+    const options = compactionOptionsFromEnv();
+    expect(options.defaultRule).toEqual({
+      olderThanMs: DEFAULT_SQUASH_AGE_MS,
+      keepRecent: DEFAULT_KEEP_RECENT_PER_ENTITY,
+    });
+    expect(options.throttleMs).toBe(60 * 60 * 1000);
+    expect(options.trigger).toBe('after-push');
   });
 });
 

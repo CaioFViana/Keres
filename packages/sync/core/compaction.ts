@@ -17,7 +17,8 @@
  *   entity-version ranges and the recovery narrative stay truthful.
  * - the newest K updates per entity and anything recent: granular history is what conflict review
  *   reads.
- * - across authors for `Favorite`-style entities whose pulls are filtered by author.
+ * - across a row's partition boundary: an entity whose pulls are filtered by a field (favourites
+ *   by author) names it in its rule's `partitionBy`, and a run never crosses differing values.
  */
 
 /** The metadata the planner needs; payloads are fetched only for runs that will squash. */
@@ -44,6 +45,11 @@ export interface EntityCompactionRule {
   olderThan: Date;
   /** The newest N updates per entity are never squashed. */
   keepRecentPerEntity: number;
+  /**
+   * Fields a run must not cross: rows whose values differ on any of these fields never squash
+   * together (favourites by `userId`). Absent means the entity's history is one run space.
+   */
+  partitionBy?: readonly string[];
 }
 
 export interface HistoryCompactionPolicy extends EntityCompactionRule {
@@ -122,28 +128,38 @@ export function planUpdateSquash(
     if (keep > 0) for (const id of ids.slice(-keep)) protectedIds.add(id);
   }
 
-  // A run never crosses an entity, a structural op, or (for favourites) an author. Every write of a
-  // row is logged on that row - its place (`rank`) included - so its history is its own.
+  // A run never crosses an entity, a structural op, or a partition boundary the entity's rule
+  // names. Every write of a row is logged on that row - its place (`rank`) included - so its
+  // history is its own. Retention above stays per row: partitioning splits runs, it does not
+  // multiply the newest-K budget.
+  const segmentKeyOf = (op: CompactableOperation): string => {
+    const base = entityKey(op);
+    const partitionBy = ruleFor(policy, op.entityType).partitionBy;
+    if (!partitionBy || partitionBy.length === 0) return base;
+    const values = partitionBy.map((field) =>
+      String((op as unknown as Record<string, unknown>)[field] ?? ''),
+    );
+    return `${base}\n${values.join('\n')}`;
+  };
   const segments: CompactableOperation[][] = [];
-  const openByEntity = new Map<string, CompactableOperation[]>();
+  const openBySegment = new Map<string, CompactableOperation[]>();
   for (const op of sorted) {
-    const key = entityKey(op);
     if (op.operationType !== 'update') {
-      const open = openByEntity.get(key);
-      if (open && open.length > 0) segments.push(open);
-      openByEntity.delete(key);
+      const base = entityKey(op);
+      for (const [key, open] of openBySegment) {
+        if (key === base || key.startsWith(`${base}\n`)) {
+          if (open.length > 0) segments.push(open);
+          openBySegment.delete(key);
+        }
+      }
       continue;
     }
-    const open = openByEntity.get(key);
-    if (op.entityType === 'Favorite' && open && open.length > 0 && open[0]!.userId !== op.userId) {
-      segments.push(open);
-      openByEntity.set(key, [op]);
-      continue;
-    }
+    const key = segmentKeyOf(op);
+    const open = openBySegment.get(key);
     if (open) open.push(op);
-    else openByEntity.set(key, [op]);
+    else openBySegment.set(key, [op]);
   }
-  for (const open of openByEntity.values()) {
+  for (const open of openBySegment.values()) {
     if (open.length > 0) segments.push(open);
   }
 

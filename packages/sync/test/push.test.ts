@@ -50,10 +50,7 @@ describe('SyncPush', () => {
     transport = new FakeTransport();
     notifier = new FakeNotifier();
     options = {};
-    push = new SyncPush(
-      makeContext({ database, transport, notifier }),
-      options,
-    );
+    push = new SyncPush(makeContext({ database, transport, notifier }), options);
     transport.onPush = vi.fn(appliedAll) as never;
   });
 
@@ -76,7 +73,10 @@ describe('SyncPush', () => {
       expect(request.operations[0].data).toMatchObject({ title: 'Mine' });
       expect(request.operations[0].data).not.toHaveProperty('storyId');
     }
-    expect(database.journalRow('op-1')).toMatchObject({ isSynced: true, serverOperationVersion: 40 });
+    expect(database.journalRow('op-1')).toMatchObject({
+      isSynced: true,
+      serverOperationVersion: 40,
+    });
     expect(notifier.calls).toContainEqual(['pushedUpdates', 1]);
     expect(push.lastOutcome).toEqual({ conflicts: 0, refusals: [] });
   });
@@ -206,7 +206,12 @@ describe('SyncPush', () => {
         processed: 1,
         maxOperationVersion: 40,
         applied: [
-          { clientOperationId: 'op-1', operationVersion: 40, entity: 'Chapter', entityId: 'chapter-1' },
+          {
+            clientOperationId: 'op-1',
+            operationVersion: 40,
+            entity: 'Chapter',
+            entityId: 'chapter-1',
+          },
         ],
         conflicts: [],
       })
@@ -214,7 +219,12 @@ describe('SyncPush', () => {
         processed: 1,
         maxOperationVersion: 41,
         applied: [
-          { clientOperationId: 'op-2', operationVersion: 41, entity: 'Chapter', entityId: 'chapter-2' },
+          {
+            clientOperationId: 'op-2',
+            operationVersion: 41,
+            entity: 'Chapter',
+            entityId: 'chapter-2',
+          },
         ],
         conflicts: [],
       }) as never;
@@ -242,7 +252,12 @@ describe('SyncPush', () => {
       processed: 1,
       maxOperationVersion: 40,
       applied: [
-        { clientOperationId: 'op-1', operationVersion: 40, entity: 'Chapter', entityId: 'chapter-1' },
+        {
+          clientOperationId: 'op-1',
+          operationVersion: 40,
+          entity: 'Chapter',
+          entityId: 'chapter-1',
+        },
       ],
       conflicts: [],
     })) as never;
@@ -260,7 +275,10 @@ describe('SyncPush', () => {
       }),
       refreshServerSnapshot: vi.fn(async () => {}),
     };
-    push = new SyncPush(makeContext({ database, transport, notifier, conflictRecorder: throwingRecorder }), options);
+    push = new SyncPush(
+      makeContext({ database, transport, notifier, conflictRecorder: throwingRecorder }),
+      options,
+    );
     await push.pushPendingOperations();
     expect(database.journalRow('bad-1')).toMatchObject({ conflictState: null });
     expect(database.journalRow('op-2')?.isSynced).toBe(true);
@@ -290,18 +308,29 @@ describe('SyncPush', () => {
       maxOperationVersion: 41,
       applied: [
         { operationVersion: 41, entity: 'Chapter', entityId: 'chapter-9' },
-        { clientOperationId: 'op-1', operationVersion: 42, entity: 'Chapter', entityId: 'chapter-1' },
+        {
+          clientOperationId: 'op-1',
+          operationVersion: 42,
+          entity: 'Chapter',
+          entityId: 'chapter-1',
+        },
       ],
       conflicts: [],
     })) as never;
     await push.pushPendingOperations();
-    expect(database.journalRow('op-1')).toMatchObject({ isSynced: true, serverOperationVersion: 42 });
+    expect(database.journalRow('op-1')).toMatchObject({
+      isSynced: true,
+      serverOperationVersion: 42,
+    });
   });
 
   it('settles route paths through the host hook as one decision', async () => {
     seed({ operationType: 'update', payload: { version: 3, title: 'Mine' } });
     options = {
-      foldRoutePaths: vi.fn(async () => ({ handled: new Set(['Chapter:chapter-1']), conflicts: 1 })),
+      foldRoutePaths: vi.fn(async () => ({
+        handled: new Set(['Chapter:chapter-1']),
+        conflicts: 1,
+      })),
     };
     rebuild();
     transport.onPush = vi.fn(async () => ({
@@ -325,7 +354,12 @@ describe('SyncPush', () => {
 
   it('keeps a missing-reference refusal queued while its create is on its way', async () => {
     seed({ operationType: 'update', payload: { version: 3, title: 'Mine' } });
-    seed({ id: 'op-2', entityId: 'chapter-2', operationVersion: 2, payload: { version: 1, title: 'New' } });
+    seed({
+      id: 'op-2',
+      entityId: 'chapter-2',
+      operationVersion: 2,
+      payload: { version: 1, title: 'New' },
+    });
     transport.onPush = vi.fn(async () => ({
       processed: 0,
       maxOperationVersion: 9,
@@ -399,7 +433,10 @@ describe('SyncPush', () => {
     })) as never;
     await push.pushPendingOperations();
     expect(database.conflicts).toHaveLength(0);
-    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ title: 'Mine', name: 'Server' });
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({
+      title: 'Mine',
+      name: 'Server',
+    });
     expect(JSON.parse(database.journalRow('op-1')!.payload)).toMatchObject({ version: 7 });
   });
 
@@ -467,12 +504,20 @@ describe('SyncPush', () => {
       conflicts: [],
     })) as never;
     await push.pushPendingOperations();
-    expect(database.journalRow('op-1')).toMatchObject({ isSynced: true, serverOperationVersion: 99 });
+    expect(database.journalRow('op-1')).toMatchObject({
+      isSynced: true,
+      serverOperationVersion: 99,
+    });
   });
 
   it('groups refusals per entity, including one that names no local operation', async () => {
     seed({ operationType: 'update', payload: { version: 3, title: 'Mine' } });
-    seed({ id: 'op-2', operationType: 'update', operationVersion: 2, payload: { version: 4, title: 'Mine2' } });
+    seed({
+      id: 'op-2',
+      operationType: 'update',
+      operationVersion: 2,
+      payload: { version: 4, title: 'Mine2' },
+    });
     transport.onPush = vi.fn(async () => ({
       processed: 0,
       maxOperationVersion: 9,
@@ -519,7 +564,12 @@ describe('SyncPush', () => {
 
   it('skips settling an entity whose operations a fold already rewrote', async () => {
     seed();
-    seed({ id: 'op-2', operationType: 'update', operationVersion: 2, payload: { version: 3, title: 'Ref' } });
+    seed({
+      id: 'op-2',
+      operationType: 'update',
+      operationVersion: 2,
+      payload: { version: 3, title: 'Ref' },
+    });
     options = { foldDuplicate: vi.fn(async () => new Set(['op-2'])) };
     rebuild();
     transport.onPush = vi.fn(async () => ({
@@ -570,7 +620,14 @@ describe('SyncPush', () => {
     transport.onPush = vi.fn(async () => ({
       processed: 1,
       maxOperationVersion: 40,
-      applied: [{ clientOperationId: 'op-1', operationVersion: 40, entity: 'Chapter', entityId: 'chapter-1' }],
+      applied: [
+        {
+          clientOperationId: 'op-1',
+          operationVersion: 40,
+          entity: 'Chapter',
+          entityId: 'chapter-1',
+        },
+      ],
       conflicts: [
         {
           entity: 'Chapter',
@@ -594,7 +651,14 @@ describe('SyncPush', () => {
     transport.onPush = vi.fn(async () => ({
       processed: 1,
       maxOperationVersion: 40,
-      applied: [{ clientOperationId: 'op-1', operationVersion: 40, entity: 'Chapter', entityId: 'chapter-1' }],
+      applied: [
+        {
+          clientOperationId: 'op-1',
+          operationVersion: 40,
+          entity: 'Chapter',
+          entityId: 'chapter-1',
+        },
+      ],
       conflicts: [
         {
           entity: 'Chapter',
@@ -642,7 +706,10 @@ describe('SyncPush', () => {
     })) as never;
     await push.pushPendingOperations();
     expect(database.conflicts).toHaveLength(0);
-    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ title: 'Mine', name: 'Server' });
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({
+      title: 'Mine',
+      name: 'Server',
+    });
     expect(JSON.parse(database.journalRow('op-1')!.payload)).toMatchObject({ version: 7 });
   });
 
@@ -791,14 +858,19 @@ describe('SyncPush', () => {
   });
 
   it('applyPushResult tolerates absent applied or conflicts arrays and silent notification', async () => {
-    const quiet = new SyncPush(
-      makeContext({ database, transport, notifier: {} as never }),
-    );
+    const quiet = new SyncPush(makeContext({ database, transport, notifier: {} as never }));
     seed();
     const appliedOnly = await quiet.applyPushResult(
       {
         processed: 1,
-        applied: [{ clientOperationId: 'op-1', operationVersion: 40, entity: 'Chapter', entityId: 'chapter-1' }],
+        applied: [
+          {
+            clientOperationId: 'op-1',
+            operationVersion: 40,
+            entity: 'Chapter',
+            entityId: 'chapter-1',
+          },
+        ],
         conflicts: undefined,
       } as never,
       [database.journalRow('op-1')!],
@@ -854,7 +926,12 @@ describe('SyncPush', () => {
 
   it('rebases pending operations onto a new version chaining bases', async () => {
     seed({ operationType: 'update', payload: { version: 2, title: 'A' } });
-    seed({ id: 'op-2', operationType: 'update', operationVersion: 2, payload: { version: 3, title: 'B' } });
+    seed({
+      id: 'op-2',
+      operationType: 'update',
+      operationVersion: 2,
+      payload: { version: 3, title: 'B' },
+    });
     seed({ id: 'op-3', operationType: 'update', operationVersion: 3, payload: 'broken' });
     const ops = await push.getUnsyncedOperationsForEntity('Chapter', 'chapter-1');
     await push.rebasePendingOperations(ops, 10);

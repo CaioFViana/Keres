@@ -106,4 +106,3 @@ export function onlyPlaces(entityType: string, values: Record<string, unknown>):
       (!!arranged && (field === 'rank' || arranged.containerFields.includes(field))),
   );
 }
-

@@ -56,9 +56,7 @@ export function onlyMoves(
   return (
     !!entity &&
     onlyPlaces(entityType, values, arranged) &&
-    Object.keys(values).some(
-      (field) => field === 'rank' || entity.containerFields.includes(field),
-    )
+    Object.keys(values).some((field) => field === 'rank' || entity.containerFields.includes(field))
   );
 }
 
@@ -66,10 +64,9 @@ export function onlyMoves(
  * A remote operation on an arranged row, in rank terms: its position is derived by the local
  * rank logic, so an update never writes one.
  */
-export function withRankProtocol<T extends { entity: string; type: string; changes?: Record<string, unknown> }>(
-  update: T,
-  arranged: ArrangedMap = EMPTY_ARRANGED,
-): T {
+export function withRankProtocol<
+  T extends { entity: string; type: string; changes?: Record<string, unknown> },
+>(update: T, arranged: ArrangedMap = EMPTY_ARRANGED): T {
   const entity = arranged[update.entity];
   if (!entity || update.type !== 'update') return update;
   const changes = { ...(update.changes ?? {}) };

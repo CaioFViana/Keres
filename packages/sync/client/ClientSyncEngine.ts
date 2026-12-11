@@ -116,7 +116,9 @@ export interface ClientSyncEngineOptions<
   /** Pull loop hooks (extras cursor/build/merge), forwarded to `SyncPull`. */
   readonly pullHooks?: Omit<SyncPullOptions<TExtras>, 'context' | 'rebasePendingOperations'>;
   /** Remote-operation preparation + batch publication, forwarded to `SyncPullApply`. */
-  readonly prepareRemoteOperation?: (update: import('../protocol/SyncOperation').SyncOperation) => import('../protocol/SyncOperation').SyncOperation;
+  readonly prepareRemoteOperation?: (
+    update: import('../protocol/SyncOperation').SyncOperation,
+  ) => import('../protocol/SyncOperation').SyncOperation;
   readonly publishApplied?: (info: import('./PullApply').AppliedBatchInfo) => Promise<void> | void;
 }
 
@@ -220,9 +222,7 @@ export class ClientSyncEngine<
     return this.classifySyncError(error) === 'transient';
   }
 
-  public constructor(
-    private readonly deps: ClientSyncEngineOptions<TExtras, TTarget, TPreview>,
-  ) {
+  public constructor(private readonly deps: ClientSyncEngineOptions<TExtras, TTarget, TPreview>) {
     this.session = deps.createSession();
     this.scheduler = new SyncScheduler({
       readiness: () => ({
@@ -335,7 +335,9 @@ export class ClientSyncEngine<
       this.pullApply.reset();
       this.scheduler.resetBackoff();
       this.scheduler.resume();
-      this.logger.debug(`ClientSyncEngine activated for scope ${scopeId} with target: ${target.url}`);
+      this.logger.debug(
+        `ClientSyncEngine activated for scope ${scopeId} with target: ${target.url}`,
+      );
     });
   }
 
@@ -605,9 +607,7 @@ export class ClientSyncEngine<
           lastSyncedLog,
           lastPublicFavoriteLog,
           favoriteBehavior: localStory.favoriteBehavior ?? '',
-          favoritesFingerprint: this.deps.shouldSendFingerprint?.(
-            localStory.favoriteBehavior ?? '',
-          )
+          favoritesFingerprint: this.deps.shouldSendFingerprint?.(localStory.favoriteBehavior ?? '')
             ? await database.favoritesFingerprint(storyId)
             : null,
         });
@@ -624,14 +624,17 @@ export class ClientSyncEngine<
           // success: reporting 'ok' would let a permanently stuck pull look healthy.
           if (batchOutcome.blocked) pullFailed = true;
         } else {
-          this.logger.debug(`No new remote updates for story ${storyId} since version ${lastSyncedLog}`);
+          this.logger.debug(
+            `No new remote updates for story ${storyId} since version ${lastSyncedLog}`,
+          );
         }
 
         await this.deps.importPullExtras?.({
           scopeId: storyId,
           extras,
           handlers: this.entityHandlers,
-          applyRemoteCreate: (operation, handler) => this.pull.applyRemoteCreate(operation, handler),
+          applyRemoteCreate: (operation, handler) =>
+            this.pull.applyRemoteCreate(operation, handler),
           events: this.deps.events,
         });
       } catch (pullError) {
@@ -752,7 +755,9 @@ export class ClientSyncEngine<
         return 'offline';
       }
       if (this.isProtocolMismatchError(error)) {
-        this.logger.debug(`Sync refused for story ${storyId}: the server needs a newer sync protocol.`);
+        this.logger.debug(
+          `Sync refused for story ${storyId}: the server needs a newer sync protocol.`,
+        );
         this.deps.notifier.protocolMismatch?.();
         return 'failed';
       }

@@ -7,12 +7,7 @@ import type {
 import type { ConflictRow, ConflictStorePort } from '../ports/ConflictStorePort';
 import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
 import type { TransportPort } from '../ports/TransportPort';
-import type {
-  PullRequest,
-  PullResponse,
-  PushRequest,
-  PushResponse,
-} from '../protocol/Transport';
+import type { PullRequest, PullResponse, PushRequest, PushResponse } from '../protocol/Transport';
 import type {
   ClientEventPort,
   ClientNotifierPort,
@@ -122,9 +117,9 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
   }
 
   private sorted(rows: LocalOperationRow[]): LocalOperationRow[] {
-    return [...rows].map((row) => ({ ...row })).sort(
-      (a, b) => a.operationVersion - b.operationVersion || a.id.localeCompare(b.id),
-    );
+    return [...rows]
+      .map((row) => ({ ...row }))
+      .sort((a, b) => a.operationVersion - b.operationVersion || a.id.localeCompare(b.id));
   }
 
   public async readPushable(scopeId: string): Promise<LocalOperationRow[]> {
@@ -213,10 +208,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     }
   }
 
-  public async markBatchApplied(
-    ids: readonly string[],
-    firstServerVersion: number,
-  ): Promise<void> {
+  public async markBatchApplied(ids: readonly string[], firstServerVersion: number): Promise<void> {
     for (const [index, id] of ids.entries()) {
       await this.markApplied(id, firstServerVersion + index);
     }
@@ -303,7 +295,9 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     if (row) Object.assign(row, fields);
   }
 
-  public async favoritesFingerprint(scopeId: string): Promise<{ count: number; maxVersion: number }> {
+  public async favoritesFingerprint(
+    scopeId: string,
+  ): Promise<{ count: number; maxVersion: number }> {
     const rows = [...(this.entities.get('Favorite')?.values() ?? [])].filter(
       (row) => row.storyId === scopeId,
     );
@@ -358,7 +352,12 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
       const ids = parseJson<string[]>(conflict.localOperationIds, []);
       if (!ids.includes(operationId)) continue;
       const remaining = ids.filter((id) => id !== operationId);
-      const mutable = conflict as { localOperationIds: string; status: string; resolution: string | null; resolvedAt: Date | null };
+      const mutable = conflict as {
+        localOperationIds: string;
+        status: string;
+        resolution: string | null;
+        resolvedAt: Date | null;
+      };
       if (remaining.length > 0) {
         mutable.localOperationIds = JSON.stringify(remaining);
       } else {
@@ -532,9 +531,10 @@ export class FakeHandler implements ClientEntityHandler {
     });
   }
 
-  public async applyUpdate(
-    update: { id: string; changes?: Record<string, unknown> },
-  ): Promise<void> {
+  public async applyUpdate(update: {
+    id: string;
+    changes?: Record<string, unknown>;
+  }): Promise<void> {
     this.maybeFail(update.id);
     const table = this.database.entities.get(this.entityName)!;
     const current = table.get(update.id) ?? { id: update.id };

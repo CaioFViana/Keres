@@ -1,11 +1,7 @@
 import type { SyncPushResult } from '@keres/shared';
 import type { TransportPort } from '@keres/sync/client';
 import type { KeresAxiosInstance } from '@/src/services/api/apiClient';
-import {
-  keresV1Codec,
-  type KeresPullExtras,
-  type KeresPullPageResponse,
-} from './keresWireCodec';
+import { keresV1Codec, type KeresPullExtras, type KeresPullPageResponse } from './keresWireCodec';
 
 /**
  * The Keres Axios transport: implements the generic `TransportPort` over the app's HTTP client

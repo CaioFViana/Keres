@@ -1513,15 +1513,32 @@ same day and the original 95/95/90 restored; instead, the SQLite `adapter.test.t
 ported to both adapters as real-database `adapter.test.ts` files (entity store, client journal,
 checkpoints, transactions, server journal, misconfiguration guards), and both packages serialize
 test files (`fileParallelism: false`) because every suite recreates the same tables on the one
-test database. Postgres now measures 98.09 / 98.5 / 90.58 — all three original floors met. MySQL's
-port typechecks and its gated run passes, but no local execution against a live MySQL was possible
-in this environment (pulling the `mysql:8` image fails on Docker Hub DNS), so its first live
-measurement is the CI `verify` job, which now starts Postgres and MySQL services so the gated
-suites run there instead of measuring skips. A full
+test database. Postgres now measures 98.09 / 98.5 / 90.58 — all three original floors met. MySQL
+initially could not run locally (the `mysql:8` image pull fails on Docker Hub DNS in this
+environment; the GCR mirror works), but after the post-delivery corrections below it measures
+97.04 / 98.55 / 93.33 against a live server — all three original floors met there too. The CI
+`verify` job starts Postgres and MySQL services so the gated suites run there instead of measuring
+skips. A full
 `bun run test:report` needs the API test infrastructure (Postgres + SeaweedFS) and was not run
 end-to-end in this environment; the sync family it includes was verified per package. Publishing
 itself was not executed (no registry credentials here); note that without `private: true` a stray
 `npm publish` in a package directory would now succeed — publishing stays a deliberate release act.
+
+Post-delivery corrections (same day): the first CI run after this record exposed three defects the
+local gates had missed, each fixed at the root and re-verified against the named job. The `.js`
+extensions added to the sync source for strict Node ESM broke Jest and Metro resolution in every
+consumer (468 client suites failed to load); the source is extensionless again and
+`scripts/rewrite-dist-imports.mjs` now rewrites only the emitted `dist/` during the sync build —
+the packed tarball still imports under strict Node ESM. The generic reference handler ignored the
+push transaction (`ctx.database`) and wrote outside it: invisible on Postgres/SQLite, but on
+MySQL's REPEATABLE READ the post-write read-back saw the pre-write snapshot and the journal was
+logged with stale payloads; the handler now forwards the unit of work. The MySQL adapter's
+duplicate-key tolerance read only `error.message`, but Drizzle wraps driver errors, so the
+duplicate report sits on the cause chain — detection now walks it (`ER_DUP_ENTRY`/1062), MySQL
+test URLs gained `allowPublicKeyRetrieval=true` for `caching_sha2_password`, and
+`docker-compose.test.yml` grew a `mysql-test` service. Re-verification: client 909/909 suites
+(9737 tests), sync-fuzz 24/24 seeds against the real API, e2e pages and online green, desktop
+SQLite smoke green in Electron, MySQL adapter 57/57 against a live server.
 
 ---
 

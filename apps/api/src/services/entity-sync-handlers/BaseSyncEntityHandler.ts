@@ -11,10 +11,12 @@ import {
   omitSyncImmutableFields,
   SYNC_CLIENT_IMMUTABLE_FIELD_SET,
 } from '@keres/shared';
-import type { SQL } from 'drizzle-orm';
-import { and, count, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { StaleVersionError, type EntityStore, type UnitOfWork } from '@keres/sync';
+import { createEntityMechanics, type EntityMechanics } from '@keres/sync/server';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 import { db, type CompatibleDb } from '@/db';
+import { createSyncAdapter } from '@/db/chooseDB';
 import { items, scenes } from '@/db/schema';
 import { getApiEntityTable } from '@/services/entity-sync-handlers/ApiEntityTableRegistry';
 import { syncValuesMatch } from './syncValueComparison';
@@ -243,6 +245,27 @@ export abstract class BaseSyncEntityHandler<
     return this.table[name];
   }
 
+  private mechanicsCache: EntityMechanics<SyncEntityRow> | undefined;
+
+  /**
+   * The generic OCC/tombstone/lookup mechanics from `@keres/sync`, over this entity's adapter
+   * store. Built lazily from the dialect adapter `chooseDB` binds (its natural key is this
+   * handler's own declaration) and cached per handler instance.
+   */
+  protected get mechanics(): EntityMechanics<SyncEntityRow> {
+    this.mechanicsCache ??= createEntityMechanics<SyncEntityRow>(
+      createSyncAdapter({ [this.entityName]: this.naturalKey }).entityStore(
+        this.entityName,
+      ) as EntityStore<SyncEntityRow>,
+    );
+    return this.mechanicsCache;
+  }
+
+  /** The caller's transaction handle as the mechanics' unit of work. */
+  protected asUnitOfWork(database?: CompatibleDb): UnitOfWork | undefined {
+    return database as unknown as UnitOfWork | undefined;
+  }
+
   constructor(
     idColumnName: string,
     versionColumnName: string,
@@ -271,12 +294,8 @@ export abstract class BaseSyncEntityHandler<
     id: string,
     database: CompatibleDb = db,
   ): Promise<SyncStoredEntityFor<CreateType> | undefined> {
-    const results = await database
-      .select()
-      .from(this.table)
-      .where(eq(this.column(this.idColumnName), id))
-      .limit(1);
-    return results.at(0) as SyncStoredEntityFor<CreateType> | undefined;
+    const row = await this.mechanics.findById(id, this.asUnitOfWork(database));
+    return row as SyncStoredEntityFor<CreateType> | undefined;
   }
 
   async findLiveTwin(
@@ -287,23 +306,7 @@ export abstract class BaseSyncEntityHandler<
     if (this.naturalKey.length === 0 || !this.storyIdColumnName || !this.isDeletedColumnName) {
       return undefined;
     }
-    const fields = row as Record<string, unknown>;
-    const conditions = [
-      eq(this.column(this.storyIdColumnName), storyId),
-      eq(this.column(this.isDeletedColumnName), false),
-      ne(this.column(this.idColumnName), String(fields[this.idColumnName] ?? '')),
-      ...this.naturalKey.map((field) =>
-        fields[field] === null || fields[field] === undefined
-          ? isNull(this.column(field))
-          : eq(this.column(field), fields[field]),
-      ),
-    ];
-    const results = await database
-      .select()
-      .from(this.table)
-      .where(and(...conditions))
-      .limit(1);
-    return results.at(0) as SyncEntityRow | undefined;
+    return this.mechanics.findLiveTwin(storyId, row, this.asUnitOfWork(database));
   }
 
   async findByIdOrThrow(
@@ -321,14 +324,14 @@ export abstract class BaseSyncEntityHandler<
     if (!this.storyIdColumnName || storyIds.length === 0) {
       return 0;
     }
-    const conditions = [inArray(this.column(this.storyIdColumnName), storyIds)];
     if (this.isDeletedColumnName) {
-      conditions.push(eq(this.column(this.isDeletedColumnName), false));
+      return this.mechanics.countForScopes(storyIds, this.asUnitOfWork(database));
     }
+    // No tombstone column declared: the store's live count cannot apply, so count plainly.
     const [row] = await database
       .select({ count: count() })
       .from(this.table)
-      .where(and(...conditions));
+      .where(inArray(this.column(this.storyIdColumnName), storyIds));
     return row?.count ?? 0;
   }
 
@@ -348,14 +351,10 @@ export abstract class BaseSyncEntityHandler<
     if (!this.isDeletedColumnName) {
       return [];
     }
-    const conditions = [eq(this.column(this.isDeletedColumnName), true)];
-    if (storyId && this.storyIdColumnName) {
-      conditions.push(eq(this.column(this.storyIdColumnName), storyId));
-    }
-    const rows = await database
-      .select()
-      .from(this.table)
-      .where(and(...conditions));
+    const rows = await this.mechanics.findDeleted(
+      this.storyIdColumnName ? storyId : undefined,
+      this.asUnitOfWork(database),
+    );
     return rows.map((r) => {
       const row = r as Record<string, unknown>;
       const id = row[this.idColumnName];
@@ -383,7 +382,7 @@ export abstract class BaseSyncEntityHandler<
    */
   isDeletedRow(entity: SyncEntityRow): boolean {
     if (!this.isDeletedColumnName) return false;
-    return !!(entity as Record<string, unknown>)[this.isDeletedColumnName];
+    return this.mechanics.isDeletedRow(entity);
   }
 
   abstract create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void>;
@@ -433,7 +432,6 @@ export abstract class BaseSyncEntityHandler<
     const changes: Record<string, unknown> = {
       ...validatedChanges,
       updatedAt: clientOperationTime, // Use client's operationTime for updatedAt
-      [this.versionColumnName]: sql`${this.column(this.versionColumnName)} + 1` as SQL<number>,
     };
 
     if (restoreRequested && this.isDeletedColumnName && this.deletedAtColumnName) {
@@ -443,23 +441,20 @@ export abstract class BaseSyncEntityHandler<
 
     // The `checkVersionConflict` above only compares against the version this request read
     // before its transaction started - it can't see a second transaction that reads the same
-    // base version and commits first. Guarding the write itself with `version = <base>` closes
-    // that gap: Postgres serializes the two UPDATEs via row lock, the loser's WHERE no longer
-    // matches once the winner has committed a new version, and `.returning()` coming back empty
-    // is how we tell "genuinely raced" apart from "row just doesn't exist" (already ruled out by
-    // `currentEntity` being loaded above).
-    const [updated] = await database
-      .update(this.table)
-      .set(changes)
-      .where(
-        and(
-          eq(this.column(this.idColumnName), update.id!),
-          eq(this.column(this.versionColumnName), this.readVersion(currentEntity)),
-        ),
-      )
-      .returning({ id: this.column(this.idColumnName) });
-
-    if (!updated) {
+    // base version and commits first. The guarded write closes that gap: inside the push
+    // transaction (which holds the story lock) the store re-reads the row and refuses a stale
+    // base, so the loser conflicts instead of silently overwriting the winner.
+    try {
+      await this.mechanics.applyGuardedWrite(
+        {
+          id: update.id!,
+          expectedVersion: this.readVersion(currentEntity),
+          changes,
+        },
+        this.asUnitOfWork(database),
+      );
+    } catch (error) {
+      if (!(error instanceof StaleVersionError)) throw error;
       throw new SyncConflictError(
         'version_conflict',
         `Conflict: ${this.entityName} ${update.id} was modified concurrently.`,
@@ -493,23 +488,18 @@ export abstract class BaseSyncEntityHandler<
 
     const clientOperationTime = this.parseOperationTime(update.operationTime);
 
-    const [deleted] = await database
-      .update(this.table)
-      .set({
-        [this.isDeletedColumnName]: true,
-        [this.deletedAtColumnName]: clientOperationTime, // Use client's operationTime for deletedAt
-        [this.versionColumnName]: sql`${this.column(this.versionColumnName)} + 1` as SQL<number>,
-        updatedAt: clientOperationTime, // Use client's operationTime for updatedAt
-      })
-      .where(
-        and(
-          eq(this.column(this.idColumnName), update.id!),
-          eq(this.column(this.versionColumnName), this.readVersion(currentEntity)),
-        ),
-      )
-      .returning({ id: this.column(this.idColumnName) });
-
-    if (!deleted) {
+    try {
+      await this.mechanics.applyTombstone(
+        {
+          id: update.id!,
+          expectedVersion: this.readVersion(currentEntity),
+          at: clientOperationTime.toISOString(),
+          extraChanges: { updatedAt: clientOperationTime },
+        },
+        this.asUnitOfWork(database),
+      );
+    } catch (error) {
+      if (!(error instanceof StaleVersionError)) throw error;
       throw new SyncConflictError(
         'version_conflict',
         `Conflict: ${this.entityName} ${update.id} was modified concurrently.`,
@@ -584,15 +574,16 @@ export abstract class BaseSyncEntityHandler<
       );
     }
 
-    if (clientVersion === serverVersion) {
-      return;
+    try {
+      this.mechanics.assertBaseVersion(entityId, clientVersion, serverVersion);
+    } catch (error) {
+      if (!(error instanceof StaleVersionError)) throw error;
+      throw new SyncConflictError(
+        'version_conflict',
+        `Conflict: ${this.entityName} ${entityId} is outdated. Client base version ${clientVersion} != server version ${serverVersion}.`,
+        { clientVersion, serverVersion },
+      );
     }
-
-    throw new SyncConflictError(
-      'version_conflict',
-      `Conflict: ${this.entityName} ${entityId} is outdated. Client base version ${clientVersion} != server version ${serverVersion}.`,
-      { clientVersion, serverVersion },
-    );
   }
 
   sanitizePayloadForLog(update: StoryUpdate, actingUserId: string): Record<string, unknown> {

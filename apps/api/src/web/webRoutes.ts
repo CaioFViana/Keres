@@ -221,6 +221,24 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
           tags: ['Client'],
         },
       })
+      // The landing's blog: list and post detail are the same single page reading its path,
+      // like the legal documents. Registered before the API fallback would redirect a reload to /.
+      .get('/news', ({ set }) => serveLandingDocument(landing, set), {
+        detail: {
+          summary: 'News list page of the landing',
+          description:
+            'The landing page opened on its official posts list. 404 while the landing is off or not built.',
+          tags: ['Client'],
+        },
+      })
+      .get('/news/*', ({ set }) => serveLandingDocument(landing, set), {
+        detail: {
+          summary: 'News post page of the landing',
+          description:
+            'The landing page opened on one official post. 404 while the landing is off or not built.',
+          tags: ['Client'],
+        },
+      })
       .get(
         '/favicon.ico',
         ({ set }) => {

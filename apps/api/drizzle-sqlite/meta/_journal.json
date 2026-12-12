@@ -491,6 +491,13 @@
       "when": 1792712304397,
       "tag": "0069_registration_require_account",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1797112094324,
+      "tag": "0070_nostalgic_fat_cobra",
+      "breakpoints": true
     }
   ]
 }

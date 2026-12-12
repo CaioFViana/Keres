@@ -331,6 +331,15 @@ const PublicProfileScreen = () => {
           {t('author_page_view')}
         </Button>
       ) : null}
+      <Button
+        variant="secondary"
+        icon="newspaper-outline"
+        onPress={() => navigation.navigate('MyNewsPosts', { serverId: server.id })}
+        style={styles.viewPage}
+        testID="author-page-my-posts"
+      >
+        {t('news_my_posts_title')}
+      </Button>
     </KeyboardAwareScreen>
   );
 };

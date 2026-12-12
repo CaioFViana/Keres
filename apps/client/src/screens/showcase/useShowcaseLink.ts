@@ -6,7 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Platform } from 'react-native';
 import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schemas/servers';
-import type { ShowcaseStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type {
+  ShowcaseSourceParams,
+  ShowcaseStackParamList,
+} from '@/src/navigation/stacks/StorySelectionStack';
 import { showcaseApiService } from '@/src/services/api/ShowcaseApiService';
 import { createServerService } from '@/src/services/servers/ServerService';
 import {
@@ -33,8 +36,14 @@ const PROBLEM_KEYS: Record<ShowcaseLinkProblem, string> = {
  * what it points at, or what is wrong with it), and opened inside the app. A link of a server the person
  * registered opens as theirs; one of any other server is first asked whether it has a public site at all, and
  * opens as a guest.
+ *
+ * `onOpenSource` is for a screen that lives in another stack (the News drawer entry): the same
+ * resolution and guest probe run, but the opened source is handed to the caller instead of being
+ * navigated to a showcase page - every link target opens that server's News, whoever linked to what.
  */
-export function useShowcaseLink() {
+export function useShowcaseLink(options?: {
+  onOpenSource?: (source: ShowcaseSourceParams) => void;
+}) {
   const { t } = useTranslation();
   const db = useDrizzle();
   const navigation = useNavigation<Navigation>();
@@ -99,6 +108,10 @@ export function useShowcaseLink() {
           setBusy(false);
         }
       }
+      if (options?.onOpenSource) {
+        options.onOpenSource(source);
+        return;
+      }
       const { target } = link;
       switch (target.kind) {
         case 'story':
@@ -123,7 +136,7 @@ export function useShowcaseLink() {
           return;
       }
     },
-    [navigation, t],
+    [navigation, t, options],
   );
 
   const open = useCallback(() => {

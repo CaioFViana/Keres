@@ -73,6 +73,12 @@ export function buildStorySelectionMenu({
           icon: 'storefront-outline',
         },
         {
+          id: 'NewsDrawer',
+          route: 'NewsDrawer',
+          label: t('news_title'),
+          icon: 'newspaper-outline',
+        },
+        {
           id: 'FriendshipDrawer',
           route: 'FriendshipDrawer',
           label: t('manage_friendships'),

@@ -21,6 +21,9 @@ import MessageInboxScreen from '@/src/screens/enter-stack/social/MessageInboxScr
 import ImportStoryScreen from '@/src/screens/enter-stack/story-entry/ImportStoryScreen';
 import ShowcaseAuthorScreen from '@/src/screens/showcase/ShowcaseAuthorScreen';
 import ShowcaseBrowseScreen from '@/src/screens/showcase/ShowcaseBrowseScreen';
+import ShowcaseNewsBrowseScreen from '@/src/screens/showcase/ShowcaseNewsBrowseScreen';
+import ShowcaseNewsHomeScreen from '@/src/screens/showcase/ShowcaseNewsHomeScreen';
+import ShowcasePostScreen from '@/src/screens/showcase/ShowcasePostScreen';
 import ShowcaseHomeScreen from '@/src/screens/showcase/ShowcaseHomeScreen';
 import ShowcasePackScreen from '@/src/screens/showcase/ShowcasePackScreen';
 import ShowcaseStoryScreen from '@/src/screens/showcase/ShowcaseStoryScreen';
@@ -30,6 +33,8 @@ import PackListScreen from '@/src/screens/packs/PackListScreen';
 import ShippedPacksScreen from '@/src/screens/packs/ShippedPacksScreen';
 import MyProfileScreen from '@/src/screens/enter-stack/account/MyProfileScreen';
 import PublicProfileScreen from '@/src/screens/enter-stack/account/PublicProfileScreen';
+import MyNewsPostsScreen from '@/src/screens/enter-stack/account/MyNewsPostsScreen';
+import NewsPostEditorScreen from '@/src/screens/enter-stack/account/NewsPostEditorScreen';
 import ServerDetailScreen from '@/src/screens/enter-stack/servers/ServerDetailScreen';
 import ServerManagementScreen from '@/src/screens/enter-stack/servers/ServerManagementScreen';
 import ServerPaymentHistoryScreen from '@/src/screens/enter-stack/servers/ServerPaymentHistoryScreen';
@@ -68,6 +73,8 @@ export type ServerManagementStackParamList = {
   MyProfile: { serverId: string };
   PublicProfile: { serverId: string };
   ChangePassword: { serverId: string };
+  MyNewsPosts: { serverId: string };
+  NewsPostEditor: { serverId: string; postId?: string };
 };
 
 export type FriendshipStackParamList = {
@@ -112,6 +119,23 @@ export type ShowcaseStackParamList = {
   ShowcaseStory: ShowcaseSourceParams & { storyId: string };
   ShowcaseAuthor: ShowcaseSourceParams & { username: string };
   ShowcasePack: ShowcaseSourceParams & { packId: string };
+  ShowcasePostDetail: ShowcaseSourceParams & {
+    kind: import('@keres/shared').NewsPostKind;
+    postId: string;
+  };
+};
+
+/**
+ * The News stack: its own drawer entry, outside the showcase's tabs. The home lists the servers;
+ * the browse holds the two collections apart - official News and the authors' Timeline.
+ */
+export type NewsStackParamList = {
+  NewsHome: undefined;
+  NewsBrowse: ShowcaseSourceParams & { tab?: 'news' | 'timeline' };
+  ShowcasePostDetail: ShowcaseSourceParams & {
+    kind: import('@keres/shared').NewsPostKind;
+    postId: string;
+  };
 };
 
 /**
@@ -131,6 +155,7 @@ export type StorySelectionDrawerParamList = {
   ExampleStories: undefined;
   PacksDrawer: NavigatorScreenParams<PacksStackParamList>;
   ShowcaseDrawer: NavigatorScreenParams<ShowcaseStackParamList>;
+  NewsDrawer: NavigatorScreenParams<NewsStackParamList>;
   Settings: NavigatorScreenParams<SettingsStackParamList>;
   HelpDrawer: NavigatorScreenParams<HelpStackParamList>;
 };
@@ -149,6 +174,7 @@ const storySelectionStackRootScreens = new Set([
   'FriendshipList',
   'PackList',
   'ShowcaseHome',
+  'NewsHome',
   // The same reason as the story's drawer: the root of a stack opened from the menu shows no arrow.
   'HelpIndex',
   // The settings stack's own root: the drawer entry it sits behind is called `Settings`.
@@ -236,6 +262,16 @@ const ServerManagementStackNavigator = () => {
         name="ChangePassword"
         component={ChangePasswordScreen}
         options={{ headerTitle: t('change_password_title') }}
+      />
+      <ServerManagementStack.Screen
+        name="MyNewsPosts"
+        component={MyNewsPostsScreen}
+        options={{ headerTitle: t('news_my_posts_title') }}
+      />
+      <ServerManagementStack.Screen
+        name="NewsPostEditor"
+        component={NewsPostEditorScreen}
+        options={{ headerTitle: t('news_editor_new_title') }}
       />
     </ServerManagementStack.Navigator>
   );
@@ -351,7 +387,42 @@ const ShowcaseStackNavigator = () => {
         component={ShowcaseStoryScreen}
         options={{ headerTitle: t('showcase_story_title') }}
       />
+      <ShowcaseStack.Screen
+        name="ShowcasePostDetail"
+        component={ShowcasePostScreen}
+        options={{ headerTitle: t('news_post_title') }}
+      />
     </ShowcaseStack.Navigator>
+  );
+};
+
+const NewsStack = createNativeStackNavigator<NewsStackParamList>();
+
+const NewsStackNavigator = () => {
+  const { t } = useTranslation();
+
+  return (
+    <NewsStack.Navigator
+      screenOptions={{
+        headerShown: false, // Header is managed by the Drawer Navigator
+      }}
+    >
+      <NewsStack.Screen
+        name="NewsHome"
+        component={ShowcaseNewsHomeScreen}
+        options={{ headerTitle: t('news_title') }}
+      />
+      <NewsStack.Screen
+        name="NewsBrowse"
+        component={ShowcaseNewsBrowseScreen}
+        options={{ headerTitle: t('news_title') }}
+      />
+      <NewsStack.Screen
+        name="ShowcasePostDetail"
+        component={ShowcasePostScreen}
+        options={{ headerTitle: t('news_post_title') }}
+      />
+    </NewsStack.Navigator>
   );
 };
 
@@ -472,6 +543,16 @@ const StorySelectionNavigator = () => {
                 drawerIcon: drawerIcon('storefront-outline'),
               }}
               listeners={drawerItemListeners('ShowcaseDrawer', 'ShowcaseHome')}
+            />
+            <Drawer.Screen
+              name="NewsDrawer"
+              component={NewsStackNavigator}
+              options={{
+                title: t('news_title'),
+                drawerLabel: t('news_title'),
+                drawerIcon: drawerIcon('newspaper-outline'),
+              }}
+              listeners={drawerItemListeners('NewsDrawer', 'NewsHome')}
             />
             <Drawer.Screen
               name="FriendshipDrawer"

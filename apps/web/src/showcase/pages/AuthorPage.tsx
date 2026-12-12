@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import type { ProfileLink, ShowcaseAuthorPage } from '@keres/shared';
-import { fetchAuthor } from '@/showcase/api/showcaseApi';
+import { fetchAuthor, fetchAuthorPosts } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
+import { PostCard } from '@/showcase/components/PostCard';
 import { StoryCard } from '@/showcase/components/StoryCard';
+import { usePostList } from '@/showcase/hooks/usePostList';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
 import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
 import { storyCountLabel } from '@/showcase/format';
@@ -34,6 +36,16 @@ export function AuthorPage() {
   const { status: authStatus } = useShowcaseAuth();
   const [page, setPage] = useState<ShowcaseAuthorPage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The author's own timeline: their user posts only (never the official ones), newest first.
+  const {
+    posts,
+    error: postsError,
+    hasMore: postsHasMore,
+    showMore: showMorePosts,
+    react,
+  } = usePostList(`author-posts:${username}`, (offset, limit) =>
+    fetchAuthorPosts(username, offset, limit),
+  );
 
   useEffect(() => {
     // What an author shows depends on who is looking (an adults-only shelf): a viewer change asks again.
@@ -126,6 +138,33 @@ export function AuthorPage() {
             <StoryCard key={story.storyId} story={story} />
           ))}
         </div>
+      </section>
+
+      <section className="author-stories thread-col">
+        <h2 data-thread-knot data-thread-tint={vars?.['--story-primary']}>
+          {t('author.postsTitle')}
+        </h2>
+        {postsError && <p className="error-text">{postsError}</p>}
+        {posts && posts.length === 0 && <p className="empty">{t('author.postsEmpty')}</p>}
+        {posts && posts.length > 0 && (
+          <div className="entry-list">
+            {posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                detailPath={`/timeline/${encodeURIComponent(post.id)}`}
+                onReact={react}
+              />
+            ))}
+          </div>
+        )}
+        {postsHasMore && (
+          <div className="show-more">
+            <button type="button" className="button-secondary" onClick={showMorePosts}>
+              {t('post.showMore')}
+            </button>
+          </div>
+        )}
       </section>
     </ThreadPage>
   );

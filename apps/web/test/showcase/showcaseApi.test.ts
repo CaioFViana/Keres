@@ -2,17 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearUnlockToken,
   fetchAuthor,
+  fetchAuthorPosts,
   fetchAuthors,
   fetchConfig,
   fetchCoverUrl,
   fetchDownloadUrl,
   fetchFacets,
   fetchManuscriptDownloadUrl,
+  fetchNews,
   fetchPack,
   fetchPacks,
+  fetchPostDetail,
   fetchReaderUrl,
   fetchStories,
   fetchStory,
+  postMediaUrl,
+  reactToPost,
   readUnlockToken,
   storeUnlockToken,
   unlockStory,
@@ -67,6 +72,49 @@ afterEach(() => {
   vi.unstubAllGlobals();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   sessionStorage.clear();
+});
+
+describe('news and timeline posts', () => {
+  it('reads a feed page with its total from the header', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: [{ id: 'p1' }], total: 21 }));
+
+    await expect(fetchNews(0, 20)).resolves.toEqual({ items: [{ id: 'p1' }], total: 21 });
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/news?limit=20&offset=0');
+  });
+
+  it('asks for one author’s posts under their name', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: [], total: 0 }));
+
+    await expect(fetchAuthorPosts('ana maria', 20, 20)).resolves.toEqual({ items: [], total: 0 });
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/public/authors/ana%20maria/posts?limit=20&offset=20',
+    );
+  });
+
+  it('opens a post from the collection it belongs to', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: { id: 'p1' } }));
+
+    await fetchPostDetail('user', 'p1');
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/timeline/p1');
+  });
+
+  it('reacts with the session and answers the new aggregate', async () => {
+    sessionStorage.setItem('keres_showcase_session', 'jwt-1');
+    const summary = { counts: { like: 1 }, total: 1, mine: 'like' };
+    fetchMock.mockResolvedValueOnce(respond({ body: summary }));
+
+    await expect(reactToPost('p1', 'like')).resolves.toEqual(summary);
+
+    const [, options] = fetchMock.mock.calls[0];
+    expect(options.method).toBe('PUT');
+    expect(options.headers.Authorization).toBe('Bearer jwt-1');
+    expect(JSON.parse(options.body)).toEqual({ reaction: 'like' });
+  });
+
+  it('builds the plain address of a post image', () => {
+    expect(postMediaUrl('p1', 'ab cd')).toBe('/api/public/news-posts/p1/media/ab%20cd');
+  });
 });
 
 describe('unlock tokens', () => {

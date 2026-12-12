@@ -6,8 +6,11 @@ import { AboutPage } from './pages/AboutPage';
 import { AuthorPage } from './pages/AuthorPage';
 import { AuthorsPage } from './pages/AuthorsPage';
 import { HomePage } from './pages/HomePage';
+import { NewsPage } from './pages/NewsPage';
 import { PackPage } from './pages/PackPage';
 import { PacksPage } from './pages/PacksPage';
+import { PostDetailPage } from './pages/PostDetailPage';
+import { TimelinePage } from './pages/TimelinePage';
 import { ReaderPage } from './pages/ReaderPage';
 import { StoryPage } from './pages/StoryPage';
 import { ShowcaseThemeProvider } from './theme/ShowcaseThemeProvider';
@@ -29,6 +32,10 @@ export function ShowcaseApp() {
               <Route path="/story/:storyId/read/:publicationId" element={<ReaderPage />} />
               <Route path="/authors" element={<AuthorsPage />} />
               <Route path="/author/:username" element={<AuthorPage />} />
+              <Route path="/news" element={<NewsPage />} />
+              <Route path="/news/:postId" element={<PostDetailPage kind="official" />} />
+              <Route path="/timeline" element={<TimelinePage />} />
+              <Route path="/timeline/:postId" element={<PostDetailPage kind="user" />} />
               <Route path="/packs" element={<PacksPage />} />
               <Route path="/pack/:packId" element={<PackPage />} />
               <Route path="/about" element={<AboutPage />} />

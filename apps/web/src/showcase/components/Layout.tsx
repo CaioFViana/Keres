@@ -86,6 +86,8 @@ export function Layout({ children }: { children: ReactNode }) {
               </a>
             )}
             <Link to="/">{t('nav.stories')}</Link>
+            <Link to="/news">{t('nav.news')}</Link>
+            <Link to="/timeline">{t('nav.timeline')}</Link>
             <Link to="/authors">{t('nav.authors')}</Link>
             <Link to="/packs">{t('nav.packs')}</Link>
             <Link to="/about">{t('nav.about')}</Link>

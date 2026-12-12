@@ -5,6 +5,7 @@ import {
   login as loginRequest,
   logout as logoutRequest,
   readSessionToken,
+  refreshSessionToken,
   type ShowcaseViewer,
 } from '@/showcase/api/showcaseAuth';
 
@@ -32,7 +33,9 @@ export function ShowcaseAuthProvider({ children }: { children: ReactNode }) {
   const [viewer, setViewer] = useState<ShowcaseViewer | null>(null);
 
   const refresh = useCallback(async () => {
-    const token = readSessionToken();
+    // A tab left open past the access token's hour renews from its refresh token instead of
+    // silently falling back to anonymous.
+    const token = readSessionToken() ?? (await refreshSessionToken());
     if (!token) {
       setViewer(null);
       setStatus('anonymous');

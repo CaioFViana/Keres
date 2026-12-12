@@ -5,7 +5,9 @@ import {
   fetchViewer,
   login,
   logout,
+  readRefreshToken,
   readSessionToken,
+  refreshSessionToken,
 } from '@/showcase/api/showcaseAuth';
 import { ShowcaseAuthProvider, seesNsfwOf } from '@/showcase/auth/ShowcaseAuthProvider';
 import { Layout } from '@/showcase/components/Layout';
@@ -73,6 +75,48 @@ describe('showcase session requests', () => {
     });
     clearSessionToken();
     expect(readSessionToken()).toBeNull();
+  });
+
+  it('keeps the refresh token login handed out, beside the access token', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ accessToken: 'abc', refreshToken: 'r1' }))
+      .mockResolvedValueOnce(json(viewer));
+
+    await expect(login('ana', 'secret')).resolves.toEqual(viewer);
+
+    expect(readSessionToken()).toBe('abc');
+    expect(readRefreshToken()).toBe('r1');
+    clearSessionToken();
+    expect(readRefreshToken()).toBeNull();
+  });
+
+  it('renews a stale access token through the refresh token and asks again', async () => {
+    sessionStorage.setItem('keres_showcase_session', 'old');
+    sessionStorage.setItem('keres_showcase_refresh', 'r1');
+    fetchMock
+      .mockResolvedValueOnce(json({}, 401))
+      .mockResolvedValueOnce(json({ accessToken: 'new', refreshToken: 'r2' }))
+      .mockResolvedValueOnce(json(viewer));
+
+    await expect(fetchViewer('old')).resolves.toEqual(viewer);
+
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ refreshToken: 'r1' });
+    expect(readSessionToken()).toBe('new');
+    expect(readRefreshToken()).toBe('r2');
+  });
+
+  it('forgets both tokens when the renewal is refused, and asks for none when none is kept', async () => {
+    sessionStorage.setItem('keres_showcase_session', 'old');
+    sessionStorage.setItem('keres_showcase_refresh', 'r1');
+    fetchMock.mockResolvedValueOnce(json({}, 401));
+
+    await expect(refreshSessionToken()).resolves.toBeNull();
+    expect(readSessionToken()).toBeNull();
+    expect(readRefreshToken()).toBeNull();
+
+    fetchMock.mockClear();
+    await expect(refreshSessionToken()).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('reports the server message of a refused sign-in, or a plain one without it', async () => {

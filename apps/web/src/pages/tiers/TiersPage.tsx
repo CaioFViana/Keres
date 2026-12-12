@@ -22,6 +22,10 @@ const emptyForm: TierCreateInput = {
   maxCommentsPerStory: null,
   maxContributorsPerStory: null,
   maxMessagesPerDay: null,
+  maxNewsPostsPerDay: null,
+  maxNewsMediaBytesPerPost: null,
+  maxNewsImagesPerPost: null,
+  maxNewsStorageBytesTotal: null,
   priceMonthlyCents: null,
   priceYearlyCents: null,
   playMonthlyProductId: null,
@@ -102,6 +106,10 @@ export function TiersPage() {
       maxCommentsPerStory: tier.maxCommentsPerStory ?? null,
       maxContributorsPerStory: tier.maxContributorsPerStory ?? null,
       maxMessagesPerDay: tier.maxMessagesPerDay,
+      maxNewsPostsPerDay: tier.maxNewsPostsPerDay ?? null,
+      maxNewsMediaBytesPerPost: tier.maxNewsMediaBytesPerPost ?? null,
+      maxNewsImagesPerPost: tier.maxNewsImagesPerPost ?? null,
+      maxNewsStorageBytesTotal: tier.maxNewsStorageBytesTotal ?? null,
       priceMonthlyCents: tier.priceMonthlyCents ?? null,
       priceYearlyCents: tier.priceYearlyCents ?? null,
       playMonthlyProductId: tier.playMonthlyProductId ?? null,
@@ -138,6 +146,8 @@ export function TiersPage() {
       form.maxCommentsPerStory,
       form.maxContributorsPerStory,
       form.maxMessagesPerDay,
+      form.maxNewsPostsPerDay,
+      form.maxNewsImagesPerPost,
     ];
     if (
       ceilings.some(
@@ -296,6 +306,21 @@ export function TiersPage() {
               {t('tiers.contributorsNote')}
             </p>
             {limitInput(t('tiers.maxMessagesPerDay'), 'maxMessagesPerDay')}
+            {limitInput(t('tiers.maxNewsPostsPerDay'), 'maxNewsPostsPerDay')}
+            {limitInput(t('tiers.maxNewsImagesPerPost'), 'maxNewsImagesPerPost')}
+            <StorageLimitInput
+              key={`${formVersion}-news-media`}
+              label={t('tiers.maxNewsMediaBytesPerPost')}
+              value={form.maxNewsMediaBytesPerPost ?? null}
+              onChange={(bytes) => setForm((f) => ({ ...f, maxNewsMediaBytesPerPost: bytes }))}
+            />
+            <StorageLimitInput
+              key={`${formVersion}-news-total`}
+              label={t('tiers.maxNewsStorageBytesTotal')}
+              value={form.maxNewsStorageBytesTotal ?? null}
+              onChange={(bytes) => setForm((f) => ({ ...f, maxNewsStorageBytesTotal: bytes }))}
+            />
+
             <label className="checkbox-label switch">
               <input
                 type="checkbox"
@@ -390,6 +415,8 @@ export function TiersPage() {
                     tier.maxContributorsPerStory ?? '∞',
                   )}
                   {fact(t('tiers.columnMaxMessagesPerDay'), tier.maxMessagesPerDay ?? '∞')}
+                  {fact(t('tiers.maxNewsPostsPerDay'), tier.maxNewsPostsPerDay ?? '∞')}
+                  {fact(t('tiers.maxNewsImagesPerPost'), tier.maxNewsImagesPerPost ?? '∞')}
                 </dl>
               </section>
               <section aria-label={t('tiers.groupStorage')}>
@@ -400,6 +427,14 @@ export function TiersPage() {
                     formatStorage(tier.maxStorageBytesPerStory),
                   )}
                   {fact(t('tiers.columnMaxStorageTotal'), formatStorage(tier.maxStorageBytesTotal))}
+                  {fact(
+                    t('tiers.maxNewsMediaBytesPerPost'),
+                    formatStorage(tier.maxNewsMediaBytesPerPost ?? null),
+                  )}
+                  {fact(
+                    t('tiers.maxNewsStorageBytesTotal'),
+                    formatStorage(tier.maxNewsStorageBytesTotal ?? null),
+                  )}
                 </dl>
               </section>
               <section aria-label={t('tiers.groupPrices')}>

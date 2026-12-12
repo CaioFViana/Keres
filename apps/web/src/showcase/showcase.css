@@ -1221,3 +1221,109 @@ a.download-button {
     transition: none;
   }
 }
+
+/* News and Timeline posts: cards in the feeds, the opened post, and the reaction row. */
+.badge-admin {
+  color: var(--color-primary);
+  border-color: currentColor;
+}
+
+.post-card-cover {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.post-card-cover img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.post-reference {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.reaction-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.reaction-btn,
+.reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.reaction-btn {
+  cursor: pointer;
+}
+
+.reaction-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.reaction-btn.is-mine {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft, var(--color-surface));
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.reaction-hint {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.post-detail-page .post-meta {
+  margin: 10px 0 16px;
+}
+
+.post-body {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.post-gallery {
+  display: grid;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.post-gallery figure {
+  margin: 0;
+}
+
+.post-gallery img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.post-gallery figcaption {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.post-detail-page .reaction-bar {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}

@@ -1,4 +1,9 @@
 import type {
+  NewsPostDetail,
+  NewsPostKind,
+  NewsPostReactionSummary,
+  NewsPostSummary,
+  PostReaction,
   ShowcaseAuthorCard,
   ShowcaseAuthorPage,
   ShowcaseFacets,
@@ -300,4 +305,94 @@ export async function fetchPack(packId: string): Promise<ShowcasePackDetail> {
     throw new Error(await readError(response));
   }
   return response.json();
+}
+
+/** One page of a post feed, with how many posts match in all. */
+export interface PostPageResult {
+  items: NewsPostSummary[];
+  total: number;
+}
+
+async function fetchPostPage(path: string, offset: number, limit: number): Promise<PostPageResult> {
+  const response = await fetch(`${path}?limit=${limit}&offset=${offset}`, {
+    headers: sessionHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  const items = (await response.json()) as NewsPostSummary[];
+  return { items, total: totalOf(response) ?? items.length };
+}
+
+/** The official News feed: the administrators' posts, newest first. */
+export function fetchNews(offset: number, limit: number): Promise<PostPageResult> {
+  return fetchPostPage('/api/public/news', offset, limit);
+}
+
+/** The global Timeline feed: every author's published user posts, newest first. */
+export function fetchTimeline(offset: number, limit: number): Promise<PostPageResult> {
+  return fetchPostPage('/api/public/timeline', offset, limit);
+}
+
+/** One author's timeline: only their user posts, never the official ones. */
+export function fetchAuthorPosts(
+  username: string,
+  offset: number,
+  limit: number,
+): Promise<PostPageResult> {
+  return fetchPostPage(`/api/public/authors/${encodeURIComponent(username)}/posts`, offset, limit);
+}
+
+/** One post opened: its whole body and every image. */
+export async function fetchPostDetail(kind: NewsPostKind, postId: string): Promise<NewsPostDetail> {
+  const base = kind === 'official' ? '/api/public/news' : '/api/public/timeline';
+  const response = await fetch(`${base}/${encodeURIComponent(postId)}`, {
+    headers: sessionHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  return response.json();
+}
+
+/**
+ * Reacts to a post, or removes the reaction when the same value comes again. Answers the new
+ * aggregate, so the card can repaint without asking the server a second time.
+ */
+export async function reactToPost(
+  postId: string,
+  reaction: PostReaction,
+): Promise<NewsPostReactionSummary> {
+  const response = await fetch(`/api/public/news-posts/${encodeURIComponent(postId)}/reaction`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
+    body: JSON.stringify({ reaction }),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  return response.json();
+}
+
+/** The plain address of a post image, for when an image tag may load it as it stands. */
+export function postMediaUrl(postId: string, hash: string): string {
+  return `/api/public/news-posts/${encodeURIComponent(postId)}/media/${encodeURIComponent(hash)}`;
+}
+
+/**
+ * An adults-only post's image as an address the page can draw: fetched with the viewer's
+ * credentials (an image tag cannot send headers) and kept as a local object URL, like a cover.
+ * `null` when the image cannot be shown; the caller revokes the address when done.
+ */
+export async function fetchPostMediaObjectUrl(
+  postId: string,
+  hash: string,
+): Promise<string | null> {
+  try {
+    const response = await fetch(postMediaUrl(postId, hash), { headers: sessionHeaders() });
+    if (!response.ok) return null;
+    return URL.createObjectURL(await response.blob());
+  } catch {
+    return null;
+  }
 }

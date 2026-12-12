@@ -28,6 +28,8 @@
     "loading": "Carregando…",
     "notFound": "Este autor não tem nada em exibição.",
     "storiesTitle": "Histórias",
+    "postsTitle": "Postagens",
+    "postsEmpty": "Nada postado por aqui ainda.",
     "storyCount_one": "{{count}} história",
     "storyCount_other": "{{count}} histórias"
   },
@@ -96,7 +98,44 @@
     "stories": "Histórias",
     "about": "Sobre",
     "packs": "Pacotes",
-    "authors": "Autores"
+    "authors": "Autores",
+    "news": "Notícias",
+    "timeline": "Linha do tempo"
+  },
+  "news": {
+    "eyebrow": "Dos administradores deste servidor",
+    "title": "Notícias",
+    "intro": "Comunicados oficiais escritos por quem administra este servidor. Não são histórias nem têm linha do tempo de autor: pertencem ao servidor.",
+    "empty": "Nada foi anunciado por aqui ainda."
+  },
+  "timeline": {
+    "eyebrow": "De quem escreve neste servidor",
+    "title": "Linha do tempo",
+    "intro": "Postagens de quem publica neste servidor: teasers, trabalhos em andamento e recados aos leitores, mais novos primeiro.",
+    "empty": "Ninguém postou por aqui ainda."
+  },
+  "post": {
+    "adminBadge": "Admin",
+    "edited": "Editado",
+    "editedOn": "Editado em {{date}}",
+    "referencedStory": "História",
+    "reactions": "Reações",
+    "signInToReact": "Entre para reagir",
+    "adultHint": "Adultos verificados com sessão também veem postagens adultas aqui, depois de ativar o conteúdo adulto no perfil do app.",
+    "loading": "Carregando…",
+    "loadFailed": "Não foi possível carregar as postagens.",
+    "notFound": "Esta postagem não está aqui — pode ser rascunho, estar oculta, ou ser adulta para você.",
+    "backToNews": "← Todas as notícias",
+    "backToTimeline": "← Linha do tempo",
+    "showMore": "Mostrar mais postagens",
+    "reaction": {
+      "like": "Curtir",
+      "love": "Amar",
+      "fire": "Fogo",
+      "applause": "Aplaudir",
+      "wow": "De boca aberta",
+      "joy": "Alegria"
+    }
   },
   "pack": {
     "back": "← Todos os pacotes",

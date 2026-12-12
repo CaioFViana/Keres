@@ -41,6 +41,14 @@ const tierFields = {
   maxContributorsPerStory: z.number().int().nonnegative().nullable().optional(),
   // Zero silences the user; messages to the administrators have a fixed cap of their own.
   maxMessagesPerDay: z.number().int().nonnegative().nullable().optional(),
+  // Posts published in any rolling 24 hours; zero forbids publishing.
+  maxNewsPostsPerDay: z.number().int().nonnegative().nullable().optional(),
+  // Media bytes one post may carry, at the blob's true size; zero allows no media.
+  maxNewsMediaBytesPerPost: z.number().int().nonnegative().nullable().optional(),
+  // Images one post may carry; zero allows none.
+  maxNewsImagesPerPost: z.number().int().nonnegative().nullable().optional(),
+  // Total media bytes the account's live posts may hold, drafts included.
+  maxNewsStorageBytesTotal: z.number().int().nonnegative().nullable().optional(),
   /**
    * The Google Play subscription product ids that sell this tier (`null` = not sold in the store).
    * The Play catalog lives outside Keres, so the administrator copies the ids from the Play Console here;
@@ -143,9 +151,21 @@ export const AccountPlanSchema = z.object({
   maxCommentsPerStory: z.number().int().nullable(),
   /** Per story, like the comments cap: the ceiling a story of this plan holds, not a count the account has. */
   maxContributorsPerStory: z.number().int().nullable(),
+  /** News/Timeline posts published in any rolling 24 hours; `null` is unlimited, 0 forbids publishing. */
+  maxNewsPostsPerDay: z.number().int().nullable(),
+  /** Media bytes one post may carry; `null` is unlimited. */
+  maxNewsMediaBytesPerPost: z.number().int().nullable(),
+  /** Images one post may carry; `null` is unlimited. */
+  maxNewsImagesPerPost: z.number().int().nullable(),
+  /** Total media bytes the account's live posts may hold, drafts included; `null` is unlimited. */
+  maxNewsStorageBytesTotal: z.number().int().nullable(),
   storiesUsed: z.number().int(),
   /** Counted the way the total ceiling counts; only worked out when the plan has a total ceiling. */
   entitiesUsedTotal: z.number().int(),
+  /** Posts this account published in the last 24 hours (the rolling window of `maxNewsPostsPerDay`). */
+  newsPostsPublishedToday: z.number().int(),
+  /** Media bytes across the account's live posts, drafts included (the quantity `maxNewsStorageBytesTotal` caps). */
+  newsStorageBytesUsed: z.number().int(),
 });
 export type AccountPlan = z.infer<typeof AccountPlanSchema>;
 
@@ -172,6 +192,11 @@ export const PublicTierSchema = z.object({
   maxCommentsPerStory: z.number().int().nonnegative().nullable().default(null),
   // A server predating the ceiling caps no collaborators, which is what null (unlimited) says; zero allows none.
   maxContributorsPerStory: z.number().int().nonnegative().nullable().default(null),
+  // A server predating the posts feature has no post ceilings; null reads as unlimited.
+  maxNewsPostsPerDay: z.number().int().nonnegative().nullable().default(null),
+  maxNewsMediaBytesPerPost: z.number().int().nonnegative().nullable().default(null),
+  maxNewsImagesPerPost: z.number().int().nonnegative().nullable().default(null),
+  maxNewsStorageBytesTotal: z.number().int().nonnegative().nullable().default(null),
   /**
    * The store product ids that sell this tier on each period (`null` = not sold there). Catalog data,
    * not secrets: the app needs the id to open the purchase sheet, so it travels on the public tier.

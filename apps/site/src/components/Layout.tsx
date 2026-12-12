@@ -125,6 +125,11 @@ export function Layout({ children, home = true }: { children: ReactNode; home?: 
                   {t(`nav.${section}`)}
                 </a>
               ))}
+              {isLandingBuild && (
+                <a href="/news" data-testid="nav-news" onClick={() => setMenuOpen(false)}>
+                  {t('nav.news')}
+                </a>
+              )}
               {isLandingBuild && <LegalMenu onNavigate={() => setMenuOpen(false)} />}
               {showcaseAvailable && (
                 <a href={HOSTED_SHOWCASE_URL} data-testid="nav-showcase">

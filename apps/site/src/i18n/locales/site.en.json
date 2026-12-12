@@ -253,7 +253,34 @@
     "legal": "Legal",
     "showcase": "Showcase",
     "github": "GitHub",
-    "menu": "Menu"
+    "menu": "Menu",
+    "news": "News"
+  },
+  "news": {
+    "pageTitle": "News",
+    "eyebrow": "From this server's administrators",
+    "title": "News",
+    "intro": "Official announcements from the people who run this server - releases, changes and word worth reading, newest first.",
+    "loading": "Loading the news…",
+    "loadFailed": "Couldn't load the news.",
+    "retry": "Try again",
+    "empty": "Nothing has been announced here yet.",
+    "notFound": "This post is not here - it may have been removed.",
+    "back": "← All news",
+    "showMore": "Show more news",
+    "adminBadge": "Admin",
+    "edited": "Edited",
+    "editedOn": "edited {{date}}",
+    "referencedStory": "Story",
+    "reactions": "Reactions on this post",
+    "reaction": {
+      "like": "Like",
+      "love": "Love",
+      "fire": "Fire",
+      "applause": "Applaud",
+      "wow": "Mind-blown",
+      "joy": "Joy"
+    }
   },
   "official": {
     "title": "keres.me: the official server",

@@ -253,7 +253,34 @@
     "legal": "Legal",
     "showcase": "Vitrine",
     "github": "GitHub",
-    "menu": "Menu"
+    "menu": "Menu",
+    "news": "Notícias"
+  },
+  "news": {
+    "pageTitle": "Notícias",
+    "eyebrow": "Dos administradores deste servidor",
+    "title": "Notícias",
+    "intro": "Comunicados oficiais de quem administra este servidor — lançamentos, mudanças e recados que valem a leitura, mais novos primeiro.",
+    "loading": "Carregando as notícias…",
+    "loadFailed": "Não foi possível carregar as notícias.",
+    "retry": "Tentar de novo",
+    "empty": "Nada foi anunciado por aqui ainda.",
+    "notFound": "Esta postagem não está aqui — pode ter sido removida.",
+    "back": "← Todas as notícias",
+    "showMore": "Mostrar mais notícias",
+    "adminBadge": "Admin",
+    "edited": "Editado",
+    "editedOn": "editado em {{date}}",
+    "referencedStory": "História",
+    "reactions": "Reações nesta postagem",
+    "reaction": {
+      "like": "Curtir",
+      "love": "Amar",
+      "fire": "Fogo",
+      "applause": "Aplaudir",
+      "wow": "De boca aberta",
+      "joy": "Alegria"
+    }
   },
   "official": {
     "title": "keres.me: o servidor oficial",

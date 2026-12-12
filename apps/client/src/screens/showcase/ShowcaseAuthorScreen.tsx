@@ -1,7 +1,8 @@
-import type { ProfileLink } from '@keres/shared';
+import type { NewsPostSummary, ProfileLink } from '@keres/shared';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,16 +12,23 @@ import {
   ScreenError,
   ScreenLoading,
 } from '@/src/components/common/feedback/ScreenState/ScreenState';
+import NewsPostRow from '@/src/components/features/showcase/NewsPostRow';
 import ShowcaseGuestBanner from '@/src/components/features/showcase/ShowcaseGuestBanner';
 import ShowcaseStoryRow from '@/src/components/features/showcase/ShowcaseStoryRow';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import type { ShowcaseStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
-import { showcaseCoverUrl, showcaseSourceUrl } from '@/src/services/api/ShowcaseApiService';
+import { getServerAccessToken } from '@/src/services/api/apiClient';
+import {
+  showcaseApiService,
+  showcaseCoverUrl,
+  showcaseSourceUrl,
+} from '@/src/services/api/ShowcaseApiService';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { buildAuthorPublicUrl } from '@/src/utils/format/showcaseUrls';
+import { usePagedShowcase } from './usePagedShowcase';
 import { useShowcaseAuthor } from './useShowcaseAuthor';
 import { useShowcaseSource } from './useShowcaseSource';
 
@@ -52,6 +60,16 @@ const ShowcaseAuthorScreen = () => {
   const { source, loading, missing } = useShowcaseSource({ serverId, guestOrigin });
   const state = useShowcaseAuthor(source, username);
   const styles = useThemedStyles(createStyles);
+  // The author's timeline: their published user posts only (official posts never land here).
+  const authorPosts = usePagedShowcase<NewsPostSummary>(
+    `author-posts:${source?.kind === 'server' ? source.server.id : (source?.origin ?? '')}:${username}`,
+    (offset, limit) => showcaseApiService.listAuthorPosts(source!, username, { offset, limit }),
+    !!source,
+  );
+  const canReactPosts = source?.kind === 'server' && !!getServerAccessToken(source.server.id);
+  const [postReactions, setPostReactions] = useState<
+    Record<string, import('@keres/shared').NewsPostReactionSummary>
+  >({});
 
   const openInBrowser = source
     ? () => void Linking.openURL(buildAuthorPublicUrl(showcaseSourceUrl(source), username))
@@ -157,6 +175,51 @@ const ShowcaseAuthorScreen = () => {
           }
         />
       ))}
+
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {t('news_author_posts_title')}
+      </Text>
+      {authorPosts.failed ? (
+        <Text style={{ color: colors.textSecondary }}>{t('news_list_failed')}</Text>
+      ) : authorPosts.items.length === 0 && !authorPosts.loading ? (
+        <Text style={{ color: colors.textSecondary }}>{t('news_author_posts_empty')}</Text>
+      ) : null}
+      {authorPosts.items.map((item) => {
+        const post = postReactions[item.id] ? { ...item, reactions: postReactions[item.id] } : item;
+        return (
+          <NewsPostRow
+            key={post.id}
+            post={post}
+            source={source!}
+            canReact={canReactPosts}
+            onPress={() =>
+              navigation.navigate('ShowcasePostDetail', {
+                serverId,
+                guestOrigin,
+                kind: 'user',
+                postId: post.id,
+              })
+            }
+            onReact={(reaction) => {
+              void showcaseApiService
+                .reactToPost(source!, post.id, reaction)
+                .then((fresh) => setPostReactions((current) => ({ ...current, [post.id]: fresh })))
+                .catch(() => undefined);
+            }}
+          />
+        );
+      })}
+      {authorPosts.hasMore ? (
+        <View style={styles.footer}>
+          <Button
+            variant="secondary"
+            onPress={authorPosts.loadMore}
+            testID="showcase-author-posts-more"
+          >
+            {t('showcase_show_more')}
+          </Button>
+        </View>
+      ) : null}
 
       {openInBrowser ? (
         <View style={styles.footer}>

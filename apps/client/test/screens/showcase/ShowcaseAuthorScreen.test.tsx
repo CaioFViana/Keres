@@ -8,6 +8,7 @@ const mockParentNavigate = jest.fn();
 const mockHeader = jest.fn();
 const mockGetServerById = jest.fn();
 const mockGetAuthor = jest.fn();
+const mockListAuthorPosts = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = { params: {} };
 
 jest.mock('react-i18next', () => ({
@@ -64,12 +65,20 @@ jest.mock('@/src/services/api/apiClient', () => ({
   isNotFoundError: (error: { response?: { status?: number } } | null) =>
     error?.response?.status === 404,
   isOfflineError: (error: { code?: string } | null) => error?.code === 'NO_RESPONSE',
+  getServerAccessToken: () => null,
 }));
 jest.mock('@/src/services/api/ShowcaseApiService', () => ({
   showcaseSourceUrl: (source: { kind: string; origin?: string; server?: { url: string } }) =>
     source.kind === 'server' ? source.server!.url : source.origin,
   showcaseCoverUrl: (_source: unknown, storyId: string) => `cover://${storyId}`,
-  showcaseApiService: { getAuthor: (...args: unknown[]) => mockGetAuthor(...args) },
+  showcasePostMediaUrl: (_source: unknown, postId: string, hash: string) =>
+    `post://${postId}/${hash}`,
+  showcaseApiService: {
+    getAuthor: (...args: unknown[]) => mockGetAuthor(...args),
+    listAuthorPosts: (...args: unknown[]) => mockListAuthorPosts(...args),
+    reactToPost: jest.fn(),
+    fetchPostImageObjectUrl: async () => null,
+  },
 }));
 
 const server = { id: 'srv-1', name: 'Main', url: 'https://keres.example' };
@@ -107,6 +116,7 @@ describe('ShowcaseAuthorScreen', () => {
     mockRoute.params = { serverId: 'srv-1', username: 'ana' };
     mockGetServerById.mockResolvedValue(server);
     mockGetAuthor.mockResolvedValue(page());
+    mockListAuthorPosts.mockResolvedValue({ items: [], total: 0 });
     openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
@@ -126,6 +136,51 @@ describe('ShowcaseAuthorScreen', () => {
     expect(view.queryByText('showcase_published_by')).toBeNull();
     expect(view.getByTestId('showcase-cover-S1')).toBeTruthy();
     expect(view.queryByTestId('showcase-guest-banner')).toBeNull();
+  });
+
+  it('lists the author’s timeline posts below their stories and opens one', async () => {
+    mockListAuthorPosts.mockResolvedValue({
+      items: [
+        {
+          id: 'post-1',
+          kind: 'user',
+          title: 'Teaser of The Valley',
+          excerpt: 'Something is coming.',
+          isNsfw: false,
+          publishedAt: '2026-12-01T10:00:00Z',
+          updatedAt: '2026-12-01T10:00:00Z',
+          isEdited: false,
+          author: {
+            username: 'ana',
+            tag: 'ana',
+            avatarColor: '#6200ee',
+            avatarIcon: 'book-outline',
+            isAdmin: false,
+          },
+          cover: null,
+          referencedStory: { storyId: 'S1', title: 'The Valley', linkable: true },
+          reactions: {
+            counts: { like: 2, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+            total: 2,
+            mine: null,
+          },
+        },
+      ],
+      total: 1,
+    });
+    const view = await render(<ShowcaseAuthorScreen />);
+
+    await waitFor(() => expect(view.getByTestId('news-post-post-1')).toBeTruthy());
+    expect(view.getByText('news_author_posts_title')).toBeTruthy();
+    expect(view.getByText('Teaser of The Valley')).toBeTruthy();
+
+    await fireEvent.press(view.getByTestId('news-post-post-1'));
+    expect(mockNavigate).toHaveBeenCalledWith('ShowcasePostDetail', {
+      serverId: 'srv-1',
+      guestOrigin: undefined,
+      kind: 'user',
+      postId: 'post-1',
+    });
   });
 
   it('lists the links with where they go, and only the ones that go to the web', async () => {

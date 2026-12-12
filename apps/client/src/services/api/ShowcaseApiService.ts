@@ -1,5 +1,10 @@
 import { validatePackContent } from '@keres/shared';
 import type {
+  NewsPostDetail,
+  NewsPostKind,
+  NewsPostReactionSummary,
+  NewsPostSummary,
+  PostReaction,
   ShowcaseAuthorCard,
   ShowcaseAuthorPage,
   ShowcaseFacets,
@@ -42,6 +47,12 @@ export function showcaseCoverUrl(source: ShowcaseSource, storyId: string, workId
   const origin = showcaseSourceUrl(source).replace(/\/+$/, '');
   const base = `${origin}/api/public/stories/${encodeURIComponent(storyId)}`;
   return workId ? `${base}/works/${encodeURIComponent(workId)}/cover` : `${base}/cover`;
+}
+
+/** The address of a post's image on a source's server, absolute like a cover's. */
+export function showcasePostMediaUrl(source: ShowcaseSource, postId: string, hash: string): string {
+  const origin = showcaseSourceUrl(source).replace(/\/+$/, '');
+  return `${origin}/api/public/news-posts/${encodeURIComponent(postId)}/media/${encodeURIComponent(hash)}`;
 }
 
 /** The query without what is not asked: an empty filter is no filter. */
@@ -195,6 +206,91 @@ export class ShowcaseApiService {
       params: withoutBlanks(query),
     });
     return { items: response.data, total: totalOf(response.headers) };
+  }
+
+  /** The official News of a server, newest first: the administrators' posts, with the Admin badge data. */
+  async listNews(
+    source: ShowcaseSource,
+    query: { limit?: number; offset?: number },
+  ): Promise<ShowcasePage<NewsPostSummary>> {
+    const response = await this.clientFor(source).get<NewsPostSummary[]>('/public/news', {
+      params: withoutBlanks(query),
+    });
+    return { items: response.data, total: totalOf(response.headers) };
+  }
+
+  /** The global Timeline of a server: every author's published user posts, newest first. */
+  async listTimeline(
+    source: ShowcaseSource,
+    query: { limit?: number; offset?: number },
+  ): Promise<ShowcasePage<NewsPostSummary>> {
+    const response = await this.clientFor(source).get<NewsPostSummary[]>('/public/timeline', {
+      params: withoutBlanks(query),
+    });
+    return { items: response.data, total: totalOf(response.headers) };
+  }
+
+  /** One author's timeline: only their user posts - official posts never appear here. */
+  async listAuthorPosts(
+    source: ShowcaseSource,
+    username: string,
+    query: { limit?: number; offset?: number },
+  ): Promise<ShowcasePage<NewsPostSummary>> {
+    const response = await this.clientFor(source).get<NewsPostSummary[]>(
+      `/public/authors/${encodeURIComponent(username)}/posts`,
+      { params: withoutBlanks(query) },
+    );
+    return { items: response.data, total: totalOf(response.headers) };
+  }
+
+  /** One post opened, from the collection it belongs to: its whole body and every image. */
+  async getPostDetail(
+    source: ShowcaseSource,
+    kind: NewsPostKind,
+    postId: string,
+  ): Promise<NewsPostDetail> {
+    const base = kind === 'official' ? '/public/news' : '/public/timeline';
+    const response = await this.clientFor(source).get<NewsPostDetail>(
+      `${base}/${encodeURIComponent(postId)}`,
+    );
+    return response.data;
+  }
+
+  /**
+   * Reacts to a post, or removes the reaction when the same value comes again. Answers the new
+   * aggregate. A guest source carries no session, so the server refuses it - callers gate on that.
+   */
+  async reactToPost(
+    source: ShowcaseSource,
+    postId: string,
+    reaction: PostReaction,
+  ): Promise<NewsPostReactionSummary> {
+    const response = await this.clientFor(source).put<NewsPostReactionSummary>(
+      `/public/news-posts/${encodeURIComponent(postId)}/reaction`,
+      { reaction },
+    );
+    return response.data;
+  }
+
+  /**
+   * An adults-only post's image as a local address (web only): fetched with the session, since an
+   * image tag cannot send headers. `null` when it cannot be shown - native draws no cover then,
+   * which is the same degradation a story cover gets here.
+   */
+  async fetchPostImageObjectUrl(
+    source: ShowcaseSource,
+    postId: string,
+    hash: string,
+  ): Promise<string | null> {
+    try {
+      const { data } = await this.clientFor(source).get(
+        `/public/news-posts/${encodeURIComponent(postId)}/media/${encodeURIComponent(hash)}`,
+        { responseType: 'blob' },
+      );
+      return typeof Blob !== 'undefined' && data instanceof Blob ? URL.createObjectURL(data) : null;
+    } catch {
+      return null;
+    }
   }
 
   /** An author's page: their texts and what they have on show. A 404 when they have nothing to show. */

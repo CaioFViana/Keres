@@ -1,6 +1,7 @@
 # Plano: News e Timeline (posts do servidor)
 
-Status: decisões registradas, não implementado.
+Status: **fase 1 implementada** (texto + imagens, os dois lados; o achado de refresh do §17
+também corrigido). Vídeo (§12) e composer web (§15) seguem como fases seguintes.
 Registrado em 2026-12-12, a partir da investigação de como a API serve a landing page e o showcase hoje.
 
 ## 1. A ideia
@@ -522,7 +523,7 @@ Resolvidas nesta revisão: landing tem página `/news` própria (§10); feed
 global e por perfil coexistem (§6.4, §8, §9); comentários fora da fase 1,
 com reações por enum fixo no lugar (§6.5).
 
-Premissas registradas para confirmar na implementação:
+Premissas aplicadas como estavam registradas na implementação (revisar se outra for a intenção):
 
 - Reações valem para posts dos dois `kind` e para o próprio autor (§6.5).
 - Uma reação por usuário por post, com troca e remoção por repetição (§6.5).
@@ -566,4 +567,10 @@ cookie httpOnly, que colidiria com o do client hospedado).
 Este achado é independente da feature de posts — vale corrigir por si só —
 mas é **pré-requisito** para reações web confiáveis além de 1h de sessão e
 para qualquer composer web (§15).
+
+Resolvido na implementação da fase 1: o showcase agora guarda o par
+(access + refresh) em `sessionStorage`, renova uma vez via
+`POST /auth/refresh` quando o access vence (no `fetchViewer` e na montagem
+do provedor) e esquece os dois quando a renovação é recusada. Cobertura em
+`apps/web/test/showcase/showcaseAuth.test.tsx`.
 

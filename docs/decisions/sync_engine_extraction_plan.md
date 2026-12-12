@@ -1558,6 +1558,39 @@ because Phase 7 deliberately replaced their hand-rolled reference model with the
 Verdict: wire- and storage-compatible with the pre-extraction system, and a future merge carries
 no `master`-side sync changes to reconcile.
 
+### Final shape — how the engine works and how the apps configure it
+
+The library is `@keres/sync` plus one Drizzle adapter package per dialect
+(`sync-drizzle-sqlite` / `-postgres` / `-mysql`, the latter two new surface). The core has no
+database and no HTTP: it speaks `SyncOperation` values through ports — `EntityStore`,
+`OperationLogPort` (client journal), `ServerOperationLogPort`, `TransportPort`, `PolicyPort`,
+`ScopeDirectoryPort`, `TransactionRunner`, `WireCodec`. `ClientSyncEngine` runs per-scope cycles:
+push the local journal (validate each operation, fold duplicates and route paths, mark applied or
+record conflicts), pull since the scope cursor (prepare each remote operation, apply through the
+entity handlers, publish applied batches to the app), advance the extras cursors (favorites
+fingerprint/public favorites), then reconcile media. `ServerSyncService` composes `PushService`
+(per-operation transaction: policy and hooks, OCC-guarded write through the entity handler,
+journal append with the scope-counter version, idempotent replay detection), `PullService`
+(paged reads with visibility and host extras) and `OperationLogService` (sanitised payloads,
+ULID ids). Storage is one adapter implementing the entity-store, journal and transaction ports
+over the host's own tables; the wire is the default JSON identity unless a `WireCodec` (the zod
+one in `@keres/sync/codec/zod`) maps it.
+
+Configuration is composition, not subclassing. The client builds one `SyncEngineService`
+(`apps/client/src/services/sync/appSyncEngine.ts`) from injected factories — entity handlers from
+`registerClientSyncHandlers`, conflict service, notifier, event bus, token provider, HTTP client
+factory, server service, story-transfer functions — bound with `bindDatabase` and activated per
+story via `activateStory`; the Keres bindings (shared-schema validation, duplicate/route-path
+folds, protected-field stripping, arranged writes) live in `clientSyncAdapters.ts` and are passed
+as strategy options to the generic push/pull. The API builds one `SyncService`
+(`apps/api/src/services/sync/SyncService.ts`): handlers from `registerApiSyncHandlers` over the
+entity registry, the dialect-selected adapter via `chooseDB`/`apiSyncAdapter`, the policy and
+scope-directory ports, push hooks for plan ceilings and natural-key twins, pull extras for
+favorites; the sync routes decode/encode through `keresServerWireCodec`, gate on the announced
+protocol version, and translate scope errors to 404/403. A new host adopts the same shape: pick an
+adapter (memory for tests), register entities, wire policy/scope/transport, and reuse the
+conformance and convergence suites in `@keres/sync/testing` to prove the wiring.
+
 ---
 
 ## 13. File-by-file mapping

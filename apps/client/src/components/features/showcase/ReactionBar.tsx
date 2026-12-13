@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderRadius: 999,
-    paddingHorizontal: 9,
+    paddingHorizontal: 8,
     paddingVertical: 3,
   },
   chipText: { fontSize: 13, fontVariant: ['tabular-nums'] },

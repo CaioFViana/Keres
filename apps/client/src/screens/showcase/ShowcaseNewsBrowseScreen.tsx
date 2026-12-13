@@ -21,6 +21,8 @@ import { type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { serverDisplayName } from '@/src/utils/auth/defaultServer';
+import type { ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
+import { useNewsPostCoverUrl } from './useNewsPostCoverUrl';
 import { usePagedShowcase } from './usePagedShowcase';
 import { useShowcaseSource } from './useShowcaseSource';
 
@@ -150,9 +152,9 @@ const ShowcaseNewsBrowseScreen = () => {
       ListEmptyComponent={empty}
       ListFooterComponent={footer}
       renderItem={({ item }) => (
-        <NewsPostRow
-          post={overrides[item.id] ? { ...item, reactions: overrides[item.id] } : item}
+        <NewsBrowseRow
           source={source}
+          post={overrides[item.id] ? { ...item, reactions: overrides[item.id] } : item}
           canReact={canReact}
           onPress={() =>
             navigation.navigate('ShowcasePostDetail', {
@@ -168,6 +170,32 @@ const ShowcaseNewsBrowseScreen = () => {
     />
   );
 };
+
+/** One feed row: the cover's address is fetched here, in the screen layer, never in the row. */
+function NewsBrowseRow({
+  source,
+  post,
+  canReact,
+  onPress,
+  onReact,
+}: {
+  source: ShowcaseSource;
+  post: NewsPostSummary;
+  canReact: boolean;
+  onPress: () => void;
+  onReact: (reaction: PostReaction) => void;
+}) {
+  const coverUrl = useNewsPostCoverUrl(source, post);
+  return (
+    <NewsPostRow
+      post={post}
+      coverUrl={coverUrl}
+      canReact={canReact}
+      onPress={onPress}
+      onReact={onReact}
+    />
+  );
+}
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({

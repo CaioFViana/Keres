@@ -2,7 +2,7 @@ import type { NewsPostAttachmentInput } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +31,7 @@ import { newsPostApiService, type StagedNewsImage } from '@/src/services/api/New
 import { showcasePostMediaUrl } from '@/src/services/api/ShowcaseApiService';
 import { UnsupportedMediaError, mediaFileService } from '@/src/services/media/MediaFileService';
 import { createServerService } from '@/src/services/servers/ServerService';
+import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
@@ -109,17 +110,17 @@ const NewsPostEditorScreen = () => {
         return;
       }
       setServer(fetched);
+      // Own stories of this server: written here under the local account's id, or pulled from the
+      // server under the server account's id. A collaborator's story carries neither - and the
+      // server revalidates ownership on save either way.
+      const localUserId = useUserSettingsStore.getState().userId;
+      const ownerIds = [...new Set([localUserId, fetched.idUser].filter(Boolean))] as string[];
+      const base = and(eq(stories.serverId, fetched.id), eq(stories.isDeleted, false));
       const [choiceRows] = await Promise.all([
         db
           .select()
           .from(stories)
-          .where(
-            and(
-              eq(stories.serverId, fetched.id),
-              eq(stories.userId, fetched.idUser),
-              eq(stories.isDeleted, false),
-            ),
-          ),
+          .where(ownerIds.length > 0 ? and(base, inArray(stories.userId, ownerIds)) : base),
       ]);
       if (!alive) return;
       setStoryChoices(choiceRows);

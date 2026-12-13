@@ -105,6 +105,26 @@ jest.mock('@/src/screens/showcase/ShowcaseStoryScreen', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('@/src/screens/showcase/ShowcaseNewsHomeScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/showcase/ShowcaseNewsBrowseScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/showcase/ShowcasePostScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/enter-stack/account/MyNewsPostsScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/enter-stack/account/NewsPostEditorScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('@/src/screens/packs/PackListScreen', () => ({
   __esModule: true,
   default: () => null,
@@ -222,7 +242,7 @@ beforeEach(() => {
 
 async function renderDrawer() {
   await render(<StorySelectionStack />);
-  expect(mockDrawerScreens).toHaveLength(9);
+  expect(mockDrawerScreens).toHaveLength(10);
 }
 
 it('keeps the wide story-selection menu permanently open with its main routes', async () => {
@@ -236,6 +256,7 @@ it('keeps the wide story-selection menu permanently open with its main routes', 
     'StorySelectionMain',
     'ServerManagementDrawer',
     'ShowcaseDrawer',
+    'NewsDrawer',
     'FriendshipDrawer',
     'ImportStory',
     'PacksDrawer',
@@ -355,6 +376,7 @@ describe('the showcase stack', () => {
       'ShowcaseAuthor',
       'ShowcasePack',
       'ShowcaseStory',
+      'ShowcasePostDetail',
     ]);
   });
 });

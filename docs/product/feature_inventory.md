@@ -297,12 +297,14 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
   and a story's versions are nodes on it, the newest first.
 - **Showcase in the app** (client, `ShowcaseDrawer` in the Server group; absent in a
   serverless build): a server's public site read from inside the app, over the same public
-  API. **Paste a link** (field, clipboard button, Ctrl+V anywhere on the web) - `parseShowcaseLink`
+  API. **Paste a link** (field behind a collapsed card at the top of both homes, clipboard button, Ctrl+V anywhere on the web) - `parseShowcaseLink`
   reads a story, a reader, an author, a pack, the lists or the bare server, forgiving of what
   surrounds it and strict about what it is (https, or http on the device/local network);
   `resolveShowcaseLink` tells a **registered server** (compared like server addresses
   everywhere) from a **guest** one (read as a visitor, nothing of the person sent; asks
-  `/public/config` first; offers to register it). **Browse** a registered server: stories
+  `/public/config` first; offers to register it). A server can also be saved as a visit in Server
+  management (address only, no account, asked `/public/config` first) and then lists in both homes.
+  **Browse** a registered server: stories
   (search, genre/language/structure/form/order filters with facet counts, paged), authors,
   an author's page (biography, web links, stories) and packs (searched in the app). **A story**:
   versions grouped by work, a **password gate** (unlock token kept in the screen, 1 h),

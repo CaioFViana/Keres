@@ -1,19 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NewsPostSummary, PostReaction } from '@keres/shared';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  showcaseApiService,
-  showcasePostMediaUrl,
-  type ShowcaseSource,
-} from '@/src/services/api/ShowcaseApiService';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/src/theme';
 import ReactionBar from './ReactionBar';
 
 interface NewsPostRowProps {
   post: NewsPostSummary;
-  source: ShowcaseSource;
+  /** The cover's address, resolved by the screen (`useNewsPostCoverUrl`); null draws a placeholder. */
+  coverUrl: string | null;
   /** Whether this viewer may react (a signed-in account on a registered server). */
   canReact: boolean;
   onPress: () => void;
@@ -36,37 +32,17 @@ function usePostDate(isoDate: string): string {
  * A post of the public site in a list: its cover, title, excerpt, who wrote it and when, the story
  * it marks, and its reactions. An official post carries the Admin badge beside its admin author.
  */
-const NewsPostRow: React.FC<NewsPostRowProps> = ({ post, source, canReact, onPress, onReact }) => {
+const NewsPostRow: React.FC<NewsPostRowProps> = ({
+  post,
+  coverUrl,
+  canReact,
+  onPress,
+  onReact,
+}) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [coverFailed, setCoverFailed] = useState(false);
-  const [nsfwCoverUrl, setNsfwCoverUrl] = useState<string | null>(null);
   const date = usePostDate(post.publishedAt);
-
-  const cover = post.cover;
-  useEffect(() => {
-    if (!cover || !post.isNsfw || Platform.OS !== 'web') return undefined;
-    let alive = true;
-    let created: string | null = null;
-    void showcaseApiService.fetchPostImageObjectUrl(source, post.id, cover.hash).then((url) => {
-      if (!alive) {
-        if (url) URL.revokeObjectURL(url);
-        return;
-      }
-      created = url;
-      setNsfwCoverUrl(url);
-    });
-    return () => {
-      alive = false;
-      if (created) URL.revokeObjectURL(created);
-    };
-  }, [source, post.id, post.isNsfw, cover]);
-
-  const coverUrl = !cover
-    ? null
-    : post.isNsfw
-      ? nsfwCoverUrl
-      : showcasePostMediaUrl(source, post.id, cover.hash);
 
   return (
     <Pressable

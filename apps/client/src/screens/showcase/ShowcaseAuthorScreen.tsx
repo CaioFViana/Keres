@@ -1,4 +1,4 @@
-import type { NewsPostSummary, ProfileLink } from '@keres/shared';
+import type { NewsPostSummary, PostReaction, ProfileLink } from '@keres/shared';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,11 +23,13 @@ import {
   showcaseApiService,
   showcaseCoverUrl,
   showcaseSourceUrl,
+  type ShowcaseSource,
 } from '@/src/services/api/ShowcaseApiService';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { buildAuthorPublicUrl } from '@/src/utils/format/showcaseUrls';
+import { useNewsPostCoverUrl } from './useNewsPostCoverUrl';
 import { usePagedShowcase } from './usePagedShowcase';
 import { useShowcaseAuthor } from './useShowcaseAuthor';
 import { useShowcaseSource } from './useShowcaseSource';
@@ -187,10 +189,10 @@ const ShowcaseAuthorScreen = () => {
       {authorPosts.items.map((item) => {
         const post = postReactions[item.id] ? { ...item, reactions: postReactions[item.id] } : item;
         return (
-          <NewsPostRow
+          <AuthorNewsPostRow
             key={post.id}
-            post={post}
             source={source!}
+            post={post}
             canReact={canReactPosts}
             onPress={() =>
               navigation.navigate('ShowcasePostDetail', {
@@ -268,5 +270,31 @@ const createStyles = (colors: ThemeColors) =>
     linkHost: { fontSize: 13, color: colors.textSecondary },
     footer: { marginTop: 18, alignItems: 'flex-start' },
   });
+
+/** One of the author's posts: the cover's address is fetched here, in the screen layer. */
+function AuthorNewsPostRow({
+  source,
+  post,
+  canReact,
+  onPress,
+  onReact,
+}: {
+  source: ShowcaseSource;
+  post: NewsPostSummary;
+  canReact: boolean;
+  onPress: () => void;
+  onReact: (reaction: PostReaction) => void;
+}) {
+  const coverUrl = useNewsPostCoverUrl(source, post);
+  return (
+    <NewsPostRow
+      post={post}
+      coverUrl={coverUrl}
+      canReact={canReact}
+      onPress={onPress}
+      onReact={onReact}
+    />
+  );
+}
 
 export default ShowcaseAuthorScreen;

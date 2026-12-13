@@ -20,11 +20,6 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
-jest.mock('@/src/services/api/ShowcaseApiService', () => ({
-  showcasePostMediaUrl: (_source: unknown, postId: string, hash: string) =>
-    `post://${postId}/${hash}`,
-  showcaseApiService: { fetchPostImageObjectUrl: async () => null },
-}));
 
 const post: NewsPostSummary = {
   id: 'post-1',
@@ -51,12 +46,16 @@ const post: NewsPostSummary = {
     mine: 'love',
   },
 };
-const source = { kind: 'server', server: { id: 'srv-1', url: 'https://keres.example' } } as never;
+
+const withCover: NewsPostSummary = {
+  ...post,
+  cover: { hash: 'h1', mimeType: 'image/png', sizeBytes: 10, sortOrder: 0, caption: null },
+};
 
 describe('NewsPostRow', () => {
   it('shows the author, the Admin badge, the edited mark, the marked story and the counts', async () => {
     const view = await render(
-      <NewsPostRow post={post} source={source} canReact={false} onPress={() => {}} />,
+      <NewsPostRow post={post} coverUrl={null} canReact={false} onPress={() => {}} />,
     );
 
     expect(view.getByText('Version 1.11 is out')).toBeTruthy();
@@ -67,10 +66,32 @@ describe('NewsPostRow', () => {
     expect(view.queryByTestId('news-reaction-like')).toBeNull();
   });
 
+  it('draws the cover the screen resolved for it', async () => {
+    const view = await render(
+      <NewsPostRow
+        post={withCover}
+        coverUrl="post://post-1/h1"
+        canReact={false}
+        onPress={() => {}}
+      />,
+    );
+
+    const cover = view.getByTestId('news-cover-post-1');
+    expect(cover.props.source).toEqual({ uri: 'post://post-1/h1' });
+  });
+
+  it('falls back to the placeholder while no cover address exists', async () => {
+    const view = await render(
+      <NewsPostRow post={withCover} coverUrl={null} canReact={false} onPress={() => {}} />,
+    );
+
+    expect(view.queryByTestId('news-cover-post-1')).toBeNull();
+  });
+
   it('reacts through the callback when the viewer may', async () => {
     const onReact = jest.fn();
     const view = await render(
-      <NewsPostRow post={post} source={source} canReact onPress={() => {}} onReact={onReact} />,
+      <NewsPostRow post={post} coverUrl={null} canReact onPress={() => {}} onReact={onReact} />,
     );
 
     await fireEvent.press(view.getByTestId('news-reaction-fire'));
@@ -80,7 +101,7 @@ describe('NewsPostRow', () => {
   it('opens the post when the row is pressed', async () => {
     const onPress = jest.fn();
     const view = await render(
-      <NewsPostRow post={post} source={source} canReact={false} onPress={onPress} />,
+      <NewsPostRow post={post} coverUrl={null} canReact={false} onPress={onPress} />,
     );
 
     await fireEvent.press(view.getByTestId('news-post-post-1'));

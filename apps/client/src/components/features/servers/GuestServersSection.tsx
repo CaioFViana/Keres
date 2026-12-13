@@ -130,6 +130,8 @@ const GuestServersSection: React.FC<GuestServersSectionProps> = ({
             value={text}
             onChangeText={setText}
             onSubmitEditing={() => void submit()}
+            suppressInteractionBorder
+            style={{ borderColor: colors.border, marginHorizontal: 4, width: 'auto' }}
             placeholder={t('guest_server_url_placeholder')}
             accessibilityLabel={t('guest_server_url_label')}
             autoCapitalize="none"
@@ -201,7 +203,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     url: { fontSize: 14, color: colors.textSecondary },
     removeButton: { padding: 6 },
-    form: { gap: 10, marginBottom: 10 },
+    form: { gap: 10 },
     errorText: { fontSize: 13, color: colors.error },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   });

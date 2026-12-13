@@ -112,7 +112,10 @@ const ShowcaseLinkField: React.FC<ShowcaseLinkFieldProps> = ({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1 },
+  // A few px clear of the sides: inside the collapsed section (overflow hidden), the focused
+  // field's border would otherwise be cut off at the edges. Width auto, or the common input's
+  // 100% would push the right margin out of the row.
+  input: { flex: 1, marginHorizontal: 4, width: 'auto' },
   status: { fontSize: 14, lineHeight: 20, marginTop: 8 },
   actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 12 },
 });

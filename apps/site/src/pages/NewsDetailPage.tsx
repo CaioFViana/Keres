@@ -6,10 +6,10 @@ import {
   landingPostMediaUrl,
   type LandingNewsDetail,
 } from '../api/landing';
+import { NewsReactionCounts } from '../components/NewsReactionCounts';
 import { ThreadPage } from '../components/thread/ThreadPage';
 import { HOSTED_SHOWCASE_URL } from '../content/links';
 import { NEWS_PATH } from '../content/newsPages';
-import { NewsReactionCounts } from './NewsPage';
 
 function formatNewsDate(isoDate: string, language: string): string {
   const date = new Date(isoDate);

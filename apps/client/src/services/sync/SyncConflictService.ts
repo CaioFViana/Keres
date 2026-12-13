@@ -3,7 +3,7 @@ import {
   createConflictCoordinator,
   type ConflictCoordinatorService,
   type PendingConflict as GenericPendingConflict,
-} from '@keres/sync/client';
+} from '@keres/charon/client';
 import type { AppDrizzleClient } from '@/src/db';
 import { createULID } from '@/src/utils/entity/entityUtils';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
@@ -17,7 +17,7 @@ import { createSyncDatabase } from './syncDatabase';
 import type { WireValues } from '@/src/types/wireValues';
 
 /**
- * Keres-facing conflict service: the generic coordinator from `@keres/sync/client` bound to
+ * Keres-facing conflict service: the generic coordinator from `@keres/charon/client` bound to
  * the Drizzle conflict store, the app event bus and logger, and the Keres-only decisions
  * (board/sketch clones, route-path landing). The record/fold/resolve logic lives in the
  * package; this wrapper only adapts vocabulary (`storyId`) and delegates.
@@ -90,7 +90,7 @@ export interface SyncConflictService {
   dismissConflict(conflictId: string): Promise<void>;
 }
 
-export { findContestedFields, mergeLocalOperationPayloads } from '@keres/sync/client';
+export { findContestedFields, mergeLocalOperationPayloads } from '@keres/charon/client';
 
 const toAppPendingConflict = (conflict: GenericPendingConflict): PendingConflict => {
   const { scopeId, ...rest } = conflict;

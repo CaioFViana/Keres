@@ -4,7 +4,7 @@
 import type { StoryUpdate } from '@keres/shared';
 import type { KeresAxiosInstance } from '@/src/services/api/apiClient';
 import { keresV1Codec, toSyncPushResult } from '@/src/services/sync/keresWireCodec';
-import { createKeresSyncTransport } from '@/src/services/sync/syncTransport';
+import { createKeresCharonTransport } from '@/src/services/sync/syncTransport';
 
 const storyUpdate: StoryUpdate = {
   entity: 'Chapter',
@@ -192,7 +192,7 @@ describe('keresV1Codec', () => {
   });
 });
 
-describe('createKeresSyncTransport', () => {
+describe('createKeresCharonTransport', () => {
   it('posts the encoded array to the deployed push URL and decodes the result', async () => {
     const post = jest.fn(async () => ({
       data: {
@@ -203,7 +203,7 @@ describe('createKeresSyncTransport', () => {
         conflicts: [],
       },
     }));
-    const transport = createKeresSyncTransport(() => ({ post }) as unknown as KeresAxiosInstance);
+    const transport = createKeresCharonTransport(() => ({ post }) as unknown as KeresAxiosInstance);
     const signal = new AbortController().signal;
     const response = await transport.push({
       scopeId: 'story-1',
@@ -220,7 +220,7 @@ describe('createKeresSyncTransport', () => {
     const get = jest.fn(async () => ({
       data: { updates: [], serverMaxOperationVersion: 7, role: 'owner', publicFavorites: [] },
     }));
-    const transport = createKeresSyncTransport(() => ({ get }) as unknown as KeresAxiosInstance);
+    const transport = createKeresCharonTransport(() => ({ get }) as unknown as KeresAxiosInstance);
 
     await transport.pull({
       scopeId: 'story-1',

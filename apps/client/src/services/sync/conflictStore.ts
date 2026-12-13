@@ -1,4 +1,4 @@
-import type { ConflictRow, ConflictStorePort } from '@keres/sync/client';
+import type { ConflictRow, ConflictStorePort } from '@keres/charon/client';
 import { and, asc, eq } from 'drizzle-orm';
 import type { AppDrizzleClient } from '@/src/db';
 import * as schema from '@/src/db/schema';

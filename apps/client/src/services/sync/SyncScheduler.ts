@@ -2,7 +2,7 @@ import {
   SyncScheduler as GenericSyncScheduler,
   type SchedulerLogger,
   type SyncSchedulerOptions,
-} from '@keres/sync/client';
+} from '@keres/charon/client';
 import { isAbortError, isOfflineError } from '@/src/services/api/apiClient';
 import { logger } from '@/src/utils/logging/logger';
 
@@ -12,11 +12,11 @@ export {
   OFFLINE_RETRY_MS,
   SYNC_INTERVAL_MS,
   failedRetryDelayMs,
-} from '@keres/sync/client';
-export type { SyncCycleOutcome } from '@keres/sync/client';
+} from '@keres/charon/client';
+export type { SyncCycleOutcome } from '@keres/charon/client';
 
 /**
- * Keres-facing scheduler: the generic scheduler from `@keres/sync/client` with the app's
+ * Keres-facing scheduler: the generic scheduler from `@keres/charon/client` with the app's
  * readiness vocabulary (`storyId`), error classification (axios abort/offline) and logger
  * bound in. The scheduling mechanism itself lives in the package (phase 4).
  */

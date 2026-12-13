@@ -32,7 +32,7 @@ A complete, recent example to copy from is **`ScenePage`**: search the repositor
 
 - [ ] `src/db/schema/tables/<entities>.ts` and its export in `src/db/schema.ts` - the table, written once for Postgres and SQLite.
 - [ ] Generate the migrations (step 4 below).
-- [ ] `src/services/entity-sync-handlers/<Entity>SyncHandler.ts` (extend `BaseSyncEntityHandler`: create, update, delete, the checks on what it points at), registered in `registerApiSyncHandlers.ts`, and the table in `ApiEntityTableRegistry.ts`. The engine itself lives in `@keres/sync`; registration feeds the shared `createEntityRegistry` in `apiEntityRegistry.ts`, whose `assertComplete` fails when a synced type is missing on either side.
+- [ ] `src/services/entity-sync-handlers/<Entity>SyncHandler.ts` (extend `BaseSyncEntityHandler`: create, update, delete, the checks on what it points at), registered in `registerApiSyncHandlers.ts`, and the table in `ApiEntityTableRegistry.ts`. The engine itself lives in `@keres/charon`; registration feeds the shared `createEntityRegistry` in `apiEntityRegistry.ts`, whose `assertComplete` fails when a synced type is missing on either side.
 - [ ] `src/services/story-packages/` - importing a story package: the collection must be inserted (`DatabaseStoryPackageAssetsImport.ts` or the collection repository), with new ids remapped.
 - [ ] If a published manuscript or the online reader shows it: `src/services/publication/`.
 - [ ] Tests: a sync integration test (`test/modules/<entity>Sync.integration.test.ts`, modelled on `scenePageSync`) and the export/import round trip (`test/services/storyExportRoundTrip.integration.test.ts`).
@@ -64,7 +64,7 @@ It runs `drizzle-kit` for the Postgres schema (`apps/api/drizzle/`), the SQLite 
 ### 5. Tests that must exist
 
 - [ ] A service test with the real local database (`apps/client/test/services/...`, helper `test/helpers/testDb.ts`): create, update, delete, and that the operation was recorded.
-- [ ] The sync convergence fuzz must know the entity: model it in the helpers under `apps/client/test/helpers/syncFuzz*.ts` (a test fails if a synced type is not modelled).
+- [ ] The sync convergence fuzz must know the entity: model it in the helpers under `apps/client/test/helpers/charonFuzz*.ts` (a test fails if a synced type is not modelled).
 - [ ] The API sync handler is exercised by an API test (a test fails if a registered handler is not mentioned by one).
 
 ## The tests that tell you what you forgot

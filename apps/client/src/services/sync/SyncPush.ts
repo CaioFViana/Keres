@@ -1,4 +1,4 @@
-import { SyncPush as GenericSyncPush } from '@keres/sync/client';
+import { SyncPush as GenericSyncPush } from '@keres/charon/client';
 import type { SyncContext } from './SyncContext';
 import {
   foldKeresDuplicate,
@@ -10,7 +10,7 @@ import {
 import type { OperationLogRow } from './syncDatabase';
 
 /**
- * Compatibility shim: the push lives in `@keres/sync/client` (phase 4). This subclass binds
+ * Compatibility shim: the push lives in `@keres/charon/client` (phase 4). This subclass binds
  * the Keres context, the shared-schema validation and the duplicate/route-path folds that
  * existing callers and tests construct it with.
  */
@@ -35,4 +35,4 @@ export class SyncPush extends GenericSyncPush {
   }
 }
 
-export type { PushOutcomeReport } from '@keres/sync/client';
+export type { PushOutcomeReport } from '@keres/charon/client';

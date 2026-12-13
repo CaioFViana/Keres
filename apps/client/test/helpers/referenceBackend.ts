@@ -6,20 +6,20 @@ import {
   type StoryUpdate,
   type SyncConflict,
 } from '@keres/shared';
-import type { Row, SyncOperation } from '@keres/sync';
-import { MemoryEntityStore, MemoryServerOperationLog } from '@keres/sync/adapters/memory';
-import type { PushHooks, ServerEntityHandlerPort } from '@keres/sync/server';
+import type { Row, SyncOperation } from '@keres/charon';
+import { MemoryEntityStore, MemoryServerOperationLog } from '@keres/charon/adapters/memory';
+import type { PushHooks, ServerEntityHandlerPort } from '@keres/charon/server';
 import {
   createGenericServerEntityHandler,
   ReferenceDuplicateError,
   ReferenceSyncServer,
   type ReferenceServerOptions,
-} from '@keres/sync/testing';
+} from '@keres/charon/testing';
 import { keresV1Codec } from '@/src/services/sync/keresWireCodec';
-import type { SeedRow, SyncBackend, SyncDevice, TracedOperation } from './syncDevices';
+import type { SeedRow, SyncBackend, SyncDevice, TracedOperation } from './charonDevices';
 
 /**
- * The reference backend over the generic `@keres/sync/testing` server (Phase 7): the shipped
+ * The reference backend over the generic `@keres/charon/testing` server (Phase 7): the shipped
  * server services over the in-memory adapters, with the Keres handler rules the old hand-rolled
  * model encoded (natural keys, owner fields, arranged renumbering, scene-bound creates,
  * whole-row restore/delete payloads, blank modelled columns) and a Keres-wire translation at

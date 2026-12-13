@@ -42,8 +42,8 @@
     {
       "includes": [
         "packages/shared/**",
-        "packages/sync/**",
-        "packages/sync-drizzle-*/**",
+        "packages/charon/**",
+        "packages/charon-drizzle-*/**",
         "apps/api/**",
         "apps/desktop/**",
         "apps/payments/**",
@@ -86,8 +86,8 @@
     {
       "includes": [
         "packages/shared/**",
-        "packages/sync/**",
-        "packages/sync-drizzle-*/**",
+        "packages/charon/**",
+        "packages/charon-drizzle-*/**",
         "apps/api/**",
         "apps/payments/**",
         "apps/verification/**"
@@ -104,8 +104,8 @@
     {
       "includes": [
         "packages/shared/test/**",
-        "packages/sync/test/**",
-        "packages/sync-drizzle-*/test/**",
+        "packages/charon/test/**",
+        "packages/charon-drizzle-*/test/**",
         "apps/api/test/**",
         "apps/payments/test/**",
         "apps/verification/test/**"

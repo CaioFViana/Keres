@@ -1,5 +1,5 @@
 import type { StoryUpdate } from '@keres/shared';
-import { SyncPullApply as GenericSyncPullApply } from '@keres/sync/client';
+import { SyncPullApply as GenericSyncPullApply } from '@keres/charon/client';
 import type { AppDrizzleClient } from '@/src/db';
 import type { ClientSyncEntityHandler } from '@/src/services/entity-sync-handlers/ClientSyncEntityHandler';
 import { logger } from '@/src/utils/logging/logger';
@@ -14,7 +14,7 @@ import type { SyncEventPublisher } from './syncEvents';
 import type { OperationLogRow, SyncDatabase } from './syncDatabase';
 
 /**
- * Compatibility wrapper: the batch applier lives in `@keres/sync/client` (phase 4). This class
+ * Compatibility wrapper: the batch applier lives in `@keres/charon/client` (phase 4). This class
  * binds the Keres preparation (protected columns, rank protocol), the UI publication and the
  * scope-entity guard, then delegates with the app-shaped input existing callers use.
  */

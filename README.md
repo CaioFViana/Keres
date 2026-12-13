@@ -373,7 +373,7 @@ New here? Start with [CONTRIBUTING.md](CONTRIBUTING.md). The documentation lives
 - [Screen flow](docs/structure/screen_flow.md)
 - [Narrative structure](docs/structure/narrative-structure.md) and [choice mechanics](docs/structure/choice_mechanics.md)
 - [Stat system and radar chart](docs/structure/stat_system.md)
-- [Sync and conflict resolution](docs/structure/conflict_resolution_client_strategy.md) and [sync failure modes](docs/structure/sync-failure-modes.md)
+- [Sync and conflict resolution](docs/structure/conflict_resolution_client_strategy.md) and [Charon failure modes](docs/structure/charon-failure-modes.md)
 - [Testing](docs/structure/testing.md)
 
 **`docs/procedures/`** - step by step

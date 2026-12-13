@@ -1,4 +1,4 @@
-import type { PolicyPort } from '@keres/sync';
+import type { PolicyPort } from '@keres/charon';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { stories } from '@/db/schema';

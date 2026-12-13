@@ -153,7 +153,7 @@ already has a place that forgets outside-database state (`LocalDataReset.ts`).
    this feature exists to avoid.
 
 9. **Conversations are local-only data, never synced entities.** They are not registered in the
-   `@keres/sync` entity registry, never enter the operation log, and are absent from
+   `@keres/charon` entity registry, never enter the operation log, and are absent from
    `assertComplete`'s expected set — the same status `editorDrafts` and `client_settings` already
    have (§11). Sync and export code needs no changes, and a test proves it (§13).
 
@@ -717,7 +717,7 @@ Answering the mandatory lifecycle gate head-on:
 
 - **Sync:** research tables are local-only tables in the sense of the sync extraction plan's §1.1
   (the `client_settings` / `editor_drafts` kind). They get no `OperationLogEntityType` member, no
-  client or API sync handler, no registry entry in `@keres/sync`. `assertComplete` must not expect
+  client or API sync handler, no registry entry in `@keres/charon`. `assertComplete` must not expect
   them, and the convergence fuzz must not model them. If the sync extraction's Phase 6–8 work is
   still running when this feature's Phase 1 starts, the gate in the header has already failed —
   that is the point of the gate.

@@ -28,10 +28,10 @@ jobs:
       matrix:
         include:
           - name: shared
-          - name: sync
-          - name: sync-drizzle-postgres
-          - name: sync-drizzle-sqlite
-          - name: sync-drizzle-mysql
+          - name: charon
+          - name: charon-drizzle-postgres
+          - name: charon-drizzle-sqlite
+          - name: charon-drizzle-mysql
           - name: client
           - name: api
           - name: payments
@@ -40,7 +40,7 @@ jobs:
           - name: site
     name: verify (${{ matrix.name }})
     runs-on: ubuntu-latest
-    # The sync-drizzle-postgres/mysql entries gate their conformance and convergence suites on
+    # The charon-drizzle-postgres/mysql entries gate their conformance and convergence suites on
     # these URLs: without real databases the suites skip and the coverage floors measure the
     # skip, not the adapter. Other entries ignore the variables.
     services:
@@ -62,7 +62,7 @@ jobs:
         image: mysql:8
         env:
           MYSQL_ROOT_PASSWORD: keres_test
-          MYSQL_DATABASE: keres_sync_test
+          MYSQL_DATABASE: keres_charon_test
         ports:
           - 3307:3306
         options: >-
@@ -71,8 +71,8 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      KERES_SYNC_CONFORMANCE_PG_URL: postgres://keres_test:keres_test@localhost:45432/keres_test
-      KERES_SYNC_CONFORMANCE_MYSQL_URL: mysql://root:keres_test@localhost:3307/keres_sync_test?allowPublicKeyRetrieval=true
+      KERES_CHARON_CONFORMANCE_PG_URL: postgres://keres_test:keres_test@localhost:45432/keres_test
+      KERES_CHARON_CONFORMANCE_MYSQL_URL: mysql://root:keres_test@localhost:3307/keres_charon_test?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
@@ -229,9 +229,9 @@ jobs:
   # The client's sync engine against the real API, not against its in-memory reference model: three
   # devices of one user edit one story at random and have to converge on the server's rows. The unit and
   # integration suites each test one side; this is the one run where the two meet over HTTP. The local
-  # equivalent is `docker compose -f apps/api/docker-compose.test.yml up -d && bun run test:sync-fuzz-api`
-  # (`SYNC_FUZZ_SEEDS=200` for a deeper run; a failing seed is reproduced with `SYNC_FUZZ_FIRST_SEED`).
-  sync-fuzz:
+  # equivalent is `docker compose -f apps/api/docker-compose.test.yml up -d && bun run test:charon-fuzz-api`
+  # (`CHARON_FUZZ_SEEDS=200` for a deeper run; a failing seed is reproduced with `CHARON_FUZZ_FIRST_SEED`).
+  charon-fuzz:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -254,14 +254,14 @@ jobs:
       JWT_SECRET_REFRESH: ci-refresh-secret-that-is-at-least-thirty-two-characters
       # 24 seeds of 40 steps is the test's own default: about two minutes. Pinned here so a change of the
       # default for local use does not silently change what CI checks.
-      SYNC_FUZZ_SEEDS: '24'
-      SYNC_FUZZ_STEPS: '40'
+      CHARON_FUZZ_SEEDS: '24'
+      CHARON_FUZZ_STEPS: '40'
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - run: bun run test:sync-fuzz-api
+      - run: bun run test:charon-fuzz-api
 
   # The web client's build, served the way GitHub Pages serves it, opened in a real browser: the bundle boots under
   # the Pages path, the service worker isolates the page, the WASM SQLite opens and what it stores survives a reload.

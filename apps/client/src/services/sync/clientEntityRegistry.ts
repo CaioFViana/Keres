@@ -1,4 +1,4 @@
-import { defineEntity, createEntityRegistry, type SyncEntityDefinition } from '@keres/sync';
+import { defineEntity, createEntityRegistry, type SyncEntityDefinition } from '@keres/charon';
 import { getStorySyncEntityTypes } from '@keres/shared';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { CLIENT_COMMON_PROTECTED_FIELDS } from '@/src/db/entityColumns';

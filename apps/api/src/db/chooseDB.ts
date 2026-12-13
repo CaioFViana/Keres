@@ -2,12 +2,12 @@ import {
   createPostgresSyncAdapter,
   type PostgresSyncAdapter,
   type PostgresSyncAdapterConfig,
-} from '@keres/sync-drizzle-postgres';
+} from '@keres/charon-drizzle-postgres';
 import {
   createSqliteSyncAdapter,
   type SqliteSyncAdapter,
   type SqliteSyncAdapterConfig,
-} from '@keres/sync-drizzle-sqlite';
+} from '@keres/charon-drizzle-sqlite';
 import { DATABASE_DRIVER } from './dialect';
 import { API_ENTITY_TABLES } from './entityTables';
 import { db, type CompatibleDb } from './index';

@@ -3,15 +3,15 @@ import type {
   HistoryCompactionPolicy,
   SyncEntityDefinition,
   UnitOfWork,
-} from '@keres/sync';
-import { buildCompactionPolicy, runCompaction, type CompactionOptions } from '@keres/sync/server';
+} from '@keres/charon';
+import { buildCompactionPolicy, runCompaction, type CompactionOptions } from '@keres/charon/server';
 import { env } from '@/config/env';
 import { db, type CompatibleDb } from '@/db';
 import { createSyncAdapter } from '@/db/chooseDB';
 
 /**
  * Host binding for server-side history compaction ("squash"). The planner, the policy shapes and
- * the database loop live in `@keres/sync` (`core/compaction.ts`, `server/HistoryCompaction.ts`);
+ * the database loop live in `@keres/charon` (`core/compaction.ts`, `server/HistoryCompaction.ts`);
  * this module keeps only what is Keres-specific: the numbers from the environment and the
  * adapter binding for the process's driver.
  *
@@ -25,9 +25,9 @@ export {
   mergeRunPayloads,
   planUpdateSquash,
   recordedAt,
-} from '@keres/sync';
-export type { CompactableOperation, HistoryCompactionPolicy } from '@keres/sync';
-export type { CompactionOptions } from '@keres/sync/server';
+} from '@keres/charon';
+export type { CompactableOperation, HistoryCompactionPolicy } from '@keres/charon';
+export type { CompactionOptions } from '@keres/charon/server';
 
 const HOUR_MS = 60 * 60 * 1000;
 

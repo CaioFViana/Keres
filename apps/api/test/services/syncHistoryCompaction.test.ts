@@ -1,4 +1,4 @@
-import { createEntityRegistry, defineEntity } from '@keres/sync';
+import { createEntityRegistry, defineEntity } from '@keres/charon';
 import { ulid } from 'ulid';
 import { describe, expect, it } from 'vitest';
 import {

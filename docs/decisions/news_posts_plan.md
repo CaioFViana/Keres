@@ -574,3 +574,30 @@ Resolvido na implementação da fase 1: o showcase agora guarda o par
 do provedor) e esquece os dois quando a renovação é recusada. Cobertura em
 `apps/web/test/showcase/showcaseAuth.test.tsx`.
 
+## 18. Verificação (`verify`) e a rodada de correções
+
+A primeira passagem deixou as superfícies novas sem testes no web e no
+site (abaixo dos pisos de cobertura), seis suites do client vermelhas por
+convenções não observadas e um export morto no e2e (`knip`). Correções,
+sem rebaixar nenhum piso:
+
+- **Web**: testes da página do painel (lista, filtros, criar/editar com
+  imagens, publicar, moderar, excluir), das feeds e do detalhe do
+  showcase (paginamento, reações, capa adulta), do hook de lista e do
+  cliente HTTP dos posts.
+- **Site**: o blog da landing ganhou os estados vazio, falho (com retry),
+  paginado, galeria, referência e data inválida.
+- **Client**: a capa do post deixou de ser buscada na linha (camada de
+  desenho) e passou a um hook na camada de telas
+  (`useNewsPostCoverUrl`); o padding do chip de reação voltou à escala;
+  as propriedades dos posts e as cotas novas do tier foram classificadas
+  no sistema de ajuda; as seis rotas novas ganharam destino no mapa de
+  ajuda contextual — as de leitura para a página da vitrine, as de
+  escrita para uma página nova, `your-posts` ("Notícias e seus posts",
+  en/pt); menu e stack passaram a esperar o `NewsDrawer`.
+- **E2E**: removido o helper de aba não usado.
+
+Todas as gates do `CONTRIBUTING.md` verdes: typecheck, lint (web e
+client), `biome check`, `knip`, auditorias de docs e de versões, e a
+cobertura de cada workspace com seus pisos intactos.
+

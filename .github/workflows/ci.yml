@@ -325,6 +325,12 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Build the hosted web client
         run: bun run --cwd apps/client build:hosted
+      # The news journey also reads the landing blog and the showcase, both served by the same API:
+      # without their bundles those pages answer 404 and the journey cannot tell a missing build from a bug.
+      - name: Build the web admin and showcase
+        run: bun run --cwd apps/web build
+      - name: Build the landing the API serves
+        run: bun run --cwd apps/site build:landing
       - name: Install the browser
         working-directory: apps/e2e
         run: bunx playwright install --with-deps chromium

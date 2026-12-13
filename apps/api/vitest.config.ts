@@ -10,7 +10,7 @@ export default defineConfig({
     // Integration suites require a disposable Postgres up (docker-compose.test.yml) and run through
     // `vitest.integration.config.ts`; the default command has to pass on any machine, with no infrastructure.
     exclude: [...configDefaults.exclude, 'test/**/*.integration.test.ts'],
-    setupFiles: ['test/setup.ts'],
+    setupFiles: ['test/setup.ts', 'test/drainBackgroundSetup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

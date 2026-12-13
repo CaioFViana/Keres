@@ -5,12 +5,14 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform } from 'react-native';
 import { useDrizzle } from '@/src/db';
+import type { GuestServerSelect } from '@/src/db/schemas/guestServers';
 import type { ServerSelect } from '@/src/db/schemas/servers';
 import type {
   ShowcaseSourceParams,
   ShowcaseStackParamList,
 } from '@/src/navigation/stacks/StorySelectionStack';
 import { showcaseApiService } from '@/src/services/api/ShowcaseApiService';
+import { createGuestServerService } from '@/src/services/servers/GuestServerService';
 import { createServerService } from '@/src/services/servers/ServerService';
 import {
   type ResolvedShowcaseLink,
@@ -19,7 +21,8 @@ import {
 } from '@/src/utils/format/showcaseLinks';
 import { logger } from '@/src/utils/logging/logger';
 import type { ShowcaseLinkTone } from '@/src/components/features/showcase/ShowcaseLinkField';
-import { serverDisplayName } from '@/src/utils/auth/defaultServer';
+import { isDefaultServerUrl, serverDisplayName } from '@/src/utils/auth/defaultServer';
+import { normalizeServerUrl } from '@/src/utils/auth/serverUrl';
 
 type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseHome'>;
 
@@ -40,6 +43,11 @@ const PROBLEM_KEYS: Record<ShowcaseLinkProblem, string> = {
  * `onOpenSource` is for a screen that lives in another stack (the News drawer entry): the same
  * resolution and guest probe run, but the opened source is handed to the caller instead of being
  * navigated to a showcase page - every link target opens that server's News, whoever linked to what.
+ *
+ * The servers the person only visits come back with it too, read on the same focus: saved by address in
+ * Server management, they list beside the person's own servers so neither home needs the link pasted
+ * again. A visit whose address is an own server's (or the default server's, already listed first) is
+ * left out - the own row is the same door, opened as theirs.
  */
 export function useShowcaseLink(options?: {
   onOpenSource?: (source: ShowcaseSourceParams) => void;
@@ -48,6 +56,7 @@ export function useShowcaseLink(options?: {
   const db = useDrizzle();
   const navigation = useNavigation<Navigation>();
   const [servers, setServers] = useState<ServerSelect[]>([]);
+  const [visited, setVisited] = useState<GuestServerSelect[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   /** Something the server answered that the text itself did not show: it is down, or has no public site. */
@@ -60,7 +69,25 @@ export function useShowcaseLink(options?: {
         .getAllServers()
         .then(setServers)
         .catch((error) => logger.error('useShowcaseLink: failed to load the servers.', error));
+      createGuestServerService(db)
+        .getAllGuestServers()
+        .then(setVisited)
+        .catch((error) =>
+          logger.error('useShowcaseLink: failed to load the visited servers.', error),
+        );
     }, [db]),
+  );
+
+  const guestServers = useMemo(
+    () =>
+      visited.filter(
+        (guest) =>
+          !isDefaultServerUrl(guest.url) &&
+          !servers.some(
+            (server) => normalizeServerUrl(server.url) === normalizeServerUrl(guest.url),
+          ),
+      ),
+    [visited, servers],
   );
 
   const resolved = useMemo(() => resolveShowcaseLink(text, servers), [text, servers]);
@@ -185,6 +212,7 @@ export function useShowcaseLink(options?: {
 
   return {
     servers,
+    guestServers,
     text,
     changeText,
     busy,

@@ -21,6 +21,9 @@ interface ShowcaseLinkFieldProps {
   statusTone: ShowcaseLinkTone;
   /** A way out for a link that is an address but not a showcase page: opens it in the browser. */
   onOpenInBrowser?: () => void;
+  /** The field's hint and spoken name when the host screen is not the showcase itself (the News drawer entry). */
+  placeholder?: string;
+  accessibilityLabel?: string;
 }
 
 /** Where a link to a story, an author or a pack of a server's public site is pasted. */
@@ -34,6 +37,8 @@ const ShowcaseLinkField: React.FC<ShowcaseLinkFieldProps> = ({
   status,
   statusTone,
   onOpenInBrowser,
+  placeholder,
+  accessibilityLabel,
 }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -52,8 +57,8 @@ const ShowcaseLinkField: React.FC<ShowcaseLinkFieldProps> = ({
           value={value}
           onChangeText={onChangeText}
           onSubmitEditing={onOpen}
-          placeholder={t('showcase_link_placeholder')}
-          accessibilityLabel={t('showcase_link_label')}
+          placeholder={placeholder ?? t('showcase_link_placeholder')}
+          accessibilityLabel={accessibilityLabel ?? t('showcase_link_label')}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"

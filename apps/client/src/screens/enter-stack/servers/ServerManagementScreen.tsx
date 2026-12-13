@@ -7,7 +7,9 @@ import { formatDateTime } from '@/src/utils/format/formatDateTime';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
 import DefaultServerCard from '@/src/components/features/servers/DefaultServerCard';
+import GuestServersSection from '@/src/components/features/servers/GuestServersSection';
 import ServerListItem from '@/src/components/features/servers/ServerListItem';
+import { useGuestServers } from '@/src/screens/enter-stack/servers/useGuestServers';
 import { useServerStatuses } from '@/src/screens/enter-stack/servers/useServerStatuses';
 import type { ServerWithStatus } from '@/src/services/servers/ServerStatusService';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
@@ -33,7 +35,9 @@ type ServerManagementScreenNavigationProp = NativeStackNavigationProp<
  * The default server first - the invitation to register on it, or the account already there - and then
  * the other servers this device knows, each with whether it answers. Adding a server by address is
  * offered only while community servers are allowed. Everything the user can do with a server -
- * profile, password, connection, messages, removal - is on the server's own screen.
+ * profile, password, connection, messages, removal - is on the server's own screen. Below them, the
+ * servers this device only visits: saved by address, with no account, so their public sites reopen from
+ * the Showcase and News lists without pasting a link each time.
  */
 const ServerManagementScreen = () => {
   useBackButtonHandler();
@@ -42,6 +46,7 @@ const ServerManagementScreen = () => {
   const navigation = useNavigation<ServerManagementScreenNavigationProp>();
   const commonContainerStyles = getCommonContainerStyles(colors);
   const { servers, loading, error } = useServerStatuses();
+  const { guests, addGuest, removeGuest } = useGuestServers();
   const unseen = useUnseenMessagesStore((state) => state.unseen);
   const allowCommunityServers = useUserSettingsStore((state) => state.allowCommunityServers);
   const hosted = isHostedByApi();
@@ -126,11 +131,19 @@ const ServerManagementScreen = () => {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={header}
         ListFooterComponent={
-          canAddByUrl ? (
-            <Button onPress={addServer} variant="secondary" testID="add-server-by-url">
-              {t('add_server_by_url')}
-            </Button>
-          ) : undefined
+          <View>
+            <GuestServersSection
+              guests={guests}
+              canAdd={canAddByUrl}
+              onAdd={addGuest}
+              onRemove={removeGuest}
+            />
+            {canAddByUrl ? (
+              <Button onPress={addServer} variant="secondary" testID="add-server-by-url">
+                {t('add_server_by_url')}
+              </Button>
+            ) : null}
+          </View>
         }
       />
     </View>

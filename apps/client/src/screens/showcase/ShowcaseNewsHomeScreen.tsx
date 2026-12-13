@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import CollapsibleLinkSection from '@/src/components/features/showcase/CollapsibleLinkSection';
 import ShowcaseLinkField from '@/src/components/features/showcase/ShowcaseLinkField';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
@@ -26,10 +27,11 @@ type Navigation = NativeStackNavigationProp<NewsStackParamList, 'NewsHome'>;
 
 /**
  * The News drawer entry's front door: the servers whose news and timeline this is. It mirrors the
- * showcase home - paste a link (a registered server opens as yours, any other as a guest, asked
- * first whether it has a public site), the default server first, then the registered ones - but
- * lives in its own drawer entry, because the showcase's tabs are full and News is not a library.
- * Every link target opens that server's News browse: the link only chooses the server.
+ * showcase home - the default server first, then the registered ones, then the ones only visited -
+ * but lives in its own drawer entry, because the showcase's tabs are full and News is not a library.
+ * Behind a collapsed card at the top stays the paste-a-link field (a registered server opens as yours,
+ * any other as a guest, asked first whether it has a public site): every link target opens that
+ * server's News browse, the link only chooses the server.
  */
 const ShowcaseNewsHomeScreen = () => {
   const { t } = useTranslation();
@@ -56,18 +58,22 @@ const ShowcaseNewsHomeScreen = () => {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.description}>{t('news_home_description')}</Text>
-      <ShowcaseLinkField
-        value={link.text}
-        onChangeText={link.changeText}
-        onPaste={link.pasteFromClipboard}
-        onOpen={link.open}
-        canOpen={link.canOpen}
-        busy={link.busy}
-        status={link.status.text}
-        statusTone={link.status.tone}
-        onOpenInBrowser={link.openInBrowser}
-      />
-      <Text style={styles.note}>{t('showcase_link_note')}</Text>
+      <CollapsibleLinkSection title={t('showcase_link_section_title')}>
+        <ShowcaseLinkField
+          value={link.text}
+          onChangeText={link.changeText}
+          onPaste={link.pasteFromClipboard}
+          onOpen={link.open}
+          canOpen={link.canOpen}
+          busy={link.busy}
+          status={link.status.text}
+          statusTone={link.status.tone}
+          onOpenInBrowser={link.openInBrowser}
+          placeholder={t('news_link_placeholder')}
+          accessibilityLabel={t('news_link_label')}
+        />
+        <Text style={styles.note}>{t('news_link_note')}</Text>
+      </CollapsibleLinkSection>
 
       <Text style={styles.sectionTitle} accessibilityRole="header">
         {t('default_server_title')}
@@ -110,6 +116,32 @@ const ShowcaseNewsHomeScreen = () => {
             </Text>
             <Text style={[styles.serverUrl, { color: colors.textSecondary }]} numberOfLines={1}>
               {server.url}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
+      ))}
+
+      {link.guestServers.length > 0 ? (
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {t('guest_servers_title')}
+        </Text>
+      ) : null}
+      {link.guestServers.map((guest) => (
+        <TouchableOpacity
+          key={guest.id}
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('NewsBrowse', { guestOrigin: guest.url })}
+          style={[styles.server, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          testID={`news-guest-server-${guest.id}`}
+        >
+          <Ionicons name="eye-outline" size={22} color={colors.primary} />
+          <View style={styles.serverTexts}>
+            <Text style={[styles.serverName, { color: colors.text }]} numberOfLines={1}>
+              {serverDisplayName(guest, t)}
+            </Text>
+            <Text style={[styles.serverUrl, { color: colors.textSecondary }]} numberOfLines={1}>
+              {guest.url}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />

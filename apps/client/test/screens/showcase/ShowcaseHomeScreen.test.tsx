@@ -5,6 +5,9 @@ import ShowcaseHomeScreen from '@/src/screens/showcase/ShowcaseHomeScreen';
 
 const mockNavigate = jest.fn();
 const mockGetAllServers = jest.fn();
+const mockGetAllGuests = jest.fn<Promise<{ id: string; url: string; createdAt?: Date }[]>, []>(() =>
+  Promise.resolve([]),
+);
 const mockGetConfig = jest.fn();
 const mockHeader = jest.fn();
 
@@ -65,6 +68,11 @@ jest.mock('@/src/services/servers/ServerService', () => ({
 jest.mock('@/src/services/api/ShowcaseApiService', () => ({
   showcaseApiService: { getConfig: (...args: unknown[]) => mockGetConfig(...args) },
 }));
+jest.mock('@/src/services/servers/GuestServerService', () => ({
+  createGuestServerService: () => ({
+    getAllGuestServers: () => mockGetAllGuests(),
+  }),
+}));
 
 // The default server is the official one, unless this is the hosted client (then the origin that serves it).
 const mockFlavor = { hosted: false };
@@ -80,7 +88,14 @@ jest.mock('@/src/services/auth/browserCookieSession', () => ({
 const registered = { id: 'srv-1', name: 'Main', url: 'https://keres.example' };
 const official = { id: 'srv-0', name: 'Keres', url: 'https://keres.me' };
 
+async function expandLinkSection(view: Awaited<ReturnType<typeof render>>) {
+  if (!view.queryByTestId('showcase-link-input')) {
+    await fireEvent.press(view.getByTestId('collapsible-link-section-header'));
+  }
+}
+
 async function typeLink(view: Awaited<ReturnType<typeof render>>, text: string) {
+  await expandLinkSection(view);
   await fireEvent.changeText(view.getByTestId('showcase-link-input'), text);
 }
 
@@ -106,6 +121,7 @@ describe('ShowcaseHomeScreen', () => {
 
     expect(mockHeader).toHaveBeenCalledWith(expect.objectContaining({ title: 'showcase_title' }));
     expect(view.getByText('showcase_description')).toBeTruthy();
+    await expandLinkSection(view);
     expect(view.getByText('showcase_link_note')).toBeTruthy();
     expect(view.queryByTestId('showcase-link-status')).toBeNull();
   });
@@ -307,6 +323,7 @@ describe('ShowcaseHomeScreen', () => {
       'look: https://keres.example/showcase/story/S2',
     );
     const view = await render(<ShowcaseHomeScreen />);
+    await expandLinkSection(view);
 
     await fireEvent.press(view.getByTestId('showcase-link-paste'));
 
@@ -322,6 +339,7 @@ describe('ShowcaseHomeScreen', () => {
   it('says why when what is pasted is no link, and survives an unreadable clipboard', async () => {
     (Clipboard.getStringAsync as jest.Mock).mockResolvedValueOnce('just words');
     const view = await render(<ShowcaseHomeScreen />);
+    await expandLinkSection(view);
 
     await fireEvent.press(view.getByTestId('showcase-link-paste'));
     await waitFor(() => expect(view.getByText('showcase_link_problem_not_a_url')).toBeTruthy());
@@ -400,5 +418,47 @@ describe('ShowcaseHomeScreen', () => {
       await view.unmount();
       expect(listeners.has('paste')).toBe(false);
     });
+  });
+
+  it('keeps the link field behind the collapsed section until it is opened', async () => {
+    const view = await render(<ShowcaseHomeScreen />);
+    await view.findByTestId('showcase-default-server');
+
+    expect(view.queryByTestId('showcase-link-input')).toBeNull();
+    const header = view.getByTestId('collapsible-link-section-header');
+    expect(header.props.accessibilityState).toEqual({ expanded: false });
+
+    await fireEvent.press(header);
+
+    expect(view.getByTestId('collapsible-link-section-header').props.accessibilityState).toEqual({
+      expanded: true,
+    });
+    expect(view.getByTestId('showcase-link-input')).toBeTruthy();
+  });
+
+  it('lists a visited server under its own title and opens it as a guest', async () => {
+    mockGetAllGuests.mockResolvedValue([{ id: 'guest-1', url: 'https://visit.example' }]);
+    const view = await render(<ShowcaseHomeScreen />);
+
+    expect(view.getByText('guest_servers_title')).toBeTruthy();
+    await fireEvent.press(view.getByTestId('showcase-guest-server-guest-1'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('ShowcaseBrowse', {
+      guestOrigin: 'https://visit.example',
+    });
+  });
+
+  it('does not list a visit that is already an own server or the default one', async () => {
+    mockGetAllGuests.mockResolvedValue([
+      { id: 'guest-own', url: 'https://keres.example/' },
+      { id: 'guest-default', url: 'https://keres.me' },
+    ]);
+    const view = await render(<ShowcaseHomeScreen />);
+    await view.findByTestId('showcase-default-server');
+    await waitFor(() => expect(view.getByTestId('showcase-server-srv-1')).toBeTruthy());
+
+    expect(view.queryByTestId('showcase-guest-server-guest-own')).toBeNull();
+    expect(view.queryByTestId('showcase-guest-server-guest-default')).toBeNull();
+    expect(view.queryByText('guest_servers_title')).toBeNull();
   });
 });

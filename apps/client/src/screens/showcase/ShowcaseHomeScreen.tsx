@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import CollapsibleLinkSection from '@/src/components/features/showcase/CollapsibleLinkSection';
 import ShowcaseLinkField from '@/src/components/features/showcase/ShowcaseLinkField';
 import {
   defaultServerUrl,
@@ -20,8 +21,9 @@ import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { useShowcaseLink } from './useShowcaseLink';
 
 /**
- * The public sites of servers, from inside the app: a story, an author or a pack somebody linked to is pasted
- * here and opened, whether the server is one of the person's or not.
+ * The public sites of servers, from inside the app: the person's own servers first, then the ones they
+ * only visit - and, behind a collapsed card at the top, the field where a story, an author or a pack
+ * somebody linked to is pasted and opened, whether the server is one of theirs or not.
  */
 const ShowcaseHomeScreen = () => {
   const { t } = useTranslation();
@@ -45,18 +47,20 @@ const ShowcaseHomeScreen = () => {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.description}>{t('showcase_description')}</Text>
-      <ShowcaseLinkField
-        value={link.text}
-        onChangeText={link.changeText}
-        onPaste={link.pasteFromClipboard}
-        onOpen={link.open}
-        canOpen={link.canOpen}
-        busy={link.busy}
-        status={link.status.text}
-        statusTone={link.status.tone}
-        onOpenInBrowser={link.openInBrowser}
-      />
-      <Text style={styles.note}>{t('showcase_link_note')}</Text>
+      <CollapsibleLinkSection title={t('showcase_link_section_title')}>
+        <ShowcaseLinkField
+          value={link.text}
+          onChangeText={link.changeText}
+          onPaste={link.pasteFromClipboard}
+          onOpen={link.open}
+          canOpen={link.canOpen}
+          busy={link.busy}
+          status={link.status.text}
+          statusTone={link.status.tone}
+          onOpenInBrowser={link.openInBrowser}
+        />
+        <Text style={styles.note}>{t('showcase_link_note')}</Text>
+      </CollapsibleLinkSection>
 
       <Text style={styles.sectionTitle} accessibilityRole="header">
         {t(hosted ? 'default_server_title_hosted' : 'default_server_title')}
@@ -99,6 +103,32 @@ const ShowcaseHomeScreen = () => {
             </Text>
             <Text style={[styles.serverUrl, { color: colors.textSecondary }]} numberOfLines={1}>
               {server.url}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
+      ))}
+
+      {link.guestServers.length > 0 ? (
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {t('guest_servers_title')}
+        </Text>
+      ) : null}
+      {link.guestServers.map((guest) => (
+        <TouchableOpacity
+          key={guest.id}
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('ShowcaseBrowse', { guestOrigin: guest.url })}
+          style={[styles.server, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          testID={`showcase-guest-server-${guest.id}`}
+        >
+          <Ionicons name="eye-outline" size={22} color={colors.primary} />
+          <View style={styles.serverTexts}>
+            <Text style={[styles.serverName, { color: colors.text }]} numberOfLines={1}>
+              {serverDisplayName(guest, t)}
+            </Text>
+            <Text style={[styles.serverUrl, { color: colors.textSecondary }]} numberOfLines={1}>
+              {guest.url}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />

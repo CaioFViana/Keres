@@ -9,7 +9,7 @@ import {
   type EntityRegistry,
   type EntityStore,
   type SyncEntityDefinition,
-} from '@keres/sync';
+} from '@keres/charon';
 import { createSyncAdapter, type SyncAdapter } from '@/db/chooseDB';
 import { API_ENTITY_TABLES } from '@/db/entityTables';
 import type { ApplicationTable } from '@/db/schema/columns';

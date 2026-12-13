@@ -1,6 +1,6 @@
 import type { FavoriteBehavior } from '@keres/shared/entities/story/Story';
-import type { LocalOperation, Row, UnitOfWork } from '@keres/sync';
-import { createSqliteSyncAdapter } from '@keres/sync-drizzle-sqlite';
+import type { LocalOperation, Row, UnitOfWork } from '@keres/charon';
+import { createSqliteSyncAdapter } from '@keres/charon-drizzle-sqlite';
 import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { AppDrizzleClient, AppDrizzleTransaction } from '@/src/db';
 import * as schema from '@/src/db/schema';
@@ -61,10 +61,10 @@ export interface RemoteOperationWrite {
  * The engine's view of the local database.
  *
  * The engine modules are dialect-free: every SQL statement they need lives behind a method
- * named after its purpose. The operation journal goes through `@keres/sync-drizzle-sqlite`
+ * named after its purpose. The operation journal goes through `@keres/charon-drizzle-sqlite`
  * (wired in `createSyncDatabase` below); story state, conflicts, entity rows and the
  * cursor-aware trim stay here, over the client's schema. This file is what lets the engine
- * move to `packages/sync/client` later without carrying the database with it.
+ * move to `packages/charon/client` later without carrying the database with it.
  */
 export interface SyncDatabase {
   story(storyId: string): Promise<StorySyncState | undefined>;

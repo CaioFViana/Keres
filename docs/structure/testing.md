@@ -12,7 +12,8 @@ How Keres is tested, what the coverage floors mean and how to add a test. The hi
 | `bun run --cwd apps/desktop test:sqlite-web` | The desktop app's web SQLite in Electron (wa-sqlite over OPFS with `SharedArrayBuffer`, behind the `app://` protocol's COOP/COEP headers): a long result comes back whole, a SQL error keeps its message, and a story import replaces what an interrupted one left behind. It builds the client with the probe in it first (`EXPO_PUBLIC_SQLITE_WEB_SMOKE_TEST`). **That flag is inlined at build time: a Metro cache left by an earlier export keeps the old value and the run times out**, so after any other export build with `expo export -p web --clear`. Runs in CI as `desktop-sqlite-smoke`, under `xvfb`. |
 | `bun run --cwd apps/e2e test:pages` | The web client's build in a real browser (Playwright), served like GitHub Pages serves it: boot under the Pages path, the service worker that isolates the page, the WASM SQLite, a first story that survives a reload. Build first: `bun run --cwd apps/client build:pages` with `KERES_WEB_BASE_URL=/Keres/client`; `E2E_CHANNEL=chrome` uses the installed Chrome instead of downloading Chromium. Runs in CI as the `e2e-web` job. |
 | `bun run --cwd apps/e2e test:online` | The client a person uses with a server, in two browser profiles of one account against the real API on a throwaway SQLite database (`apps/e2e/api-server.ts`, port 3399): sign-up, a story sent to the server, the pull on sign-in on the second device, and each device seeing the other's edit. Build first: `bun run --cwd apps/client build:hosted` (the API serves `dist-hosted` at `/client`). Runs in CI as `e2e-online`. |
-| `bun run test:sync-fuzz-api` | The client's sync engine against the real API (Postgres up first): three devices edit one story at random and must converge. Runs in CI as the `sync-fuzz` job; `SYNC_FUZZ_SEEDS=200` for a deeper local run. |
+| `bun run test:charon-fuzz-api` | The client's sync engine against the real API (Postgres up first): three devices edit one story at random and must converge. Runs in CI as the `charon-fuzz` job; `CHARON_FUZZ_SEEDS=200` for a deeper local run. |
+| `bun run test:charon-db` | The Postgres and MySQL Charon adapters against their real databases, required: brings `postgres-test` and `mysql-test` up with docker compose, runs both packages with `KERES_CHARON_REQUIRE_DB=1` (a missing URL fails instead of skipping), and brings them down. With both `KERES_CHARON_CONFORMANCE_*_URL` variables already set (the CI services) it leaves compose alone. |
 | `bun run test:integration` | API integration tests on a real Postgres and a real SQLite. Start the disposable database first: `docker compose -f apps/api/docker-compose.test.yml up -d`. |
 | `bun run check` | Formatting and static checks for the whole repository (Biome). |
 
@@ -51,7 +52,7 @@ The API figure that counts is the **union** of its unit and integration suites: 
 Read a `knip` finding as a question, not an order. It does not see code that is loaded by name or by path, so check with `grep` before deleting anything. The exceptions in `knip.json` are the cases it cannot see, each with its reason:
 
 - `apps/client/test/helpers/detailTabsMock.tsx` is loaded by `require()` inside `jest.mock` factories of four screen tests.
-- `ignoreUnresolved: test/syncFuzz/server.ts` is a path `scripts/sync-fuzz-api.ts` hands to `bun` with `apps/api` as the working directory.
+- `ignoreUnresolved: test/charonFuzz/server.ts` is a path `scripts/charon-fuzz-api.ts` hands to `bun` with `apps/api` as the working directory.
 - `expo-updates` is inferred by the Expo plugin; the app does not use over-the-air updates and does not declare it.
 - `rules.duplicates` is off: a module that exports the same thing by name and as default (the electron-builder hook does) is a style choice, not a defect.
 - Entry points are listed per workspace (scripts called by workflows, test setup, generated registries); a new one that nothing imports goes there.
@@ -95,7 +96,7 @@ One global floor per workspace cannot say "sync is held to a higher standard", s
 | Client sync handlers | 97% |
 | Client story services | 94.4% |
 | API combined (unit + integration) | 89.5% |
-| Sync package (`@keres/sync`) | 97% |
+| Sync package (`@keres/charon`) | 97% |
 | Sync Drizzle adapters (each) | 95% |
 | API sync core | 97% |
 | API sync handlers | 96.2% |
@@ -134,5 +135,5 @@ Reuse the infrastructure that exists rather than inventing.
 - **Client, HTTP:** assign `axios.defaults.adapter`; no module mock and no seam in the service.
 - **API, anything touching the database:** the integration helpers and the disposable Postgres. Unit tests that mock the ORM prove nothing about a query.
 - **API, Bun-only APIs in Node:** `apps/api/test/helpers/bunShim.ts`.
-- **Sync:** a new synchronizable type must be modelled in the convergence fuzz (`apps/client/test/helpers/syncFuzz*.ts`); a test fails when one is not.
+- **Sync:** a new synchronizable type must be modelled in the convergence fuzz (`apps/client/test/helpers/charonFuzz*.ts`); a test fails when one is not.
 - **Architecture rules:** suites in `test/architecture/` enforce layering, import boundaries, import style, the 600-line file ceiling and entity completeness. The admin panel and the landing site have their own `test/architecture/layering.test.ts`: each folder of `src/` is a layer and imports only the layers below it in the list at the top of the test, one admin page does not import another, and the network is touched only in an `api` folder. A new violation is a test failure, not a review comment - extend those suites rather than writing a new guard.

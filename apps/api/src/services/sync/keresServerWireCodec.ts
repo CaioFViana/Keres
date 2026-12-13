@@ -5,7 +5,7 @@ import type {
   PushRequest,
   PushResponse,
   SyncOperation,
-} from '@keres/sync/server';
+} from '@keres/charon/server';
 import type { favorites } from '@/db/schema';
 import type { FavoritesFingerprint } from './publicFavoriteRepair';
 

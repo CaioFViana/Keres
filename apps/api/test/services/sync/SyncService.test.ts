@@ -1,4 +1,4 @@
-import { ScopeAccessDeniedError, ScopeNotFoundError } from '@keres/sync/server';
+import { ScopeAccessDeniedError, ScopeNotFoundError } from '@keres/charon/server';
 import { describe, expect, it, vi } from 'vitest';
 import { SyncService } from '@/services/sync/SyncService';
 

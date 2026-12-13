@@ -6,7 +6,7 @@ import {
   type PushRequest,
   type PushResponse,
   type SyncOperation,
-} from '@keres/sync/client';
+} from '@keres/charon/client';
 import type { FavoritesFingerprint } from './syncFavoritesFingerprint';
 
 /**

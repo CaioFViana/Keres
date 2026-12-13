@@ -1,4 +1,4 @@
-import type { TransportPort } from '@keres/sync/client';
+import type { TransportPort } from '@keres/charon/client';
 import type { AppDrizzleClient } from '@/src/db';
 import type { KeresAxiosInstance } from '@/src/services/api/apiClient';
 import type { SyncConflictService } from '@/src/services/sync/SyncConflictService';

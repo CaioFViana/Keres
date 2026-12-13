@@ -1,5 +1,5 @@
 import type { SyncPushResult } from '@keres/shared';
-import type { TransportPort } from '@keres/sync/client';
+import type { TransportPort } from '@keres/charon/client';
 import type { KeresAxiosInstance } from '@/src/services/api/apiClient';
 import { keresV1Codec, type KeresPullExtras, type KeresPullPageResponse } from './keresWireCodec';
 
@@ -9,7 +9,7 @@ import { keresV1Codec, type KeresPullExtras, type KeresPullPageResponse } from '
  * where they already were; this adapter only builds the deployed URLs/bodies and decodes the
  * deployed responses. The client is resolved per call because activation swaps it per story.
  */
-export function createKeresSyncTransport(
+export function createKeresCharonTransport(
   resolveClient: () => KeresAxiosInstance,
   codec: typeof keresV1Codec = keresV1Codec,
 ): TransportPort<KeresPullExtras> {

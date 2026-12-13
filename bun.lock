@@ -19,10 +19,10 @@
         "@elysiajs/cors": "^1.4.2",
         "@elysiajs/jwt": "^1.4.0",
         "@elysiajs/swagger": "^1.3.1",
+        "@keres/charon": "workspace:*",
+        "@keres/charon-drizzle-postgres": "workspace:*",
+        "@keres/charon-drizzle-sqlite": "workspace:*",
         "@keres/shared": "workspace:*",
-        "@keres/sync": "workspace:*",
-        "@keres/sync-drizzle-postgres": "workspace:*",
-        "@keres/sync-drizzle-sqlite": "workspace:*",
         "@libsql/client": "^0.17.4",
         "@sinclair/typebox": "^0.34.41",
         "bcryptjs": "^3.0.2",
@@ -49,9 +49,9 @@
       "version": "1.10.4",
       "dependencies": {
         "@expo/vector-icons": "^15.0.2",
+        "@keres/charon": "workspace:*",
+        "@keres/charon-drizzle-sqlite": "workspace:*",
         "@keres/shared": "workspace:*",
-        "@keres/sync": "workspace:*",
-        "@keres/sync-drizzle-sqlite": "workspace:*",
         "@react-native-async-storage/async-storage": "2.2.0",
         "@react-navigation/drawer": "^7.5.0",
         "@react-navigation/native": "^7.4.1",
@@ -224,26 +224,8 @@
         "vitest": "^4.1.10",
       },
     },
-    "packages/shared": {
-      "name": "@keres/shared",
-      "version": "1.10.4",
-      "dependencies": {
-        "@keres/sync": "workspace:*",
-        "@pdf-lib/fontkit": "^1.1.1",
-        "docx": "^9.7.1",
-        "jszip": "^3.10.1",
-        "pako": "~1.0.2",
-        "zod": "^4.1.12",
-      },
-      "devDependencies": {
-        "@types/pako": "1",
-        "@vitest/coverage-v8": "^4.1.10",
-        "typescript": "^5.5.3",
-        "vitest": "^4.1.10",
-      },
-    },
-    "packages/sync": {
-      "name": "@keres/sync",
+    "packages/charon": {
+      "name": "@keres/charon",
       "version": "0.1.0",
       "devDependencies": {
         "@types/node": "^22.10.2",
@@ -259,8 +241,8 @@
         "zod",
       ],
     },
-    "packages/sync-drizzle-mysql": {
-      "name": "@keres/sync-drizzle-mysql",
+    "packages/charon-drizzle-mysql": {
+      "name": "@keres/charon-drizzle-mysql",
       "version": "0.1.0",
       "devDependencies": {
         "@types/node": "^22.10.2",
@@ -270,12 +252,12 @@
         "vitest": "^4.1.10",
       },
       "peerDependencies": {
-        "@keres/sync": "0.1.0",
+        "@keres/charon": "0.1.0",
         "drizzle-orm": ">=0.44 <2",
       },
     },
-    "packages/sync-drizzle-postgres": {
-      "name": "@keres/sync-drizzle-postgres",
+    "packages/charon-drizzle-postgres": {
+      "name": "@keres/charon-drizzle-postgres",
       "version": "0.1.0",
       "devDependencies": {
         "@types/node": "^22.10.2",
@@ -286,12 +268,12 @@
         "vitest": "^4.1.10",
       },
       "peerDependencies": {
-        "@keres/sync": "0.1.0",
+        "@keres/charon": "0.1.0",
         "drizzle-orm": ">=0.44 <2",
       },
     },
-    "packages/sync-drizzle-sqlite": {
-      "name": "@keres/sync-drizzle-sqlite",
+    "packages/charon-drizzle-sqlite": {
+      "name": "@keres/charon-drizzle-sqlite",
       "version": "0.1.0",
       "devDependencies": {
         "@types/better-sqlite3": "^9.6.0",
@@ -302,8 +284,26 @@
         "vitest": "^4.1.10",
       },
       "peerDependencies": {
-        "@keres/sync": "0.1.0",
+        "@keres/charon": "0.1.0",
         "drizzle-orm": ">=0.44 <2",
+      },
+    },
+    "packages/shared": {
+      "name": "@keres/shared",
+      "version": "1.10.4",
+      "dependencies": {
+        "@keres/charon": "workspace:*",
+        "@pdf-lib/fontkit": "^1.1.1",
+        "docx": "^9.7.1",
+        "jszip": "^3.10.1",
+        "pako": "~1.0.2",
+        "zod": "^4.1.12",
+      },
+      "devDependencies": {
+        "@types/pako": "1",
+        "@vitest/coverage-v8": "^4.1.10",
+        "typescript": "^5.5.3",
+        "vitest": "^4.1.10",
       },
     },
   },
@@ -834,6 +834,14 @@
 
     "@keres/api": ["@keres/api@workspace:apps/api"],
 
+    "@keres/charon": ["@keres/charon@workspace:packages/charon"],
+
+    "@keres/charon-drizzle-mysql": ["@keres/charon-drizzle-mysql@workspace:packages/charon-drizzle-mysql"],
+
+    "@keres/charon-drizzle-postgres": ["@keres/charon-drizzle-postgres@workspace:packages/charon-drizzle-postgres"],
+
+    "@keres/charon-drizzle-sqlite": ["@keres/charon-drizzle-sqlite@workspace:packages/charon-drizzle-sqlite"],
+
     "@keres/client": ["@keres/client@workspace:apps/client"],
 
     "@keres/desktop": ["@keres/desktop@workspace:apps/desktop"],
@@ -845,14 +853,6 @@
     "@keres/shared": ["@keres/shared@workspace:packages/shared"],
 
     "@keres/site": ["@keres/site@workspace:apps/site"],
-
-    "@keres/sync": ["@keres/sync@workspace:packages/sync"],
-
-    "@keres/sync-drizzle-mysql": ["@keres/sync-drizzle-mysql@workspace:packages/sync-drizzle-mysql"],
-
-    "@keres/sync-drizzle-postgres": ["@keres/sync-drizzle-postgres@workspace:packages/sync-drizzle-postgres"],
-
-    "@keres/sync-drizzle-sqlite": ["@keres/sync-drizzle-sqlite@workspace:packages/sync-drizzle-sqlite"],
 
     "@keres/verification": ["@keres/verification@workspace:apps/verification"],
 

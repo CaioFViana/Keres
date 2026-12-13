@@ -11,8 +11,8 @@ import {
   omitSyncImmutableFields,
   SYNC_CLIENT_IMMUTABLE_FIELD_SET,
 } from '@keres/shared';
-import { StaleVersionError, type EntityStore, type UnitOfWork } from '@keres/sync';
-import { createEntityMechanics, type EntityMechanics } from '@keres/sync/server';
+import { StaleVersionError, type EntityStore, type UnitOfWork } from '@keres/charon';
+import { createEntityMechanics, type EntityMechanics } from '@keres/charon/server';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 import { db, type CompatibleDb } from '@/db';
@@ -248,7 +248,7 @@ export abstract class BaseSyncEntityHandler<
   private mechanicsCache: EntityMechanics<SyncEntityRow> | undefined;
 
   /**
-   * The generic OCC/tombstone/lookup mechanics from `@keres/sync`, over this entity's adapter
+   * The generic OCC/tombstone/lookup mechanics from `@keres/charon`, over this entity's adapter
    * store. Built lazily from the dialect adapter `chooseDB` binds (its natural key is this
    * handler's own declaration) and cached per handler instance.
    */

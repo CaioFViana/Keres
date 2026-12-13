@@ -12,7 +12,7 @@ import type {
   ConflictRecorderPort,
   SyncOperation,
   SyncPullOptions,
-} from '@keres/sync/client';
+} from '@keres/charon/client';
 import type { OperationLogSelect } from '@/src/db/schema';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { logger } from '@/src/utils/logging/logger';
@@ -23,11 +23,11 @@ import type { SyncConflictService } from './SyncConflictService';
 import type { SyncContext } from './SyncContext';
 import { databaseOf, type SyncDatabase } from './syncDatabase';
 import { protectRemoteUpdate, withRankProtocol } from './syncPure';
-import { createKeresSyncTransport } from './syncTransport';
+import { createKeresCharonTransport } from './syncTransport';
 import { FAVORITE_TARGET_EVENTS, SYNC_ENTITY_EVENTS, type SyncEventPublisher } from './syncEvents';
 
 /**
- * The Keres bindings of the generic client cycle in `@keres/sync/client`: context adaptation,
+ * The Keres bindings of the generic client cycle in `@keres/charon/client`: context adaptation,
  * the conflict-recorder port, operation validation (the shared zod schema the server applies),
  * the duplicate/route-path folds, remote-operation preparation (protected columns, rank
  * protocol) and the UI event publication after a pull batch. The engine and the compatibility
@@ -87,7 +87,7 @@ export function toGenericClientContext(
     scopeId: () => context.storyId(),
     database: () => databaseOf(context),
     databaseHandle: () => context.db(),
-    transport: () => context.transport?.() ?? createKeresSyncTransport(() => context.client()),
+    transport: () => context.transport?.() ?? createKeresCharonTransport(() => context.client()),
     conflictService: () => conflictRecorderFor(context.conflictService()),
     notifier: () => context.notifier(),
     events: events as unknown as ClientSyncContext<KeresPullExtras>['events'],
@@ -219,12 +219,12 @@ export interface AppliedBatchInfo {
 export async function importKeresPublicFavorites(args: {
   scopeId: string;
   extras: KeresPullExtras;
-  handlers: ReadonlyMap<string, import('@keres/sync/client').ClientEntityHandler>;
+  handlers: ReadonlyMap<string, import('@keres/charon/client').ClientEntityHandler>;
   applyRemoteCreate: (
     operation: SyncOperation,
-    handler: import('@keres/sync/client').ClientEntityHandler,
+    handler: import('@keres/charon/client').ClientEntityHandler,
   ) => Promise<void>;
-  events: import('@keres/sync/client').ClientEventPort;
+  events: import('@keres/charon/client').ClientEventPort;
 }): Promise<void> {
   const publicFavorites = args.extras.publicFavorites ?? [];
   if (publicFavorites.length === 0) return;

@@ -3,14 +3,14 @@ import {
   OperationLogService,
   ScopeNotFoundError,
   type ServerOperationLogPort,
-} from '@keres/sync/server';
+} from '@keres/charon/server';
 import { ulid } from 'ulid';
 import { db, type CompatibleDb } from '@/db';
 import type { SyncEntityHandler } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
 
 /**
  * API persistence for sync operation history, bound to the generic `OperationLogService` in
- * `@keres/sync/server`. Sanitizing the payload (what was written, never the client's raw JSON)
+ * `@keres/charon/server`. Sanitizing the payload (what was written, never the client's raw JSON)
  * stays here with the handlers; assigning the story-local version and writing the row is the
  * `ServerOperationLogPort`'s job, in the caller's transaction.
  */

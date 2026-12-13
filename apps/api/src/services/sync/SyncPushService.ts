@@ -4,7 +4,7 @@ import type {
   StoryUpdate,
   UpdateStoryUpdate,
 } from '@keres/shared';
-import type { EntityRegistry, PolicyPort, ServerOperationLogPort, SyncValues } from '@keres/sync';
+import type { EntityRegistry, PolicyPort, ServerOperationLogPort, SyncValues } from '@keres/charon';
 import {
   PushService,
   createHistoryCompaction,
@@ -12,7 +12,7 @@ import {
   type PushHookError,
   type ServerEntityHandlerPort,
   type ServerEntityPolicyContext,
-} from '@keres/sync/server';
+} from '@keres/charon/server';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { withWriteTransaction, type CompatibleDb } from '@/db';
@@ -139,7 +139,7 @@ class LiveHandlerMap extends Map<string, ServerEntityHandlerPort> {
 
 /**
  * Transactional write side of the API sync protocol, bound to the generic `PushService` in
- * `@keres/sync/server`. This binding owns everything Keres-specific around the batch: the
+ * `@keres/charon/server`. This binding owns everything Keres-specific around the batch: the
  * handler adaptation, the story-row lock under a write transaction, the plan/NSFW/media
  * policies as hooks, the realtime broadcast, and the error vocabulary (404/403, tier limits,
  * handler conflict errors, zod validation).

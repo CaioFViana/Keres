@@ -273,7 +273,7 @@ describe('database portability boundary', () => {
     // The coordinator now lives in the shared sync engine; the invariant it must keep is the
     // same, so the test reads the engine where it lives.
     const push = readFileSync(
-      resolve(SOURCE_ROOT, '../../../packages/sync/server/PushService.ts'),
+      resolve(SOURCE_ROOT, '../../../packages/charon/server/PushService.ts'),
       'utf8',
     );
 

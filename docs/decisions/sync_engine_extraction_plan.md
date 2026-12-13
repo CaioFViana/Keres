@@ -1,12 +1,12 @@
-# Extracting the Sync Engine into a standalone library (`Keres Sync`)
+# Extracting the Sync Engine into a standalone library (`Keres Charon`)
 
 **Status:** complete — phases 0–8 implemented (see the phase notes in §12).
 **Scope:** turn the sync engine currently split across `apps/client` and `apps/api` into an
-independent, publishable TypeScript library family (`@keres/sync` + per-dialect Drizzle adapters)
+independent, publishable TypeScript library family (`@keres/charon` + per-dialect Drizzle adapters)
 that any project can adopt for offline-first synchronization, with a database-agnostic core, an
 entity registry that owns per-entity behaviour (including compaction), and a database swap that is
 one composition file plus one entities folder.
-**Companion documents:** [`sync-failure-modes.md`](../structure/sync-failure-modes.md) (behaviour
+**Companion documents:** [`charon-failure-modes.md`](../structure/charon-failure-modes.md) (behaviour
 that must not regress), [`conflict_resolution_client_strategy.md`](../structure/conflict_resolution_client_strategy.md)
 (current protocol), [`testing.md`](../structure/testing.md) (coverage floors), [`adding_an_entity.md`](../procedures/adding_an_entity.md)
 (what a synced entity touches), [`file_structure.md`](../structure/file_structure.md) (naming and
@@ -79,7 +79,7 @@ not operations. It must keep working exactly like that after the move, so the li
 
 ### Goals
 
-- A standalone library family, **Keres Sync**, usable by any TypeScript project that needs
+- A standalone library family, **Keres Charon**, usable by any TypeScript project that needs
   offline-first synchronization.
 - A database-agnostic core: SQLite, Postgres, MariaDB/MySQL or an in-memory store, through a narrow
   port. Drizzle continues to define and migrate tables in the host.
@@ -112,11 +112,11 @@ not operations. It must keep working exactly like that after the move, so the li
 
 ## 3. Frozen decisions
 
-1. **Placement: `packages/sync`, package name `@keres/sync`, product name "Keres Sync".**
+1. **Placement: `packages/charon`, package name `@keres/charon`, product name "Keres Charon".**
    A library with two consumers (client and API) belongs in `packages/`, like `@keres/shared`.
    `apps/` is for deployables.
 
-2. **Keres Sync is an independent, publishable library family.**
+2. **Keres Charon is an independent, publishable library family.**
    It is not merely an in-repo helper. It must be consumable outside the monorepo, so it must have
    no imports from `apps/*` or `@keres/shared`, no Keres vocabulary in its public API, and a
    publishable build artifact. During incubation it stays `private` and source-consumed like
@@ -126,8 +126,8 @@ not operations. It must keep working exactly like that after the move, so the li
 3. **License stays MPL-2.0**, matching the repository. The library is published under the same
    license; no relicensing is planned.
 
-4. **Package name stays `@keres/sync`.** The npm scope may or may not be registered today; the
-   plan uses `@keres/sync` and the `@keres/sync-drizzle-*` adapter names. If the scope cannot be
+4. **Package name stays `@keres/charon`.** The npm scope may or may not be registered today; the
+   plan uses `@keres/charon` and the `@keres/charon-drizzle-*` adapter names. If the scope cannot be
    claimed at publication time, publishing under another scope or as `keres-sync` is a manifest
    change only, not a symbol change.
 
@@ -142,8 +142,8 @@ not operations. It must keep working exactly like that after the move, so the li
    remains the owner of table definitions and migrations.
 
 7. **One adapter package per dialect, behind the same port.**
-   `@keres/sync-drizzle-sqlite`, `@keres/sync-drizzle-postgres` and
-   `@keres/sync-drizzle-mysql` (MySQL/MariaDB). Each is a separate package with its own
+   `@keres/charon-drizzle-sqlite`, `@keres/charon-drizzle-postgres` and
+   `@keres/charon-drizzle-mysql` (MySQL/MariaDB). Each is a separate package with its own
    `drizzle-orm` peer. None depends on a database driver; the host passes an existing Drizzle
    instance. A project installs only the adapter it uses, so it never downloads another dialect's
    code or driver. The port is what unifies the dialects; Drizzle is not forced to be universal.
@@ -161,8 +161,8 @@ not operations. It must keep working exactly like that after the move, so the li
    in Keres as registry entries, ports and adapters.
 
 10. **One core package, three public entry points.**
-    `@keres/sync` (core + protocol + registry), `@keres/sync/client`, `@keres/sync/server`,
-    `@keres/sync/testing`. The adapter family is separate packages (§6).
+    `@keres/charon` (core + protocol + registry), `@keres/charon/client`, `@keres/charon/server`,
+    `@keres/charon/testing`. The adapter family is separate packages (§6).
 
 11. **A canonical wire and a default codec ship with the library.**
     Greenfield adopters use `defaultJsonWireCodec` and write no codec. Hosts with an existing wire
@@ -176,13 +176,13 @@ not operations. It must keep working exactly like that after the move, so the li
     the hardcoded compaction lists.
 
 13. **Compaction is the engine's responsibility.**
-    The planner *and* the execution loop live in `@keres/sync/server`, driven by each entity's
+    The planner *and* the execution loop live in `@keres/charon/server`, driven by each entity's
     registered `compaction` rule and by `CompactionOptions` loaded from environment/settings. The
     host configures numbers and the trigger; it does not implement compaction.
 
-14. **`@keres/shared` may depend on `@keres/sync` (types only).**
-    Keres Sync is the sync nucleus; the shared package can re-export and extend its generic
-    protocol types. The dependency is one-way: `@keres/sync` never imports `@keres/shared`.
+14. **`@keres/shared` may depend on `@keres/charon` (types only).**
+    Keres Charon is the sync nucleus; the shared package can re-export and extend its generic
+    protocol types. The dependency is one-way: `@keres/charon` never imports `@keres/shared`.
 
 15. **The library owns no migrations and no tables.**
     It publishes the required table shapes (columns and invariants) and reference DDL. Hosts keep
@@ -226,11 +226,11 @@ not operations. It must keep working exactly like that after the move, so the li
 
 **Resolved in the final review (2026-12-09):**
 
-- The MySQL/MariaDB adapter is **`@keres/sync-drizzle-mysql`**, documented as "MySQL/MariaDB".
+- The MySQL/MariaDB adapter is **`@keres/charon-drizzle-mysql`**, documented as "MySQL/MariaDB".
 - **Entity codegen is deferred.** The three `entities/` folders start hand-written; a generator from
   a logical model can be added later, but it is not part of this effort and not a blocker.
 - The core and the three adapter packages **release in lockstep** for the first release, so each
-  adapter pins the matching `@keres/sync` version.
+  adapter pins the matching `@keres/charon` version.
 - **Compaction keeps today's behaviour:** trigger `after-push` with a one-hour throttle. The host
   may override both through settings, but the default is unchanged.
 
@@ -240,7 +240,7 @@ not operations. It must keep working exactly like that after the move, so the li
 
 **Yes.** The repository already has the primitives:
 
-- Root `package.json` declares `workspaces: ["apps/*", "packages/*"]`, so every `packages/sync*`
+- Root `package.json` declares `workspaces: ["apps/*", "packages/*"]`, so every `packages/charon*`
   package is installed, linked and resolved with no root change.
 - `@keres/shared` proves the "workspace package consumed as TypeScript source" model works for
   Bun, Jest (client), Vitest (API) and Metro (React Native): its `main` is `index.ts`, and the
@@ -253,14 +253,14 @@ family requires these edits (all in phase 1):
 
 | File | Change | Why |
 | --- | --- | --- |
-| `scripts/lib/packages.ts` | Add `sync`, `sync-drizzle-sqlite`, `sync-drizzle-postgres`, `sync-drizzle-mysql` before `client` and `api`. | `PACKAGES` is a hardcoded, dependency-ordered list used by `run-all`, `release-check` and `test-report`. |
+| `scripts/lib/packages.ts` | Add `sync`, `charon-drizzle-sqlite`, `charon-drizzle-postgres`, `charon-drizzle-mysql` before `client` and `api`. | `PACKAGES` is a hardcoded, dependency-ordered list used by `run-all`, `release-check` and `test-report`. |
 | `knip.json` | Add a workspace entry for each sync package with its entry points and project globs. | Knip's workspaces are explicit. |
 | `scripts/test-report.ts` | Add the sync projects and ratchet entries. | The report's project list is hardcoded. |
 | `scripts/coverage-thresholds.json` | Add `sync`, `syncClient`, `syncServer`, `syncSqlite`, `syncPostgres`, `syncMysql` entries. | Coverage floors are the single source of truth per workspace. |
 | `.github/workflows/ci.yml` | Add the sync packages to the `verify` matrix. | CI runs `typecheck`, `lint` and `test:coverage` per package via `--only <name>`. |
 | `.github/workflows/release.yml` / `dev-build.yml` | Add the sync packages to `verify-package`. | Releases verify each package the same way. |
-| `packages/sync*/vitest.config.ts` | Coverage include/exclude per package. | Each package has its own test runner. |
-| `packages/sync*/package.json` | `typecheck`, `lint`, `test`, `test:coverage`, `build` scripts. | `release-check` expects them on every package. |
+| `packages/charon*/vitest.config.ts` | Coverage include/exclude per package. | Each package has its own test runner. |
+| `packages/charon*/package.json` | `typecheck`, `lint`, `test`, `test:coverage`, `build` scripts. | `release-check` expects them on every package. |
 
 `scripts/verify-single-versions.ts` discovers workspaces automatically and only inspects `zod`,
 `drizzle-orm`, `elysia`, `typescript` and `react`. The adapter packages declare `drizzle-orm` as a
@@ -269,7 +269,7 @@ first install.
 
 ### 4.1 Workspace mode vs distribution mode
 
-`@keres/shared` is `private: true` and consumed as source. Keres Sync needs that same zero-friction
+`@keres/shared` is `private: true` and consumed as source. Keres Charon needs that same zero-friction
 development loop **and** a published artifact. The plan uses one manifest with two modes:
 
 - **Workspace mode (now):** `main: "index.ts"`, `types: "index.ts"`, `exports` pointing at source
@@ -286,7 +286,7 @@ source manifest stays untouched.
 
 ```json
 {
-  "name": "@keres/sync",
+  "name": "@keres/charon",
   "version": "0.1.0",
   "description": "Offline-first synchronization engine: OCC, operation log, conflict review, cursors and compaction.",
   "license": "MPL-2.0",
@@ -335,7 +335,7 @@ Adapter manifest shape:
 
 ```json
 {
-  "name": "@keres/sync-drizzle-postgres",
+  "name": "@keres/charon-drizzle-postgres",
   "version": "0.1.0",
   "license": "MPL-2.0",
   "main": "index.ts",
@@ -343,7 +343,7 @@ Adapter manifest shape:
   "exports": { ".": "./index.ts" },
   "dependencies": {},
   "peerDependencies": {
-    "@keres/sync": "0.1.0",
+    "@keres/charon": "0.1.0",
     "drizzle-orm": ">=0.44 <2"
   }
 }
@@ -371,17 +371,17 @@ the MariaDB adapter cannot pull `pg`.
 
 ### 4.3 What an external adopter sees
 
-A new project adopts Keres Sync by:
+A new project adopts Keres Charon by:
 
 1. Creating its operation-log, conflict and checkpoint tables (reference DDL).
-2. Installing one adapter package (`@keres/sync-drizzle-postgres`, `-sqlite` or `-mysql`).
+2. Installing one adapter package (`@keres/charon-drizzle-postgres`, `-sqlite` or `-mysql`).
 3. Implementing the adapter bindings in a `chooseDB.ts`-style composition file, or using the
    optional Drizzle helpers.
 4. Registering its entities with `createEntityRegistry`.
 5. Using `defaultJsonWireCodec` + the optional HTTP transport, or writing a small codec.
 6. Calling `createClientSyncEngine` and/or `createServerSyncService`.
 
-The in-memory adapter and a `packages/sync/examples/todo` example are the acceptance test: the
+The in-memory adapter and a `packages/charon/examples/todo` example are the acceptance test: the
 example must fit in roughly 150 lines of host code, and a greenfield adopter must not write a
 codec.
 
@@ -399,7 +399,7 @@ codec.
 └───────────────┬─────────────────────────────────────────────────────┘
                 │ depends on
 ┌───────────────▼─────────────────────────────────────────────────────┐
-│ @keres/sync                                                        │
+│ @keres/charon                                                        │
 │                                                                     │
 │  protocol/   pure wire types, conflict reasons, result shapes,      │
 │              batch ceilings, cursor types                           │
@@ -421,11 +421,11 @@ codec.
                 │ implemented by
 ┌───────────────▼─────────────────────────────────────────────────────┐
 │ Adapter packages (one per dialect, same port)                       │
-│  @keres/sync-drizzle-sqlite     expo-sqlite / libsql / better-sqlite │
-│  @keres/sync-drizzle-postgres   node-postgres / postgres-js         │
-│  @keres/sync-drizzle-mysql      MySQL / MariaDB                     │
+│  @keres/charon-drizzle-sqlite     expo-sqlite / libsql / better-sqlite │
+│  @keres/charon-drizzle-postgres   node-postgres / postgres-js         │
+│  @keres/charon-drizzle-mysql      MySQL / MariaDB                     │
 │                                                                     │
-│  Each package: peer drizzle-orm, peer @keres/sync, no DB driver.     │
+│  Each package: peer drizzle-orm, peer @keres/charon, no DB driver.     │
 └───────────────┬─────────────────────────────────────────────────────┘
                 │ used by
 ┌───────────────▼─────────────────────────────────────────────────────┐
@@ -437,7 +437,7 @@ codec.
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-The dependency rule is the architectural test: **nothing under `packages/sync` may import an app,
+The dependency rule is the architectural test: **nothing under `packages/charon` may import an app,
 the shared package, a database driver or a framework.** `core/` additionally may not import
 `client/`, `server/`, `ports/` or `registry/`.
 
@@ -447,7 +447,7 @@ the shared package, a database driver or a framework.** `core/` additionally may
 
 ```
 packages/
-├── sync/                               # @keres/sync — core, zero runtime deps
+├── sync/                               # @keres/charon — core, zero runtime deps
 │   ├── package.json
 │   ├── tsconfig.json / tsconfig.build.json
 │   ├── vitest.config.ts
@@ -464,15 +464,15 @@ packages/
 │   │   └── zod/
 │   ├── testing/
 │   └── examples/todo/
-├── sync-drizzle-sqlite/                # @keres/sync-drizzle-sqlite
-├── sync-drizzle-postgres/              # @keres/sync-drizzle-postgres
-└── sync-drizzle-mysql/                 # @keres/sync-drizzle-mysql (MySQL/MariaDB)
+├── charon-drizzle-sqlite/                # @keres/charon-drizzle-sqlite
+├── charon-drizzle-postgres/              # @keres/charon-drizzle-postgres
+└── charon-drizzle-mysql/                 # @keres/charon-drizzle-mysql (MySQL/MariaDB)
 ```
 
 Core layout:
 
 ```
-packages/sync/
+packages/charon/
 ├── protocol/
 │   ├── SyncOperation.ts        # create/update/delete envelope, generics
 │   ├── SyncResults.ts          # push result, applied op, conflict, pull page
@@ -527,7 +527,7 @@ packages/sync/
 Adapter package layout (identical shape for each dialect):
 
 ```
-packages/sync-drizzle-postgres/
+packages/charon-drizzle-postgres/
 ├── package.json
 ├── tsconfig.json
 ├── vitest.config.ts
@@ -965,7 +965,7 @@ reduces.
 #### Tier 0 — the default codec
 
 ```ts
-import { createClientSyncEngine, defaultJsonWireCodec } from '@keres/sync/client';
+import { createClientSyncEngine, defaultJsonWireCodec } from '@keres/charon/client';
 
 const engine = createClientSyncEngine({
   // ...
@@ -992,7 +992,7 @@ Any project can implement this contract in ~30 lines of server code. No codec is
 #### Tier 1/2 — `defineWireCodec`
 
 ```ts
-import { defineWireCodec } from '@keres/sync/codec';
+import { defineWireCodec } from '@keres/charon/codec';
 import type { StoryUpdate, SyncPushResult } from '@keres/shared';
 
 export const keresV1Codec = defineWireCodec<StoryUpdate, SyncPushResult>({
@@ -1072,7 +1072,7 @@ Keres already has zod schemas. The optional helper reduces the decode side to va
 mapping:
 
 ```ts
-import { createZodWireCodec } from '@keres/sync/codec/zod';
+import { createZodWireCodec } from '@keres/charon/codec/zod';
 import { StoryUpdateSchema, SyncPushResultSchema } from '@keres/shared';
 
 export const keresV1Codec = createZodWireCodec({
@@ -1119,8 +1119,8 @@ and the environment supplies the numbers.
 
 | Current | New home |
 | --- | --- |
-| `planUpdateSquash`, `mergeRunPayloads`, `recordedAt` | `packages/sync/core/compaction.ts` (pure) |
-| `compactStoryUpdateHistory` DB loop | `packages/sync/server/HistoryCompaction.ts` |
+| `planUpdateSquash`, `mergeRunPayloads`, `recordedAt` | `packages/charon/core/compaction.ts` (pure) |
+| `compactStoryUpdateHistory` DB loop | `packages/charon/server/HistoryCompaction.ts` |
 | `HEAVY_ENTITY_TYPES` + `defaultCompactionPolicy` | host registry entries + `CompactionOptions` |
 | `Favorite` author partition | `compaction.partitionBy: ['userId']` |
 | `shouldCompactStoryNow` | engine throttle, configured by the host |
@@ -1201,7 +1201,7 @@ planner, partition rules and crash safety are in the library and tested against 
 ## 11. Behaviour that must survive the move
 
 This section is the regression contract. Every item is already covered by
-`sync-failure-modes.md` and the existing suites.
+`charon-failure-modes.md` and the existing suites.
 
 - **OCC is equality on the entity version.** An update requires `changes.version`; a missing base is
   `validation`, never last-write-wins. The write itself is guarded by `WHERE version = base` so a
@@ -1253,7 +1253,7 @@ with the coverage report at or above the floors.
 
 ### Phase 0 — freeze the contract
 
-- Add a checklist derived from `sync-failure-modes.md`.
+- Add a checklist derived from `charon-failure-modes.md`.
 - Add characterization tests only where a behaviour is currently implicit (operation ordering,
   cursor advance on partial failure, squash crash safety, duplicate fold).
 - Record golden wire fixtures: a push body, a pull page (including `role`, `publicFavorites` and
@@ -1262,7 +1262,7 @@ with the coverage report at or above the floors.
 
 ### Phase 1 — scaffold the package family and move the pure core
 
-- Create `packages/sync` and the three adapter packages with manifests, tsconfigs, vitest configs,
+- Create `packages/charon` and the three adapter packages with manifests, tsconfigs, vitest configs,
   zero dependencies, and the architecture test.
 - Register every package everywhere listed in §4 (PACKAGES, knip, test-report, coverage thresholds,
   CI matrices, release scripts).
@@ -1288,7 +1288,7 @@ with the coverage report at or above the floors.
 - Refactor `SyncPush`, `SyncPull`, `SyncPullApply`, `SyncScheduler` and `SyncEngineService` to take
   the registry + ports, including the `PullExtrasPort` that applies `role` and the public
   favourites snapshot.
-- Implement `@keres/sync-drizzle-sqlite` and use it from the client's `chooseDB`-style file.
+- Implement `@keres/charon-drizzle-sqlite` and use it from the client's `chooseDB`-style file.
 - **Exit:** no `drizzle-orm` import remains under the modules that will move; client sync suites
   pass; coverage floors unchanged.
 
@@ -1299,7 +1299,7 @@ with the coverage report at or above the floors.
   `ServerOperationLogPort` and `PolicyPort`.
 - Move generic OCC/tombstone/lookup mechanics from `BaseSyncEntityHandler` into the package's
   `server/EntityHandler.ts`.
-- Implement `@keres/sync-drizzle-postgres` and `@keres/sync-drizzle-sqlite`.
+- Implement `@keres/charon-drizzle-postgres` and `@keres/charon-drizzle-sqlite`.
 - Restructure the API's database folder into `postgres/entities`, `sqlite/entities` and a single `chooseDB.ts`. The rest of the sync code imports `syncAdapter`
   only.
 - **Exit:** API sync suites and integration suites (`postgres` and `sqlite`) pass; the swap is
@@ -1320,21 +1320,21 @@ Postgres-only DDL feature makes the shared kit a cast (§14.1).
 ### Phase 4 — move the client engine
 
 - Move `SyncEngineService`, `SyncScheduler`, `SyncPush`, `SyncPull`, `SyncPullApply`,
-  `ConflictCoordinator` and checkpoint handling into `packages/sync/client`.
+  `ConflictCoordinator` and checkpoint handling into `packages/charon/client`.
 - `apps/client/src/services/sync/appSyncEngine.ts` becomes a pure composition root: Axios
   transport, auth token provider, Expo timers, Keres registry, notifier, media adapter.
 - `SyncConflictService` splits: generic conflict record/fold/raise logic moves; board/sketch
   clones, route-path decisions and app events stay as `ConflictStrategy` entries and adapters.
-- **Exit:** client tests import `@keres/sync/client`; the old modules are thin re-exports or gone.
+- **Exit:** client tests import `@keres/charon/client`; the old modules are thin re-exports or gone.
 
-Started 2026-12-11 (first slice): `SyncScheduler` moved to `packages/sync/client/Scheduler.ts`
+Started 2026-12-11 (first slice): `SyncScheduler` moved to `packages/charon/client/Scheduler.ts`
 as a generic scheduler (readiness by `scopeId`; error classification, logger, timers, clock and
 retry delay injected through options, with platform defaults looked up at call time), and the
-per-scope operation-log mutex moved to `packages/sync/client/OpLogMutex.ts`. The client keeps
+per-scope operation-log mutex moved to `packages/charon/client/OpLogMutex.ts`. The client keeps
 thin shims (`services/sync/SyncScheduler.ts` binds the Keres `storyId` readiness, axios
 abort/offline classification and app logger; `utils/sync/opLogMutex.ts` re-exports), and
 `SyncEngineService` now constructs the package scheduler directly. Package tests live in
-`packages/sync/test/scheduler.test.ts` and `opLogMutex.test.ts`; the existing client suites keep
+`packages/charon/test/scheduler.test.ts` and `opLogMutex.test.ts`; the existing client suites keep
 passing through the shims.
 
 Second slice (2026-12-11): the phase 6 codec work was pulled forward. `keresWireCodec.ts` maps
@@ -1350,7 +1350,7 @@ codec belong to phase 6; the deployed JSON is unchanged because the transport bu
 URLs and bodies as the direct calls did.
 
 Third slice (2026-12-11): `SyncPush`, `SyncPull`, `SyncPullApply`, the conflict logic and the
-engine moved to `packages/sync/client` (`Push.ts`, `Pull.ts`, `PullApply.ts`,
+engine moved to `packages/charon/client` (`Push.ts`, `Pull.ts`, `PullApply.ts`,
 `ConflictCoordinator.ts`, `ClientSyncEngine.ts`) behind new ports: `ClientDatabasePort` (the
 dialect-free local database, transactions opaque), `ClientEntityHandler`,
 `ConflictRecorderPort`/`ConflictStorePort`, `ClientSyncContext` (scope, database, transport,
@@ -1366,7 +1366,7 @@ snapshot import, role read). The app keeps thin shims (`SyncPush.ts`, `SyncPull.
 `heldStorySave.ts`) that bind the Keres adapters in `clientSyncAdapters.ts`; `appSyncEngine.ts`
 stays the composition root that supplies the Keres dependencies. Coverage (closed
 2026-12-11): the interim exclusion was removed the same day. Package suites over in-memory
-fakes (`packages/sync/test/fakes.ts`, `pull.test.ts`, `pullApply.test.ts`, `push.test.ts`,
+fakes (`packages/charon/test/fakes.ts`, `pull.test.ts`, `pullApply.test.ts`, `push.test.ts`,
 `conflictCoordinator.test.ts`, `clientSyncEngine.test.ts`) now run the moved modules inside
 the package, so `test:coverage` measures them against the sync floors (97/97/90) instead of
 borrowing the client's numbers. The client's Jest suites keep running through the shims as
@@ -1378,9 +1378,9 @@ the duplicate/route-path folds (`duplicateFold.ts`, `routePathDecision.ts`) as c
 strategies reached only through the hooks above.
 
 Phase 4 exit audit (2026-12-11): the engine, scheduler, push, pull, pull-apply and conflict
-coordination live in `packages/sync/client` behind ports; the app modules are thin shims
+coordination live in `packages/charon/client` behind ports; the app modules are thin shims
 binding the Keres adapters, and `appSyncEngine.ts` is the composition root. The exit
-criterion holds through the shim layer: the client suites exercise `@keres/sync/client`
+criterion holds through the shim layer: the client suites exercise `@keres/charon/client`
 code via the re-exporting shims rather than by direct imports, and deleting the shims is
 phase 8 work. Package coverage closes above the sync floors with no exclusion (292 tests;
 lines 98.8%, functions 97.4%, branches 93.5%), and the focused client suites (engine, push,
@@ -1389,14 +1389,14 @@ pull, apply, conflicts, held save — 481 tests) pass through the shims.
 ### Phase 5 — move the server engine and compaction
 
 - Move `SyncService`, `SyncPushService`, `SyncPullService`, `SyncOperationLogService`,
-  `SyncPushIdempotency`, `pushEnvelope` and `HistoryCompaction` into `packages/sync/server`.
+  `SyncPushIdempotency`, `pushEnvelope` and `HistoryCompaction` into `packages/charon/server`.
 - Compaction becomes registry-driven; Keres supplies `CompactionOptions` and per-entity rules.
 - Keep `ApiEntityTableRegistry`, every concrete `*SyncHandler`, `publicFavoriteRepair`,
   `arrangedRanks`, `RealtimeSessionService` and the Elysia route in `apps/api`.
 - **Exit:** API unit + integration suites pass; compaction tests run against in-memory, Postgres
   and SQLite; `HEAVY_ENTITY_TYPES` and the `Favorite` special case are gone from the algorithm.
 
-Delivered (2026-12-11): `packages/sync/server` now holds the whole server engine -
+Delivered (2026-12-11): `packages/charon/server` now holds the whole server engine -
 `HistoryCompaction` (with the planner's `partitionBy` generalizing the old favourites-by-author
 rule), `OperationLogService`, `PushIdempotency`, `PushEnvelope`, `ConflictDetails`,
 `PullService`, `PushService` (behind `ServerEntityHandlerPort` and host policy hooks for plan
@@ -1428,47 +1428,47 @@ load (client `server.test`, API `chooseDB`) pass in isolation and with an adequa
 - Add `adapters/memory`, the optional HTTP transport, and the zod codec helper.
 - Validate the three Drizzle adapters with the shared conformance suite.
 - **Exit:** a toy host works with the memory adapter; a greenfield host needs no codec;
-  `@keres/sync` still has zero runtime dependencies.
+  `@keres/charon` still has zero runtime dependencies.
 
 Status after Phase 6 (2026-12-11): delivered in four slices. (1) Server-side Keres v1 codec
 (`keresServerWireCodec.ts`) wired into both sync routes; golden operations pinned byte-identical
-on both apps against the Phase 0 fixtures. (2) `adapters/memory` in `@keres/sync`
+on both apps against the Phase 0 fixtures. (2) `adapters/memory` in `@keres/charon`
 (`MemoryServerOperationLog`, `MemoryEntityStore`, `MemoryClientDatabase`) with a toy-host
 push/pull cycle test over the generic engines. (3) `adapters/http` fetch transport and
 `codec/zod` (`createZodWireCodec`, zod as an optional peer; the package's one sanctioned zod
-import, exempted in the architecture test). `@keres/sync` still declares zero runtime
-dependencies. (4) Shared conformance suite in `@keres/sync/testing` (`checkServerOperationLogConformance`,
+import, exempted in the architecture test). `@keres/charon` still declares zero runtime
+dependencies. (4) Shared conformance suite in `@keres/charon/testing` (`checkServerOperationLogConformance`,
 `checkEntityStoreConformance`): green against the memory adapter and SQLite (better-sqlite3) and
-against a real Postgres 16 (env-gated on `KERES_SYNC_CONFORMANCE_PG_URL`). The MySQL adapter,
+against a real Postgres 16 (env-gated on `KERES_CHARON_CONFORMANCE_PG_URL`). The MySQL adapter,
 still a Phase 1 scaffold, was implemented in this slice (full template parity with the SQLite and
 Postgres adapters, MySQL idioms for no-`RETURNING` guarded writes); its conformance suite is
-env-gated on `KERES_SYNC_CONFORMANCE_MYSQL_URL` and has not yet run against a live MySQL server
+env-gated on `KERES_CHARON_CONFORMANCE_MYSQL_URL` and has not yet run against a live MySQL server
 (no MySQL was reachable in the Phase 6 environment) — treat that one validation as pending.
 
 ### Phase 7 — testing package and convergence
 
-- Move `referenceSyncServer`, `syncDevices`, the fuzz support and the convergence assertions into
-  `packages/sync/testing`.
+- Move `referenceSyncServer`, `charonDevices`, the fuzz support and the convergence assertions into
+  `packages/charon/testing`.
 - Parameterise the fuzz over the registry + `EntityStore` + `OperationLogPort` so it runs against
   the in-memory adapter in the package and against the real adapters in the apps.
-- Keep the Keres entity matrix (`syncFuzzWorld`, `syncFuzzNarrative`, `syncFuzzCollaboration`,
-  `syncFuzzMedia`) in the apps, built on the generic harness.
+- Keep the Keres entity matrix (`charonFuzzWorld`, `charonFuzzNarrative`, `charonFuzzCollaboration`,
+  `charonFuzzMedia`) in the apps, built on the generic harness.
 - **Exit:** the same convergence scenarios pass against in-memory, SQLite and Postgres; every
   registered entity is covered by `assertComplete`.
 
 Status after Phase 7 (2026-12-11): delivered. The generic harness lives in
-`@keres/sync/testing`: `ReferenceSyncServer` (the shipped server services over any
+`@keres/charon/testing`: `ReferenceSyncServer` (the shipped server services over any
 `ServerOperationLogPort` + entity stores, with a generic handler factory, push hooks,
 duplicate-twins classification and a registry `assertComplete` guard),
 `ReferenceDevice`/`ConvergenceHarness` (real client engine pieces over a `ClientDatabasePort`,
 with offline/failing-pull/lost-response toggles and a convergence assertion), and
 `runConvergenceFuzz` (seeded, owner-partitioned edits, parameterised over entity specs). The
 same scenarios pass against the memory adapters (package tests), against the SQLite adapter
-(better-sqlite3, in `sync-drizzle-sqlite`), and against a real Postgres 16 (env-gated, in
-`sync-drizzle-postgres`); the MySQL wiring is in place behind the same env gate and still
+(better-sqlite3, in `charon-drizzle-sqlite`), and against a real Postgres 16 (env-gated, in
+`charon-drizzle-postgres`); the MySQL wiring is in place behind the same env gate and still
 awaits a live MySQL run. The client app's service-driven harness is rewired onto the generic
-server: devices still edit through the real entity services (`syncDevices`,
-`syncFuzzWorld`/`Narrative`/`Collaboration`/`Media` unchanged in what they drive), but the
+server: devices still edit through the real entity services (`charonDevices`,
+`charonFuzzWorld`/`Narrative`/`Collaboration`/`Media` unchanged in what they drive), but the
 hand-rolled `referenceSyncServer` model is deleted — `ReferenceSyncBackend` now translates the
 Keres wire onto the generic `ReferenceSyncServer` over the memory adapters, with the Keres
 handler rules (natural keys, owner fields, arranged renumbering, scene-bound creates,
@@ -1480,11 +1480,11 @@ client convergence suites (42 tests, including the 24-seed fuzz) pass against it
 - Remove `private: true`, validate `publishConfig` with `npm pack --dry-run`, and install the
   tarball into a scratch external project.
 - Publish the core and the three adapters in lockstep, each adapter pinning the matching
-  `@keres/sync` version.
+  `@keres/charon` version.
 - The `examples/todo` example must build and run from the packed tarball.
 - Delete re-export shims and dead env plumbing.
 - Update `file_structure.md`, `project_plan.md`, `conflict_resolution_client_strategy.md`,
-  `sync-failure-modes.md`, `testing.md` and `add_an_entity.md`.
+  `charon-failure-modes.md`, `testing.md` and `add_an_entity.md`.
 - Update `knip.json`, `scripts/test-report.ts`, `scripts/lib/packages.ts`,
   `scripts/coverage-thresholds.json` and the CI matrices.
 - **Exit:** `bun run test:report` includes the sync family; all floors met; `npm pack` and the
@@ -1492,12 +1492,12 @@ client convergence suites (42 tests, including the 24-seed fuzz) pass against it
 
 Status after Phase 8 (2026-12-11): delivered, with one recorded adaptation (MySQL's local
 execution, below). `private: true` is
-removed from the four manifests (`@keres/sync` 0.1.0 in lockstep, adapters pinning it as a peer);
+removed from the four manifests (`@keres/charon` 0.1.0 in lockstep, adapters pinning it as a peer);
 `npm pack` does not apply `publishConfig`, so each package carries `prepack`/`postpack` hooks
 (`scripts/pack-manifest.mjs`) that swap the source manifest for the publish one and restore the
 original bytes afterwards. The four tarballs were installed into a clean scratch project: Node ESM
 and bun import the core, the memory adapter and the SQLite adapter, and `examples/todo` runs from
-the installed tarball under both runtimes. Relative imports inside `packages/sync` carry explicit
+the installed tarball under both runtimes. Relative imports inside `packages/charon` carry explicit
 `.js` extensions so the built output also loads under strict Node ESM. The last pure re-export shim
 (`SyncConflictDetails.ts` in the API) is deleted; what remains under `services/sync/` in the apps is
 host binding/composition, not shims. READMEs of the four packages document the ports with reference
@@ -1537,7 +1537,7 @@ duplicate-key tolerance read only `error.message`, but Drizzle wraps driver erro
 duplicate report sits on the cause chain — detection now walks it (`ER_DUP_ENTRY`/1062), MySQL
 test URLs gained `allowPublicKeyRetrieval=true` for `caching_sha2_password`, and
 `docker-compose.test.yml` grew a `mysql-test` service. Re-verification: client 909/909 suites
-(9737 tests), sync-fuzz 24/24 seeds against the real API, e2e pages and online green, desktop
+(9737 tests), charon-fuzz 24/24 seeds against the real API, e2e pages and online green, desktop
 SQLite smoke green in Electron, MySQL adapter 57/57 against a live server.
 
 Compatibility audit against `master` (same day): `master`'s tree is identical to the merge base
@@ -1560,8 +1560,8 @@ no `master`-side sync changes to reconcile.
 
 ### Final shape — how the engine works and how the apps configure it
 
-The library is `@keres/sync` plus one Drizzle adapter package per dialect
-(`sync-drizzle-sqlite` / `-postgres` / `-mysql`, the latter two new surface). The core has no
+The library is `@keres/charon` plus one Drizzle adapter package per dialect
+(`charon-drizzle-sqlite` / `-postgres` / `-mysql`, the latter two new surface). The core has no
 database and no HTTP: it speaks `SyncOperation` values through ports — `EntityStore`,
 `OperationLogPort` (client journal), `ServerOperationLogPort`, `TransportPort`, `PolicyPort`,
 `ScopeDirectoryPort`, `TransactionRunner`, `WireCodec`. `ClientSyncEngine` runs per-scope cycles:
@@ -1574,7 +1574,7 @@ journal append with the scope-counter version, idempotent replay detection), `Pu
 (paged reads with visibility and host extras) and `OperationLogService` (sanitised payloads,
 ULID ids). Storage is one adapter implementing the entity-store, journal and transaction ports
 over the host's own tables; the wire is the default JSON identity unless a `WireCodec` (the zod
-one in `@keres/sync/codec/zod`) maps it.
+one in `@keres/charon/codec/zod`) maps it.
 
 Configuration is composition, not subclassing. The client builds one `SyncEngineService`
 (`apps/client/src/services/sync/appSyncEngine.ts`) from injected factories — entity handlers from
@@ -1589,7 +1589,7 @@ scope-directory ports, push hooks for plan ceilings and natural-key twins, pull 
 favorites; the sync routes decode/encode through `keresServerWireCodec`, gate on the announced
 protocol version, and translate scope errors to 404/403. A new host adopts the same shape: pick an
 adapter (memory for tests), register entities, wire policy/scope/transport, and reuse the
-conformance and convergence suites in `@keres/sync/testing` to prove the wiring.
+conformance and convergence suites in `@keres/charon/testing` to prove the wiring.
 
 ---
 
@@ -1599,17 +1599,17 @@ conformance and convergence suites in `@keres/sync/testing` to prove the wiring.
 
 | Current | New home |
 | --- | --- |
-| `SyncEngineService.ts` | `packages/sync/client/ClientSyncEngine.ts` |
-| `SyncScheduler.ts` | `packages/sync/client/Scheduler.ts` + `core/backoff.ts` |
-| `SyncPush.ts` | `packages/sync/client/Push.ts` |
-| `SyncPull.ts` | `packages/sync/client/Pull.ts` |
-| `SyncPullApply.ts` | `packages/sync/client/Apply.ts` |
-| `syncPure.ts` | `packages/sync/core/` |
-| `syncUtils.ts` (`recordLocalOperation`, trim, lock) | `packages/sync/client/` |
+| `SyncEngineService.ts` | `packages/charon/client/ClientSyncEngine.ts` |
+| `SyncScheduler.ts` | `packages/charon/client/Scheduler.ts` + `core/backoff.ts` |
+| `SyncPush.ts` | `packages/charon/client/Push.ts` |
+| `SyncPull.ts` | `packages/charon/client/Pull.ts` |
+| `SyncPullApply.ts` | `packages/charon/client/Apply.ts` |
+| `syncPure.ts` | `packages/charon/core/` |
+| `syncUtils.ts` (`recordLocalOperation`, trim, lock) | `packages/charon/client/` |
 | `syncUtils.ts` (`assertStoryIsWritable/Owned`) | `apps/client` (policy adapter) |
-| `SyncConflictService.ts` (generic half) | `packages/sync/client/ConflictCoordinator.ts` |
+| `SyncConflictService.ts` (generic half) | `packages/charon/client/ConflictCoordinator.ts` |
 | `SyncConflictService.ts` (clones, route path, events) | registry `conflict` entries + `apps/client` adapters |
-| `SyncMedia.ts` | `packages/sync/ports/MediaPort.ts` + `apps/client` adapter |
+| `SyncMedia.ts` | `packages/charon/ports/MediaPort.ts` + `apps/client` adapter |
 | `SyncNotifier.ts` / `syncEvents.ts` | `ports/NotifierPort.ts` + `apps/client` adapter |
 | `SyncContext.ts` | replaced by constructor-injected ports + registry |
 | `entityTableRegistry.ts` | folded into the client registry + SQLite adapter bindings |
@@ -1622,15 +1622,15 @@ conformance and convergence suites in `@keres/sync/testing` to prove the wiring.
 
 | Current | New home |
 | --- | --- |
-| `SyncService.ts` | `packages/sync/server/ServerSyncService.ts` (facade only) |
-| `SyncPushService.ts` | `packages/sync/server/PushService.ts` |
-| `SyncPullService.ts` | `packages/sync/server/PullService.ts` |
-| `SyncOperationLogService.ts` | `packages/sync/server/OperationLogService.ts` + adapter |
-| `SyncPushIdempotency.ts` / `pushEnvelope.ts` | `packages/sync/server/` |
-| `SyncHistoryCompaction.ts` (planner) | `packages/sync/core/compaction.ts` |
-| `SyncHistoryCompaction.ts` (DB loop, policy) | `packages/sync/server/HistoryCompaction.ts` + registry rules |
-| `pushPolicy.ts` (throttle) | `packages/sync/server/HistoryCompaction.ts` (configurable) |
-| `BaseSyncEntityHandler.ts` (generic mechanics) | `packages/sync/server/EntityHandler.ts` |
+| `SyncService.ts` | `packages/charon/server/ServerSyncService.ts` (facade only) |
+| `SyncPushService.ts` | `packages/charon/server/PushService.ts` |
+| `SyncPullService.ts` | `packages/charon/server/PullService.ts` |
+| `SyncOperationLogService.ts` | `packages/charon/server/OperationLogService.ts` + adapter |
+| `SyncPushIdempotency.ts` / `pushEnvelope.ts` | `packages/charon/server/` |
+| `SyncHistoryCompaction.ts` (planner) | `packages/charon/core/compaction.ts` |
+| `SyncHistoryCompaction.ts` (DB loop, policy) | `packages/charon/server/HistoryCompaction.ts` + registry rules |
+| `pushPolicy.ts` (throttle) | `packages/charon/server/HistoryCompaction.ts` (configurable) |
+| `BaseSyncEntityHandler.ts` (generic mechanics) | `packages/charon/server/EntityHandler.ts` |
 | `BaseSyncEntityHandler.ts` (Keres rules) | registry entries in `apps/api/src/services/entity-sync-handlers/` |
 | `ApiEntityTableRegistry.ts` | folded into the API registry + adapter bindings |
 | concrete `*SyncHandler.ts` | stay: Keres registry entries |
@@ -1647,13 +1647,13 @@ conformance and convergence suites in `@keres/sync/testing` to prove the wiring.
 
 | Current | New home |
 | --- | --- |
-| `schemas/sync/SyncSchemas.ts` (generic types) | `packages/sync/protocol/` |
+| `schemas/sync/SyncSchemas.ts` (generic types) | `packages/charon/protocol/` |
 | `schemas/sync/SyncSchemas.ts` (Keres zod schemas) | stays in `@keres/shared`, wraps the generic types |
-| `rules/syncConflict.ts` | `packages/sync/core/conflict.ts` |
+| `rules/syncConflict.ts` | `packages/charon/core/conflict.ts` |
 | `metadata/SyncProtocol.ts`, `ReleaseVersions.ts` | stay: Keres protocol gating |
 
-Dependency direction after extraction: `@keres/shared → @keres/sync` (types only);
-`@keres/sync` never imports `@keres/shared`. This is the one-way link accepted in decision 14.
+Dependency direction after extraction: `@keres/shared → @keres/charon` (types only);
+`@keres/charon` never imports `@keres/shared`. This is the one-way link accepted in decision 14.
 
 ---
 
@@ -1703,8 +1703,8 @@ starts to leak, use a `maria/entities` folder — the plan allows both shapes.
 | Who | Imports at runtime | Declares |
 | --- | --- | --- |
 | Host (`apps/api`, `apps/client`) | `drizzle-orm/pg-core` (or sqlite/mysql), and `pg` / `mysql2` / `@libsql/client` inside its `client.ts` | every table — with `jsonb`, `pgEnum`, GIN/partial indexes, generated columns — the `db` instance, and `chooseDB.ts` |
-| Adapter (`@keres/sync-drizzle-*`) | `drizzle-orm` root (`eq`, `and`, `sql`) plus `import type { PgTable }` | nothing: it receives the host's `db` and table map |
-| Core (`@keres/sync`) | nothing external | nothing |
+| Adapter (`@keres/charon-drizzle-*`) | `drizzle-orm` root (`eq`, `and`, `sql`) plus `import type { PgTable }` | nothing: it receives the host's `db` and table map |
+| Core (`@keres/charon`) | nothing external | nothing |
 
 **JSONB, concretely.** `boards.content` is `json('content')`; on Postgres that is a real `jsonb`
 column, with its operators and indexes, and on SQLite it is serialized text. The adapter passes the
@@ -1724,20 +1724,20 @@ client is SQLite-only and never imports `pg-core`.
 
 | Package | Drizzle entry point | Host driver (owned by the host) |
 | --- | --- | --- |
-| `@keres/sync-drizzle-sqlite` | `drizzle-orm/sqlite-core` | `expo-sqlite`, `@libsql/client`, `better-sqlite3` |
-| `@keres/sync-drizzle-postgres` | `drizzle-orm/pg-core` | `pg`, `postgres` |
-| `@keres/sync-drizzle-mysql` | `drizzle-orm/mysql-core` | `mysql2` (MySQL and MariaDB) |
+| `@keres/charon-drizzle-sqlite` | `drizzle-orm/sqlite-core` | `expo-sqlite`, `@libsql/client`, `better-sqlite3` |
+| `@keres/charon-drizzle-postgres` | `drizzle-orm/pg-core` | `pg`, `postgres` |
+| `@keres/charon-drizzle-mysql` | `drizzle-orm/mysql-core` | `mysql2` (MySQL and MariaDB) |
 
 Each package:
 
-- peers on `drizzle-orm` and `@keres/sync`;
+- peers on `drizzle-orm` and `@keres/charon`;
 - accepts an existing Drizzle database instance (it never creates a connection);
 - declares **no database driver**;
 - exports the same factory shape (`create<Dialect>SyncAdapter`);
 - passes the shared conformance suite.
 
 Because the driver is the host's, installing the Postgres adapter cannot pull `mysql2`, and
-installing the MySQL adapter cannot pull `pg`. Installing `@keres/sync` pulls neither. The adapter
+installing the MySQL adapter cannot pull `pg`. Installing `@keres/charon` pulls neither. The adapter
 itself imports no driver at all — only `drizzle-orm` runtime helpers and dialect types.
 
 **Host-side isolation needs one more step.** Today `apps/api/src/db/index.ts` statically imports
@@ -1792,7 +1792,7 @@ one named above — a dialect whose column builders diverge (expected for MySQL)
 Postgres `chooseDB.ts`:
 
 ```ts
-import { createPostgresSyncAdapter } from '@keres/sync-drizzle-postgres';
+import { createPostgresSyncAdapter } from '@keres/charon-drizzle-postgres';
 import { db } from './postgres/client';
 import * as entities from './postgres/entities';
 
@@ -1814,7 +1814,7 @@ export const syncAdapter = createPostgresSyncAdapter({
 MariaDB `chooseDB.ts` (the whole swap):
 
 ```ts
-import { createMysqlSyncAdapter } from '@keres/sync-drizzle-mysql';
+import { createMysqlSyncAdapter } from '@keres/charon-drizzle-mysql';
 import { db } from './maria/client';
 import * as entities from './maria/entities';
 
@@ -1836,7 +1836,7 @@ Everything downstream imports `syncAdapter` and the logical entity names:
 
 ```ts
 // apps/api/src/services/sync/syncRegistry.ts — dialect-neutral, never changes on a swap
-import { createEntityRegistry, defineEntity } from '@keres/sync/server';
+import { createEntityRegistry, defineEntity } from '@keres/charon/server';
 import { syncAdapter } from '@/db/chooseDB';
 import { chapterSchema, scenePageSchema, favoriteSchema } from './entitySchemas';
 
@@ -1865,7 +1865,7 @@ conflicts and checkpoints, but does not run migrations and does not generate the
 
 ### 14.5 Conformance suite
 
-`@keres/sync/testing` exports contract suites:
+`@keres/charon/testing` exports contract suites:
 
 ```ts
 runEntityStoreContractTests({ name: 'postgres', createStore });
@@ -1883,7 +1883,7 @@ differences that made the previous unification attempt fail.
 **Decision: not part of this effort.** The three `entities/` folders start hand-written. The plan
 leaves room for a generator later if maintaining three copies becomes painful; it is not a
 prerequisite and no phase depends on it. Any generator is **host tooling** (`scripts/`), emitting
-host table files; it is not part of `@keres/sync` and does not define tables on the library's behalf.
+host table files; it is not part of `@keres/charon` and does not define tables on the library's behalf.
 
 Maintaining three Drizzle schemas is real work, so the future option is:
 
@@ -1930,7 +1930,7 @@ is: the sync engine, registry and handlers do not change when the dialect change
 - **Convergence fuzz:** the generic harness in `testing/` plus the Keres entity matrix. Every new
   synced entity is modelled; the fuzz asserts that N devices replaying the same operation set
   converge regardless of order, including conflicts, duplicates, tombstones and squash.
-- **Failure-mode mapping:** every entry in `sync-failure-modes.md` points at a package test (core
+- **Failure-mode mapping:** every entry in `charon-failure-modes.md` points at a package test (core
   mechanism) or a host test (policy/entity rule).
 - **Distribution smoke test:** `npm pack` → install the tarball in a scratch project (or
   `examples/todo`) → run a push/pull cycle with the memory adapter.
@@ -1951,7 +1951,7 @@ is: the sync engine, registry and handlers do not change when the dialect change
 | The dialect split duplicates entity schemas. | Start with explicit folders; codegen is deferred (§14.6) and can be added later only if the drift hurts. |
 | The `chooseDB.ts` swap is not actually one file. | Acceptance test: CI runs the same suite against two dialects by changing only `chooseDB.ts` + folder. |
 | Behaviour drifts during the move. | Strangler phases, re-export shims, golden wire fixtures, existing suites as acceptance tests. |
-| Policy leaks into the library. | The registry and `PolicyPort` are the only seams; an architecture test forbids story/tier/favourite symbols under `packages/sync`. |
+| Policy leaks into the library. | The registry and `PolicyPort` are the only seams; an architecture test forbids story/tier/favourite symbols under `packages/charon`. |
 | The registry becomes a god object. | Each definition holds methods, not state; validation lives in `createEntityRegistry`; entity-specific code stays in the host. |
 | A host registers a table that never syncs, or forgets a synced one. | `assertComplete` is fed the host's `syncable` set, not its table list; `syncable: false` and host-only tables have no definition and no port. |
 | Pull `extras` grow into a second, undocumented protocol. | They are typed per host, mapped only by the codec, applied by one host hook, and covered by golden fixtures; the engine never reads them. |
@@ -1977,9 +1977,9 @@ The deferred codegen (§14.6) is a future maintenance option, not an open decisi
 
 ## 17. Definition of done
 
-- `packages/sync` exists with zero runtime dependencies and the `client`/`server`/`testing`
+- `packages/charon` exists with zero runtime dependencies and the `client`/`server`/`testing`
   entry points; the three adapter packages exist with `drizzle-orm` as a peer and no DB driver.
-- `@keres/sync` contains no import of `apps/*`, `@keres/shared` (except as a consumer relation in
+- `@keres/charon` contains no import of `apps/*`, `@keres/shared` (except as a consumer relation in
   the other direction), `drizzle-orm`, `zod`, HTTP, `fs` or timers (except in explicit adapter
   subpaths).
 - The client and API sync engines run entirely through the registry and ports; the only direct
@@ -2001,7 +2001,7 @@ The deferred codegen (§14.6) is a future maintenance option, not an open decisi
   against MySQL/MariaDB).
 - Installing the Postgres adapter does not install the MySQL adapter or `mysql2`, and vice versa.
 - The deployed wire is unchanged; golden fixtures match. A greenfield host needs no codec.
-- Every failure mode in `sync-failure-modes.md` maps to a test that runs in CI.
+- Every failure mode in `charon-failure-modes.md` maps to a test that runs in CI.
 - The convergence fuzz runs against the in-memory adapter and at least one real adapter, and every
   registered entity is modelled.
 - Coverage floors are met, and the sync family has its own documented floors.
@@ -2010,11 +2010,11 @@ The deferred codegen (§14.6) is a future maintenance option, not an open decisi
 - `npm pack` produces a clean artifact; an external scratch project installs it and runs a
   push/pull cycle.
 - The core and the three adapter packages are published in lockstep, with each adapter pinning the
-  matching `@keres/sync` version.
+  matching `@keres/charon` version.
 - The packages are registered in `scripts/lib/packages.ts`, `knip.json`,
   `scripts/test-report.ts`, `scripts/coverage-thresholds.json` and the CI matrices.
 - Docs updated: `file_structure.md`, `project_plan.md`,
-  `conflict_resolution_client_strategy.md`, `sync-failure-modes.md`, `testing.md`,
+  `conflict_resolution_client_strategy.md`, `charon-failure-modes.md`, `testing.md`,
   `add_an_entity.md`.
 
 ---

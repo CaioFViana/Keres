@@ -1,4 +1,4 @@
-import type { ServerPullExtrasPort } from '@keres/sync';
+import type { ServerPullExtrasPort } from '@keres/charon';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
 import { favorites, stories } from '@/db/schema';

@@ -4,7 +4,7 @@ import {
   type FetchRemoteUpdatesInput as GenericFetchRemoteUpdatesInput,
   type LocalOperationRow,
   type ScopeRole,
-} from '@keres/sync/client';
+} from '@keres/charon/client';
 import type { AppDrizzleTransaction } from '@/src/db';
 import type { ClientSyncEntityHandler } from '@/src/services/entity-sync-handlers/ClientSyncEntityHandler';
 import type { SyncContext } from './SyncContext';
@@ -13,7 +13,7 @@ import type { KeresPullExtras } from './keresWireCodec';
 import type { OperationLogRow } from './syncDatabase';
 
 /**
- * Compatibility wrapper: the pull lives in `@keres/sync/client` (phase 4). This class binds
+ * Compatibility wrapper: the pull lives in `@keres/charon/client` (phase 4). This class binds
  * the Keres context and extras hooks once, then delegates with the app-shaped types
  * (`StoryUpdate`, handlers, fallback role, public favourites) existing callers use.
  */

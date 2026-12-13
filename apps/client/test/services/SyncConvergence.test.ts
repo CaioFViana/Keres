@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { contentOf, SyncHarness, type SyncDevice } from '@/test/helpers/syncDevices';
+import { contentOf, SyncHarness, type SyncDevice } from '@/test/helpers/charonDevices';
 
 jest.mock('@/src/state/ui/notificationStore', () => ({
   useNotificationStore: { getState: () => ({ showNotification: jest.fn() }) },

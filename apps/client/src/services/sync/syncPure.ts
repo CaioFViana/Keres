@@ -8,14 +8,14 @@ import type {
 import {
   maskSupersededUpdate as maskSupersededOperation,
   OPERATION_BOOKKEEPING,
-} from '@keres/sync';
-import type { IncorporatedOperation, SyncOperation } from '@keres/sync';
+} from '@keres/charon';
+import type { IncorporatedOperation, SyncOperation } from '@keres/charon';
 import { omitClientProtectedFields, toEntityColumns } from '@/src/db/entityTableRegistry';
 
 /**
  * Pure sync helpers, free of database and network access so they stay unit-testable.
  *
- * The generic ones live in `@keres/sync` and are re-exported here, so existing imports keep
+ * The generic ones live in `@keres/charon` and are re-exported here, so existing imports keep
  * working. What stays in this file needs Keres knowledge: the entity registry, the arranged
  * columns and the concrete `StoryUpdate` type.
  *
@@ -27,8 +27,8 @@ export {
   deriveBaseVersion,
   describeIncorporatedOperation,
   syncEntityKey,
-} from '@keres/sync';
-export type { IncorporatedOperation } from '@keres/sync';
+} from '@keres/charon';
+export type { IncorporatedOperation } from '@keres/charon';
 
 /**
  * The part of a remote operation this device has not already superseded. The implementation is

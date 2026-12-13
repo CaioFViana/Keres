@@ -2,7 +2,7 @@ import {
   DEFAULT_COMPACTION_MIN_INTERVAL_MS,
   DEFAULT_COMPACTION_THROTTLE_MAX_SCOPES,
   createCompactionThrottle,
-} from '@keres/sync';
+} from '@keres/charon';
 import type { StoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 
 export const compactionThrottle = createCompactionThrottle({
@@ -12,7 +12,7 @@ export const compactionThrottle = createCompactionThrottle({
 
 /**
  * Best-effort hygiene must not scan the whole log on every push: at most one compaction run per
- * story per hour. The throttle lives in `@keres/sync`; this binding keeps the Keres vocabulary.
+ * story per hour. The throttle lives in `@keres/charon`; this binding keeps the Keres vocabulary.
  */
 export function shouldCompactStoryNow(storyId: string, nowMs: number = Date.now()): boolean {
   return compactionThrottle.shouldCompact(storyId, nowMs);

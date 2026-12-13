@@ -1,5 +1,5 @@
 import type { EffectiveStoryRole } from '@keres/shared';
-import { ClientSyncEngine, type PushOutcomeReport } from '@keres/sync/client';
+import { ClientSyncEngine, type PushOutcomeReport } from '@keres/charon/client';
 import type { AppDrizzleClient } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
 import {
@@ -34,17 +34,17 @@ import type { SyncNotifier } from './SyncNotifier';
 import type { SyncEventPublisher } from './syncEvents';
 import { createSyncDatabase } from './syncDatabase';
 import type { ServerStoryPreview, StoryUploadResult } from './StoryTransfer';
-import { createKeresSyncTransport } from './syncTransport';
+import { createKeresCharonTransport } from './syncTransport';
 
 /**
- * Compatibility shim: the engine lives in `@keres/sync/client` as `ClientSyncEngine`
+ * Compatibility shim: the engine lives in `@keres/charon/client` as `ClientSyncEngine`
  * (phase 4). This subclass binds the Keres session factory (Axios client + token provider +
  * active server), the error classifier, the media adapter and the story-transfer hooks that
  * existing callers and tests construct it with.
  */
 export type { ServerStoryPreview };
 export type { PushOutcomeReport };
-export { OFFLINE_RETRY_MS, SYNC_INTERVAL_MS } from '@keres/sync/client';
+export { OFFLINE_RETRY_MS, SYNC_INTERVAL_MS } from '@keres/charon/client';
 
 export interface SyncTokenProvider extends TokenProvider {
   setGetServerById(getServerById: ServerService['getServerById']): void;
@@ -110,7 +110,7 @@ export class SyncEngineService extends ClientSyncEngine<
       createSession: (target) => {
         const client = dependencies.createClient(target?.url);
         return {
-          transport: () => createKeresSyncTransport(() => client),
+          transport: () => createKeresCharonTransport(() => client),
           // Live: clearing the client's base URL is how a cycle notices the server went away.
           get hasServer() {
             return Boolean(client.defaults.baseURL);

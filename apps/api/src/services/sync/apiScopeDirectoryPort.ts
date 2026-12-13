@@ -1,4 +1,4 @@
-import type { ScopeDirectoryPort } from '@keres/sync';
+import type { ScopeDirectoryPort } from '@keres/charon';
 import { and, eq, or } from 'drizzle-orm';
 import { db } from '@/db';
 import { stories, storyPermissions } from '@/db/schema';

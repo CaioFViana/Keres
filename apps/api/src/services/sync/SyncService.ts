@@ -4,7 +4,7 @@ import {
   ScopeAccessDeniedError,
   ScopeNotFoundError,
   ServerSyncService,
-} from '@keres/sync/server';
+} from '@keres/charon/server';
 import { ulid } from 'ulid';
 import { db, type CompatibleDb } from '@/db';
 import { AppError } from '@/utils/errors';

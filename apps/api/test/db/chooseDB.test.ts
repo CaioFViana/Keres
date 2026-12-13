@@ -24,7 +24,8 @@ describe('chooseDB', () => {
     expect(adapter.serverOperationLog).toBeDefined();
     expect(adapter.transaction).toBeDefined();
     expect(() => adapter.entityStore('Character')).not.toThrow();
-  });
+    // The reset-modules import above pays the whole db graph's transform cold.
+  }, 30_000);
 
   it('binds the Postgres adapter by default', async () => {
     vi.resetModules();
@@ -39,5 +40,5 @@ describe('chooseDB', () => {
     expect(adapter.serverOperationLog).toBeDefined();
     expect(adapter.transaction).toBeDefined();
     expect(() => adapter.entityStore('Character')).not.toThrow();
-  });
+  }, 30_000);
 });

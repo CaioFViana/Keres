@@ -27,6 +27,11 @@ const server: ChildProcess = spawn('bun', ['run', 'src/server.ts'], {
     MEDIA_STORAGE_PATH: join(workDirectory, 'media'),
     JWT_SECRET: 'e2e-jwt-secret-that-is-at-least-thirty-two-chars',
     JWT_SECRET_REFRESH: 'e2e-refresh-secret-that-is-at-least-thirty-two',
+    // The reconciled root admin the news journey signs in as to switch the public site on and
+    // write the server's official posts. Must match ROOT_USERNAME / ROOT_PASSWORD in
+    // tests/support/news.ts.
+    ROOT_ADMIN_USERNAME: 'root',
+    ROOT_ADMIN_PASSWORD: 'Correct-Horse-9-Battery',
     HOST: '127.0.0.1',
     PORT,
   },

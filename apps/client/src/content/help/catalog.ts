@@ -103,6 +103,7 @@ export const helpSections: HelpSection[] = [
       'what-is-a-server',
       'add-server',
       'your-profile',
+      'your-posts',
       'change-password',
       'friends',
       'messages',

@@ -11,6 +11,8 @@ import {
   fetchManuscriptDownloadUrl,
   fetchNews,
   fetchPack,
+  fetchPostMediaObjectUrl,
+  fetchTimeline,
   fetchPacks,
   fetchPostDetail,
   fetchReaderUrl,
@@ -114,6 +116,38 @@ describe('news and timeline posts', () => {
 
   it('builds the plain address of a post image', () => {
     expect(postMediaUrl('p1', 'ab cd')).toBe('/api/public/news-posts/p1/media/ab%20cd');
+  });
+
+  it('opens an official post from the news collection', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: { id: 'n1' } }));
+
+    await fetchPostDetail('official', 'n1');
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/news/n1');
+  });
+
+  it('fails a feed page with the server message', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 503, body: { message: 'Feed down.' } }));
+
+    await expect(fetchNews(0, 20)).rejects.toThrow('Feed down.');
+  });
+
+  it('fails a post detail with the server message', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 404, body: { message: 'Not here.' } }));
+
+    await expect(fetchPostDetail('official', 'n1')).rejects.toThrow('Not here.');
+  });
+
+  it('fails a reaction with the server message', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 403, body: { message: 'Sign in first.' } }));
+
+    await expect(reactToPost('p1', 'like')).rejects.toThrow('Sign in first.');
+  });
+
+  it('fails the authors list with the server message', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 500, body: { message: 'Authors down.' } }));
+
+    await expect(fetchAuthors('', 20)).rejects.toThrow('Authors down.');
   });
 });
 
@@ -502,5 +536,48 @@ describe('fetchCoverUrl of a work', () => {
 
     expect(await fetchCoverUrl('story-1', 'arc 1')).toBe('blob:work');
     expect(fetchMock.mock.calls[0][0]).toBe('/api/public/stories/story-1/works/arc%201/cover');
+  });
+});
+
+describe('post feeds and media', () => {
+  it('reads the global timeline page with its total', async () => {
+    fetchMock.mockResolvedValue(respond({ body: [{ id: 'post-1' }], total: 7 }));
+
+    const page = await fetchTimeline(20, 20);
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/timeline?limit=20&offset=20');
+    expect(page).toEqual({ items: [{ id: 'post-1' }], total: 7 });
+  });
+
+  it('falls back to the page length when the total header is missing', async () => {
+    fetchMock.mockResolvedValue(respond({ body: [{ id: 'a' }, { id: 'b' }] }));
+
+    expect((await fetchNews(0, 20)).total).toBe(2);
+  });
+
+  it('draws an adults-only image from an object URL fetched with the session', async () => {
+    const create = vi.fn().mockReturnValue('blob:post');
+    URL.createObjectURL = create;
+    fetchMock.mockResolvedValue({
+      ...respond({}),
+      blob: () => Promise.resolve(new Blob(['img'], { type: 'image/png' })),
+    });
+    sessionStorage.setItem('keres_showcase_session', 'token-1');
+
+    expect(await fetchPostMediaObjectUrl('post 1', 'hash/1')).toBe('blob:post');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/news-posts/post%201/media/hash%2F1');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer token-1');
+  });
+
+  it('answers null when the server refuses the image', async () => {
+    fetchMock.mockResolvedValue(respond({ status: 403, body: { message: 'Adults only.' } }));
+
+    expect(await fetchPostMediaObjectUrl('post-1', 'hash-1')).toBeNull();
+  });
+
+  it('answers null when the request itself fails', async () => {
+    fetchMock.mockRejectedValue(new Error('offline'));
+
+    expect(await fetchPostMediaObjectUrl('post-1', 'hash-1')).toBeNull();
   });
 });

@@ -105,6 +105,65 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
       'reader',
     ],
   },
+  // The News and Timeline posts the server sends: what a reader sees of them in the app and the
+  // panel (badges, dates, counts, captions, the editor's fields) against the wire keys behind it.
+  NewsPostAuthor: {
+    documented: ['username', 'tag', 'avatarColor', 'avatarIcon', 'isAdmin'],
+    invisible: [],
+  },
+  NewsPostAttachment: {
+    documented: ['caption'],
+    invisible: ['hash', 'mimeType', 'sizeBytes', 'sortOrder'],
+  },
+  NewsPostReference: {
+    documented: ['title'],
+    invisible: ['storyId', 'linkable'],
+  },
+  NewsPostReactionSummary: {
+    documented: ['counts', 'mine'],
+    invisible: ['total'],
+  },
+  NewsPostSummary: {
+    documented: [
+      'kind',
+      'title',
+      'excerpt',
+      'isNsfw',
+      'publishedAt',
+      'updatedAt',
+      'isEdited',
+      'author',
+      'cover',
+      'referencedStory',
+      'reactions',
+    ],
+    invisible: ['id', 'attachmentCount'],
+  },
+  NewsPostDetail: {
+    documented: ['body', 'attachments'],
+    invisible: [],
+  },
+  OwnNewsPost: {
+    documented: [
+      'kind',
+      'status',
+      'title',
+      'body',
+      'isNsfw',
+      'publishedAt',
+      'isEdited',
+      'isDeleted',
+      'isHidden',
+      'referencedStoryId',
+      'referencedStoryTitle',
+      'attachments',
+    ],
+    invisible: ['id', 'createdAt', 'updatedAt'],
+  },
+  AdminNewsPost: {
+    documented: ['author'],
+    invisible: [],
+  },
   StoryPublication: {
     documented: [],
     invisible: [
@@ -156,6 +215,10 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
       'maxCommentsPerStory',
       'maxContributorsPerStory',
       'maxMessagesPerDay',
+      'maxNewsPostsPerDay',
+      'maxNewsImagesPerPost',
+      'maxNewsMediaBytesPerPost',
+      'maxNewsStorageBytesTotal',
       'createdAt',
       'updatedAt',
     ],

@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['test/**/*.integration.test.ts'],
-    setupFiles: ['test/setup.ts'],
+    setupFiles: ['test/setup.ts', 'test/drainBackgroundSetup.ts'],
     // Migrations applied exactly once, before any file runs.
     globalSetup: ['test/helpers/globalSetup.ts'],
     // A single disposable database is shared by the whole suite and each file truncates the tables

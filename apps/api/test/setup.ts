@@ -33,7 +33,17 @@ process.env.NODE_ENV = 'test';
 // (`env.ts`'s default, relative to the directory the process started from).
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { afterAll } from 'vitest';
+import { drainBackground } from '@/utils/backgroundWork';
 process.env.MEDIA_STORAGE_PATH ??= path.join(os.tmpdir(), 'keres-media-test');
+
+// Audited routes record in the background (see `trackBackground` in `src/utils/backgroundWork.ts`).
+// Without a database those writes fail and log their failure after the file's tests are done, which
+// races the worker's teardown (`EnvironmentTeardownError: Closing rpc while "onUserConsoleLog" was
+// pending`). Drain them per file, so no tracked write - or its log line - outlives the environment.
+afterAll(async () => {
+  await drainBackground(30_000);
+}, 35_000);
 
 // The keys shared with a payment connector (see docs/compliance/payment_connectors.md). The tests that play the connector sign
 // with these; one per direction, as the server requires.

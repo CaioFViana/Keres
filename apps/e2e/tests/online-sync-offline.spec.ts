@@ -23,7 +23,12 @@ import {
 const STORY_TITLE = 'Offline Story';
 
 /** While B is offline its sync attempts fail out loud in the console; those, and only those, are expected. */
-const EXPECTED_OFFLINE = [/net::ERR_INTERNET_DISCONNECTED/, /Failed to fetch/, /Network Error/i, /offline/i];
+const EXPECTED_OFFLINE = [
+  /net::ERR_INTERNET_DISCONNECTED/,
+  /Failed to fetch/,
+  /Network Error/i,
+  /offline/i,
+];
 
 test.setTimeout(600_000);
 

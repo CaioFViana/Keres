@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import ShowcaseNewsHomeScreen from '@/src/screens/showcase/ShowcaseNewsHomeScreen';
 
 const mockNavigate = jest.fn();
@@ -112,6 +112,10 @@ describe('ShowcaseNewsHomeScreen', () => {
     const input = view.getByTestId('showcase-link-input');
     expect(input.props.placeholder).toBe('news_link_placeholder');
     expect(input.props.accessibilityLabel).toBe('news_link_label');
+    // Clear of the dropdown's edges, so its focused border is not cut off by the container.
+    expect(StyleSheet.flatten(input.props.style)).toEqual(
+      expect.objectContaining({ marginHorizontal: 4 }),
+    );
     expect(view.getByText('news_link_note')).toBeTruthy();
     await waitFor(() => expect(view.getByTestId('news-server-srv-1')).toBeTruthy());
     expect(view.getByTestId('news-default-server')).toBeTruthy();

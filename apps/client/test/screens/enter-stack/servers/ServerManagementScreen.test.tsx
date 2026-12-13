@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import {
   GuestServerUrlAlreadySavedError,
   ServerUrlNotSecureError,
@@ -378,6 +379,10 @@ describe('ServerManagementScreen: the official server and adding by address', ()
     ]);
     await fireEvent.press(view.getByTestId('add-server-by-url'));
     expect(mockNavigate).toHaveBeenCalledWith('ServerRegistration', {});
+    // Below the visited-servers section, with a margin of its own: the two buttons never touch.
+    expect(StyleSheet.flatten(view.getByTestId('add-server-by-url').props.style)).toEqual(
+      expect.objectContaining({ marginTop: 10 }),
+    );
 
     mockNavigate.mockClear();
     lastHeaderActions()[0].onPress();
@@ -511,6 +516,16 @@ describe('ServerManagementScreen: servers only visited', () => {
 
     const input = await openAddForm(view);
     expect(input.props.placeholder).toBe('guest_server_url_placeholder');
+    // No focus border on this field, and a few px clear of the sides: it spans the footer's
+    // width, where the border would read cut off at the edges.
+    await fireEvent(input, 'focus');
+    expect(StyleSheet.flatten(view.getByTestId('guest-server-url-input').props.style)).toEqual(
+      expect.objectContaining({
+        borderColor: mockColors.border,
+        marginHorizontal: 4,
+        width: 'auto',
+      }),
+    );
   });
 
   it('saves a visit from a showcase link, after asking whether its site is on', async () => {

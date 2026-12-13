@@ -139,7 +139,12 @@ const ServerManagementScreen = () => {
               onRemove={removeGuest}
             />
             {canAddByUrl ? (
-              <Button onPress={addServer} variant="secondary" testID="add-server-by-url">
+              <Button
+                onPress={addServer}
+                variant="secondary"
+                testID="add-server-by-url"
+                style={styles.footerButton}
+              >
                 {t('add_server_by_url')}
               </Button>
             ) : null}
@@ -157,6 +162,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sectionTitle: { marginBottom: 8, fontWeight: '600' },
+  // Below the visited-servers section, whatever it ends with: a visit button, a card or its form.
+  footerButton: { marginTop: 10 },
 });
 
 export default ServerManagementScreen;

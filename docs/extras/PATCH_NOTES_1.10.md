@@ -17,7 +17,7 @@ I am not happy with this release, but at the same time the scope creep destroyed
 - **Verified accounts choose to see +18 stories in the public showcase.** A switch in the profile screen, off by default, editable any time. Collaboration on +18 stories still depends on verification only. Marking a story +18 on your device never blocks anything as its the server only refuses to receive, publish or import it where it does not allow it.
 - **Plans on the landing page can be shown without prices.** A setting picks "for sale" (as before) or "information only": plan names and limits, no prices, nothing for sale.
 - **New plan limit: max contributors per story.** Readers and writers count alike, the owner does not, and the story owner's plan pays for it. Invitations count as taken when sent; a full story answers 429 and the app says so. Empty means no limit, 0 means no collaborators.
-- **Terms and privacy policy rewritten** for the official server: minors are not allowed by default, verification is manual, no payments or refunds, and contact is the form on keres.me or the admin messaging.
+- **Terms and privacy policy rewritten** for the official server: minors are not allowed by default, verification is manual, Keres itself takes no payments (a separate connector service does, see below), and contact is the form on keres.me or the admin messaging.
 
 ## Feature: Payments and tiers
 
@@ -39,7 +39,7 @@ I am not happy with this release, but at the same time the scope creep destroyed
 - Tired of a server? The server details screen now has Delete my account. It asks your password, switches the account off at once, and your personal data is gone within 30 days. What you wrote in other people's stories stays, credited to a removed account.
 - Deleting your account also takes that server off your device, and your stories there become local ones. You can sign up or log in again on the same server later.
 - Servers now keep the sign-in records the law asks for (IP address, the account, and the time of logins, sign-ups, password recovery and session renewals) for 6 months, apart from the admin activity log. The admin activity log no longer stores IP addresses, and is kept for 1 year. Admins can search and export the sign-in records, and looking at them is itself logged.
-- No refunds on server charges, sorry. Store purchases follow the store's own policy.
+- No refunds on server charges issued by Keres itself, sorry. Store purchases follow the store's own policy, and refunds made by the payment provider still show in payment history.
 
 ## Feature: Songs and music
 

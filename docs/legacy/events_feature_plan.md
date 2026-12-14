@@ -300,7 +300,7 @@ it mean containers?
   chapters', and an anchored container is drawn against it rather than inserted into it. The user
   asked for one screen, and by then the model made it the simpler thing to build.
 
-- **Sort by chronology**, once §5 exists: the chapter list gains a "timeline" sort that reads the
+- **Sort by chronology** (pending — not implemented): once §5 exists, the chapter list gains a "timeline" sort that reads the
   relation graph instead of the index — the story rearranged into the order things happened. It is a
   **topological** sort, not a total one: unrelated pairs have no stated order, so they fall back to
   the narrative index. Worth saying out loud in the UI, because a list that silently invents an order
@@ -393,9 +393,9 @@ the app can say something better than nothing.
 
 ### 10.3 The gate is inert until somebody bumps the number
 
-`SYNC_PROTOCOL_VERSION` is **1**, and every build that has ever announced one announces 1. The gate
-therefore refuses only builds predating it — which is correct and is the point, but it means **the
-Events work has to bump it itself**. Phase 6 is where that happens, and §12 says so.
+`SYNC_PROTOCOL_VERSION` is now **6** and `MIN_SUPPORTED_SYNC_PROTOCOL` is 6
+(`packages/shared/metadata/ReleaseVersions.ts`). At the time this section was written it was 1,
+which is why **the Events work had to bump it itself** — Phase 6 did, and §12 says so.
 
 Bump it in the release that makes `Scene.locationId` nullable, and raise `MIN_SUPPORTED_SYNC_PROTOCOL`
 to match: a 1.5 client's table declares `location_id TEXT NOT NULL`, so a pull carrying a null fails
@@ -433,7 +433,7 @@ real SQLite database with the production migrations applied.
 | **3** (**done**) | The combined list grouped events-first, the hourglass, the kind switch at creation, the conversion modal, reordering scoped per kind | A writer can make one |
 | **4** (**done**, **rebuilt**) | `ChapterAnchor`: table, schemas, both sync handlers, service, export format V7, the "When does this happen?" section on the chapter screen, `checkAnchorsRunForwards` (§7.2) | When a container happens is recordable |
 | **5** (**done**, **rebuilt**) | Anchor resolution and event lanes in `storyTimelineLayout` + `storyTimelineSvg`, the Events toggle on the timeline screen, the presence-matrix events filter | When a container happens is visible, on the screen that already draws time |
-| **6** (**done**) | `Scene.locationId` nullable, the protocol raised to 2 (§10.3), the narrative timeline confirmed spine-only, the world-bible audit (§9) | The constraint in §2 of the landscape is retired |
+| **6** (**done**) | `Scene.locationId` nullable, the protocol raised to 2 at the time (now 6, §10.3), the narrative timeline confirmed spine-only, the world-bible audit (§9) | The constraint in §2 of the landscape is retired |
 
 Phase 0 is not optional and does not depend on the rest. Phase 1 gates Phase 6 specifically: nulls
 must not reach an older client, and the gate only starts refusing anybody when Phase 6 bumps the
@@ -469,11 +469,10 @@ is a visible bug in every story that uses the feature.
 
 ## 14. Pending: the example stories
 
-The six bundled examples were bumped to format V7 and declare `chapterAnchors: []`. They are valid
-packages, and it is true of them - a story written before chronology existed states none. But the
+Five of the six bundled examples declare `chapterAnchors: []`; Cinderella declares two anchors and so
+demonstrates them. No example yet demonstrates an Event (`type: 'event'`). But the
 guard over them is named *"ships every public-domain example as a complete showcase of applicable
-features"*, and on that promise they now fall short: nothing in the catalogue demonstrates an event
-or a relation between two of them.
+features"*, and on that promise they still fall short: nothing in the catalogue demonstrates an event.
 
 Closing it is **content work**, not code: each example needs at least one era or off-spine happening
 that belongs to its source material, and a chronology relating it to the spine. Alice's Wonderland
@@ -489,7 +488,7 @@ finds out a feature exists at all.
 ## 15. Deliberately out of scope
 
 - **Nested Events.** An era containing eras turns the list into a tree and the chronology into a
-  forest. The relation's `during` type already expresses containment without a hierarchy.
+  forest. Containment would need a hierarchy the anchor model does not have.
 - **Events shared between stories.** A series with a common world wants this; Keres is `storyId`
   end to end. It is a different feature.
 - **Full interval algebra.** Allen's thirteen relations are the complete vocabulary; the four in

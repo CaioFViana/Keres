@@ -20,10 +20,11 @@ Keres brings characters, locations, chapters, scenes, choices, items, world rule
 | --- | --- | --- |
 | `apps/client` | React Native, Expo, SQLite | Main application for Android, iOS, and web |
 | `apps/desktop` | Electron | Desktop distribution of the same web client |
-| `apps/api` | Bun, Elysia, Drizzle, PostgreSQL | Authentication, synchronization, collaboration, and media |
-| `apps/web` | React, Vite | Administration panel (`/admin`) and public showcase (`/showcase`), both served by the API |
-| `apps/site` | React, Vite | Public landing page published on GitHub Pages |
+| `apps/api` | Bun, Elysia, Drizzle, PostgreSQL or SQLite | Authentication, synchronization, collaboration, and media |
+| `apps/web` | React, Vite | Administration panel (`/admin`) and public showcase (`/showcase`, with News and Timeline posts), both served by the API |
+| `apps/site` | React, Vite | Public landing page published on GitHub Pages (the server-hosted variant adds the `/news` blog) |
 | `packages/shared` | TypeScript, Zod | Shared entities, contracts, and metadata |
+| `packages/charon` | TypeScript | `@keres/charon`, the extracted sync engine (with Drizzle adapters in `packages/charon-drizzle-*`) |
 
 ```mermaid
 flowchart LR
@@ -389,7 +390,7 @@ New here? Start with [CONTRIBUTING.md](CONTRIBUTING.md). The documentation lives
 
 **`docs/product/`** - what Keres is and is not: the [feature landscape](docs/product/FEATURE_LANDSCAPE.md) and the code-grounded [feature inventory](docs/product/feature_inventory.md)
 
-**`docs/decisions/`** - why the big features are the way they are (finished design plans)
+**`docs/legacy/`** - why the big features are the way they are (finished and superseded design plans; `docs/product/` and `docs/structure/` describe the current product)
 
 **`docs/extras/`** - release names and patch notes
 

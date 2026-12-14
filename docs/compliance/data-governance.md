@@ -210,7 +210,7 @@ the server opens. The reviewer handbook is `docs/compliance/age_verification_rev
      withdraw; with `required` the service gives it.
 3. **With `required`, run your own verification service before you turn the adults-only area on.**
    Do not point `AGE_VERIFICATION_URL` at a service someone else operates for
-   you. The reference service (`apps/verification`) is planned; another service
+   you. The reference service is `apps/verification`; another service
    must follow `KERES-AGE-V1` and be run under your own responsibility. Test the
    whole path with reviewers you trust before opening registrations.
 4. **Fill in your identity and contact** in the terms and the privacy policy you

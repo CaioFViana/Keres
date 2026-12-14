@@ -12,13 +12,10 @@ the client (§9); web-search requests are budgeted and priced separately from LL
 show app-fetched search images beside the text answer, never fetched or seen by the LLM (§8.5).
 Token-estimate UI, in-chat provider switching/fallback chains and edit/regenerate affordances were
 considered and are **not** adopted for v1 (§2).
-**Sequencing gate:** implementation starts only after the sync-engine extraction
-([`sync_engine_extraction_plan.md`](sync_engine_extraction_plan.md)) closes. That plan's phases 0–5
-are delivered (see its §12 notes; its header still says 0–4) and phases 6–8 are pending. Phases 6–8
-touch the same client surfaces this feature needs — `apps/client` services, locales, help content,
-navigation, DB schema indexes, coverage floors — so starting here first would either collide with
-that work or be built on shims that are about to be deleted. The Phase 0 spike in §14 is document-
-and probe-only and may run at any time; every implementation phase waits for the gate.
+**Sequencing gate:** passed. The sync-engine extraction
+([`sync_engine_extraction_plan.md`](sync_engine_extraction_plan.md)) is complete (phases 0–8
+implemented, per its status header), so no phase of this plan is blocked by it any more. The Phase 0
+spike in §14 remains document- and probe-only.
 **Companion documents:** [`FEATURE_LANDSCAPE.md`](../product/FEATURE_LANDSCAPE.md) (§4.1 "it has no
 AI", §5 "AI assistance … requires an explicit privacy, cost and product stance" — this plan is that
 stance), [`file_structure.md`](../structure/file_structure.md) (placement rules),
@@ -718,9 +715,8 @@ Answering the mandatory lifecycle gate head-on:
 - **Sync:** research tables are local-only tables in the sense of the sync extraction plan's §1.1
   (the `client_settings` / `editor_drafts` kind). They get no `OperationLogEntityType` member, no
   client or API sync handler, no registry entry in `@keres/charon`. `assertComplete` must not expect
-  them, and the convergence fuzz must not model them. If the sync extraction's Phase 6–8 work is
-  still running when this feature's Phase 1 starts, the gate in the header has already failed —
-  that is the point of the gate.
+  them, and the convergence fuzz must not model them. The sync extraction is complete (phases 0–8),
+  so the gate in the header passes and this point is a design constraint, not a blocker.
 - **Export/import/clone:** story export contains story data; research data is not story data and
   is never included. There is no conversation import. A test asserts an exported bundle contains
   no research table content and no key material (§13).
@@ -831,7 +827,7 @@ leaves a half-wired screen reachable from navigation.
 | Phase | Work | Exit |
 | --- | --- | --- |
 | **0 — Spike (no product code; may run before the gate)** | Verify §8 with real keys on real origins: search-backend candidates against the §8.3 criteria **on the §8.4 corpus** (per-question strict yield, excerpt fact presence, cascade behaviour, image yield for the two visual questions, per-request price/free allowance including empty-search and image-request metering, CORS from Android + web + Electron); provider direct-call feasibility per platform (Claude browser header, Gemini header auth, Grok CORS — reports conflict, measure it) and reasoning-effort knobs; `HEAD` feasibility per platform. Record answers by amending §8/§9/§16 of this document. | Every §16 question answered or explicitly deferred with a v1 consequence; search backend (incl. image capability), per-platform transports and §9 numbers chosen or bounded |
-| **Gate** | Sync extraction phases 6–8 complete (`sync_engine_extraction_plan.md` §12 exit criteria, `test:report` includes the sync family). | Gate in the header passes |
+| **Gate** | Sync extraction phases 6–8 complete (`sync_engine_extraction_plan.md` §12 exit criteria, `test:report` includes the sync family). **Passed:** the extraction is complete (phases 0–8). | Gate in the header passes — satisfied |
 | **1 — Pure core** | `utils/research/`: whitelist (§6.1), citation post-filter, turn budget/window + cascade gate (§6.2/§9), source ranking/dedupe, provenance computation (§6.3), prompt rendering; full §13 unit tables. No I/O, no UI. | Tests green; functions are pure (no imports beyond types) |
 | **2 — Storage & settings** | §10.1 tables (incl. `research_images`) + migrations + generated indexes; `ResearchSettingsService` (incl. domain promotion path); `ResearchKeyVault` with separate LLM/search namespaces (native + Electron bridge if desktop spike required it); settings round-trip on `testDb`; reset clears both key kinds (§13). No screen yet. | Migration applies on a fresh `testDb`; reset test green |
 | **3 — Provider adapters** | `ResearchModelPort` + Gemini/Claude/Grok thin adapters (single completion only, reasoning knob where supported); fixture contract tests incl. no-key-in-error and no-`tools`-in-body assertions. | One fake-transport turn per provider green in tests; no live call in CI |

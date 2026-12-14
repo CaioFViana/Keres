@@ -1,6 +1,6 @@
 # Plan: Packs
 
-Target: Keres 1.6. Status: planned.
+Target: Keres 1.6. Status: implemented (phases 0–3; the §2.2 remap-completeness test is still pending).
 
 ## 1. What a pack is
 
@@ -207,13 +207,14 @@ No sync engine, no operation log, no OCC, no version negotiation: a pack at a gi
 immutable, and a new version is a new row or a bumped column, decided by the owner. Importing into
 the client writes a local `packs` row that is then indistinguishable from a locally-made one.
 
-The Showcase gains a mode that lists packs. Whether a shared pack needs the visibility/password
-model a published story has, or is simply public, is the one thing still open here.
+The Showcase gains a mode that lists packs. Shared packs use a `private`/`public` visibility
+flag (private by default); there is no password model.
 
 ## 9. What to ship
 
-Three, chosen to exercise different toggles and to make the feature's point without taking a side on
-how anyone writes:
+Five shipped slugs (`campaign`, `comic`, `novel-craft`, `tabletop-stats`, `three-act-skeleton`),
+each in en+pt, chosen to exercise different toggles and to make the feature's point without taking a
+side on how anyone writes. The table below records the three original packs:
 
 | Pack | Carries | Why this one |
 | --- | --- | --- |
@@ -239,7 +240,7 @@ stories today.
 
 Phase 3 was built before Phase 2: sharing is what the shipped packs are seeded *through*, so the
 import path had to exist first. Shipped packs are generated from
-`apps/client/scripts/lib/shippedPackDefinitions.ts` into `src/shippedPacks/content/<slug>/<lang>.json`
+`apps/client/scripts/lib/shippedPackDefinitions.ts` into `src/content/shipped-packs/content/<slug>/<lang>.json`
 by `bun scripts/build-shipped-packs.ts`, and install through `PackService.importRemotePack` - the
 same path a downloaded pack takes, keyed on an id fixed in the file so installing twice updates in
 place. A test rebuilds them in memory and refuses a definition edited without regenerating.

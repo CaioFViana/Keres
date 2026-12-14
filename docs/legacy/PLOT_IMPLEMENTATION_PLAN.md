@@ -1,5 +1,10 @@
 # Implementation plan: Plots
 
+**Status:** superseded — implemented for linear and branching stories by
+[`BRANCHING_PARITY_PLAN.md`](BRANCHING_PARITY_PLAN.md). This document records the original
+linear-only design; the decisions it contradicts (branching exclusion, Scene-form membership,
+conversion block) were replaced during branching parity.
+
 ## Goal
 
 To add **Plots** as narrative threads for linear stories. A Plot groups scenes that
@@ -13,6 +18,7 @@ Plots will not exist in branching stories at this stage.
 - `Plot` is an entity of its own, with a form and a detail screen.
 - `PlotScene` is an N:N relation between Plot and Scene, with a one-line note.
 - The relation will be edited inside `SceneFormScreen`; there will be no `PlotSceneFormScreen`.
+  (Superseded: membership is edited in the Plot form via `PlotSceneManager`.)
 - There will be no tags, favourites, comments, suggestions or custom attributes for Plots.
 - Plots will enter the Global Search by name and details. `PlotScene` does not: it is a relation, not
   an independent destination.
@@ -45,8 +51,10 @@ Integrity rules:
 - `note` required, with no line breaks, with a short limit (recommendation: 160 characters);
 - the Plot, the Scene and the relation must belong to the same story;
 - the services and sync handlers reject creation/editing in stories that are not linear;
+  (Superseded: Plots work in branching stories too — see the status note above.)
 - a linear story with Plots cannot be converted to branching until its Plots are
   removed. The interface must explain the block;
+  (Superseded: linear ↔ branching conversion retains Plots and membership.)
 - reads, charts and the Reader ignore soft-deleted records and relations with removed scenes.
 
 ## Navigation

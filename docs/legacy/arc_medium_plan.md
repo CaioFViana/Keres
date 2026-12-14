@@ -82,11 +82,11 @@ There is no single medium in that mode (decided):
 
 ## 4. Search and Arc
 
-- See decision 14. Pending: read the current search behaviour inside the lists before implementing.
+- See decision 14. Implemented: "+N outside this arc" via `OutsideArcNotice` (see "Implementation state" below).
 
 ## 5. Location interior/exterior
 
-- `Location.setting`: `interior | exterior | both | none` (nullable). Migration, sync, schemas, import/export, packs.
+- `Location.intExt`: `interior | exterior | both | none` (nullable). Migration, sync, schemas, import/export, packs.
 - Used only by the screenplay (`INT.`, `EXT.`, `INT./EXT.`); `none`/null produces no prefix.
 
 ## 6. Screenplay (Fountain)
@@ -191,7 +191,7 @@ Deviations and leftovers, stated so they do not look like an oversight:
 - **Publication:** the server only reads what the client sent. A changed Sketch is redrawn on the client before publishing,
   and that new snapshot must sync before a new attempt.
 - **Search (decision 14):** "+N outside this arc" in Characters, Locations, Items and in the Narrative Elements list (chapters found by search in other arcs).
-- **Fonts (decision 13):** not implemented (needs OFL fonts with a sha256 in the manifest, matrices and visual verification).
+- **Fonts (decision 13):** partially implemented — a generic serif/sans face picker and bundled Noto Serif PDF matrices exist; a curated, user-selectable embedded OFL font list (sha256 in the manifest, matrices and visual verification) is not implemented.
 - **Screenplay heading with a time:** not implemented; the heading comes out without a time, as decision 4 provides when there is no calendar.
 - **FDX:** only if there is demand.
 - Not verified on a device: Sketch snapshots (Skia) and PDFs with images were covered by tests, not seen.

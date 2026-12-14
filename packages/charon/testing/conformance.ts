@@ -1,3 +1,5 @@
+import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
+import type { ConflictStorePort } from '../ports/ConflictStorePort';
 import { StaleVersionError, type EntityStore } from '../ports/EntityStore';
 import type { Row, ScopeId } from '../registry/EntityDefinition';
 import {
@@ -319,4 +321,230 @@ export async function checkEntityStoreConformance(
     assertEqual((await store.findDeleted()).length, 1, s, 'findDeleted unscoped');
     assertEqual((await store.findDeleted('other-scope')).length, 0, s, 'findDeleted other scope');
   });
+}
+
+/** One prepared client database (both client ports) plus its seeding factories. */
+export interface ClientDatabaseConformanceSubject {
+  readonly database: ClientDatabasePort & ConflictStorePort;
+  readonly scopeId: ScopeId;
+  /** Creates the scope's sync-state row with zeroed cursors. */
+  seedScope(): Promise<void>;
+  /** Inserts one stored entity row, in the host's own column names. */
+  seedEntity(entityType: string, row: Row): Promise<void>;
+  /** Entity type the scope fingerprint counts, when the subject configures one. */
+  readonly fingerprintEntityType?: string;
+  cleanup?(): Promise<void>;
+}
+
+/** Runs every client-database scenario against a fresh subject per scenario. */
+export async function checkClientDatabaseConformance(
+  make: () => Promise<ClientDatabaseConformanceSubject>,
+): Promise<void> {
+  const run = async (
+    scenario: string,
+    body: (subject: ClientDatabaseConformanceSubject) => Promise<void>,
+  ) => {
+    const subject = await make();
+    try {
+      await body(subject);
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('conformance/')) throw error;
+      fail(scenario, error instanceof Error ? error.message : String(error));
+    } finally {
+      await subject.cleanup?.();
+    }
+  };
+
+  await run(
+    'scope state round-trips cursors and role',
+    async ({ database, scopeId, seedScope }) => {
+      const s = 'scope state round-trips cursors and role';
+      assertEqual(await database.scope('missing-scope'), undefined, s, 'missing scope');
+      await seedScope();
+      await database.writeScopeSyncState(scopeId, {
+        lastServerSyncedLog: 7,
+        extrasCursor: 3,
+        myRole: 'writer',
+      });
+      const state = await database.scope(scopeId);
+      assertEqual(state?.id, scopeId, s, 'scope id');
+      assertEqual(state?.lastServerSyncedLog, 7, s, 'lastServerSyncedLog');
+      assertEqual(state?.extrasCursor, 3, s, 'extrasCursor');
+      assertEqual(state?.myRole, 'writer', s, 'myRole');
+      await database.writeScopeSyncState(scopeId, { lastServerSyncedLog: 8 });
+      const updated = await database.scope(scopeId);
+      assertEqual(updated?.lastServerSyncedLog, 8, s, 'partial write');
+      assertEqual(updated?.extrasCursor, 3, s, 'partial write keeps the other cursor');
+    },
+  );
+
+  await run('journal appends, echoes and settles', async ({ database, scopeId, seedScope }) => {
+    const s = 'journal appends, echoes and settles';
+    await seedScope();
+    await database.appendRemote({
+      id: 'remote-1',
+      scopeId,
+      userId: 'user-1',
+      operationType: 'create',
+      entityType: 'Todo',
+      entityId: 'todo-1',
+      payload: { title: 'Remote' },
+      operationTime: new Date().toISOString(),
+      serverOperationVersion: 5,
+    });
+    const remote = await database.readById('remote-1');
+    assertEqual(remote?.scopeId, scopeId, s, 'remote scope');
+    assertEqual(JSON.parse(remote?.payload ?? 'null')?.title, 'Remote', s, 'remote payload');
+    assertEqual(await database.hasServerEcho(scopeId, 5, 'Todo', 'todo-1'), true, s, 'server echo');
+    assertEqual(
+      (await database.readIncorporatedOperations(scopeId, 0)).length,
+      1,
+      s,
+      'incorporated count',
+    );
+    assertEqual((await database.readPushable(scopeId)).length, 0, s, 'synced op is not pushable');
+
+    await database.appendLocalOperation({
+      scopeId,
+      operationType: 'update',
+      entityType: 'Todo',
+      entityId: 'todo-1',
+      payload: { title: 'Local' },
+    });
+    const pushable = await database.readPushable(scopeId);
+    assertEqual(pushable.length, 1, s, 'local op is pushable');
+    const localId = pushable[0]!.id;
+    assertEqual(pushable[0]?.isSynced, false, s, 'local op unsynced');
+    assertEqual(
+      (await database.readPendingForEntity(scopeId, 'Todo', 'todo-1')).length,
+      1,
+      s,
+      'pending for entity',
+    );
+
+    await database.setPayload(localId, { title: 'Local v2' });
+    const rewritten = await database.readById(localId);
+    assertEqual(
+      JSON.parse(rewritten?.payload ?? 'null')?.title,
+      'Local v2',
+      s,
+      'payload rewritten',
+    );
+
+    assertEqual(await database.anyOperationPending([localId]), true, s, 'pending detected');
+    await database.setConflictState(localId, 'conflicted');
+    assertEqual((await database.readPushable(scopeId)).length, 0, s, 'conflicted not pushable');
+    assertEqual(await database.anyOperationPending([localId]), false, s, 'conflicted not pending');
+    await database.setConflictState(localId, null);
+    await database.markApplied(localId, 6);
+    assertEqual((await database.readPushable(scopeId)).length, 0, s, 'applied settles');
+    assertEqual(
+      await database.maxServerVersionForEntity(scopeId, 'Todo', 'todo-1'),
+      6,
+      s,
+      'entity max',
+    );
+  });
+
+  await run(
+    'entity reads, writes and column filtering',
+    async ({ database, scopeId, seedEntity }) => {
+      const s = 'entity reads, writes and column filtering';
+      assertEqual(database.entityExists('Todo'), true, s, 'known entity');
+      assertEqual(database.entityExists('Nope'), false, s, 'unknown entity');
+      assertEqual(database.entityHasScopeColumn('Todo'), true, s, 'scope column present');
+      assertEqual(database.entityHasScopeColumn('Nope'), false, s, 'scope column absent');
+
+      await seedEntity('Todo', { id: 'todo-1', scopeId, title: 'Seeded', version: 1 });
+      const row = await database.readEntity('Todo', 'todo-1');
+      assertEqual(row?.title, 'Seeded', s, 'seeded row reads back');
+      await database.writeEntityFields('Todo', 'todo-1', { title: 'Written', version: 2 });
+      const written = await database.readEntity('Todo', 'todo-1');
+      assertEqual(written?.title, 'Written', s, 'fields written');
+      assertEqual(await database.readEntity('Todo', 'missing'), undefined, s, 'missing row');
+
+      const columns = database.entityColumns('Todo', {
+        id: 'todo-1',
+        title: 'Kept',
+        version: undefined,
+        createdAt: '2026-12-11T10:00:00.000Z',
+      });
+      assertEqual(columns.title, 'Kept', s, 'known column kept');
+      assertEqual('version' in columns, false, s, 'undefined dropped');
+      assertEqual(columns.createdAt !== undefined, true, s, 'date field kept');
+    },
+  );
+
+  await run(
+    'conflicts insert, list, raise and detach',
+    async ({ database, scopeId, seedScope }) => {
+      const s = 'conflicts insert, list, raise and detach';
+      await seedScope();
+      const inserted = {
+        id: 'conflict-1',
+        scopeId,
+        entityType: 'Todo',
+        entityId: 'todo-1',
+        reason: 'version_conflict',
+        localOperationType: 'update',
+        localOperationIds: JSON.stringify(['op-1', 'op-2']),
+        localValues: JSON.stringify({ title: 'Local' }),
+        serverValues: JSON.stringify({ title: 'Server' }),
+        clientVersion: 1,
+        serverVersion: 2,
+        message: 'conflict',
+        detectedAt: new Date(),
+      };
+      await database.insert(inserted);
+      const found = await database.findPending(scopeId, 'Todo', 'todo-1');
+      assertEqual(found?.id, 'conflict-1', s, 'findPending');
+      assertEqual(found?.status, 'pending', s, 'inserted pending');
+      assertEqual((await database.listPending(scopeId)).length, 1, s, 'listPending');
+      assertEqual(await database.countPending(scopeId), 1, s, 'countPending');
+
+      const pending = await database.readPendingConflicts(scopeId, 'Todo', 'todo-1');
+      assertEqual(pending.length, 1, s, 'port pending view');
+      assertEqual(pending[0]?.entityId, 'todo-1', s, 'port pending entity');
+
+      await database.raiseConflictsServerVersion(scopeId, 'Todo', 'todo-1', 4);
+      assertEqual((await database.getById('conflict-1'))?.serverVersion, 4, s, 'raised version');
+
+      assertEqual(await database.detachLandedOperation(scopeId, 'op-1'), true, s, 'detach one');
+      const afterFirst = await database.getById('conflict-1');
+      assertEqual(afterFirst?.status, 'pending', s, 'still pending with one op left');
+      assertEqual(JSON.parse(afterFirst?.localOperationIds ?? '[]').length, 1, s, 'one id left');
+      assertEqual(await database.detachLandedOperation(scopeId, 'op-2'), true, s, 'detach last');
+      assertEqual(
+        (await database.getById('conflict-1'))?.status,
+        'resolved',
+        s,
+        'resolved when empty',
+      );
+      assertEqual(await database.countPending(scopeId), 0, s, 'none pending');
+
+      await database.insert({ ...inserted, id: 'conflict-2' });
+      await database.update('conflict-2', {
+        status: 'resolved',
+        resolution: 'keep_local',
+        resolvedAt: new Date(),
+      });
+      const resolved = await database.getById('conflict-2');
+      assertEqual(resolved?.resolution, 'keep_local', s, 'update writes resolution');
+      assert(resolved?.resolvedAt instanceof Date, s, 'update writes resolvedAt');
+    },
+  );
+
+  await run(
+    'fingerprint counts the extras entity',
+    async ({ database, scopeId, seedEntity, fingerprintEntityType }) => {
+      const s = 'fingerprint counts the extras entity';
+      if (!fingerprintEntityType) return;
+      await seedEntity(fingerprintEntityType, { id: 'fav-1', scopeId, version: 4 });
+      await seedEntity(fingerprintEntityType, { id: 'fav-2', scopeId, version: 7 });
+      await seedEntity(fingerprintEntityType, { id: 'fav-3', scopeId: 'other-scope', version: 9 });
+      const fingerprint = await database.scopeFingerprint(scopeId);
+      assertEqual(fingerprint.count, 2, s, 'count');
+      assertEqual(fingerprint.maxVersion, 7, s, 'max version');
+    },
+  );
 }

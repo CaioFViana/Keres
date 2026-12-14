@@ -20,9 +20,11 @@ import {
   type RawJournalRow,
   type TransactionRunner,
 } from './internal';
+import { createSqliteClientDatabaseWithAdapter } from './clientDatabase';
 import {
   SYNC_DRIZZLE_DIALECT,
   type SqliteCheckpointConfig,
+  type SqliteClientDatabaseConfig,
   type SqliteEntityConfig,
   type SqliteOperationLogConfig,
   type SqliteScopeConfig,
@@ -40,6 +42,10 @@ export type {
   SqliteCheckpointConfig,
   SqliteEntityConfig,
   EntityColumnNames,
+  SqliteScopeStateConfig,
+  SqliteConflictsColumns,
+  SqliteConflictsConfig,
+  SqliteClientDatabaseConfig,
   SqliteSyncAdapterConfig,
   SqliteSyncAdapter,
 } from './config';
@@ -540,3 +546,26 @@ export function createSqliteSyncAdapterWithDatabase(
 }
 
 export type SqliteSyncOperation = LocalOperation;
+
+/**
+ * The shipped client database over the host's tables: journal through this package's
+ * operation-log port, scope state over the declared state row, entities over the declared
+ * tables with their configured column names, conflicts over the declared conflicts table.
+ * One object implements both client ports (`ClientDatabasePort` and `ConflictStorePort`).
+ */
+export function createSqliteClientDatabase(config: SqliteClientDatabaseConfig) {
+  const adapter = createSqliteSyncAdapter({
+    db: config.db,
+    tables: config.tables,
+    entities: config.entities,
+    operationLog: config.operationLog,
+    scope: config.scope,
+  });
+  return createSqliteClientDatabaseWithAdapter(
+    {
+      adapter,
+      transaction: (fn) => adapter.transaction.run(fn),
+    },
+    config,
+  );
+}

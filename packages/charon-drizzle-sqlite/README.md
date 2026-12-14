@@ -20,7 +20,7 @@ const syncAdapter = createSqliteSyncAdapter({
     table: operationLogs,
     columns: {
       id: operationLogs.id,
-      scopeId: operationLogs.storyId,
+      scopeId: operationLogs.scopeId,
       userId: operationLogs.userId,
       operationVersion: operationLogs.operationVersion,
       operationType: operationLogs.operationType,
@@ -48,7 +48,7 @@ const syncAdapter = createSqliteSyncAdapter({
 ```sql
 CREATE TABLE operation_logs (
   id TEXT PRIMARY KEY,
-  story_id TEXT NOT NULL,
+  scope_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
   operation_version INTEGER NOT NULL,
   operation_type TEXT NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE operation_logs (
   conflict_state TEXT,
   entity_version INTEGER,
   client_operation_id TEXT,
-  UNIQUE (story_id, operation_version)
+  UNIQUE (scope_id, operation_version)
 );
 CREATE TABLE stories (
   id TEXT PRIMARY KEY,
@@ -69,7 +69,7 @@ CREATE TABLE stories (
 );
 ```
 
-Entity tables follow the conventions in the `@keres/charon` README (`id`, `story_id`,
+Entity tables follow the conventions in the `@keres/charon` README (`id`, `scope_id`,
 `version`, `is_deleted`, `deleted_at`, timestamps).
 
 ## Licence

@@ -28,7 +28,7 @@ export interface PullRequest<TExtras = unknown> {
   limit: number;
   clientId: string;
   protocolVersion: number;
-  /** Host query data, opaque to the engine. Keres: favourites cursor + roster fingerprint. */
+  /** Host query data, opaque to the engine: extras cursor + fingerprint, for example. */
   extras?: TExtras;
   /** Aborts the in-flight request when the owning cycle is cancelled. */
   signal?: AbortSignal;
@@ -39,6 +39,6 @@ export interface PullResponse<TExtras = unknown> {
   maxOperationVersion: number;
   nextCursor: number;
   hasMore: boolean;
-  /** Host data that is not an operation. Keres: `role`, `publicFavorites`, `favoritesFingerprint`. */
+  /** Host data that is not an operation: role reads, joined rows, fingerprints, snapshots. */
   extras?: TExtras;
 }

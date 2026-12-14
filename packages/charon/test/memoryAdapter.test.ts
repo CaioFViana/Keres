@@ -32,7 +32,7 @@ import { FakeEvents, FakeNotifier, fakeLogger } from './fakes';
 const SCOPE = 'scope-1';
 const USER = 'user-1';
 
-type TodoRow = { id: string; storyId: string; title: string; version: number } & Record<
+type TodoRow = { id: string; scopeId: string; title: string; version: number } & Record<
   string,
   unknown
 >;
@@ -49,7 +49,7 @@ function createToyServer() {
       await store.insert({
         ...(update.data as TodoRow),
         id: update.id,
-        storyId: ctx.scopeId,
+        scopeId: ctx.scopeId,
         version: 1,
       });
     },
@@ -175,7 +175,7 @@ function createToyClient(transport: TransportPort) {
     entityName: 'Todo',
     setDb: () => {},
     applyCreate: async (update, scopeId) => {
-      database.seedEntity('Todo', { ...update.data, storyId: scopeId });
+      database.seedEntity('Todo', { ...update.data, scopeId: scopeId });
     },
     applyUpdate: async (update) => {
       await database.writeEntityFields('Todo', update.id, { ...update.changes });
@@ -197,7 +197,7 @@ describe('toy host over the memory adapters', () => {
 
     alice.database.seedEntity('Todo', {
       id: 'todo-1',
-      storyId: SCOPE,
+      scopeId: SCOPE,
       title: 'Write tests',
       version: 1,
     });
@@ -206,7 +206,7 @@ describe('toy host over the memory adapters', () => {
       operationType: 'create',
       entityType: 'Todo',
       entityId: 'todo-1',
-      payload: { id: 'todo-1', storyId: SCOPE, title: 'Write tests', version: 1 },
+      payload: { id: 'todo-1', scopeId: SCOPE, title: 'Write tests', version: 1 },
     });
 
     const push = new SyncPush(alice.context, {});
@@ -235,8 +235,7 @@ describe('toy host over the memory adapters', () => {
     });
     const fetched = await pull.fetchRemoteUpdates({
       lastSyncedLog: 0,
-      lastPublicFavoriteLog: 0,
-      favoriteBehavior: 'individual',
+      extrasCursor: 0,
     });
 
     let highestApplied = 0;
@@ -257,10 +256,10 @@ describe('toy host over the memory adapters', () => {
         highestApplied = Math.max(highestApplied, update.operationVersion ?? 0);
       },
     });
-    await bob.database.writeStorySyncState(SCOPE, { lastServerSyncedLog: highestApplied });
+    await bob.database.writeScopeSyncState(SCOPE, { lastServerSyncedLog: highestApplied });
 
     expect(bob.database.journal).toHaveLength(2);
     expect(bob.database.journal.map((row) => row.operationType)).toEqual(['create', 'update']);
-    expect((await bob.database.story(SCOPE))?.lastServerSyncedLog).toBe(2);
+    expect((await bob.database.scope(SCOPE))?.lastServerSyncedLog).toBe(2);
   });
 });

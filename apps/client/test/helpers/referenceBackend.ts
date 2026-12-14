@@ -129,7 +129,7 @@ function normalizeArranged(update: SyncOperation): SyncOperation {
 function renumberArranged(entityType: string, store: MemoryEntityStore, scopeId: string): void {
   const arranged = ARRANGED[entityType as keyof typeof ARRANGED];
   if (!arranged) return;
-  const rows = store.all().filter((row) => row.storyId === scopeId);
+  const rows = store.all().filter((row) => (row.scopeId ?? row.storyId) === scopeId);
   for (const row of rows) {
     if (typeof row.rank !== 'string' || row.rank.length === 0) {
       row.rank = rankAtPositionOf(entityType, row[arranged.positionField] as number);

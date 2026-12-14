@@ -36,24 +36,44 @@ export function createServerOperationLog(
       ? payload
       : JSON.stringify(payload);
 
+  // Rows come back keyed by the host's JS column names, which need not be the port's.
+  const recordKeys = {
+    id: columnKey(table, columns.id),
+    scopeId: columnKey(table, columns.scopeId),
+    userId: columnKey(table, columns.userId),
+    operationVersion: columnKey(table, columns.operationVersion),
+    operationType: columnKey(table, columns.operationType),
+    entityType: columnKey(table, columns.entityType),
+    entityId: columnKey(table, columns.entityId),
+    payload: columnKey(table, columns.payload),
+    createdAt: columnKey(table, columns.createdAt),
+    entityVersion: columns.entityVersion
+      ? columnKey(table, columns.entityVersion)
+      : 'entityVersion',
+    clientOperationId: columns.clientOperationId
+      ? columnKey(table, columns.clientOperationId)
+      : 'clientOperationId',
+  };
+
   const toRecord = (raw: RawJournalRow): ServerLogRecord => ({
-    id: String(raw.id),
-    scopeId: String(raw.storyId),
-    userId: String(raw.userId),
-    operationVersion: Number(raw.operationVersion),
-    operationType: raw.operationType as ServerLogRecord['operationType'],
-    entityType: String(raw.entityType),
-    entityId: String(raw.entityId),
-    payload: parsePayload(raw.payload) ?? {},
+    id: String(raw[recordKeys.id]),
+    scopeId: String(raw[recordKeys.scopeId]),
+    userId: String(raw[recordKeys.userId]),
+    operationVersion: Number(raw[recordKeys.operationVersion]),
+    operationType: raw[recordKeys.operationType] as ServerLogRecord['operationType'],
+    entityType: String(raw[recordKeys.entityType]),
+    entityId: String(raw[recordKeys.entityId]),
+    payload: parsePayload(raw[recordKeys.payload]) ?? {},
     entityVersion:
-      raw.entityVersion === null || raw.entityVersion === undefined
+      raw[recordKeys.entityVersion] === null || raw[recordKeys.entityVersion] === undefined
         ? null
-        : Number(raw.entityVersion),
+        : Number(raw[recordKeys.entityVersion]),
     clientOperationId:
-      raw.clientOperationId === null || raw.clientOperationId === undefined
+      raw[recordKeys.clientOperationId] === null ||
+      raw[recordKeys.clientOperationId] === undefined
         ? null
-        : String(raw.clientOperationId),
-    createdAt: new Date(raw.createdAt as string | number),
+        : String(raw[recordKeys.clientOperationId]),
+    createdAt: new Date(raw[recordKeys.createdAt] as string | number),
   });
 
   const toApplied = (raw: RawJournalRow): AppliedLogEntry => {

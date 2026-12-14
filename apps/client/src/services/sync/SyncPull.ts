@@ -1,7 +1,6 @@
 import type { DeleteStoryUpdate, Favorite, StoryUpdate } from '@keres/shared';
 import {
   SyncPull as GenericSyncPull,
-  type FetchRemoteUpdatesInput as GenericFetchRemoteUpdatesInput,
   type LocalOperationRow,
   type ScopeRole,
 } from '@keres/charon/client';
@@ -10,7 +9,7 @@ import type { ClientSyncEntityHandler } from '@/src/services/entity-sync-handler
 import type { SyncContext } from './SyncContext';
 import { keresPullHooks, toGenericClientContext } from './clientSyncAdapters';
 import type { KeresPullExtras } from './keresWireCodec';
-import type { OperationLogRow } from './syncDatabase';
+import type { OperationLogSelect } from '@/src/db/schema';
 
 /**
  * Compatibility wrapper: the pull lives in `@keres/charon/client` (phase 4). This class binds
@@ -19,7 +18,15 @@ import type { OperationLogRow } from './syncDatabase';
  */
 export type SyncPullRole = ScopeRole;
 
-export interface FetchRemoteUpdatesInput extends GenericFetchRemoteUpdatesInput {
+export interface FetchRemoteUpdatesInput {
+  /** Highest server operation already applied; pages start after it. */
+  lastSyncedLog: number;
+  /** Where the public-favourites stream was left last cycle (the extras cursor). */
+  lastPublicFavoriteLog: number;
+  /** The story's sharing behavior; only `individual_public` sends a fingerprint. */
+  favoriteBehavior: string;
+  /** Page ceiling for this fetch. */
+  maxPages?: number;
   /** Reported when no page carries a role (the local row's offline-first default). */
   fallbackRole: SyncPullRole;
 }
@@ -53,15 +60,14 @@ export class SyncPull {
   public async fetchRemoteUpdates(
     input: FetchRemoteUpdatesInput,
   ): Promise<FetchRemoteUpdatesResult> {
-    const favoritesFingerprint =
+    const fingerprint =
       input.favoriteBehavior === 'individual_public'
-        ? await this.genericContext.database().favoritesFingerprint(this.genericContext.scopeId())
+        ? await this.genericContext.database().scopeFingerprint(this.genericContext.scopeId())
         : null;
     const result = await this.generic.fetchRemoteUpdates({
       lastSyncedLog: input.lastSyncedLog,
-      lastPublicFavoriteLog: input.lastPublicFavoriteLog,
-      favoriteBehavior: input.favoriteBehavior,
-      favoritesFingerprint,
+      extrasCursor: input.lastPublicFavoriteLog,
+      fingerprint,
       maxPages: input.maxPages,
     });
     return {
@@ -104,7 +110,7 @@ export class SyncPull {
 
   public reconcileRemoteUpdate(
     update: StoryUpdate,
-    pendingLocalOps: OperationLogRow[],
+    pendingLocalOps: OperationLogSelect[],
     handler: ClientSyncEntityHandler,
   ): Promise<{ conflicted: boolean }> {
     return this.generic.reconcileRemoteUpdate(

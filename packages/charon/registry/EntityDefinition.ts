@@ -1,13 +1,13 @@
 /**
  * The entity is the unit of composition: one definition names an entity and carries the pieces the
- * engine needs to treat it generically. The library never knows a concrete Keres entity; a host
+ * engine needs to treat it generically. The library never knows a concrete host entity; a host
  * builds its registry from these definitions and hands it to the engine.
  */
 
 /** Logical entity name, e.g. `Chapter`. The same name the wire and the operation log use. */
 export type EntityName = string;
 
-/** The scope an operation belongs to: a story id on Keres, a list id elsewhere. */
+/** The scope an operation belongs to: the host's tenancy/ownership identifier. */
 export type ScopeId = string;
 
 /** A row as the host stores it. The engine never inspects entity-specific fields. */
@@ -30,7 +30,7 @@ export interface CompactionRule {
   readonly squashing?: 'updates-only' | 'none';
   /**
    * Partition key: a run never crosses rows with different values.
-   * `Favorite` uses `['userId']`; most entities use the scope id implicitly.
+   * A per-user join row uses `['userId']`; scope-owned rows use the scope id implicitly.
    */
   readonly partitionBy?: readonly string[];
 }

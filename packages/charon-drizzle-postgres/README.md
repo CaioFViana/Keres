@@ -19,7 +19,7 @@ const syncAdapter = createPostgresSyncAdapter({
     table: operationLogs,
     columns: {
       id: operationLogs.id,
-      scopeId: operationLogs.storyId,
+      scopeId: operationLogs.scopeId,
       userId: operationLogs.userId,
       operationVersion: operationLogs.operationVersion,
       operationType: operationLogs.operationType,
@@ -45,7 +45,7 @@ same table when one host runs both sides.
 ```sql
 CREATE TABLE operation_logs (
   id TEXT PRIMARY KEY,
-  story_id TEXT NOT NULL,
+  scope_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
   operation_version INTEGER NOT NULL,
   operation_type TEXT NOT NULL,
@@ -55,17 +55,17 @@ CREATE TABLE operation_logs (
   entity_version INTEGER,
   client_operation_id TEXT,
   created_at TIMESTAMPTZ NOT NULL,
-  UNIQUE (story_id, operation_version),
-  UNIQUE (story_id, client_operation_id)
+  UNIQUE (scope_id, operation_version),
+  UNIQUE (scope_id, client_operation_id)
 );
-CREATE INDEX operation_logs_scope_version ON operation_logs (story_id, operation_version);
+CREATE INDEX operation_logs_scope_version ON operation_logs (scope_id, operation_version);
 CREATE TABLE stories (
   id TEXT PRIMARY KEY,
   last_operation_log INTEGER NOT NULL DEFAULT 0
 );
 ```
 
-Entity tables follow the conventions in the `@keres/charon` README (`id`, `storyId`,
+Entity tables follow the conventions in the `@keres/charon` README (`id`, `scopeId`,
 `version`, `isDeleted`, `deletedAt`, timestamps).
 
 ## Licence

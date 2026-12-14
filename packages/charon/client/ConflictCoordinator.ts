@@ -110,7 +110,7 @@ export function createConflictCoordinator(
 
     return {
       id: row.id,
-      scopeId: row.storyId,
+      scopeId: row.scopeId,
       entityType: row.entityType,
       entityId: row.entityId,
       reason: row.reason as SyncConflictReason,
@@ -182,7 +182,7 @@ export function createConflictCoordinator(
   };
 
   /**
-   * Runs a resolution under the story's op-log lock, against the conflict as it is NOW. The pull
+   * Runs a resolution under the scope's op-log lock, against the conflict as it is NOW. The pull
    * folds later remote operations into a pending conflict under the same lock, so a resolution
    * can neither interleave with a fold (acting on a snapshot the fold just replaced) nor be
    * applied twice: a second tap - or a retry after a failure that already closed it - finds the
@@ -197,7 +197,7 @@ export function createConflictCoordinator(
       logger.debug(`ConflictCoordinator: conflict ${conflictId} not found.`);
       return;
     }
-    await withOpLogLock(initial.storyId, async () => {
+    await withOpLogLock(initial.scopeId, async () => {
       const row = await store.getById(conflictId);
       if (!row || row.status !== 'pending') {
         logger.debug(`ConflictCoordinator: conflict ${conflictId} is no longer pending.`);
@@ -562,7 +562,7 @@ export function createConflictCoordinator(
 
       await store.insert({
         id: options.newId(),
-        storyId: input.scopeId,
+        scopeId: input.scopeId,
         entityType: input.entityType,
         entityId: input.entityId,
         reason: input.reason,

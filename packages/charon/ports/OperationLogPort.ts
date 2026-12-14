@@ -4,7 +4,7 @@ import type { UnitOfWork } from './EntityStore';
 /** One operation in the local journal, as the engine reads it. */
 export interface LocalOperation {
   readonly id: string;
-  readonly storyId: ScopeId;
+  readonly scopeId: ScopeId;
   readonly userId: string;
   /** Strictly increasing within a scope; defines push order. */
   readonly operationVersion: number;

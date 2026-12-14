@@ -8,7 +8,7 @@ interface TestExtras {
   favorites?: { count: number; maxVersion: number };
   role?: string;
   publicFavorites?: unknown[];
-  favoritesFingerprint?: { count: number; maxVersion: number };
+  fingerprint?: { count: number; maxVersion: number };
 }
 
 const update = (over: Record<string, unknown> = {}): SyncOperation =>
@@ -32,7 +32,7 @@ describe('SyncPull', () => {
 
   beforeEach(() => {
     database = new FakeDatabase();
-    database.seedStory({ id: 'story-1', userId: 'user-1' });
+    database.seedScope({ id: 'story-1', userId: 'user-1' });
     transport = new FakeTransport<TestExtras>();
     handler = new FakeHandler(database, 'Chapter');
     database.seedEntity('Chapter', { id: 'chapter-1', title: 'Original', version: 2 });
@@ -54,11 +54,11 @@ describe('SyncPull', () => {
           favorites: state.fingerprint ?? undefined,
         };
       },
-      fingerprintFromExtras: (extras) => extras?.favoritesFingerprint,
+      fingerprintFromExtras: (extras) => extras?.fingerprint,
       mergeExtras: (previous, next) => ({
         role: next?.role ?? previous?.role,
         publicFavorites: next?.publicFavorites ?? previous?.publicFavorites,
-        favoritesFingerprint: next?.favoritesFingerprint ?? previous?.favoritesFingerprint,
+        fingerprint: next?.fingerprint ?? previous?.fingerprint,
       }),
     });
   });
@@ -82,16 +82,15 @@ describe('SyncPull', () => {
       .mockResolvedValueOnce(
         page(1, 500, {
           role: 'writer',
-          favoritesFingerprint: { count: 4, maxVersion: 9 },
+          fingerprint: { count: 4, maxVersion: 9 },
         }),
       )
       .mockResolvedValueOnce(page(501, 2, { role: 'writer' }));
 
     const result = await pull.fetchRemoteUpdates({
       lastSyncedLog: 0,
-      lastPublicFavoriteLog: 3,
-      favoriteBehavior: 'individual_public',
-      favoritesFingerprint: { count: 1, maxVersion: 1 },
+      extrasCursor: 3,
+      fingerprint: { count: 1, maxVersion: 1 },
     });
 
     expect(result.updates).toHaveLength(502);
@@ -129,8 +128,7 @@ describe('SyncPull', () => {
       });
     await pull.fetchRemoteUpdates({
       lastSyncedLog: 0,
-      lastPublicFavoriteLog: 3,
-      favoriteBehavior: 'individual',
+      extrasCursor: 3,
       maxPages: 5,
     });
     expect(builtExtras[1].extrasCursor).toBe(40);
@@ -148,8 +146,7 @@ describe('SyncPull', () => {
     }));
     const result = await pull.fetchRemoteUpdates({
       lastSyncedLog: 0,
-      lastPublicFavoriteLog: 0,
-      favoriteBehavior: 'individual',
+      extrasCursor: 0,
       maxPages: 1,
     });
     expect(result.updates).toHaveLength(500);
@@ -160,8 +157,7 @@ describe('SyncPull', () => {
     await expect(
       pull.fetchRemoteUpdates({
         lastSyncedLog: 0,
-        lastPublicFavoriteLog: 0,
-        favoriteBehavior: 'individual',
+        extrasCursor: 0,
       }),
     ).rejects.toThrow('offline');
   });
@@ -172,7 +168,7 @@ describe('SyncPull', () => {
     );
     const row = database.journalRow('server-op-1');
     expect(row).toMatchObject({
-      storyId: 'story-1',
+      scopeId: 'story-1',
       userId: 'user-2',
       operationType: 'update',
       serverOperationVersion: 77,
@@ -221,7 +217,7 @@ describe('SyncPull', () => {
     await pull.applyRemoteCreate(create, handler);
     expect(database.entity('Chapter', 'chapter-9')).toMatchObject({
       title: 'Created',
-      storyId: 'story-1',
+      scopeId: 'story-1',
     });
 
     await pull.applyRemoteCreate(
@@ -250,10 +246,10 @@ describe('SyncPull', () => {
   });
 
   it('folds a moved version into pending conflicts', async () => {
-    database.seedStory({ id: 'story-1' });
+    database.seedScope({ id: 'story-1' });
     await database.insert({
       id: 'conflict-1',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       entityType: 'Chapter',
       entityId: 'chapter-1',
       reason: 'concurrent_edit',
@@ -407,7 +403,7 @@ describe('SyncPull', () => {
     });
     await database.insert({
       id: 'conflict-held',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       entityType: 'Chapter',
       entityId: 'chapter-1',
       reason: 'concurrent_edit',
@@ -486,7 +482,7 @@ describe('SyncPull', () => {
     });
     await database.insert({
       id: 'conflict-open',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       entityType: 'Chapter',
       entityId: 'chapter-1',
       reason: 'concurrent_edit',
@@ -573,8 +569,7 @@ describe('SyncPull', () => {
     );
     const empty = await pull.fetchRemoteUpdates({
       lastSyncedLog: 0,
-      lastPublicFavoriteLog: 0,
-      favoriteBehavior: 'individual',
+      extrasCursor: 0,
     });
     expect(empty.updates).toEqual([]);
 
@@ -590,8 +585,7 @@ describe('SyncPull', () => {
     }));
     const result = await pull.fetchRemoteUpdates({
       lastSyncedLog: 5,
-      lastPublicFavoriteLog: 7,
-      favoriteBehavior: 'individual',
+      extrasCursor: 7,
     });
     expect(result.updates).toHaveLength(2);
   });
@@ -611,8 +605,7 @@ describe('SyncPull', () => {
     await expect(
       bare.fetchRemoteUpdates({
         lastSyncedLog: 0,
-        lastPublicFavoriteLog: 0,
-        favoriteBehavior: 'individual',
+        extrasCursor: 0,
       }),
     ).resolves.toMatchObject({ updates: [] });
 
@@ -637,7 +630,7 @@ describe('SyncPull', () => {
     expect(
       await pull.isOwnEchoedOperation(update({ operationVersion: 41, clientOperationId: 'nope' })),
     ).toBe(false);
-    database.seedOperation({ id: 'foreign-1', storyId: 'story-2', operationType: 'update' });
+    database.seedOperation({ id: 'foreign-1', scopeId: 'story-2', operationType: 'update' });
     expect(
       await pull.isOwnEchoedOperation(
         update({ operationVersion: 42, clientOperationId: 'foreign-1' }),
@@ -732,7 +725,7 @@ describe('SyncPull', () => {
       } as unknown as SyncOperation,
       stub as never,
     );
-    expect(seen[0].storyId).toBeUndefined();
+    expect(seen[0].scopeId).toBeUndefined();
 
     database.registerEntity('Memo', true);
     await bare.applyRemoteCreate(
@@ -745,7 +738,7 @@ describe('SyncPull', () => {
       } as unknown as SyncOperation,
       stub as never,
     );
-    expect(seen[1].storyId).toBe('story-1');
+    expect(seen[1].scopeId).toBe('story-1');
   });
 
   it('applyRemoteDelete skips the tombstone write for unknown entities, missing ids and empty tombstones', async () => {

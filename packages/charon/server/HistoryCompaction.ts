@@ -29,7 +29,7 @@ export interface CompactionTierRule {
  */
 export interface CompactionOptions {
   readonly defaultRule: CompactionTierRule;
-  /** Named tiers by the name entity definitions use (`heavy` on Keres). */
+  /** Named tiers by the name entity definitions use (for example `heavy`). */
   readonly tiers: Readonly<Record<string, CompactionTierRule>>;
   /** At most one automatic pass per scope in this window. Defaults to one hour. */
   readonly throttleMs: number;

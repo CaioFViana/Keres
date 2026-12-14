@@ -38,7 +38,7 @@ export interface ClientEventPort {
 /**
  * Everything the client push/pull/apply cycle needs from its host, resolved per active cycle
  * through getters so a context switch cannot redirect an in-flight cycle. `TExtras` is the
- * host's pull side-channel type (Keres: favourites cursor, role, public snapshot).
+ * host's pull side-channel type (cursors, role reads, public snapshots).
  */
 export interface ClientSyncContext<TExtras = unknown> {
   scopeId(): string;

@@ -10,7 +10,7 @@ import { StaleVersionError, type EntityStore, type UnitOfWork } from '../../port
 export interface MemoryEntityStoreOptions {
   /** Fields that identify a row naturally inside a scope (duplicate-fold twin lookup). */
   readonly naturalKey?: readonly string[];
-  /** Column that carries the scope id on a row. Defaults to `storyId`. */
+  /** Column that carries the scope id on a row. Defaults to `scopeId`. */
   readonly scopeColumn?: string;
 }
 
@@ -23,7 +23,7 @@ export class MemoryEntityStore<TRow extends Row = Row> implements EntityStore<TR
 
   constructor(options: MemoryEntityStoreOptions = {}) {
     this.naturalKey = options.naturalKey ?? [];
-    this.scopeColumn = options.scopeColumn ?? 'storyId';
+    this.scopeColumn = options.scopeColumn ?? 'scopeId';
   }
 
   /** Test/toy-host seeding: inserts (or replaces) a row without the duplicate guard. */

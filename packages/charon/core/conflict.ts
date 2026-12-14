@@ -1,7 +1,7 @@
 /** Fields maintained by synchronization rather than chosen by the person resolving a conflict. */
 const BOOKKEEPING_FIELDS = new Set([
   'id',
-  'storyId',
+  'scopeId',
   'version',
   'createdAt',
   'updatedAt',

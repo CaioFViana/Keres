@@ -46,7 +46,7 @@ export function createGenericClientEntityHandler(
     entityName,
     setDb: () => {},
     applyCreate: async (update, scopeId) => {
-      database.seedEntity(entityName, { ...update.data, id: update.id, storyId: scopeId });
+      database.seedEntity(entityName, { ...update.data, id: update.id, scopeId: scopeId });
     },
     applyUpdate: async (update) => {
       await database.writeEntityFields(entityName, update.id, { ...update.changes });
@@ -183,7 +183,7 @@ export class ReferenceDevice {
   /** Creates a row locally and journals the create (version 1). */
   async createLocal(entityType: string, id: string, fields: Row): Promise<void> {
     this.handlerNames.add(entityType);
-    const row = { ...fields, id, storyId: this.scopeId, version: 1, isDeleted: false };
+    const row = { ...fields, id, scopeId: this.scopeId, version: 1, isDeleted: false };
     this.database.seedEntity(entityType, row);
     await this.database.appendLocalOperation({
       scopeId: this.scopeId,
@@ -227,11 +227,10 @@ export class ReferenceDevice {
   /** One cycle: push pending operations, then pull and apply every new page. */
   async sync(): Promise<void> {
     await this.push.pushPendingOperations();
-    const scope = await this.database.story(this.scopeId);
+    const scope = await this.database.scope(this.scopeId);
     const fetched = await this.pull.fetchRemoteUpdates({
       lastSyncedLog: scope?.lastServerSyncedLog ?? 0,
-      lastPublicFavoriteLog: 0,
-      favoriteBehavior: 'individual',
+      extrasCursor: 0,
     });
     if (fetched.updates.length === 0) return;
     let highest = scope?.lastServerSyncedLog ?? 0;
@@ -243,7 +242,7 @@ export class ReferenceDevice {
         highest = Math.max(highest, update.operationVersion ?? 0);
       },
     });
-    await this.database.writeStorySyncState(this.scopeId, { lastServerSyncedLog: highest });
+    await this.database.writeScopeSyncState(this.scopeId, { lastServerSyncedLog: highest });
   }
 
   /** Every local row of one entity type (tombstones included), sorted by id. */
@@ -327,7 +326,7 @@ export class ConvergenceHarness {
   ): Promise<void> {
     const bookkeeping = new Set([
       'id',
-      'storyId',
+      'scopeId',
       'version',
       'createdAt',
       'updatedAt',

@@ -357,7 +357,7 @@ describe('writtenPayload and wholeRowPayload', () => {
       handler,
       update({ type: 'delete', changes: undefined }),
       { id: 'chapter-1', title: 'Old', version: 4 },
-      { id: 'chapter-1', storyId: 'story-1', title: 'Final', version: 5, isDeleted: true },
+      { id: 'chapter-1', scopeId: 'story-1', title: 'Final', version: 5, isDeleted: true },
       'ana',
     );
     expect(payload).toEqual({ id: 'chapter-1', title: 'Final', isDeleted: true });

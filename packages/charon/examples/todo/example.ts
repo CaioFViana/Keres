@@ -1,9 +1,11 @@
 /**
  * A todo list with two devices syncing through `@keres/charon` — no database, no HTTP, no codec.
  *
- * Everything below is host code: a one-entity server handler, the composition of the shipped
- * engines over the in-memory adapters, and an in-process transport. A real host swaps the
- * memory adapters for a Drizzle adapter and the transport for HTTP; nothing else changes.
+ * Everything below is host code: a one-entity server handler, the shipped `ServerSyncService`
+ * over the in-memory operation log, an in-process transport, and one `ClientSyncEngine` per
+ * device bound to a memory database. A real host swaps the memory adapters for a Drizzle
+ * adapter, the transport for HTTP and the inert ports for session/auth wiring; the engine
+ * calls stay the same: bind the database, activate the scope, sync.
  *
  * Run it: `bun run example.ts` (from this directory, after installing `@keres/charon`).
  */
@@ -13,12 +15,9 @@ import {
   createMemoryServerOperationLog,
 } from '@keres/charon/adapters/memory';
 import {
-  SyncPull,
-  SyncPullApply,
-  SyncPush,
+  ClientSyncEngine,
   createConflictCoordinator,
   type ClientEntityHandler,
-  type ClientSyncContext,
   type TransportPort,
 } from '@keres/charon/client';
 import {
@@ -45,7 +44,7 @@ const todoHandler: ServerEntityHandlerPort = {
     await todoStore.insert({
       ...update.data,
       id: update.id,
-      storyId: ctx.scopeId,
+      scopeId: ctx.scopeId,
       version: 1,
       isDeleted: false,
     });
@@ -153,7 +152,7 @@ function createDevice(name: string) {
     entityName: 'Todo',
     setDb: () => {},
     applyCreate: async (update, scopeId) => {
-      database.seedEntity('Todo', { ...update.data, id: update.id, storyId: scopeId });
+      database.seedEntity('Todo', { ...update.data, id: update.id, scopeId: scopeId });
     },
     applyUpdate: async (update) => {
       await database.writeEntityFields('Todo', update.id, { ...update.changes });
@@ -163,40 +162,35 @@ function createDevice(name: string) {
     },
     getById: (id) => database.readEntity('Todo', id),
   };
-  const context: ClientSyncContext = {
-    scopeId: () => SCOPE,
-    database: () => database,
-    databaseHandle: () => database,
-    transport: () => transport,
-    conflictService: () =>
+  const events = { emit: () => {} };
+  const engine = new ClientSyncEngine({
+    notifier: {},
+    events,
+    logger: silent,
+    createSession: () => ({ transport: () => transport, hasServer: true }),
+    createEntityHandlers: () => new Map([['Todo', handler]]),
+    createDatabase: () => database,
+    createConflictRecorder: () =>
       createConflictCoordinator({
         store: database,
         database: () => database,
-        events: { emit: () => {} },
+        events,
         logger: silent,
         newId: () => `${name}-conflict`,
       }),
-    notifier: () => ({}),
-    events: { emit: () => {} },
-    abortSignal: () => new AbortController().signal,
-    logger: silent,
-  };
-  const push = new SyncPush(context, {});
-  const pull = new SyncPull({ context, rebasePendingOperations: async () => {} });
-  const apply = new SyncPullApply({
-    pull,
-    database: () => database,
-    getUnsyncedOperationsForEntity: (entityType, entityId) =>
-      database.readPendingForEntity(SCOPE, entityType, entityId),
-    entityHandlers: new Map([['Todo', handler]]),
-    notifier: {},
-    logger: silent,
   });
+  let activated = false;
+  const activate = async () => {
+    if (activated) return;
+    activated = true;
+    await engine.bindDatabase(database);
+    await engine.activateScope(SCOPE, { id: 'local', url: 'memory://' });
+  };
 
   return {
     database,
     async addTodo(id: string, title: string) {
-      const row = { id, storyId: SCOPE, title, done: false, version: 1, isDeleted: false };
+      const row = { id, scopeId: SCOPE, title, done: false, version: 1, isDeleted: false };
       database.seedEntity('Todo', row);
       await database.appendLocalOperation({
         scopeId: SCOPE,
@@ -219,23 +213,8 @@ function createDevice(name: string) {
       });
     },
     async sync() {
-      await push.pushPendingOperations();
-      const scope = await database.story(SCOPE);
-      const fetched = await pull.fetchRemoteUpdates({
-        lastSyncedLog: scope?.lastServerSyncedLog ?? 0,
-        lastPublicFavoriteLog: 0,
-        favoriteBehavior: 'individual',
-      });
-      let highest = scope?.lastServerSyncedLog ?? 0;
-      await apply.applyBatch({
-        db: database,
-        scopeId: SCOPE,
-        remoteUpdates: fetched.updates,
-        markApplied: (update) => {
-          highest = Math.max(highest, update.operationVersion ?? 0);
-        },
-      });
-      await database.writeStorySyncState(SCOPE, { lastServerSyncedLog: highest });
+      await activate();
+      await engine.syncScopeNow(SCOPE);
     },
     todos() {
       return [...(database.entities.get('Todo')?.values() ?? [])]

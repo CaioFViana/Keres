@@ -54,7 +54,7 @@ const MAX_REMOTE_OPERATION_FAILURES = 3;
 const KNOWN_OPERATION_TYPES: ReadonlySet<string> = new Set(['create', 'update', 'delete']);
 
 /**
- * Counts apply-failures per remote operation. The per-story operation version identifies it; an
+ * Counts apply-failures per remote operation. The per-scope operation version identifies it; an
  * update without one falls back to its server id so two unversioned operations never share a
  * counter and retire each other early.
  */
@@ -82,7 +82,7 @@ export interface SyncPullApplyDependencies {
   /** Host publication after a batch (UI refresh events). Default: none. */
   publishApplied?: (info: AppliedBatchInfo) => Promise<void> | void;
   /**
-   * The entity that is the scope itself (Keres: `Story`). A create of it for another scope
+   * The entity that is the scope itself. A create of it for another scope
    * is recorded but never applied here. Unset: no such guard.
    */
   scopeEntityName?: string;
@@ -111,7 +111,7 @@ export class SyncPullApply {
     return this.dependencies.logger ?? silentClientSyncLogger;
   }
 
-  /** Failure counts are keyed by per-story operation versions; a new story must not inherit them. */
+  /** Failure counts are keyed by per-scope operation versions; a new scope must not inherit them. */
   public reset(): void {
     this.failureCounts.clear();
   }
@@ -124,7 +124,7 @@ export class SyncPullApply {
    * matter for it.
    */
   private async loadIncorporatedOperations(
-    storyId: string,
+    scopeId: string,
     remoteUpdates: SyncOperation[],
   ): Promise<Map<string, IncorporatedOperation[]>> {
     const byEntity = new Map<string, IncorporatedOperation[]>();
@@ -132,7 +132,7 @@ export class SyncPullApply {
     if (versions.length === 0) return byEntity;
     const rows = await this.dependencies
       .database()
-      .readIncorporatedOperations(storyId, Math.min(...versions));
+      .readIncorporatedOperations(scopeId, Math.min(...versions));
     const add = (key: string, entry: IncorporatedOperation) => {
       const bucket = byEntity.get(key);
       if (bucket) bucket.push(entry);
@@ -146,14 +146,14 @@ export class SyncPullApply {
   }
 
   /**
-   * One remote operation, under the story's op-log lock: masked by the history this device already
+   * One remote operation, under the scope's op-log lock: masked by the history this device already
    * holds, reconciled with the entity's unsynchronized operations when it has any, applied directly
    * otherwise. `record` writes it to the local log in the same transaction as its effect. Returns
    * whether a conflict was recorded.
    */
   private async applyRemoteOperation(
     db: unknown,
-    storyId: string,
+    scopeId: string,
     incoming: SyncOperation,
     handler: ClientEntityHandler,
     incorporatedByEntity: Map<string, IncorporatedOperation[]>,
@@ -199,7 +199,7 @@ export class SyncPullApply {
         if (update.type === 'create') {
           await pull.applyRemoteCreate(update, handler);
         } else if (update.type === 'update') {
-          await handler.applyUpdate(update, storyId);
+          await handler.applyUpdate(update, scopeId);
         } else if (update.type === 'delete') {
           await pull.applyRemoteDelete(update, handler, tx);
         }
@@ -213,7 +213,7 @@ export class SyncPullApply {
   }
 
   public async applyBatch(input: SyncPullApplyInput): Promise<{ blocked: boolean }> {
-    const { db, scopeId: storyId, remoteUpdates, markApplied } = input;
+    const { db, scopeId: scopeId, remoteUpdates, markApplied } = input;
     const { pull, entityHandlers, notifier } = this.dependencies;
 
     const totalUpdates = remoteUpdates.length;
@@ -234,7 +234,7 @@ export class SyncPullApply {
 
     this.logger.debug(`Received ${totalUpdates} remote updates. Applying to local DB...`);
 
-    const incorporatedByEntity = await this.loadIncorporatedOperations(storyId, remoteUpdates);
+    const incorporatedByEntity = await this.loadIncorporatedOperations(scopeId, remoteUpdates);
     let conflictsDetected = 0;
     let pullBlocked = false;
 
@@ -265,10 +265,10 @@ export class SyncPullApply {
         this.dependencies.scopeEntityName &&
         update.entity === this.dependencies.scopeEntityName &&
         update.type === 'create' &&
-        update.id !== storyId
+        update.id !== scopeId
       ) {
         this.logger.warn(
-          `Ignoring ${update.entity} create for ${update.id} while syncing ${storyId}.`,
+          `Ignoring ${update.entity} create for ${update.id} while syncing ${scopeId}.`,
         );
         await pull.recordRemoteOperationLocally(rawUpdate);
         markSuccess(rawUpdate);
@@ -282,7 +282,7 @@ export class SyncPullApply {
       // `alignEchoedWholeRow`.
       if (await pull.isOwnEchoedOperation(rawUpdate)) {
         // Hygiene, never a reason to stall the pull: a failure leaves the row as it was.
-        await withOpLogLock(storyId, async () => {
+        await withOpLogLock(scopeId, async () => {
           const pending = await this.dependencies.getUnsyncedOperationsForEntity(
             update.entity,
             update.id || '',
@@ -315,13 +315,13 @@ export class SyncPullApply {
       }
 
       try {
-        // Everything below runs under the story's op-log lock, and the entity's unsynchronized
+        // Everything below runs under the scope's op-log lock, and the entity's unsynchronized
         // operations are read inside it: a decision made on a list read earlier would miss an edit
         // recorded in between and overwrite it as if it did not exist.
-        const conflicted = await withOpLogLock(storyId, async () =>
+        const conflicted = await withOpLogLock(scopeId, async () =>
           this.applyRemoteOperation(
             db,
-            storyId,
+            scopeId,
             update,
             handler,
             incorporatedByEntity,
@@ -371,7 +371,7 @@ export class SyncPullApply {
     // The host publishes after the whole pull so a batch causes one refresh per
     // affected entity type instead of one query per operation.
     await this.dependencies.publishApplied?.({
-      scopeId: storyId,
+      scopeId: scopeId,
       changedEntityIds,
       database: this.dependencies.database(),
     });

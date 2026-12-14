@@ -66,7 +66,7 @@ export interface IncorporatedOperation {
 /** Row bookkeeping: never a content field an operation "wrote". */
 export const OPERATION_BOOKKEEPING: ReadonlySet<string> = new Set([
   'id',
-  'storyId',
+  'scopeId',
   'version',
   'createdAt',
   'updatedAt',

@@ -8,6 +8,7 @@ import {
   type SqliteSyncAdapter,
   type SqliteSyncAdapterConfig,
 } from '@keres/charon-drizzle-sqlite';
+import { getTableColumns } from 'drizzle-orm';
 import { DATABASE_DRIVER } from './dialect';
 import { API_ENTITY_TABLES } from './entityTables';
 import { db, type CompatibleDb } from './index';
@@ -58,8 +59,17 @@ export function createSyncAdapter(
   naturalKeys: Readonly<Record<string, readonly string[]>>,
   database: CompatibleDb = db,
 ): SyncAdapter {
+  // The API schema names the scope column `storyId`; the adapters' generic default is
+  // `scopeId`, so tables carrying the former say so through the column-name mapping.
   const entities = Object.fromEntries(
-    Object.entries(naturalKeys).map(([name, naturalKey]) => [name, { naturalKey }]),
+    Object.entries(API_ENTITY_TABLES).map(([name, table]) => [
+      name,
+      {
+        naturalKey: naturalKeys[name] ?? [],
+        columns:
+          'storyId' in getTableColumns(table as never) ? { scopeId: 'storyId' } : undefined,
+      },
+    ]),
   );
   if (DATABASE_DRIVER === 'sqlite') {
     return createSqliteSyncAdapter({

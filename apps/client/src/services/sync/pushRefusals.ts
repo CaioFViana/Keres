@@ -1,6 +1,7 @@
 import type { SyncConflict as SharedSyncConflict } from '@keres/shared';
 import { isFoldableDuplicate } from './duplicateFold';
-import type { OperationLogRow, SyncDatabase } from './syncDatabase';
+import type { SyncDatabase } from './syncDatabase';
+import type { OperationLogSelect } from '@/src/db/schema';
 
 /**
  * The order and the patience with which a push settles the server's refusals.
@@ -39,7 +40,7 @@ export const waitingOperationIds = (conflicts: readonly SharedSyncConflict[]) =>
  */
 export async function createStillOnItsWay(
   database: SyncDatabase,
-  pushedOperations: readonly OperationLogRow[],
+  pushedOperations: readonly OperationLogSelect[],
   entityType: string,
   entityId: string,
   waiting: ReadonlySet<string>,

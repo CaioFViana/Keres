@@ -12,7 +12,7 @@ import {
 
 const characters = sqliteTable('characters', {
   id: text('id').primaryKey(),
-  storyId: text('story_id').notNull(),
+  scopeId: text('scope_id').notNull(),
   name: text('name').notNull(),
   relationType: text('relation_type'),
   version: integer('version').notNull(),
@@ -24,7 +24,7 @@ const characters = sqliteTable('characters', {
 
 const operationLogs = sqliteTable('operation_logs', {
   id: text('id').primaryKey(),
-  storyId: text('story_id').notNull(),
+  scopeId: text('scope_id').notNull(),
   userId: text('user_id').notNull(),
   operationVersion: integer('operation_version').notNull(),
   operationType: text('operation_type').notNull(),
@@ -43,11 +43,37 @@ const stories = sqliteTable('stories', {
   id: text('id').primaryKey(),
   lastOperationLog: integer('last_operation_log').notNull().default(0),
   lastServerSyncedLog: integer('last_server_synced_log').notNull().default(0),
-  lastPublicFavoriteLog: integer('last_public_favorite_log').notNull().default(0),
+  extrasCursor: integer('last_public_favorite_log').notNull().default(0),
   myRole: text('my_role'),
 });
 
-const SCHEMA = { characters, operationLogs, stories };
+const notes = sqliteTable('notes', {
+  id: text('id').primaryKey(),
+  storyId: text('story_id').notNull(),
+  title: text('title').notNull(),
+  rev: integer('rev').notNull(),
+  deleted: integer('deleted', { mode: 'boolean' }).notNull().default(false),
+  removedAt: integer('removed_at', { mode: 'timestamp' }),
+});
+
+const legacyOperationLogs = sqliteTable('legacy_operation_logs', {
+  id: text('id').primaryKey(),
+  storyId: text('story_id').notNull(),
+  userId: text('user_id').notNull(),
+  operationVersion: integer('operation_version').notNull(),
+  operationType: text('operation_type').notNull(),
+  entityType: text('entity_type').notNull(),
+  entityId: text('entity_id').notNull(),
+  payload: text('payload'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  isSynced: integer('is_synced', { mode: 'boolean' }).notNull().default(false),
+  serverOperationVersion: integer('server_operation_version'),
+  conflictState: text('conflict_state'),
+  entityVersion: integer('entity_version'),
+  clientOperationId: text('client_operation_id'),
+});
+
+const SCHEMA = { characters, operationLogs, stories, notes, legacyOperationLogs };
 
 function patchAsyncTransactions(raw: Database.Database): void {
   raw.transaction = ((fn: (...args: never[]) => unknown) => {
@@ -95,7 +121,7 @@ const config = () => ({
     table: operationLogs,
     columns: {
       id: operationLogs.id,
-      scopeId: operationLogs.storyId,
+      scopeId: operationLogs.scopeId,
       userId: operationLogs.userId,
       operationVersion: operationLogs.operationVersion,
       operationType: operationLogs.operationType,
@@ -121,7 +147,7 @@ const config = () => ({
     key: stories.id,
     fields: {
       lastServerSyncedLog: stories.lastServerSyncedLog,
-      lastPublicFavoriteLog: stories.lastPublicFavoriteLog,
+      extrasCursor: stories.extrasCursor,
       myRole: stories.myRole,
     },
   },
@@ -132,7 +158,7 @@ const NOW = new Date('2026-08-10T12:00:00.000Z');
 async function seedCharacter(overrides: Partial<typeof characters.$inferInsert> = {}) {
   await db.insert(characters).values({
     id: 'char-1',
-    storyId: 'story-1',
+    scopeId: 'story-1',
     name: 'Ada',
     relationType: 'ally',
     version: 1,
@@ -149,12 +175,12 @@ beforeEach(() => {
   patchAsyncTransactions(raw);
   raw.exec(`
     CREATE TABLE characters (
-      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, name TEXT NOT NULL, relation_type TEXT,
+      id TEXT PRIMARY KEY, scope_id TEXT NOT NULL, name TEXT NOT NULL, relation_type TEXT,
       version INTEGER NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER,
       created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
     );
     CREATE TABLE operation_logs (
-      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      id TEXT PRIMARY KEY, scope_id TEXT NOT NULL, user_id TEXT NOT NULL,
       operation_version INTEGER NOT NULL, operation_type TEXT NOT NULL,
       entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, payload TEXT,
       created_at INTEGER NOT NULL, is_synced INTEGER NOT NULL DEFAULT 0,
@@ -165,6 +191,18 @@ beforeEach(() => {
       id TEXT PRIMARY KEY, last_operation_log INTEGER NOT NULL DEFAULT 0,
       last_server_synced_log INTEGER NOT NULL DEFAULT 0,
       last_public_favorite_log INTEGER NOT NULL DEFAULT 0, my_role TEXT
+    );
+    CREATE TABLE notes (
+      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, title TEXT NOT NULL,
+      rev INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, removed_at INTEGER
+    );
+    CREATE TABLE legacy_operation_logs (
+      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      operation_version INTEGER NOT NULL, operation_type TEXT NOT NULL,
+      entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, payload TEXT,
+      created_at INTEGER NOT NULL, is_synced INTEGER NOT NULL DEFAULT 0,
+      server_operation_version INTEGER, conflict_state TEXT,
+      entity_version INTEGER, client_operation_id TEXT
     );
     INSERT INTO stories (id) VALUES ('story-1');
   `);
@@ -179,7 +217,7 @@ describe('entity store', () => {
 
     await store.insert({
       id: 'char-1',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       name: 'Ada',
       version: 1,
       isDeleted: false,
@@ -260,14 +298,14 @@ describe('entity store', () => {
 
     const twin = await store.findLiveTwin('story-1', {
       id: 'char-9',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       relationType: 'ally',
     });
     expect(twin?.id).toBe('char-1');
     expect(
       await store.findLiveTwin('story-2', {
         id: 'char-9',
-        storyId: 'story-2',
+        scopeId: 'story-2',
         relationType: 'ally',
       }),
     ).toBeUndefined();
@@ -327,7 +365,7 @@ describe('operation log', () => {
     await db.insert(operationLogs).values([
       {
         id: 'op-bad',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 1,
         operationType: 'update',
@@ -339,7 +377,7 @@ describe('operation log', () => {
       },
       {
         id: 'op-null',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 2,
         operationType: 'update',
@@ -351,7 +389,7 @@ describe('operation log', () => {
       },
       {
         id: 'op-primitive',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 3,
         operationType: 'update',
@@ -372,7 +410,7 @@ describe('operation log', () => {
     await db.insert(operationLogs).values([
       {
         id: 'op-1',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 1,
         operationType: 'update',
@@ -384,7 +422,7 @@ describe('operation log', () => {
       },
       {
         id: 'op-2',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 2,
         operationType: 'update',
@@ -411,7 +449,7 @@ describe('operation log', () => {
     await db.insert(operationLogs).values(
       ['op-1', 'op-2'].map((id, index) => ({
         id,
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: index + 1,
         operationType: 'update',
@@ -487,7 +525,7 @@ describe('operation log', () => {
     const { scope: _scope, ...withoutScope } = config();
     const local = createSqliteSyncAdapter({ ...withoutScope, scope: undefined });
     raw.exec(
-      "INSERT INTO operation_logs (id, story_id, user_id, operation_version, operation_type, entity_type, entity_id, payload, created_at, is_synced) VALUES ('old', 'story-1', 'u', 4, 'update', 'Character', 'char-1', '{}', 0, 1)",
+      "INSERT INTO operation_logs (id, scope_id, user_id, operation_version, operation_type, entity_type, entity_id, payload, created_at, is_synced) VALUES ('old', 'story-1', 'u', 4, 'update', 'Character', 'char-1', '{}', 0, 1)",
     );
 
     await local.operationLog.appendRemote({
@@ -538,7 +576,7 @@ describe('checkpoints', () => {
     const checkpoints = adapter.checkpoints!;
     expect(await checkpoints.read('story-1')).toEqual({
       lastServerSyncedLog: 0,
-      lastPublicFavoriteLog: 0,
+      extrasCursor: 0,
       myRole: null,
     });
     await checkpoints.write('story-1', { lastServerSyncedLog: 12, myRole: 'writer' });
@@ -558,7 +596,7 @@ describe('transactions', () => {
         await store.insert(
           {
             id: 'char-tx',
-            storyId: 'story-1',
+            scopeId: 'story-1',
             name: 'Inside',
             version: 1,
             isDeleted: false,
@@ -875,5 +913,91 @@ describe('misconfigured columns and counter-less fallback', () => {
     await expect(local.serverOperationLog.findIdempotent('story-1', 'client-op-1')).rejects.toThrow(
       /'clientOperationId' is not configured/,
     );
+  });
+});
+
+describe('custom entity column names', () => {
+  const customAdapter = () =>
+    createSqliteSyncAdapter({
+      ...config(),
+      tables: { ...config().tables, Note: notes },
+      entities: {
+        Note: {
+          columns: { scopeId: 'storyId', version: 'rev', isDeleted: 'deleted', deletedAt: 'removedAt' },
+        },
+      },
+    });
+
+  it('runs every store operation against the host-named columns', async () => {
+    const store = customAdapter().entityStore('Note');
+    await store.insert({ id: 'note-1', storyId: 'story-1', title: 'Hello', rev: 1, deleted: false });
+
+    await expect(store.update('note-1', 1, { title: 'Hi' })).resolves.toEqual({ version: 2 });
+    expect(await store.get('note-1')).toMatchObject({ title: 'Hi', rev: 2 });
+    await expect(store.update('note-1', 9, { title: 'Nope' })).rejects.toThrow(
+      StaleVersionError,
+    );
+    await expect(store.count(['story-1'])).resolves.toBe(1);
+
+    await store.softDelete('note-1', 2, NOW.toISOString());
+    const row = await store.get('note-1');
+    expect(row).toMatchObject({ deleted: true, rev: 3 });
+    expect(row!.removedAt).toBeInstanceOf(Date);
+    await expect(store.count(['story-1'])).resolves.toBe(0);
+    await expect(store.findDeleted('story-1')).resolves.toHaveLength(1);
+  });
+
+  it('reads journal rows whose scope column is keyed differently', async () => {
+    const legacy = createSqliteSyncAdapter({
+      ...config(),
+      operationLog: {
+        table: legacyOperationLogs,
+        columns: {
+          id: legacyOperationLogs.id,
+          scopeId: legacyOperationLogs.storyId,
+          userId: legacyOperationLogs.userId,
+          operationVersion: legacyOperationLogs.operationVersion,
+          operationType: legacyOperationLogs.operationType,
+          entityType: legacyOperationLogs.entityType,
+          entityId: legacyOperationLogs.entityId,
+          payload: legacyOperationLogs.payload,
+          createdAt: legacyOperationLogs.createdAt,
+          isSynced: legacyOperationLogs.isSynced,
+          serverOperationVersion: legacyOperationLogs.serverOperationVersion,
+          conflictState: legacyOperationLogs.conflictState,
+          entityVersion: legacyOperationLogs.entityVersion,
+          clientOperationId: legacyOperationLogs.clientOperationId,
+        },
+      },
+    });
+    await db.insert(legacyOperationLogs).values({
+      id: 'legacy-1',
+      storyId: 'story-1',
+      userId: 'user-1',
+      operationVersion: 1,
+      operationType: 'create',
+      entityType: 'Character',
+      entityId: 'char-9',
+      payload: JSON.stringify({ name: 'Legacy' }),
+      createdAt: NOW,
+      isSynced: false,
+      serverOperationVersion: null,
+      conflictState: null,
+      entityVersion: 1,
+      clientOperationId: 'client-op-9',
+    });
+
+    const pushable = await legacy.operationLog.readPushable('story-1');
+    expect(pushable).toHaveLength(1);
+    expect(pushable[0]).toMatchObject({ id: 'legacy-1', scopeId: 'story-1' });
+    expect((await legacy.operationLog.readById('legacy-1'))?.scopeId).toBe('story-1');
+
+    const page = await legacy.serverOperationLog.readPage({
+      scopeId: 'story-1',
+      afterVersion: 0,
+      limit: 10,
+    });
+    expect(page.entries).toHaveLength(1);
+    expect(page.entries[0]).toMatchObject({ scopeId: 'story-1', clientOperationId: 'client-op-9' });
   });
 });

@@ -119,8 +119,8 @@ export class ClientSyncEngine<
     return this.classifySyncError(error) === 'protocol_mismatch';
   }
 
-  private isVerificationPendingError(error: unknown): boolean {
-    return this.classifySyncError(error) === 'verification_pending';
+  private isPolicyHoldError(error: unknown): boolean {
+    return this.classifySyncError(error) === 'policy_hold';
   }
 
   private isTransientServerError(error: unknown): boolean {
@@ -167,6 +167,7 @@ export class ClientSyncEngine<
       rebasePendingOperations: (operations, version) =>
         this.push.rebasePendingOperations(operations, version),
       arranged: this.deps.pullHooks?.arranged,
+      scopeColumnName: this.deps.pullHooks?.scopeColumnName,
       extrasCursorEntity: this.deps.pullHooks?.extrasCursorEntity,
       buildRequestExtras: this.deps.pullHooks?.buildRequestExtras,
       fingerprintFromExtras: this.deps.pullHooks?.fingerprintFromExtras,
@@ -360,7 +361,7 @@ export class ClientSyncEngine<
   /**
    * Serializes context mutations and keeps the active cycle on one stable set of dependencies.
    * Returns false when `stopAndWait` times out: live pointers stay put so an abandoned cycle
-   * cannot observe a newer story/server/database. Callers can retry after the cycle ends.
+   * cannot observe a newer scope/server/database. Callers can retry after the cycle ends.
    */
   private transitionContext(change: () => void): Promise<boolean> {
     this.scheduler.stop();
@@ -403,8 +404,8 @@ export class ClientSyncEngine<
 
   /**
    * Used only by the active cycle itself; awaiting its own idle state would deadlock.
-   * When an abandoned cycle (still bound to an older story after a timed-out context
-   * switch) decides to stop, it must not clear the newly activated story.
+   * When an abandoned cycle (still bound to an older scope after a timed-out context
+   * switch) decides to stop, it must not clear the newly activated scope.
    */
   private deactivateScopeFromActiveCycle(cycleScopeId?: string): void {
     if (cycleScopeId && this.scopeId && this.scopeId !== cycleScopeId) {
@@ -452,22 +453,22 @@ export class ClientSyncEngine<
       signal,
     };
     this.cycleBinding = binding;
-    const { scopeId: storyId, db } = binding;
+    const { scopeId: scopeId, db } = binding;
     const database = this.deps.createDatabase(db);
 
     try {
       throwIfSyncAborted(signal);
-      // 1. Get local story details and initial server max operation version
-      const localStory = await database.story(storyId);
+      // 1. Get local scope details and initial server max operation version
+      const localStory = await database.scope(scopeId);
 
       if (!localStory) {
-        this.logger.debug(`Story with ID ${storyId} not found locally.`);
-        this.deactivateScopeFromActiveCycle(storyId);
+        this.logger.debug(`Scope with ID ${scopeId} not found locally.`);
+        this.deactivateScopeFromActiveCycle(scopeId);
         return 'ok';
       }
 
       const lastSyncedLog = localStory.lastServerSyncedLog || 0;
-      const lastPublicFavoriteLog = localStory.lastPublicFavoriteLog || 0;
+      const extrasCursor = localStory.extrasCursor || 0;
 
       /**
        * We move the marker only up to the highest operation that actually arrived, and not up to the
@@ -476,7 +477,7 @@ export class ClientSyncEngine<
        * maximum would skip it forever.
        */
       let highestAppliedRemoteVersion = lastSyncedLog;
-      let highestAppliedPublicFavoriteVersion = lastPublicFavoriteLog;
+      let highestAppliedExtrasVersion = extrasCursor;
       let myRole: string | undefined;
       // A broken pull must not veto the push: the failure is contained and reported, then the push runs.
       let pullFailed = false;
@@ -486,8 +487,8 @@ export class ClientSyncEngine<
           update.operationVersion || 0,
         );
         if (update.entity === this.deps.pullHooks?.extrasCursorEntity) {
-          highestAppliedPublicFavoriteVersion = Math.max(
-            highestAppliedPublicFavoriteVersion,
+          highestAppliedExtrasVersion = Math.max(
+            highestAppliedExtrasVersion,
             update.operationVersion || 0,
           );
         }
@@ -496,13 +497,13 @@ export class ClientSyncEngine<
       // durable regardless of the push outcome.
       const persistPullProgress = async (): Promise<void> => {
         const roleChanged = myRole && myRole !== localStory.myRole;
-        await database.writeStorySyncState(storyId, {
+        await database.writeScopeSyncState(scopeId, {
           lastServerSyncedLog: highestAppliedRemoteVersion,
-          lastPublicFavoriteLog: highestAppliedPublicFavoriteVersion,
+          extrasCursor: highestAppliedExtrasVersion,
           ...(myRole ? { myRole } : {}),
         });
         if (roleChanged) {
-          this.deps.events.emit('story_role_changed', storyId);
+          this.deps.events.emit('scope_role_changed', scopeId);
         }
       };
 
@@ -510,18 +511,15 @@ export class ClientSyncEngine<
       try {
         const { updates: remoteUpdates, extras } = await this.pull.fetchRemoteUpdates({
           lastSyncedLog,
-          lastPublicFavoriteLog,
-          favoriteBehavior: localStory.favoriteBehavior ?? '',
-          favoritesFingerprint: this.deps.shouldSendFingerprint?.(localStory.favoriteBehavior ?? '')
-            ? await database.favoritesFingerprint(storyId)
-            : null,
+          extrasCursor,
+          fingerprint: (await this.deps.extrasFingerprint?.(scopeId, database)) ?? null,
         });
         myRole = this.deps.readRoleFromExtras?.(extras) ?? localStory.myRole ?? 'reader';
 
         if (remoteUpdates && remoteUpdates.length > 0) {
           const batchOutcome = await this.pullApply.applyBatch({
             db,
-            scopeId: storyId,
+            scopeId,
             remoteUpdates,
             markApplied: markRemoteOperationApplied,
           });
@@ -530,12 +528,12 @@ export class ClientSyncEngine<
           if (batchOutcome.blocked) pullFailed = true;
         } else {
           this.logger.debug(
-            `No new remote updates for story ${storyId} since version ${lastSyncedLog}`,
+            `No new remote updates for scope ${scopeId} since version ${lastSyncedLog}`,
           );
         }
 
         await this.deps.importPullExtras?.({
-          scopeId: storyId,
+          scopeId: scopeId,
           extras,
           handlers: this.entityHandlers,
           applyRemoteCreate: (operation, handler) =>
@@ -547,30 +545,30 @@ export class ClientSyncEngine<
         if (this.isOfflineError(pullError)) {
           // Offline-first: an unreachable server is expected, not a failure worth
           // interrupting the user for. Retried on a shorter delay, without pushing.
-          this.logger.debug(`Sync skipped for story ${storyId}: server unreachable.`);
+          this.logger.debug(`Sync skipped for scope ${scopeId}: server unreachable.`);
           return 'offline';
         }
         if (this.isNotFoundError(pullError)) {
-          // The story is gone server-side: pushing cannot succeed either, and retrying
+          // The scope is gone server-side: pushing cannot succeed either, and retrying
           // next cycle changes nothing. Tell the user once and deactivate instead of
           // hammering a settled fact forever.
-          this.logger.debug(`Sync stopped for story ${storyId}: not found on the server.`);
+          this.logger.debug(`Sync stopped for scope ${scopeId}: not found on the server.`);
           this.deps.notifier.storyNotFound?.();
-          this.deactivateScopeFromActiveCycle(storyId);
+          this.deactivateScopeFromActiveCycle(scopeId);
           return 'failed';
         }
         if (this.isProtocolMismatchError(pullError)) {
           this.logger.debug(
-            `Sync refused for story ${storyId}: the server needs a newer sync protocol.`,
+            `Sync refused for scope ${scopeId}: the server needs a newer sync protocol.`,
           );
           this.deps.notifier.protocolMismatch?.();
-        } else if (this.isVerificationPendingError(pullError)) {
-          // The app sends a pending account to its age check; that is not a sync failure to report.
-          this.logger.debug(`Pull held for story ${storyId}: the account awaits age verification.`);
+        } else if (this.isPolicyHoldError(pullError)) {
+          // A policy hold is not a sync failure to report; the host acts on the classified outcome.
+          this.logger.debug(`Pull held for scope ${scopeId}: the classifier reported a policy hold.`);
         } else if (this.isTransientServerError(pullError)) {
           // Rate limited or restarting: the backoff retries, and there is nothing to tell the user.
           this.logger.debug(
-            `Pull deferred for story ${storyId}: ${detailOf(pullError) ?? pullError}`,
+            `Pull deferred for scope ${scopeId}: ${detailOf(pullError) ?? pullError}`,
           );
         } else {
           this.logger.debug('Error during sync pull phase:', detailOf(pullError) ?? pullError);
@@ -590,34 +588,34 @@ export class ClientSyncEngine<
         if (this.isOfflineError(pushError)) {
           // The pull already applied above; its progress must not be lost to the re-fetch.
           await persistPullProgress();
-          this.logger.debug(`Push skipped for story ${storyId}: server unreachable.`);
+          this.logger.debug(`Push skipped for scope ${scopeId}: server unreachable.`);
           return 'offline';
         }
         if (this.isNotFoundError(pushError)) {
           // Deleted between the pull and the push: keep what the pull applied, then stop
-          // hammering the gone story like the pull phase does.
+          // hammering the gone scope like the pull phase does.
           await persistPullProgress();
-          this.logger.debug(`Sync stopped for story ${storyId}: not found on the server.`);
+          this.logger.debug(`Sync stopped for scope ${scopeId}: not found on the server.`);
           this.deps.notifier.storyNotFound?.();
-          this.deactivateScopeFromActiveCycle(storyId);
+          this.deactivateScopeFromActiveCycle(scopeId);
           return 'failed';
         }
         pushFailed = true;
         if (this.isProtocolMismatchError(pushError)) {
           this.logger.debug(
-            `Push refused for story ${storyId}: the server needs a newer sync protocol.`,
+            `Push refused for scope ${scopeId}: the server needs a newer sync protocol.`,
           );
           this.deps.notifier.protocolMismatch?.();
-        } else if (this.isVerificationPendingError(pushError)) {
-          this.logger.debug(`Push held for story ${storyId}: the account awaits age verification.`);
+        } else if (this.isPolicyHoldError(pushError)) {
+          this.logger.debug(`Push held for scope ${scopeId}: the classifier reported a policy hold.`);
         } else if (this.isTransientServerError(pushError)) {
           // Rate limited or restarting: the operations stay queued and the backoff retries them.
           this.logger.debug(
-            `Push deferred for story ${storyId}: ${detailOf(pushError) ?? pushError}`,
+            `Push deferred for scope ${scopeId}: ${detailOf(pushError) ?? pushError}`,
           );
         } else {
           this.logger.debug(
-            `Error pushing local operations for story ${storyId}:`,
+            `Error pushing local operations for scope ${scopeId}:`,
             detailOf(pushError) ?? pushError,
           );
           this.deps.notifier.pushFailed?.();
@@ -625,7 +623,7 @@ export class ClientSyncEngine<
       }
 
       throwIfSyncAborted(signal);
-      // 5. Update local story's lastServerSyncedLog and cached role.
+      // 5. Update local scope's lastServerSyncedLog and cached role.
       await persistPullProgress();
 
       // Reaching here means a server round-trip succeeded this cycle (offline paths return
@@ -641,7 +639,7 @@ export class ClientSyncEngine<
       // same row.
       const mediaOffline =
         (await this.deps.media?.sync({
-          scopeId: storyId,
+          scopeId: scopeId,
           target: binding.activeTarget,
           handle: binding.session.handle,
           db,
@@ -650,24 +648,24 @@ export class ClientSyncEngine<
       return pullFailed || pushFailed ? 'failed' : 'ok';
     } catch (error) {
       if (this.isAbortError(error)) {
-        this.logger.debug(`Sync cycle for story ${storyId} aborted.`);
+        this.logger.debug(`Sync cycle for scope ${scopeId} aborted.`);
         return 'ok';
       }
       if (this.isOfflineError(error)) {
         // Offline-first: an unreachable server is expected, not a failure worth
         // interrupting the user for. Retried on a shorter delay.
-        this.logger.debug(`Sync skipped for story ${storyId}: server unreachable.`);
+        this.logger.debug(`Sync skipped for scope ${scopeId}: server unreachable.`);
         return 'offline';
       }
       if (this.isProtocolMismatchError(error)) {
         this.logger.debug(
-          `Sync refused for story ${storyId}: the server needs a newer sync protocol.`,
+          `Sync refused for scope ${scopeId}: the server needs a newer sync protocol.`,
         );
         this.deps.notifier.protocolMismatch?.();
         return 'failed';
       }
-      if (this.isVerificationPendingError(error)) {
-        this.logger.debug(`Sync held for story ${storyId}: the account awaits age verification.`);
+      if (this.isPolicyHoldError(error)) {
+        this.logger.debug(`Sync held for scope ${scopeId}: the classifier reported a policy hold.`);
         return 'failed';
       }
       this.logger.debug('Error during sync operation:', detailOf(error) ?? error);

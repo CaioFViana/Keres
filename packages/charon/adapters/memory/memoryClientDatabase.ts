@@ -23,7 +23,6 @@ import type {
  */
 export interface MemoryScopeRecord extends ScopeSyncState {
   userId: string;
-  favoriteBehavior: string;
   lastOperationLog: number;
 }
 
@@ -38,9 +37,9 @@ export interface MemoryClientDatabaseOptions {
   /** Entity types the adapter knows; rows can also be seeded for unregistered types. */
   readonly entities?: readonly string[];
   /** Entity types whose rows carry the scope column. Defaults to every registered entity. */
-  readonly storyColumnEntities?: readonly string[];
-  /** Entity type the fingerprint counts. Defaults to `Favorite`. */
-  readonly favoritesEntityType?: string;
+  readonly scopeColumnEntities?: readonly string[];
+  /** Entity type the fingerprint counts. Unset: the fingerprint is always empty. */
+  readonly extrasEntityType?: string;
 }
 
 let idCounter = 0;
@@ -53,23 +52,23 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
   public readonly entities = new Map<string, Map<string, Row>>();
   public readonly conflicts: InternalConflict[] = [];
   private readonly registeredEntities = new Set<string>();
-  private readonly storyColumnEntities = new Set<string>();
-  private readonly favoritesEntityType: string;
+  private readonly scopeColumnEntities = new Set<string>();
+  private readonly extrasEntityType: string | undefined;
   private clock = 0;
 
   constructor(options: MemoryClientDatabaseOptions = {}) {
-    this.favoritesEntityType = options.favoritesEntityType ?? 'Favorite';
+    this.extrasEntityType = options.extrasEntityType;
     for (const entityType of options.entities ?? []) this.registerEntity(entityType);
-    for (const entityType of options.storyColumnEntities ?? []) {
-      this.storyColumnEntities.add(entityType);
+    for (const entityType of options.scopeColumnEntities ?? []) {
+      this.scopeColumnEntities.add(entityType);
     }
   }
 
   // --- seeding helpers (toy-host facing) ---
 
-  registerEntity(entityType: string, hasStoryColumn = true): void {
+  registerEntity(entityType: string, hasScopeColumn = true): void {
     this.registeredEntities.add(entityType);
-    if (hasStoryColumn) this.storyColumnEntities.add(entityType);
+    if (hasScopeColumn) this.scopeColumnEntities.add(entityType);
     if (!this.entities.has(entityType)) this.entities.set(entityType, new Map());
   }
 
@@ -77,9 +76,8 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     const scope: MemoryScopeRecord = {
       version: 1,
       lastServerSyncedLog: 0,
-      lastPublicFavoriteLog: 0,
+      extrasCursor: 0,
       myRole: 'owner',
-      favoriteBehavior: 'individual',
       userId: 'user-1',
       lastOperationLog: 0,
       ...over,
@@ -105,16 +103,16 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
 
   // --- ClientDatabasePort ---
 
-  async story(scopeId: string): Promise<ScopeSyncState | undefined> {
+  async scope(scopeId: string): Promise<ScopeSyncState | undefined> {
     const scope = this.scopes.get(scopeId);
     return scope ? { ...scope } : undefined;
   }
 
-  async writeStorySyncState(
+  async writeScopeSyncState(
     scopeId: string,
     values: {
       lastServerSyncedLog?: number;
-      lastPublicFavoriteLog?: number;
+      extrasCursor?: number;
       myRole?: string;
     },
   ): Promise<void> {
@@ -131,7 +129,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
   async readPushable(scopeId: string): Promise<LocalOperationRow[]> {
     return this.sorted(
       this.journal.filter(
-        (row) => row.storyId === scopeId && !row.isSynced && row.conflictState === null,
+        (row) => row.scopeId === scopeId && !row.isSynced && row.conflictState === null,
       ),
     );
   }
@@ -144,7 +142,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     return this.sorted(
       this.journal.filter(
         (row) =>
-          row.storyId === scopeId &&
+          row.scopeId === scopeId &&
           row.entityType === entityType &&
           row.entityId === entityId &&
           !row.isSynced,
@@ -164,7 +162,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     return this.journal
       .filter(
         (row) =>
-          row.storyId === scopeId &&
+          row.scopeId === scopeId &&
           row.isSynced &&
           row.conflictState === null &&
           (row.serverOperationVersion ?? 0) > afterServerVersion,
@@ -180,7 +178,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
   ): Promise<boolean> {
     return this.journal.some(
       (row) =>
-        row.storyId === scopeId &&
+        row.scopeId === scopeId &&
         row.serverOperationVersion === serverOperationVersion &&
         row.isSynced &&
         row.entityType === entityType &&
@@ -196,7 +194,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     const versions = this.journal
       .filter(
         (row) =>
-          row.storyId === scopeId &&
+          row.scopeId === scopeId &&
           row.entityType === entityType &&
           row.entityId === entityId &&
           row.isSynced,
@@ -240,12 +238,12 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
   }
 
   async appendRemote(operation: RemoteOperationWrite, _tx?: unknown): Promise<void> {
-    const scope = this.scopes.get(operation.storyId);
+    const scope = this.scopes.get(operation.scopeId);
     const version = (scope?.lastOperationLog ?? 0) + 1;
     if (scope) scope.lastOperationLog = version;
     this.journal.push({
       id: operation.id ?? nextId('op'),
-      storyId: operation.storyId,
+      scopeId: operation.scopeId,
       userId: operation.userId,
       operationVersion: version,
       operationType: operation.operationType,
@@ -271,8 +269,8 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     return this.registeredEntities.has(entityType);
   }
 
-  entityHasStoryColumn(entityType: string): boolean {
-    return this.storyColumnEntities.has(entityType);
+  entityHasScopeColumn(entityType: string): boolean {
+    return this.scopeColumnEntities.has(entityType);
   }
 
   entityColumns(entityType: string, values: Record<string, unknown>): Record<string, unknown> {
@@ -299,9 +297,10 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     if (row) Object.assign(row, fields);
   }
 
-  async favoritesFingerprint(scopeId: string): Promise<ScopeFingerprint> {
-    const rows = [...(this.entities.get(this.favoritesEntityType)?.values() ?? [])].filter(
-      (row) => row.storyId === scopeId,
+  async scopeFingerprint(scopeId: string): Promise<ScopeFingerprint> {
+    if (!this.extrasEntityType) return { count: 0, maxVersion: 0 };
+    const rows = [...(this.entities.get(this.extrasEntityType)?.values() ?? [])].filter(
+      (row) => row.scopeId === scopeId,
     );
     return {
       count: rows.length,
@@ -317,7 +316,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     return this.conflicts
       .filter(
         (row) =>
-          row.storyId === scopeId &&
+          row.scopeId === scopeId &&
           row.status === 'pending' &&
           (!entityType || row.entityType === entityType) &&
           (!entityId || row.entityId === entityId),
@@ -338,7 +337,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
   async detachLandedOperation(scopeId: string, operationId: string): Promise<boolean> {
     let changed = false;
     for (const conflict of this.conflicts) {
-      if (conflict.storyId !== scopeId || conflict.status !== 'pending') continue;
+      if (conflict.scopeId !== scopeId || conflict.status !== 'pending') continue;
       const ids = JSON.parse(conflict.localOperationIds) as string[];
       if (!ids.includes(operationId)) continue;
       const remaining = ids.filter((id) => id !== operationId);
@@ -364,7 +363,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     if (typeof version !== 'number') return;
     for (const row of this.conflicts) {
       if (
-        row.storyId === scopeId &&
+        row.scopeId === scopeId &&
         row.entityType === entityType &&
         row.entityId === entityId &&
         row.status === 'pending' &&
@@ -395,7 +394,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
   ): Promise<ConflictRow | undefined> {
     const row = this.conflicts.find(
       (candidate) =>
-        candidate.storyId === scopeId &&
+        candidate.scopeId === scopeId &&
         candidate.entityType === entityType &&
         candidate.entityId === entityId &&
         candidate.status === 'pending',
@@ -405,7 +404,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
 
   async listPending(scopeId?: string): Promise<ConflictRow[]> {
     return this.conflicts
-      .filter((row) => row.status === 'pending' && (!scopeId || row.storyId === scopeId))
+      .filter((row) => row.status === 'pending' && (!scopeId || row.scopeId === scopeId))
       .map((row) => ({ ...row }));
   }
 
@@ -428,7 +427,7 @@ export class MemoryClientDatabase implements ClientDatabasePort, ConflictStorePo
     if (scope) scope.lastOperationLog = version;
     this.journal.push({
       id: nextId('op'),
-      storyId: input.scopeId,
+      scopeId: input.scopeId,
       userId: scope?.userId ?? 'local_user',
       operationVersion: version,
       operationType: input.operationType,

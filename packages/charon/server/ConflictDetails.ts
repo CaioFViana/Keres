@@ -10,7 +10,7 @@ import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
 /** Fields used by sync bookkeeping, rather than editable entity content. */
 const bookkeepingFields = new Set([
   'id',
-  'storyId',
+  'scopeId',
   'version',
   'createdAt',
   'updatedAt',

@@ -535,10 +535,10 @@ describe('pull', () => {
     await seedStory({ myRole: 'writer' });
     pullResponse = { updates: [], serverMaxOperationVersion: 0, role: 'reader' };
     const listener = jest.fn();
-    entityEventEmitter.on('story_role_changed', listener);
+    entityEventEmitter.on('scope_role_changed', listener);
 
     await runOneCycle();
-    entityEventEmitter.off('story_role_changed', listener);
+    entityEventEmitter.off('scope_role_changed', listener);
 
     expect(listener).toHaveBeenCalledWith(STORY_ID);
   });
@@ -546,10 +546,10 @@ describe('pull', () => {
   it('stays quiet when the role did not change', async () => {
     await seedStory({ myRole: 'owner' });
     const listener = jest.fn();
-    entityEventEmitter.on('story_role_changed', listener);
+    entityEventEmitter.on('scope_role_changed', listener);
 
     await runOneCycle();
-    entityEventEmitter.off('story_role_changed', listener);
+    entityEventEmitter.off('scope_role_changed', listener);
 
     expect(listener).not.toHaveBeenCalled();
   });

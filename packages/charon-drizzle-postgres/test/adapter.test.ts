@@ -19,7 +19,7 @@ import {
 
 const characters = pgTable('characters', {
   id: text('id').primaryKey(),
-  storyId: text('story_id').notNull(),
+  scopeId: text('scope_id').notNull(),
   name: text('name').notNull(),
   relationType: text('relation_type'),
   version: integer('version').notNull(),
@@ -31,7 +31,7 @@ const characters = pgTable('characters', {
 
 const operationLogs = pgTable('operation_logs', {
   id: text('id').primaryKey(),
-  storyId: text('story_id').notNull(),
+  scopeId: text('scope_id').notNull(),
   userId: text('user_id').notNull(),
   operationVersion: integer('operation_version').notNull(),
   operationType: text('operation_type').notNull(),
@@ -50,7 +50,7 @@ const stories = pgTable('stories', {
   id: text('id').primaryKey(),
   lastOperationLog: integer('last_operation_log').notNull().default(0),
   lastServerSyncedLog: integer('last_server_synced_log').notNull().default(0),
-  lastPublicFavoriteLog: integer('last_public_favorite_log').notNull().default(0),
+  extrasCursor: integer('last_public_favorite_log').notNull().default(0),
   myRole: text('my_role'),
 });
 
@@ -75,7 +75,7 @@ const config = (handle: unknown = db) => ({
     table: operationLogs,
     columns: {
       id: operationLogs.id,
-      scopeId: operationLogs.storyId,
+      scopeId: operationLogs.scopeId,
       userId: operationLogs.userId,
       operationVersion: operationLogs.operationVersion,
       operationType: operationLogs.operationType,
@@ -101,7 +101,7 @@ const config = (handle: unknown = db) => ({
     key: stories.id,
     fields: {
       lastServerSyncedLog: stories.lastServerSyncedLog,
-      lastPublicFavoriteLog: stories.lastPublicFavoriteLog,
+      extrasCursor: stories.extrasCursor,
       myRole: stories.myRole,
     },
   },
@@ -110,7 +110,7 @@ const config = (handle: unknown = db) => ({
 async function seedCharacter(overrides: Partial<typeof characters.$inferInsert> = {}) {
   await db.insert(characters).values({
     id: 'char-1',
-    storyId: 'story-1',
+    scopeId: 'story-1',
     name: 'Ada',
     relationType: 'ally',
     version: 1,
@@ -136,12 +136,12 @@ beforeEach(async () => {
   await pool.query(`
     DROP TABLE IF EXISTS operation_logs, characters, stories;
     CREATE TABLE characters (
-      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, name TEXT NOT NULL, relation_type TEXT,
+      id TEXT PRIMARY KEY, scope_id TEXT NOT NULL, name TEXT NOT NULL, relation_type TEXT,
       version INTEGER NOT NULL, is_deleted BOOLEAN NOT NULL DEFAULT false,
       deleted_at TIMESTAMP, created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL
     );
     CREATE TABLE operation_logs (
-      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      id TEXT PRIMARY KEY, scope_id TEXT NOT NULL, user_id TEXT NOT NULL,
       operation_version INTEGER NOT NULL, operation_type TEXT NOT NULL,
       entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, payload JSONB,
       created_at TIMESTAMP NOT NULL, is_synced BOOLEAN NOT NULL DEFAULT false,
@@ -165,7 +165,7 @@ describeDb('entity store', () => {
 
     await store.insert({
       id: 'char-1',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       name: 'Ada',
       version: 1,
       isDeleted: false,
@@ -246,14 +246,14 @@ describeDb('entity store', () => {
 
     const twin = await store.findLiveTwin('story-1', {
       id: 'char-9',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       relationType: 'ally',
     });
     expect(twin?.id).toBe('char-1');
     expect(
       await store.findLiveTwin('story-2', {
         id: 'char-9',
-        storyId: 'story-2',
+        scopeId: 'story-2',
         relationType: 'ally',
       }),
     ).toBeUndefined();
@@ -313,7 +313,7 @@ describeDb('operation log', () => {
     await db.insert(operationLogs).values([
       {
         id: 'op-bad',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 1,
         operationType: 'update',
@@ -325,7 +325,7 @@ describeDb('operation log', () => {
       },
       {
         id: 'op-null',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 2,
         operationType: 'update',
@@ -337,7 +337,7 @@ describeDb('operation log', () => {
       },
       {
         id: 'op-primitive',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 3,
         operationType: 'update',
@@ -358,7 +358,7 @@ describeDb('operation log', () => {
     await db.insert(operationLogs).values([
       {
         id: 'op-1',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 1,
         operationType: 'update',
@@ -370,7 +370,7 @@ describeDb('operation log', () => {
       },
       {
         id: 'op-2',
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: 2,
         operationType: 'update',
@@ -397,7 +397,7 @@ describeDb('operation log', () => {
     await db.insert(operationLogs).values(
       ['op-1', 'op-2'].map((id, index) => ({
         id,
-        storyId: 'story-1',
+        scopeId: 'story-1',
         userId: 'user-1',
         operationVersion: index + 1,
         operationType: 'update',
@@ -472,7 +472,7 @@ describeDb('operation log', () => {
   it('falls back to the journal maximum when no scope table is configured', async () => {
     const local = createPostgresSyncAdapter({ ...config(), scope: undefined });
     await pool.query(
-      `INSERT INTO operation_logs (id, story_id, user_id, operation_version, operation_type,
+      `INSERT INTO operation_logs (id, scope_id, user_id, operation_version, operation_type,
          entity_type, entity_id, payload, created_at, is_synced)
        VALUES ('old', 'story-1', 'u', 4, 'update', 'Character', 'char-1', '{}'::jsonb, to_timestamp(0), true)`,
     );
@@ -524,7 +524,7 @@ describeDb('checkpoints', () => {
     const checkpoints = adapter.checkpoints!;
     expect(await checkpoints.read('story-1')).toEqual({
       lastServerSyncedLog: 0,
-      lastPublicFavoriteLog: 0,
+      extrasCursor: 0,
       myRole: null,
     });
     await checkpoints.write('story-1', { lastServerSyncedLog: 12, myRole: 'writer' });
@@ -544,7 +544,7 @@ describeDb('transactions', () => {
         await store.insert(
           {
             id: 'char-tx',
-            storyId: 'story-1',
+            scopeId: 'story-1',
             name: 'Inside',
             version: 1,
             isDeleted: false,

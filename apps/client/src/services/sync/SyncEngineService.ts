@@ -32,7 +32,7 @@ import { createSyncConflictService, type SyncConflictService } from './SyncConfl
 import { SyncMedia } from './SyncMedia';
 import type { SyncNotifier } from './SyncNotifier';
 import type { SyncEventPublisher } from './syncEvents';
-import { createSyncDatabase } from './syncDatabase';
+import { createSyncDatabase, type SyncDatabase } from './syncDatabase';
 import type { ServerStoryPreview, StoryUploadResult } from './StoryTransfer';
 import { createKeresCharonTransport } from './syncTransport';
 
@@ -147,7 +147,7 @@ export class SyncEngineService extends ClientSyncEngine<
               : isProtocolMismatchError(error)
                 ? 'protocol_mismatch'
                 : isVerificationPendingError(error)
-                  ? 'verification_pending'
+                  ? 'policy_hold'
                   : isTransientServerError(error)
                     ? 'transient'
                     : 'other',
@@ -182,11 +182,19 @@ export class SyncEngineService extends ClientSyncEngine<
           options,
         ),
       importPullExtras: importKeresPublicFavorites,
-      shouldSendFingerprint: (behavior) => behavior === 'individual_public',
+      // Only a public-individual story's roster is worth fingerprinting; the behavior
+      // lives on the story row, read through the bound database at pull time.
+      extrasFingerprint: async (scopeId, database) => {
+        const story = await (database as unknown as SyncDatabase).scope(scopeId);
+        return story?.favoriteBehavior === 'individual_public'
+          ? database.scopeFingerprint(scopeId)
+          : null;
+      },
       readRoleFromExtras: (extras) => extras?.role,
       scopeEntityName: KERES_SCOPE_ENTITY,
       pushOptions: {
         arranged: KERES_ARRANGED,
+        scopeColumnName: 'storyId',
         validateOperation: validateKeresOperation,
         foldDuplicate: (args) => foldKeresDuplicate(args.context)(args),
         foldRoutePaths: (args) => foldKeresRoutePaths(args.context)(args),

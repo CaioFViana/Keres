@@ -2,14 +2,14 @@
  * The client engine's view of the local database: every statement the push/pull/apply cycle
  * needs, named after its purpose and free of any dialect type. Transactions are opaque
  * (`unknown`): the adapter/host decides what the handle really is and passes it back to the
- * port methods that accept one. Host-only state (a favourites target lookup, a story-list
- * store) stays with the host, behind its own hooks.
+ * port methods that accept one. Host-only state (derived lookups, scope-list stores) stays
+ * with the host, behind its own hooks.
  */
 
 /** A row of the local operation journal as the engine reads it. `payload` is the stored JSON. */
 export interface LocalOperationRow {
   readonly id: string;
-  readonly storyId: string;
+  readonly scopeId: string;
   readonly userId: string;
   readonly operationVersion: number;
   readonly operationType: string;
@@ -27,9 +27,8 @@ export interface ScopeSyncState {
   readonly id: string;
   readonly version: number;
   readonly lastServerSyncedLog: number | null;
-  readonly lastPublicFavoriteLog: number | null;
+  readonly extrasCursor: number | null;
   readonly myRole?: string | null;
-  readonly favoriteBehavior?: string;
 }
 
 /** A pending conflict row, as the engine reads it. */
@@ -48,7 +47,7 @@ export interface PendingConflictRow {
 /** A remote operation to append to the local journal after it was applied. */
 export interface RemoteOperationWrite {
   readonly id?: string;
-  readonly storyId: string;
+  readonly scopeId: string;
   readonly userId: string;
   readonly operationType: string;
   readonly entityType: string;
@@ -65,12 +64,12 @@ export interface ScopeFingerprint {
 }
 
 export interface ClientDatabasePort {
-  story(scopeId: string): Promise<ScopeSyncState | undefined>;
-  writeStorySyncState(
+  scope(scopeId: string): Promise<ScopeSyncState | undefined>;
+  writeScopeSyncState(
     scopeId: string,
     values: {
       lastServerSyncedLog?: number;
-      lastPublicFavoriteLog?: number;
+      extrasCursor?: number;
       myRole?: string;
     },
   ): Promise<void>;
@@ -104,7 +103,7 @@ export interface ClientDatabasePort {
   transaction<T>(run: (tx: unknown) => Promise<T>): Promise<T>;
 
   entityExists(entityType: string): boolean;
-  entityHasStoryColumn(entityType: string): boolean;
+  entityHasScopeColumn(entityType: string): boolean;
   entityColumns(entityType: string, values: Record<string, unknown>): Record<string, unknown>;
   readEntity(
     entityType: string,
@@ -117,7 +116,7 @@ export interface ClientDatabasePort {
     fields: Record<string, unknown>,
     tx?: unknown,
   ): Promise<void>;
-  favoritesFingerprint(scopeId: string): Promise<ScopeFingerprint>;
+  scopeFingerprint(scopeId: string): Promise<ScopeFingerprint>;
 
   readPendingConflicts(
     scopeId: string,

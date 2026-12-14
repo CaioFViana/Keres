@@ -11,7 +11,7 @@ export function parseJson<T>(raw: string | null, fallback: T): T {
 /** Row bookkeeping, never carried as a local edit when accepting the server's state. */
 export const SNAPSHOT_BOOKKEEPING = new Set([
   'id',
-  'storyId',
+  'scopeId',
   'version',
   'createdAt',
   'updatedAt',

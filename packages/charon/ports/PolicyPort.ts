@@ -11,8 +11,8 @@ export interface ScopePolicy {
    */
   readonly deleted?: boolean;
   /**
-   * Host-specific scope data handed through to entity policy contexts (Keres passes
-   * `allowReaderComments` this way). The engine never reads inside it.
+   * Host-specific scope data handed through to entity policy contexts (for example a
+   * reader-write allowance flag). The engine never reads inside it.
    */
   readonly meta?: Readonly<Record<string, unknown>>;
 }

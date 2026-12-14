@@ -37,7 +37,7 @@ describe('SyncPullApply', () => {
 
   beforeEach(() => {
     database = new FakeDatabase();
-    database.seedStory({ id: 'story-1', userId: 'user-1' });
+    database.seedScope({ id: 'story-1', userId: 'user-1' });
     handler = new FakeHandler(database, 'Chapter');
     notifier = new FakeNotifier();
     marked = [];
@@ -52,7 +52,7 @@ describe('SyncPullApply', () => {
       }),
       recordRemoteOperationLocally: vi.fn(async (op: SyncOperation) => {
         await database.appendRemote({
-          storyId: 'story-1',
+          scopeId: 'story-1',
           userId: op.originatingUser ?? 'user-2',
           operationType: op.type,
           entityType: op.entity,

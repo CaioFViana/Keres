@@ -40,6 +40,11 @@ export interface SyncPullOptions<TExtras = unknown> {
   ) => Promise<void>;
   /** Arranged entities (derived position + container fields), supplied by the host. */
   arranged?: ArrangedMap;
+  /**
+   * The host's name for the scope column on its entity rows, written into a remote
+   * create's data when the row is applied. Defaults to `scopeId`.
+   */
+  scopeColumnName?: string;
   /** Entity whose delivered operations advance the second (extras) cursor within a cycle. */
   extrasCursorEntity?: string;
   /** Builds one page's request extras from the loop state. Default: no extras. */
@@ -56,15 +61,10 @@ export const PULL_MAX_PAGES = 20;
 export interface FetchRemoteUpdatesInput {
   /** Highest server operation already applied; pages start after it. */
   lastSyncedLog: number;
-  lastPublicFavoriteLog: number;
-  /**
-   * Host tag describing the scope's sharing behavior. The generic loop never interprets it:
-   * whether a fingerprint is computed/sent is the host's decision, made before the call
-   * (see `favoritesFingerprint` below); the tag rides along for logging/hooks.
-   */
-  favoriteBehavior: string;
+  /** Cursor of the host's extras entity: where the extras stream was left last cycle. */
+  extrasCursor: number;
   /** Fingerprint to send with the first page, or `null` to send none. */
-  favoritesFingerprint?: ScopeFingerprint | null;
+  fingerprint?: ScopeFingerprint | null;
   /** Page ceiling for this fetch; defaults to PULL_MAX_PAGES. */
   maxPages?: number;
 }
@@ -129,12 +129,12 @@ export class SyncPull<TExtras = unknown> {
     const scopeId = this.context.scopeId();
     const transport = this.context.transport();
     const signal = this.context.abortSignal();
-    const { lastSyncedLog, lastPublicFavoriteLog } = input;
+    const { lastSyncedLog, extrasCursor } = input;
 
-    // The roster checksum lets a public story's server skip re-sending every favorite on
-    // every pull. The host computes it (see the input) and each page's response extras may
+    // The host fingerprint lets the server skip re-sending extras rows the client already
+    // holds. The host computes it (see the input) and each page's response extras may
     // replace it for the following pages, so a large backlog does not repeat the snapshot.
-    let pageFingerprint: ScopeFingerprint | null = input.favoritesFingerprint ?? null;
+    let pageFingerprint: ScopeFingerprint | null = input.fingerprint ?? null;
 
     this.context.logger.debug(
       `Pulling remote updates for scope ${scopeId} since version ${lastSyncedLog}...`,
@@ -142,7 +142,7 @@ export class SyncPull<TExtras = unknown> {
     const remoteUpdates: SyncOperation[] = [];
     let accumulatedExtras: TExtras | undefined;
     let pullCursor = lastSyncedLog;
-    let pageFavoriteCursor = lastPublicFavoriteLog;
+    let pageExtrasCursor = extrasCursor;
     const maxPages = input.maxPages ?? PULL_MAX_PAGES;
     let pagesFetched = 0;
     let backlogExhausted = false;
@@ -158,7 +158,7 @@ export class SyncPull<TExtras = unknown> {
         signal,
         extras: this.options.buildRequestExtras?.({
           cursor: pullCursor,
-          extrasCursor: pageFavoriteCursor,
+          extrasCursor: pageExtrasCursor,
           fingerprint: pageFingerprint,
         }),
       });
@@ -187,7 +187,7 @@ export class SyncPull<TExtras = unknown> {
           .filter((update) => update.entity === this.options.extrasCursorEntity)
           .map((update) => update.operationVersion || 0);
         if (deliveredExtrasVersions.length > 0) {
-          pageFavoriteCursor = Math.max(pageFavoriteCursor, ...deliveredExtrasVersions);
+          pageExtrasCursor = Math.max(pageExtrasCursor, ...deliveredExtrasVersions);
         }
       }
       if (pageUpdates.length < MAX_SYNC_PULL_BATCH) {
@@ -227,7 +227,7 @@ export class SyncPull<TExtras = unknown> {
     if (update.clientOperationId && (await this.settleLostAck(update))) return true;
     // Entity-scoped, not version-only: a synced op carrying a stale or foreign version must
     // never mask a concurrent operation that happens to sit at that version - versions are
-    // unique per story, so a true echo always matches the entity too.
+    // unique per scope, so a true echo always matches the entity too.
     return this.database.hasServerEcho(
       this.context.scopeId()!,
       update.operationVersion,
@@ -244,7 +244,7 @@ export class SyncPull<TExtras = unknown> {
    */
   private async settleLostAck(update: SyncOperation): Promise<boolean> {
     const op = await this.database.readById(update.clientOperationId!);
-    if (!op || op.storyId !== this.context.scopeId() || op.isSynced) return false;
+    if (!op || op.scopeId !== this.context.scopeId() || op.isSynced) return false;
     await this.database.markApplied(op.id, update.operationVersion!);
     await this.database.setConflictState(op.id, null);
     // Held in a conflict meanwhile: that conflict was about whether it could land, and it did.
@@ -274,16 +274,19 @@ export class SyncPull<TExtras = unknown> {
     const existing = update.id ? await handler.getById(update.id) : undefined;
 
     if (!existing) {
-      // The pull never carries `storyId` (the server strips it, and so does
+      // The pull never carries `scopeId` (the server strips it, and so does
       // `protectRemoteUpdate`), and a dozen handlers insert `data` as it comes: every remote
-      // create of a scene, choice, item, route... failed its NOT NULL `story_id` - three
-      // failures, then retired, so another device's new scenes never appeared here. The story
+      // create of a scene, choice, item, route... failed its NOT NULL `scope_id` - three
+      // failures, then retired, so another device's new scenes never appeared here. The scope
       // is known: the one being synchronized.
-      const table = this.database.entityHasStoryColumn(update.entity);
+      const table = this.database.entityHasScopeColumn(update.entity);
       const scoped = table
         ? ({
             ...createUpdate,
-            data: { ...createUpdate.data, storyId: this.context.scopeId() },
+            data: {
+              ...createUpdate.data,
+              [this.options.scopeColumnName ?? 'scopeId']: this.context.scopeId(),
+            },
           } as SyncCreateOperation)
         : createUpdate;
       await handler.applyCreate(scoped, this.context.scopeId()!);
@@ -367,7 +370,7 @@ export class SyncPull<TExtras = unknown> {
     const changes = Object.fromEntries(
       Object.entries(written).filter(
         ([field, value]) =>
-          !['version', 'updatedAt', 'createdAt', 'id', 'storyId'].includes(field) &&
+          !['version', 'updatedAt', 'createdAt', 'id', 'scopeId'].includes(field) &&
           field in local &&
           syncConflictValuesDiffer(value, local[field]),
       ),
@@ -390,8 +393,8 @@ export class SyncPull<TExtras = unknown> {
    * second operation on the same entity collide on the primary key - the failure was swallowed and
    * reported to the user as "failed to apply remote updates".
    *
-   * The local `operationVersion` comes from the story's own counter (same lock as local writers),
-   * NOT from the server: the column holds a single per-story sequence, while the server's number
+   * The local `operationVersion` comes from the scope's own counter (same lock as local writers),
+   * NOT from the server: the column holds a single per-scope sequence, while the server's number
    * lives in `serverOperationVersion`. Numbering recorded rows with server versions would collide
    * with local rows once both counters advance past the import point (same base, independent
    * increments) and trip the unique index. A re-recorded op (same server id) is still skipped by
@@ -405,7 +408,7 @@ export class SyncPull<TExtras = unknown> {
           ? update.changes
           : { id: update.id }; // For delete, just store the ID
 
-    const storyId = this.context.scopeId()!;
+    const scopeId = this.context.scopeId()!;
     // The insert and the counter bump commit together: a crash between them re-issues a taken
     // version on the next record. A caller holding the op-log lock and its own transaction (the
     // pull applier, covering apply+record) passes the transaction in; standalone callers take
@@ -413,7 +416,7 @@ export class SyncPull<TExtras = unknown> {
     // never mix: a transaction given means the caller already holds the lock.
     const record = {
       id: update.operationId || undefined,
-      storyId,
+      scopeId,
       userId: update.originatingUser || 'unknown',
       operationType: update.type,
       entityType: update.entity,
@@ -426,7 +429,7 @@ export class SyncPull<TExtras = unknown> {
       await this.database.appendRemote(record, tx);
       return;
     }
-    await withOpLogLock(storyId, async () => {
+    await withOpLogLock(scopeId, async () => {
       await this.database.appendRemote(record);
     });
   }

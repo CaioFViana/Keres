@@ -13,7 +13,7 @@ import { createMysqlSyncAdapter } from '../index';
 
 const characters = mysqlTable('characters', {
   id: varchar('id', { length: 64 }).primaryKey(),
-  storyId: varchar('story_id', { length: 64 }).notNull(),
+  scopeId: varchar('scope_id', { length: 64 }).notNull(),
   name: varchar('name', { length: 255 }).notNull(),
   version: int('version').notNull(),
   isDeleted: boolean('is_deleted').notNull().default(false),
@@ -24,7 +24,7 @@ const characters = mysqlTable('characters', {
 
 const operationLogs = mysqlTable('operation_logs', {
   id: varchar('id', { length: 64 }).primaryKey(),
-  storyId: varchar('story_id', { length: 64 }).notNull(),
+  scopeId: varchar('scope_id', { length: 64 }).notNull(),
   userId: varchar('user_id', { length: 64 }).notNull(),
   operationVersion: int('operation_version').notNull(),
   operationType: varchar('operation_type', { length: 32 }).notNull(),
@@ -54,13 +54,13 @@ async function createHarness() {
   await pool.query(`DROP TABLE IF EXISTS operation_logs, characters, stories`);
   await pool.query(`
     CREATE TABLE characters (
-      id VARCHAR(64) PRIMARY KEY, story_id VARCHAR(64) NOT NULL, name VARCHAR(255) NOT NULL,
+      id VARCHAR(64) PRIMARY KEY, scope_id VARCHAR(64) NOT NULL, name VARCHAR(255) NOT NULL,
       version INT NOT NULL, is_deleted BOOLEAN NOT NULL DEFAULT 0,
       deleted_at DATETIME NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL
     )`);
   await pool.query(`
     CREATE TABLE operation_logs (
-      id VARCHAR(64) PRIMARY KEY, story_id VARCHAR(64) NOT NULL, user_id VARCHAR(64) NOT NULL,
+      id VARCHAR(64) PRIMARY KEY, scope_id VARCHAR(64) NOT NULL, user_id VARCHAR(64) NOT NULL,
       operation_version INT NOT NULL, operation_type VARCHAR(32) NOT NULL,
       entity_type VARCHAR(64) NOT NULL, entity_id VARCHAR(64) NOT NULL, payload JSON NULL,
       entity_version INT NULL, client_operation_id VARCHAR(64) NULL,
@@ -78,7 +78,7 @@ async function createHarness() {
       table: operationLogs,
       columns: {
         id: operationLogs.id,
-        scopeId: operationLogs.storyId,
+        scopeId: operationLogs.scopeId,
         userId: operationLogs.userId,
         operationVersion: operationLogs.operationVersion,
         operationType: operationLogs.operationType,

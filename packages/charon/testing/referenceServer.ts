@@ -34,7 +34,7 @@ import type { SyncOperation } from '../protocol/SyncOperation';
 
 const BOOKKEEPING = new Set([
   'id',
-  'storyId',
+  'scopeId',
   'version',
   'createdAt',
   'updatedAt',
@@ -77,7 +77,7 @@ export function createGenericServerEntityHandler(
         {
           ...update.data,
           id: update.id,
-          storyId: ctx.scopeId,
+          scopeId: ctx.scopeId,
           version: 1,
           isDeleted: false,
           deletedAt: null,
@@ -338,7 +338,7 @@ export class ReferenceSyncServer {
     await store.insert({
       ...this.blankRow(entityType, fields),
       id,
-      storyId: this.scopeId,
+      scopeId: this.scopeId,
       version: 1,
       isDeleted: false,
       deletedAt: null,
@@ -369,7 +369,7 @@ export class ReferenceSyncServer {
     await this.storeFor(entityType).insert({
       ...this.blankRow(entityType, fields),
       id,
-      storyId: this.scopeId,
+      scopeId: this.scopeId,
       version: 1,
       isDeleted: false,
       deletedAt: null,

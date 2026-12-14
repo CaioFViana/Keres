@@ -5,7 +5,7 @@
  */
 export const SYNC_CLIENT_IMMUTABLE_FIELDS = [
   'id',
-  'storyId',
+  'scopeId',
   'userId',
   'authorUserId',
   'version',

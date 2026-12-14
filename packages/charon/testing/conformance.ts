@@ -240,11 +240,11 @@ export async function checkEntityStoreConformance(
 
   await run('insert, get and duplicate rejection', async ({ store, row, scopeId }) => {
     const s = 'insert, get and duplicate rejection';
-    await store.insert(row({ id: 'row-1', storyId: scopeId, name: 'Ada' }));
+    await store.insert(row({ id: 'row-1', scopeId: scopeId, name: 'Ada' }));
     const stored = await store.get('row-1');
     assertEqual(String(stored?.name), 'Ada', s, 'stored name');
     await assertRejects(
-      () => store.insert(row({ id: 'row-1', storyId: scopeId, name: 'Ada' })),
+      () => store.insert(row({ id: 'row-1', scopeId: scopeId, name: 'Ada' })),
       s,
       'duplicate insert',
       (error) => error instanceof Error,
@@ -254,7 +254,7 @@ export async function checkEntityStoreConformance(
 
   await run('OCC update', async ({ store, row, scopeId }) => {
     const s = 'OCC update';
-    await store.insert(row({ id: 'row-1', storyId: scopeId, version: 1 }));
+    await store.insert(row({ id: 'row-1', scopeId: scopeId, version: 1 }));
 
     await assertRejects(
       () => store.update('row-1', 9, { name: 'Nope' }),
@@ -276,7 +276,7 @@ export async function checkEntityStoreConformance(
 
   await run('softDelete tombstones idempotently', async ({ store, row, scopeId }) => {
     const s = 'softDelete tombstones idempotently';
-    await store.insert(row({ id: 'row-1', storyId: scopeId, version: 3 }));
+    await store.insert(row({ id: 'row-1', scopeId: scopeId, version: 3 }));
 
     await assertRejects(
       () => store.softDelete('row-1', 1, '2026-12-11T10:00:00.000Z'),
@@ -300,13 +300,13 @@ export async function checkEntityStoreConformance(
 
   await run('findLiveTwin, count and findDeleted', async ({ store, row, scopeId }) => {
     const s = 'findLiveTwin, count and findDeleted';
-    await store.insert(row({ id: 'row-1', storyId: scopeId, name: 'Ada', version: 1 }));
-    await store.insert(row({ id: 'row-2', storyId: scopeId, name: 'Ada', version: 1 }));
-    await store.insert(row({ id: 'row-3', storyId: 'other-scope', name: 'Ada', version: 1 }));
+    await store.insert(row({ id: 'row-1', scopeId: scopeId, name: 'Ada', version: 1 }));
+    await store.insert(row({ id: 'row-2', scopeId: scopeId, name: 'Ada', version: 1 }));
+    await store.insert(row({ id: 'row-3', scopeId: 'other-scope', name: 'Ada', version: 1 }));
 
     const twin = await store.findLiveTwin(
       scopeId,
-      row({ id: 'row-9', storyId: scopeId, name: 'Ada' }),
+      row({ id: 'row-9', scopeId: scopeId, name: 'Ada' }),
     );
     assert(twin !== undefined, s, 'twin found');
     assert(String(twin?.id) !== 'row-9', s, 'twin is another row');

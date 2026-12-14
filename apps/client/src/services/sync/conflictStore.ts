@@ -9,6 +9,11 @@ import { createULID } from '@/src/utils/entity/entityUtils';
  * coordinator needs, plus the local-operation append a resolution records its rebased edit
  * through (sequenced against the story's counter, under the caller's op-log lock).
  */
+/** A stored conflict row under the port's names: the scope column is `storyId` here. */
+function toConflictRow(row: schema.SyncConflictSelect): ConflictRow {
+  return { ...row, scopeId: row.storyId } as unknown as ConflictRow;
+}
+
 export function createConflictStore(db: AppDrizzleClient): ConflictStorePort {
   const pendingWhere = (scopeId?: string) =>
     scopeId
@@ -20,7 +25,7 @@ export function createConflictStore(db: AppDrizzleClient): ConflictStorePort {
       const row = await db.query.syncConflicts.findFirst({
         where: eq(schema.syncConflicts.id, id),
       });
-      return row as unknown as ConflictRow | undefined;
+      return row ? toConflictRow(row) : undefined;
     },
 
     async findPending(scopeId, entityType, entityId) {
@@ -32,7 +37,7 @@ export function createConflictStore(db: AppDrizzleClient): ConflictStorePort {
           eq(schema.syncConflicts.status, 'pending'),
         ),
       });
-      return row as unknown as ConflictRow | undefined;
+      return row ? toConflictRow(row) : undefined;
     },
 
     async listPending(scopeId) {
@@ -40,7 +45,7 @@ export function createConflictStore(db: AppDrizzleClient): ConflictStorePort {
         where: pendingWhere(scopeId),
         orderBy: asc(schema.syncConflicts.detectedAt),
       });
-      return rows as unknown as ConflictRow[];
+      return rows.map(toConflictRow);
     },
 
     async countPending(scopeId) {
@@ -52,19 +57,27 @@ export function createConflictStore(db: AppDrizzleClient): ConflictStorePort {
     },
 
     async insert(row) {
+      const { scopeId, ...rest } = row as unknown as Record<string, unknown> & {
+        scopeId: string;
+        localOperationType: string;
+      };
       await db.insert(schema.syncConflicts).values({
-        ...row,
-        localOperationType: row.localOperationType as 'create' | 'update' | 'delete',
+        ...rest,
+        storyId: scopeId,
+        localOperationType: rest.localOperationType as 'create' | 'update' | 'delete',
         status: 'pending',
         resolution: null,
         resolvedAt: null,
-      });
+      } as never);
     },
 
     async update(id, patch) {
+      const { scopeId, ...rest } = patch as unknown as Record<string, unknown> & {
+        scopeId?: string;
+      };
       await db
         .update(schema.syncConflicts)
-        .set(patch as never)
+        .set({ ...rest, ...(scopeId !== undefined ? { storyId: scopeId } : {}) } as never)
         .where(eq(schema.syncConflicts.id, id));
     },
 

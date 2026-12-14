@@ -8,6 +8,7 @@ import apiClientDefault, {
   createPlainAxiosInstance,
   getServerAccessToken,
   isOfflineError,
+  isSessionExpiredError,
   isVerificationPendingError,
   updateServerTokenCache,
   VERIFICATION_PENDING_EVENT,
@@ -612,6 +613,24 @@ describe('verification pending', () => {
     await instance.get('https://other.example/api/stories').catch(() => undefined);
 
     expect(emit).not.toHaveBeenCalled();
+  });
+});
+
+describe('session expired', () => {
+  it('takes a 401 that survived the refresh-and-retry for an expired session', () => {
+    expect(isSessionExpiredError({ response: { status: 401 } })).toBe(true);
+  });
+
+  it('takes the interceptor token-refresh rejection, which carries no response', () => {
+    expect(isSessionExpiredError({ code: 'TOKEN_REFRESH_FAILED' })).toBe(true);
+  });
+
+  it('does not take ordinary server failures or offline errors for it', () => {
+    expect(isSessionExpiredError({ response: { status: 403 } })).toBe(false);
+    expect(isSessionExpiredError({ response: { status: 500 } })).toBe(false);
+    expect(isSessionExpiredError({ code: 'ERR_NETWORK' })).toBe(false);
+    expect(isSessionExpiredError(new Error('boom'))).toBe(false);
+    expect(isSessionExpiredError(null)).toBe(false);
   });
 });
 

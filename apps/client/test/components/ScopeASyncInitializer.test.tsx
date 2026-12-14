@@ -29,6 +29,8 @@ jest.mock('@/src/services/api/apiClient', () => ({
   isVerificationPendingError: (error: {
     response?: { status?: number; data?: { code?: string } };
   }) => error?.response?.status === 403 && error.response.data?.code === 'verification_pending',
+  isSessionExpiredError: (error: { response?: { status?: number }; code?: string }) =>
+    error?.response?.status === 401 || error?.code === 'TOKEN_REFRESH_FAILED',
   apiUrl: (url: string, endpoint: string) => `${url}${endpoint}`,
 }));
 
@@ -353,6 +355,30 @@ describe('SyncInitializer', () => {
     });
     await flush();
     expect(mockShowNotification).toHaveBeenCalledWith('failed_to_sync_with_server: Home', 'error');
+  });
+
+  it('names the re-login when the server refuses the expired session', async () => {
+    mockGetAllServers.mockResolvedValue([server]);
+    mockSyncEngine.fetchServerStoryPreviews.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 401'), {
+        response: { status: 401, data: { message: 'Unauthorized' } },
+      }),
+    );
+    await render(
+      <SyncInitializer>
+        <Text>app</Text>
+      </SyncInitializer>,
+    );
+    await flush();
+
+    expect(mockShowNotification).toHaveBeenCalledWith(
+      'failed_to_sync_with_server_relogin',
+      'error',
+    );
+    expect(mockShowNotification).not.toHaveBeenCalledWith(
+      'failed_to_sync_with_server: Home',
+      'error',
+    );
   });
 
   it('does not report a pending account as a failed sync: the app sends it to its verification', async () => {

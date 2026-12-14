@@ -5,6 +5,7 @@ import { useDrizzle } from '@/src/db';
 import apiClient, {
   apiUrl,
   isOfflineError,
+  isSessionExpiredError,
   isVerificationPendingError,
 } from '@/src/services/api/apiClient';
 import { authTokenManager, setAuthDb } from '@/src/services/auth/AuthTokenManager';
@@ -229,8 +230,13 @@ const SyncInitializer: React.FC<SyncInitializerProps> = ({ children }) => {
           `Error during sync with server ${server.name} at ${server.url}:`,
           (error as Error)?.message || error,
         );
+        // An expired session is not a generic failure: only signing in again on this server fixes
+        // it, so the message names the way (the drawer's re-login entry) instead of leaving the
+        // person to hunt through server management.
         showNotification(
-          t('failed_to_sync_with_server') + `: ${serverDisplayName(server, t)}`,
+          isSessionExpiredError(error)
+            ? t('failed_to_sync_with_server_relogin', { server: serverDisplayName(server, t) })
+            : t('failed_to_sync_with_server') + `: ${serverDisplayName(server, t)}`,
           'error',
         );
       }

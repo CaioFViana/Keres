@@ -66,6 +66,20 @@ export function isProtocolMismatchError(error: unknown): boolean {
  * account can do nothing but verify. Not an error of the connection or of the sync - the app sends the person to
  * the verification instead of reporting a failure.
  */
+/**
+ * True when the server refused the session itself and renewing it failed: a 401 that survived the
+ * interceptor's one refresh-and-retry, or the `TOKEN_REFRESH_FAILED` the interceptor rejects with when
+ * the refresh token is gone or was refused. On a sync path nothing but signing in again can fix it -
+ * which is what the caller is told, instead of a bare "sync failed".
+ */
+export function isSessionExpiredError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  const axiosError = error as AxiosError;
+  return axiosError.response?.status === 401 || axiosError.code === 'TOKEN_REFRESH_FAILED';
+}
+
 export function isVerificationPendingError(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
     return false;

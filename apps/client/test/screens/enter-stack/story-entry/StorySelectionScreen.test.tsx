@@ -104,6 +104,11 @@ jest.mock('@/src/hooks/guides/useSyncAccountNotice', () => ({
   useSyncAccountNotice: (...args: unknown[]) => mockUseSyncAccountNotice(...args),
 }));
 
+const mockServersNeedingReLogin = jest.fn();
+jest.mock('@/src/screens/enter-stack/servers/useServersNeedingReLogin', () => ({
+  useServersNeedingReLogin: (...args: unknown[]) => mockServersNeedingReLogin(...args),
+}));
+
 jest.mock('@/src/hooks/nav/useBackButtonHandler', () => ({
   useBackButtonHandler: () => {},
 }));
@@ -247,6 +252,7 @@ describe('StorySelectionScreen', () => {
     mockGetContentCounts.mockResolvedValue({ sceneCount: 7 });
     mockUpdateFavorite.mockResolvedValue(undefined);
     mockUseSyncAccountNotice.mockReturnValue({ visible: false, dismiss: mockDismissSyncNotice });
+    mockServersNeedingReLogin.mockReturnValue([]);
   });
 
   afterEach(async () => {
@@ -315,6 +321,31 @@ describe('StorySelectionScreen', () => {
 
       expect(mockDismissSyncNotice).toHaveBeenCalledTimes(1);
       expect(mockParentNavigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('server re-login card', () => {
+    it('is absent while every session is alive', async () => {
+      const view = await render(<StorySelectionScreen />);
+      await view.findByTestId('story-story-1');
+
+      expect(view.queryByTestId('server-relogin-banner-srv-1')).toBeNull();
+    });
+
+    it('stays over the list for a server whose session expired, and goes straight to its form', async () => {
+      mockServersNeedingReLogin.mockReturnValue([
+        { id: 'srv-1', name: 'Main', url: 'https://main.example' },
+      ]);
+      const view = await render(<StorySelectionScreen />);
+      await view.findByTestId('story-story-1');
+
+      expect(view.getByTestId('server-relogin-banner-srv-1')).toBeTruthy();
+      await fireEvent.press(view.getByTestId('server-relogin-banner-action-srv-1'));
+
+      expect(mockParentNavigate).toHaveBeenCalledWith('ServerReLoginDrawer', {
+        screen: 'ServerReLogin',
+        params: { serverId: 'srv-1' },
+      });
     });
   });
 

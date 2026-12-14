@@ -1,5 +1,6 @@
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import SummaryCard from '@/src/components/common/display/SummaryCard/SummaryCard';
+import ServerReLoginBanner from '@/src/components/features/servers/ServerReLoginBanner';
 import SyncAccountBanner from '@/src/components/features/servers/SyncAccountBanner';
 import FirstStoryStart from '@/src/components/features/story/FirstStoryStart';
 import StorySelectionListItem from '@/src/components/features/list-items/StorySelectionListItem';
@@ -16,6 +17,7 @@ import { useDrizzle } from '@/src/db';
 import type { StorySelectionDrawerParamList } from '@/src/navigation/stacks/StorySelectionStack';
 import { useScreenTour } from '@/src/hooks/guides/useScreenTour';
 import { useSyncAccountNotice } from '@/src/hooks/guides/useSyncAccountNotice';
+import { useServersNeedingReLogin } from '@/src/screens/enter-stack/servers/useServersNeedingReLogin';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { createStoryContentMetricsService } from '@/src/services/storymanagement/story-lifecycle/StoryContentMetricsService';
 import { createStoryService } from '@/src/services/storymanagement/story-lifecycle/StoryService';
@@ -167,6 +169,19 @@ const StorySelectionScreen = () => {
     openServerManagement();
   }, [dismissSyncNotice, openServerManagement]);
 
+  // A server whose session expired: the sync failure toast is long gone, so the story list
+  // carries the card until signing in again makes the condition false. Straight to that
+  // server's form - choosing it again from a list would only repeat the question.
+  const serversNeedingReLogin = useServersNeedingReLogin();
+  const openServerReLogin = useCallback(
+    (serverId: string) => {
+      navigation
+        .getParent<DrawerNavigationProp<StorySelectionDrawerParamList>>()
+        ?.navigate('ServerReLoginDrawer', { screen: 'ServerReLogin', params: { serverId } });
+    },
+    [navigation],
+  );
+
   const handleCreateNewStory = useCallback(() => {
     navigation.navigate('StoryForm', {});
   }, [navigation]);
@@ -279,6 +294,15 @@ const StorySelectionScreen = () => {
                   onLater={dismissSyncNotice}
                 />
               )}
+              {!isServerless() &&
+                serversNeedingReLogin.map((server) => (
+                  <ServerReLoginBanner
+                    key={server.id}
+                    serverId={server.id}
+                    serverName={serverDisplayName(server, t)}
+                    onReLogin={() => openServerReLogin(server.id)}
+                  />
+                ))}
               {showTrailCta && (
                 <FirstStoryStart
                   onBlank={handleStartBlank}

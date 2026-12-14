@@ -370,29 +370,25 @@ New here? Start with [CONTRIBUTING.md](CONTRIBUTING.md). The documentation lives
 **`docs/structure/`** - how Keres is built
 
 - [Monorepo structure and file conventions (where a new file goes)](docs/structure/file_structure.md)
-- [Project plan and architecture](docs/structure/project_plan.md)
-- [Screen flow](docs/structure/screen_flow.md)
-- [Narrative structure](docs/structure/narrative-structure.md) and [choice mechanics](docs/structure/choice_mechanics.md)
-- [Stat system and radar chart](docs/structure/stat_system.md)
-- [Sync and conflict resolution](docs/structure/conflict_resolution_client_strategy.md) and [Charon failure modes](docs/structure/charon-failure-modes.md)
+- [Narrative structure, entity catalogue, choices and stats](docs/structure/narrative-structure.md)
+- [Screen flow and guided tours](docs/structure/screen_flow.md)
+- [Sync, conflict resolution and failure modes](docs/structure/sync.md)
 - [Testing](docs/structure/testing.md)
 
 **`docs/procedures/`** - step by step
 
 - [Adding an entity or a field](docs/procedures/adding_an_entity.md)
 - [Release process](docs/procedures/release_process.md)
-- [Guided tours](docs/procedures/guided_tours.md)
-- [Testing payments locally](docs/procedures/payments_local_test.md)
 
-**`docs/compliance/`** - data, age verification and payment contracts
+**`docs/compliance/`** - data, age verification and payments
 
-- [Data governance](docs/compliance/data-governance.md), [age verification](docs/compliance/age_verification.md) and its [reviewer guide](docs/compliance/age_verification_reviewer.md), [payment connectors](docs/compliance/payment_connectors.md)
+- [Data governance](docs/compliance/data-governance.md), [age verification](docs/compliance/age_verification.md) (reviewer handbook at the end) and [payments](docs/compliance/payments.md) (connector contract and local testing)
 
 **`docs/product/`** - what Keres is and is not: the [feature landscape](docs/product/FEATURE_LANDSCAPE.md) and the code-grounded [feature inventory](docs/product/feature_inventory.md)
 
 **`docs/legacy/`** - why the big features are the way they are (finished and superseded design plans; `docs/product/` and `docs/structure/` describe the current product)
 
-**`docs/extras/`** - release names and patch notes
+**`docs/extras/`** - release codenames (summarised patch notes live in `docs/legacy/`)
 
 ## Operational security
 

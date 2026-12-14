@@ -139,5 +139,5 @@ The documents below are currently maintained in Portuguese:
 
 - [Screen flow](../../docs/structure/screen_flow.md)
 - [Project structure](../../docs/structure/file_structure.md)
-- [Sync and conflict resolution](../../docs/structure/conflict_resolution_client_strategy.md)
-- [Choice mechanics](../../docs/structure/choice_mechanics.md)
+- [Sync, conflict resolution and failure modes](../../docs/structure/sync.md)
+- [Narrative structure, choices and stats](../../docs/structure/narrative-structure.md)

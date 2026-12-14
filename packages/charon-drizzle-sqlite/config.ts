@@ -80,6 +80,87 @@ export interface SqliteEntityConfig {
   readonly naturalKey?: readonly string[];
   /** Conventional column names when they differ from the defaults. */
   readonly columns?: EntityColumnNames;
+  /** Fields the client entity-columns normalization always discards (host bookkeeping). */
+  readonly protectedFields?: readonly string[];
+}
+
+/**
+ * The scope row holding the client's sync state: the two pull cursors and the caller's role.
+ * One row per scope, keyed by `key`; `extraFields` are read back merged onto the state for
+ * hosts whose cycle reads more of the row (a sharing-behavior column, for example).
+ */
+export interface SqliteScopeStateConfig {
+  readonly table: SQLiteTable;
+  /** Column holding the scope id (the row's key). */
+  readonly key: SQLiteColumn;
+  /** Entity-version column on the row; omitted reads report version 1. */
+  readonly version?: SQLiteColumn;
+  readonly fields: {
+    readonly lastServerSyncedLog: SQLiteColumn;
+    readonly extrasCursor: SQLiteColumn;
+    readonly myRole?: SQLiteColumn;
+  };
+  readonly extraFields?: Record<string, SQLiteColumn>;
+}
+
+/** The column map for the host's pending-conflicts table (the reference DDL shape). */
+export interface SqliteConflictsColumns {
+  readonly id: SQLiteColumn;
+  readonly scopeId: SQLiteColumn;
+  readonly entityType: SQLiteColumn;
+  readonly entityId: SQLiteColumn;
+  readonly localOperationType: SQLiteColumn;
+  readonly localOperationIds: SQLiteColumn;
+  readonly localValues: SQLiteColumn;
+  readonly serverValues: SQLiteColumn;
+  readonly clientVersion: SQLiteColumn;
+  readonly serverVersion: SQLiteColumn;
+  readonly reason: SQLiteColumn;
+  readonly message: SQLiteColumn;
+  readonly status: SQLiteColumn;
+  readonly resolution?: SQLiteColumn;
+  readonly detectedAt: SQLiteColumn;
+  readonly resolvedAt?: SQLiteColumn;
+}
+
+export interface SqliteConflictsConfig {
+  readonly table: SQLiteTable;
+  readonly columns: SqliteConflictsColumns;
+}
+
+/**
+ * Everything the shipped client database needs beyond the server adapter config: the scope
+ * state row, the conflicts table, and the host policies the port cannot guess (retention,
+ * the fingerprint's extras entity, locally appended operation ids).
+ */
+export interface SqliteClientDatabaseConfig {
+  /** The host's Drizzle handle. The factory never creates a connection. */
+  readonly db: unknown;
+  /** Host-declared entity tables, keyed by logical entity name. */
+  readonly tables: Record<string, SQLiteTable>;
+  /** Optional per-entity metadata (column names, protected fields). */
+  readonly entities?: Record<string, SqliteEntityConfig>;
+  /** Host-declared journal table and its columns (shared with the server adapter). */
+  readonly operationLog: SqliteOperationLogConfig;
+  /** Optional scope counter table, used to sequence local operations. */
+  readonly scope?: SqliteScopeConfig;
+  /** The scope row holding cursors and role. */
+  readonly scopeState: SqliteScopeStateConfig;
+  /** Host-declared pending-conflicts table. */
+  readonly conflicts: SqliteConflictsConfig;
+  /**
+   * The host's JS key for the scope column on journal rows. When set, returned journal
+   * rows also carry it (aliased to `scopeId`), for hosts whose row type names it so.
+   */
+  readonly scopeColumnName?: string;
+  /** Entity type the scope fingerprint counts. Unset: the fingerprint is always empty. */
+  readonly extrasEntityType?: string;
+  /** Synced journal rows the default trim keeps. Default 500. */
+  readonly keepSyncedOperations?: number;
+  /** Host retention policy replacing the default trim (cursor-aware, for example). */
+  readonly trim?: (scopeId: string) => Promise<void>;
+  /** Id generator for locally appended operations. Default: `crypto.randomUUID()`. */
+  readonly newId?: () => string;
 }
 
 export interface SqliteSyncAdapterConfig {

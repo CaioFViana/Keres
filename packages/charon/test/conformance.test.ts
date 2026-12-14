@@ -7,6 +7,7 @@ import {
 import type { Row } from '../registry/EntityDefinition';
 import type { ServerLogEntry } from '../ports/ServerOperationLogPort';
 import {
+  checkClientDatabaseConformance,
   checkEntityStoreConformance,
   checkServerOperationLogConformance,
 } from '../testing/conformance';
@@ -53,6 +54,27 @@ describe('memory adapter conformance', () => {
           isDeleted: false,
           ...over,
         }),
+      };
+    });
+  });
+
+  it('passes the client database suite', async () => {
+    await checkClientDatabaseConformance(async () => {
+      const database = new MemoryClientDatabase({
+        entities: ['Todo'],
+        extrasEntityType: 'Favorite',
+      });
+      database.registerEntity('Favorite');
+      return {
+        database,
+        scopeId: 'scope-1',
+        fingerprintEntityType: 'Favorite',
+        seedScope: async () => {
+          database.seedScope({ id: 'scope-1', userId: 'user-1' });
+        },
+        seedEntity: async (entityType, row) => {
+          database.seedEntity(entityType, row);
+        },
       };
     });
   });

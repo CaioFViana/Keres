@@ -15,6 +15,8 @@ interface SelectionDrawerMenuProps {
   state: DrawerContentComponentProps['state'];
   navigation: DrawerContentComponentProps['navigation'];
   drawerId: GuideDrawerId;
+  /** A re-login entry with no registered server behind it would open an empty list. */
+  hasServers: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ const SelectionDrawerMenu: React.FC<SelectionDrawerMenuProps> = ({
   state,
   navigation,
   drawerId,
+  hasServers,
 }) => {
   const { t } = useTranslation();
   const serverless = isServerless();
@@ -32,8 +35,8 @@ const SelectionDrawerMenu: React.FC<SelectionDrawerMenuProps> = ({
   const unseenMessages = useHasUnseenMessages();
 
   const menu = useMemo(
-    () => buildStorySelectionMenu({ t: (key) => t(key), serverless }),
-    [t, serverless],
+    () => buildStorySelectionMenu({ t: (key) => t(key), serverless, hasServers }),
+    [t, serverless, hasServers],
   );
   const badges = useMemo<MenuBadges>(
     () => ({

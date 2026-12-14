@@ -214,6 +214,9 @@ jest.mock('@/src/screens/enter-stack/servers/ServerReLoginScreen', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('@/src/screens/enter-stack/servers/useHasRegisteredServers', () => ({
+  useHasRegisteredServers: () => true,
+}));
 jest.mock('@/src/screens/enter-stack/servers/ServerVerificationScreen', () => ({
   __esModule: true,
   default: () => null,

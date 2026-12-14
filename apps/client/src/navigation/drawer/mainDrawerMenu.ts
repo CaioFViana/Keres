@@ -46,12 +46,15 @@ export interface MainDrawerMenuInput {
   t: (key: string) => string;
   term: (key: 'Character' | 'Location' | 'Item', plural: boolean) => string;
   showLiteraryDevices: boolean;
+  /** A story with no server linked has no session to renew, so the re-login entry is not offered. */
+  hasStoryServer: boolean;
 }
 
 export function buildMainDrawerMenu({
   t,
   term,
   showLiteraryDevices,
+  hasStoryServer,
 }: MainDrawerMenuInput): MainDrawerMenuModel {
   const groups: MenuGroup<MenuGroupId>[] = [
     {
@@ -244,12 +247,16 @@ export function buildMainDrawerMenu({
       icon: 'settings-outline',
     },
     { id: 'HelpDrawer', route: 'HelpDrawer', label: t('help_title'), icon: 'help-circle-outline' },
-    {
-      id: 'StoryServerReLoginDrawer',
-      route: 'StoryServerReLoginDrawer',
-      label: t('server_relogin_title'),
-      icon: 'log-in-outline',
-    },
+    ...(hasStoryServer
+      ? [
+          {
+            id: 'StoryServerReLoginDrawer',
+            route: 'StoryServerReLoginDrawer',
+            label: t('server_relogin_title'),
+            icon: 'log-in-outline',
+          } satisfies MenuLeaf,
+        ]
+      : []),
     {
       id: 'StorySelection',
       route: 'StorySelection',

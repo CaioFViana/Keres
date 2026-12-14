@@ -50,7 +50,7 @@ export type PushHookError =
  * checks them. Every hook is optional; an absent hook is a passed check.
  */
 export interface PushHooks {
-  /** Pre-transaction refusal (Keres: the NSFW guard). Returned, becoming an `unauthorized`. */
+  /** Pre-transaction refusal (a host content/policy guard). Returned, becoming an `unauthorized`. */
   beforeApply?(args: {
     update: SyncOperation;
     userId: string;
@@ -79,23 +79,23 @@ export interface PushHooks {
     candidate: SyncValues;
     uow?: UnitOfWork;
   }): Promise<void>;
-  /** Runs in the transaction after the write, before the log append (Keres: renumbering). */
+  /** Runs in the transaction after the write, before the log append (for example renumbering). */
   afterWrite?(args: { update: SyncOperation; scopeId: string; uow?: UnitOfWork }): Promise<void>;
-  /** Runs after the operation committed (Keres: collecting replaced media bytes). */
+  /** Runs after the operation committed (for example collecting replaced media bytes). */
   afterCommit?(args: {
     update: SyncOperation;
     currentEntity: SyncValues | undefined;
     scopeId: string;
     userId: string;
   }): Promise<void>;
-  /** The batch wrote something: notify the world (Keres: the realtime broadcast). */
+  /** The batch wrote something: notify the world (for example a realtime broadcast). */
   onAppliedBatch?(args: {
     scopeId: string;
     userId: string;
     appliedCount: number;
     maxOperationVersion: number;
   }): void;
-  /** After the batch, with the updates that actually wrote (Keres: favourite/NSFW repairs). */
+  /** After the batch, with the updates that actually wrote (for example derived-row repairs). */
   afterBatch?(args: {
     scopeId: string;
     userId: string;
@@ -129,7 +129,7 @@ export interface PushServiceDeps {
   ) => Promise<{ id: string; operationVersion: number }>;
   /** Validates one raw element (the package envelope, bound by the host's wire rules). */
   readonly readEnvelope: (raw: unknown) => { update: SyncOperation } | { refusal: SyncConflict };
-  /** Brings an accepted operation to the host's write protocol (Keres: the rank protocol). */
+  /** Brings an accepted operation to the host's write protocol (ordering/rank normalization). */
   readonly normalizeUpdate?: (update: SyncOperation) => SyncOperation;
   /** Maps host hook/handler errors into batch outcomes; `undefined` leaves them unexpected. */
   readonly classifyError?: (error: unknown) => PushHookError | undefined;
@@ -137,7 +137,7 @@ export interface PushServiceDeps {
   /** The entity that is the scope itself; its operations pass even on a deleted scope. */
   readonly scopeEntityName?: string;
   /**
-   * Serializes writers of one scope (Keres locks the story row). Called first inside the
+   * Serializes writers of one scope (locking the scope row). Called first inside the
    * transaction, before any read the write decision depends on.
    */
   readonly lockScope?: (scopeId: string, uow: UnitOfWork) => Promise<void>;

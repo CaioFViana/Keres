@@ -16,7 +16,7 @@ import { createSqliteSyncAdapter } from '../index';
 
 const characters = sqliteTable('characters', {
   id: text('id').primaryKey(),
-  storyId: text('story_id').notNull(),
+  scopeId: text('scope_id').notNull(),
   name: text('name').notNull(),
   relationType: text('relation_type'),
   version: integer('version').notNull(),
@@ -28,7 +28,7 @@ const characters = sqliteTable('characters', {
 
 const operationLogs = sqliteTable('operation_logs', {
   id: text('id').primaryKey(),
-  storyId: text('story_id').notNull(),
+  scopeId: text('scope_id').notNull(),
   userId: text('user_id').notNull(),
   operationVersion: integer('operation_version').notNull(),
   operationType: text('operation_type').notNull(),
@@ -90,12 +90,12 @@ function createSubject() {
   patchAsyncTransactions(raw);
   raw.exec(`
     CREATE TABLE characters (
-      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, name TEXT NOT NULL, relation_type TEXT,
+      id TEXT PRIMARY KEY, scope_id TEXT NOT NULL, name TEXT NOT NULL, relation_type TEXT,
       version INTEGER NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER,
       created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
     );
     CREATE TABLE operation_logs (
-      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      id TEXT PRIMARY KEY, scope_id TEXT NOT NULL, user_id TEXT NOT NULL,
       operation_version INTEGER NOT NULL, operation_type TEXT NOT NULL,
       entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, payload TEXT,
       created_at INTEGER NOT NULL, is_synced INTEGER NOT NULL DEFAULT 0,
@@ -115,7 +115,7 @@ function createSubject() {
       table: operationLogs,
       columns: {
         id: operationLogs.id,
-        scopeId: operationLogs.storyId,
+        scopeId: operationLogs.scopeId,
         userId: operationLogs.userId,
         operationVersion: operationLogs.operationVersion,
         operationType: operationLogs.operationType,
@@ -177,7 +177,7 @@ describe('@keres/charon-drizzle-sqlite conformance', () => {
         store: adapter.entityStore('Character'),
         scopeId: 'story-1',
         row: (over: Partial<Row> & { id: string }): Row => ({
-          storyId: 'story-1',
+          scopeId: 'story-1',
           name: 'Ada',
           version: 1,
           isDeleted: false,

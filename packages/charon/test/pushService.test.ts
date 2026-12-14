@@ -56,7 +56,7 @@ class FakeHandler implements ServerEntityHandlerPort {
     return existing.title === incoming.title;
   }
   public belongsToScope(row: SyncValues, scopeId: string): boolean {
-    return row.storyId === undefined || row.storyId === scopeId;
+    return row.scopeId === undefined || row.scopeId === scopeId;
   }
 }
 
@@ -394,7 +394,7 @@ describe('PushService conflicts and classification', () => {
     handler.rows.set('chapter-1', {
       id: 'chapter-1',
       title: 'Theirs',
-      storyId: 'other',
+      scopeId: 'other',
       version: 2,
     });
     const { push } = setup({ handler });

@@ -37,7 +37,7 @@ export interface FuzzFieldContext {
 /** One entity type the fuzz edits, with optional host field generators. */
 export interface FuzzEntitySpec {
   readonly name: string;
-  /** Fields for a create (without id/storyId/version, which the device supplies). */
+  /** Fields for a create (without id/scopeId/version, which the device supplies). */
   readonly createFields?: (ctx: FuzzFieldContext) => Row;
   /** Patch fields for an update. Default: rename the label. */
   readonly updateFields?: (row: Row, ctx: FuzzFieldContext) => Row;

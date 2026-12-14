@@ -65,7 +65,7 @@ describe('conflict snapshot helpers', () => {
   });
 
   it('keeps the snapshot bookkeeping set stable', () => {
-    expect(SNAPSHOT_BOOKKEEPING.has('storyId')).toBe(true);
+    expect(SNAPSHOT_BOOKKEEPING.has('scopeId')).toBe(true);
     expect(SNAPSHOT_BOOKKEEPING.has('title')).toBe(false);
   });
 
@@ -109,7 +109,7 @@ const conflict = (over: Partial<SyncConflict>): SyncConflict =>
 const row = (over: Partial<LocalOperationRow>): LocalOperationRow =>
   ({
     id: 'op-1',
-    storyId: 'story-1',
+    scopeId: 'story-1',
     userId: 'user-1',
     operationVersion: 1,
     operationType: 'create',

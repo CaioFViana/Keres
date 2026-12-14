@@ -40,10 +40,42 @@ The adapters are published in lockstep at matching versions; each pins the match
    (the generic mechanics in `createEntityMechanics` cover plain CRUD + OCC).
 4. Use `defaultJsonWireCodec` with the HTTP transport, or write a codec (the zod helper or a
    small field mapping) when your server must keep an existing wire.
-5. Wire `createClientSyncEngine` on devices and `createServerSyncService` on the server.
+5. Wire one `ClientSyncEngine` per device and one `ServerSyncService` on the server.
 
 A complete, runnable minimal host lives in [`examples/todo`](examples/todo): two devices, one
-entity, the in-memory adapters, about 150 lines of host code.
+entity, the in-memory adapters. It shows the whole wiring surface: bind the database,
+activate the scope, then `syncScopeNow(scopeId)` per cycle.
+
+## Roles
+
+A scope's policy port resolves the caller's role (`owner`, `writer`, `reader`, or host-defined
+strings). Roles guard writes, not reads: **any member role — including `reader` — may pull**,
+so a read-only collaborator always receives updates. Pushes are where the role bites: a
+`reader`'s mutations are refused as `unauthorized`, unless the entity handler opts in per
+operation (comments, reactions) by returning `allowsReaderWrite: true` for its policy
+context. Any other role the host defines may push, and is refused only by handler policy. The role a pull carries back is persisted
+on the device (`myRole`) and surfaced through the `scope_role_changed` event, so the host UI
+can disable editing affordances without re-asking the server.
+
+## Column names
+
+Entity tables follow four conventions — an id, a scope link, an OCC `version` and an
+`isDeleted` tombstone — but the JS key of each is the host's choice. The Drizzle adapters
+default to `id` / `scopeId` / `version` / `isDeleted` / `deletedAt` and accept per-entity
+overrides (`entities: { Todo: { columns: { scopeId: 'storyId', version: 'rev' } } }`); the
+client engine takes the same host name through its `scopeColumnName` option, which it uses
+when stripping the scope column from wire payloads and writing it into applied creates.
+Operation-log and scope-counter columns are always declared as Drizzle column objects, so
+their names were never the library's to choose.
+
+## Extras beyond operations
+
+Pulls may carry host data beside the operations — a role read, a public snapshot, a roster
+fingerprint that lets the server skip re-sending rows the client already holds. The engine
+treats extras as opaque: the host shapes them (`buildRequestExtras`), reads them back
+(`readRoleFromExtras`, `importPullExtras`) and decides when a fingerprint is worth computing
+(`extrasFingerprint`). The second pull cursor that tracks the extras stream is persisted as
+the scope state's `extrasCursor`; what the stream contains is entirely the host's affair.
 
 ## Reference DDL
 
@@ -56,7 +88,7 @@ Server operation log — one row per accepted operation, versioned per scope:
 ```sql
 CREATE TABLE operation_logs (
   id                    TEXT PRIMARY KEY,
-  story_id              TEXT NOT NULL,          -- the scope id column (name is the host's choice)
+  scope_id              TEXT NOT NULL,          -- the scope id column (name is the host's choice)
   user_id               TEXT NOT NULL,
   operation_version     INTEGER NOT NULL,       -- scope-local sequence, assigned by the adapter
   operation_type        TEXT NOT NULL,          -- 'create' | 'update' | 'delete'
@@ -66,17 +98,17 @@ CREATE TABLE operation_logs (
   entity_version        INTEGER,                -- entity version after the operation
   client_operation_id   TEXT,                   -- idempotency key from the pushing client
   created_at            TIMESTAMPTZ NOT NULL,
-  UNIQUE (story_id, operation_version),
-  UNIQUE (story_id, client_operation_id)
+  UNIQUE (scope_id, operation_version),
+  UNIQUE (scope_id, client_operation_id)
 );
-CREATE INDEX operation_logs_scope_version ON operation_logs (story_id, operation_version);
+CREATE INDEX operation_logs_scope_version ON operation_logs (scope_id, operation_version);
 ```
 
 Scope counter — the adapter increments this row to mint scope-local versions; an append for a
 scope with no row is refused (`ScopeNotFoundError`):
 
 ```sql
-CREATE TABLE stories (          -- the host's scope table; these two columns are what sync needs
+CREATE TABLE scopes (           -- the host's scope table; these two columns are what sync needs
   id                    TEXT PRIMARY KEY,
   last_operation_log    INTEGER NOT NULL DEFAULT 0
 );
@@ -88,7 +120,7 @@ Checkpoints — optional, one row per scope holding the engine's cursor fields:
 CREATE TABLE sync_checkpoints (
   scope_id              TEXT PRIMARY KEY,
   last_operation_version INTEGER NOT NULL DEFAULT 0,
-  last_public_version   INTEGER NOT NULL DEFAULT 0
+  extras_cursor         INTEGER NOT NULL DEFAULT 0
 );
 ```
 
@@ -99,7 +131,7 @@ the user's role), and pending conflicts (entity, local operation ids, server val
 version, reason, message). `@keres/charon/adapters/memory` implements the same shapes in memory
 for tests and toys.
 
-Entity tables follow the engine's conventions: `id`, the scope column (`storyId` by default),
+Entity tables follow the engine's conventions: `id`, the scope column (`scopeId` by default),
 `version` (OCC, bumped by the store on every guarded write), `isDeleted` / `deletedAt`
 (tombstones), `createdAt` / `updatedAt`.
 

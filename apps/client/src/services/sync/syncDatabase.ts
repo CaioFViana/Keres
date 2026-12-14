@@ -13,14 +13,18 @@ import { trimSyncedOperationLogs } from './syncUtils';
 import type { WireValues } from '@/src/types/wireValues';
 import type { SyncContext } from './SyncContext';
 
-/** A row of the local operation journal as the engine reads it. */
-export type OperationLogRow = OperationLogSelect;
+/**
+ * A row of the local operation journal as the engine reads it: the stored row plus the
+ * generic `scopeId` alias of its `storyId` column, which is how the port names it.
+ */
+export type OperationLogRow = OperationLogSelect & { scopeId: string };
 
 export interface StorySyncState {
   id: string;
   version: number;
   lastServerSyncedLog: number | null;
-  lastPublicFavoriteLog: number | null;
+  /** The stored `lastPublicFavoriteLog` column, under the port's generic name. */
+  extrasCursor: number | null;
   myRole: 'owner' | 'writer' | 'reader' | null;
   favoriteBehavior: FavoriteBehavior;
 }
@@ -47,7 +51,7 @@ export type PendingConflictRow = Pick<
 
 export interface RemoteOperationWrite {
   id?: string;
-  storyId: string;
+  scopeId: string;
   userId: string;
   operationType: 'create' | 'update' | 'delete';
   entityType: string;
@@ -67,12 +71,12 @@ export interface RemoteOperationWrite {
  * move to `packages/charon/client` later without carrying the database with it.
  */
 export interface SyncDatabase {
-  story(storyId: string): Promise<StorySyncState | undefined>;
-  writeStorySyncState(
-    storyId: string,
+  scope(scopeId: string): Promise<StorySyncState | undefined>;
+  writeScopeSyncState(
+    scopeId: string,
     values: {
       lastServerSyncedLog?: number;
-      lastPublicFavoriteLog?: number;
+      extrasCursor?: number;
       myRole?: 'owner' | 'writer' | 'reader';
     },
   ): Promise<void>;
@@ -106,7 +110,7 @@ export interface SyncDatabase {
   transaction<T>(run: (tx: AppDrizzleTransaction) => Promise<T>): Promise<T>;
 
   entityExists(entityType: string): boolean;
-  entityHasStoryColumn(entityType: string): boolean;
+  entityHasScopeColumn(entityType: string): boolean;
   entityColumns(entityType: string, values: WireValues): WireValues;
   readEntity(
     entityType: string,
@@ -120,7 +124,7 @@ export interface SyncDatabase {
     tx?: AppDrizzleTransaction,
   ): Promise<void>;
   favoriteTarget(id: string): Promise<FavoriteTargetRow | undefined>;
-  favoritesFingerprint(storyId: string): Promise<{ count: number; maxVersion: number }>;
+  scopeFingerprint(scopeId: string): Promise<{ count: number; maxVersion: number }>;
 
   readPendingConflicts(
     storyId: string,
@@ -152,7 +156,8 @@ export interface SyncDatabase {
 function toOperationLogRow(operation: LocalOperation): OperationLogRow {
   return {
     id: operation.id,
-    storyId: operation.storyId,
+    storyId: operation.scopeId,
+    scopeId: operation.scopeId,
     userId: operation.userId,
     operationVersion: operation.operationVersion,
     operationType: operation.operationType,
@@ -195,9 +200,9 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
   });
   const journal = adapter.operationLog;
   return {
-    async story(storyId) {
-      return db.query.stories.findFirst({
-        where: eq(schema.stories.id, storyId),
+    async scope(scopeId) {
+      const row = await db.query.stories.findFirst({
+        where: eq(schema.stories.id, scopeId),
         columns: {
           id: true,
           version: true,
@@ -207,10 +212,22 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
           favoriteBehavior: true,
         },
       });
+      return row ? { ...row, extrasCursor: row.lastPublicFavoriteLog } : undefined;
     },
 
-    async writeStorySyncState(storyId, values) {
-      await db.update(schema.stories).set(values).where(eq(schema.stories.id, storyId));
+    async writeScopeSyncState(scopeId, values) {
+      await db
+        .update(schema.stories)
+        .set({
+          ...(values.lastServerSyncedLog !== undefined
+            ? { lastServerSyncedLog: values.lastServerSyncedLog }
+            : {}),
+          ...(values.extrasCursor !== undefined
+            ? { lastPublicFavoriteLog: values.extrasCursor }
+            : {}),
+          ...(values.myRole !== undefined ? { myRole: values.myRole } : {}),
+        })
+        .where(eq(schema.stories.id, scopeId));
     },
 
     async readPushable(storyId) {
@@ -264,7 +281,7 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
       return journal.appendRemote(
         {
           id: operation.id ?? createULID(),
-          scopeId: operation.storyId,
+          scopeId: operation.scopeId,
           userId: operation.userId,
           operationType: operation.operationType,
           entityType: operation.entityType,
@@ -291,7 +308,7 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
       return getEntityTable(entityType) !== undefined;
     },
 
-    entityHasStoryColumn(entityType) {
+    entityHasScopeColumn(entityType) {
       const table = getEntityTable(entityType);
       return table !== undefined && 'storyId' in table;
     },
@@ -330,8 +347,8 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase {
       return favorite ?? undefined;
     },
 
-    async favoritesFingerprint(storyId) {
-      return computeLocalFavoritesFingerprint(db, storyId);
+    async scopeFingerprint(scopeId) {
+      return computeLocalFavoritesFingerprint(db, scopeId);
     },
 
     async readPendingConflicts(storyId, entityType, entityId) {

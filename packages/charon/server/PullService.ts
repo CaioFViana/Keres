@@ -160,7 +160,7 @@ export class PullService<TExtras = unknown, TInput = unknown> {
         isDeleted: false,
         deletedAt: null,
       };
-      delete data.storyId;
+      delete data.scopeId;
       return { type: 'create', entity: operation.entityType, data, ...metadata };
     }
     if (operation.operationType === 'update') {
@@ -169,7 +169,7 @@ export class PullService<TExtras = unknown, TInput = unknown> {
         updatedAt: operationTime,
         version: entityVersion,
       };
-      delete changes.storyId;
+      delete changes.scopeId;
       return { type: 'update', entity: operation.entityType, changes, ...metadata };
     }
     if (operation.operationType === 'delete') {
@@ -177,7 +177,7 @@ export class PullService<TExtras = unknown, TInput = unknown> {
       // older ones hold only the id and go out exactly as before.
       const tombstone: Record<string, unknown> = { ...payload };
       delete tombstone.id;
-      delete tombstone.storyId;
+      delete tombstone.scopeId;
       return {
         type: 'delete',
         entity: operation.entityType,

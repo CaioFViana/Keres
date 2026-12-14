@@ -30,7 +30,7 @@ export type SyncCycleOutcome = 'ok' | 'offline' | 'failed';
 /** How a thrown cycle error is classified: aborted cycles stay quiet, offline keeps the fast retry. */
 export type SyncErrorKind = 'aborted' | 'offline' | 'failed';
 
-/** What must exist before a cycle may run. `scopeId` is the host's scope (a story id on Keres). */
+/** What must exist before a cycle may run. `scopeId` names the host's scope. */
 export interface SchedulerReadiness {
   scopeId: string | null;
   hasServer: boolean;

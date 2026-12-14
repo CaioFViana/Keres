@@ -64,21 +64,21 @@ describe('PullService', () => {
           operationVersion: 5,
           entityVersion: 1,
           clientOperationId: 'k-1',
-          payload: { title: 'New', storyId: 'story-1' },
+          payload: { title: 'New', scopeId: 'story-1' },
         }),
         record({
           id: 'r2',
           operationType: 'update',
           operationVersion: 6,
           entityVersion: null,
-          payload: { title: 'Edited', storyId: 'story-1' },
+          payload: { title: 'Edited', scopeId: 'story-1' },
         }),
         record({
           id: 'r3',
           operationType: 'delete',
           operationVersion: 7,
           entityVersion: 4,
-          payload: { title: 'Final', id: 'chapter-1', storyId: 'story-1' },
+          payload: { title: 'Final', id: 'chapter-1', scopeId: 'story-1' },
         }),
         record({
           id: 'r4',
@@ -124,7 +124,7 @@ describe('PullService', () => {
     const legacyDelete = result.updates[3] as { data?: unknown };
     expect(legacyDelete.data).toBeUndefined();
     const created = result.updates[0] as { data: Record<string, unknown> };
-    expect(created.data).not.toHaveProperty('storyId');
+    expect(created.data).not.toHaveProperty('scopeId');
   });
 
   it('skips unknown operation types with a warning and fails loudly on corrupt known rows', async () => {

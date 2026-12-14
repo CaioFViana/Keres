@@ -81,7 +81,7 @@ export interface OtherEventPayloads {
   /** A pull applied remote changes to a story: what and from where. */
   story_data_changed: [change: StoryDataChange];
   /** The signed-in user's role in a story changed. */
-  story_role_changed: [storyId: string];
+  scope_role_changed: [storyId: string];
   /** Collaborators of a story changed, on the given server. */
   story_collaborators_changed: [storyId: string, serverId: string];
   /** The person lost access to a story, which was removed from this device. */

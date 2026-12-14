@@ -5,7 +5,7 @@ import { serializeSyncEntity } from './ConflictDetails';
 
 /**
  * The host's wire validation, injected: parse one raw element into the engine's operation
- * vocabulary, or explain why not. The Keres v1 binding (zod schemas, clock clamping) is host
+ * vocabulary, or explain why not. A host binding (validation schemas, clock clamping) is host
  * code; the per-element refusal mechanics below are the engine's.
  */
 export interface PushEnvelopeDeps<TUpdate> {

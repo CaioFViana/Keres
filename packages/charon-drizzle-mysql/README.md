@@ -22,7 +22,7 @@ const syncAdapter = createMysqlSyncAdapter({
     table: operationLogs,
     columns: {
       id: operationLogs.id,
-      scopeId: operationLogs.storyId,
+      scopeId: operationLogs.scopeId,
       userId: operationLogs.userId,
       operationVersion: operationLogs.operationVersion,
       operationType: operationLogs.operationType,
@@ -48,7 +48,7 @@ same table when one host runs both sides.
 ```sql
 CREATE TABLE operation_logs (
   id VARCHAR(191) PRIMARY KEY,
-  story_id VARCHAR(191) NOT NULL,
+  scope_id VARCHAR(191) NOT NULL,
   user_id VARCHAR(191) NOT NULL,
   operation_version INT NOT NULL,
   operation_type VARCHAR(32) NOT NULL,
@@ -58,8 +58,8 @@ CREATE TABLE operation_logs (
   entity_version INT NULL,
   client_operation_id VARCHAR(191) NULL,
   created_at DATETIME(3) NOT NULL,
-  UNIQUE KEY operation_logs_scope_version (story_id, operation_version),
-  UNIQUE KEY operation_logs_scope_client_op (story_id, client_operation_id)
+  UNIQUE KEY operation_logs_scope_version (scope_id, operation_version),
+  UNIQUE KEY operation_logs_scope_client_op (scope_id, client_operation_id)
 );
 CREATE TABLE stories (
   id VARCHAR(191) PRIMARY KEY,
@@ -67,7 +67,7 @@ CREATE TABLE stories (
 );
 ```
 
-Entity tables follow the conventions in the `@keres/charon` README (`id`, `storyId`,
+Entity tables follow the conventions in the `@keres/charon` README (`id`, `scopeId`,
 `version`, `isDeleted`, `deletedAt`, timestamps).
 
 ## Licence

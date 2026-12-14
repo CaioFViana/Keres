@@ -22,7 +22,7 @@ describe('ConflictCoordinator', () => {
 
   beforeEach(() => {
     database = new FakeDatabase();
-    database.seedStory({ id: 'story-1', userId: 'user-1' });
+    database.seedScope({ id: 'story-1', userId: 'user-1' });
     database.seedEntity('Chapter', { id: 'chapter-1', title: 'Mine', version: 3 });
     database.seedEntity('Scene', { id: 'scene-1', title: 'Mine', rank: 'm', version: 3 });
     events = new FakeEvents();

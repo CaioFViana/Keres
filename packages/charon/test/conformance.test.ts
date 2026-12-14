@@ -47,7 +47,7 @@ describe('memory adapter conformance', () => {
         store,
         scopeId: 'scope-1',
         row: (over: Partial<Row> & { id: string }): Row => ({
-          storyId: 'scope-1',
+          scopeId: 'scope-1',
           name: 'Ada',
           version: 1,
           isDeleted: false,
@@ -61,7 +61,7 @@ describe('memory adapter conformance', () => {
     const database = new MemoryClientDatabase({ entities: ['Todo'] });
     database.seedScope({ id: 'scope-1', userId: 'user-1' });
     await database.appendRemote({
-      storyId: 'scope-1',
+      scopeId: 'scope-1',
       userId: 'user-2',
       operationType: 'create',
       entityType: 'Todo',

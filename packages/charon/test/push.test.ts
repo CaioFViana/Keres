@@ -28,7 +28,7 @@ describe('SyncPush', () => {
       payload:
         typeof over.payload === 'string'
           ? over.payload
-          : JSON.stringify(over.payload ?? { version: 1, title: 'Mine', storyId: 'story-1' }),
+          : JSON.stringify(over.payload ?? { version: 1, title: 'Mine', scopeId: 'story-1' }),
     });
 
   const appliedAll = (request: { operations: Array<{ clientOperationId?: string }> }) => ({
@@ -45,7 +45,7 @@ describe('SyncPush', () => {
 
   beforeEach(() => {
     database = new FakeDatabase();
-    database.seedStory({ id: 'story-1', userId: 'user-1' });
+    database.seedScope({ id: 'story-1', userId: 'user-1' });
     database.seedEntity('Chapter', { id: 'chapter-1', title: 'Mine', version: 3 });
     transport = new FakeTransport();
     notifier = new FakeNotifier();
@@ -71,7 +71,7 @@ describe('SyncPush', () => {
     });
     if (request.operations[0].type === 'create') {
       expect(request.operations[0].data).toMatchObject({ title: 'Mine' });
-      expect(request.operations[0].data).not.toHaveProperty('storyId');
+      expect(request.operations[0].data).not.toHaveProperty('scopeId');
     }
     expect(database.journalRow('op-1')).toMatchObject({
       isSynced: true,
@@ -475,7 +475,7 @@ describe('SyncPush', () => {
     expect(database.journalRow('op-2')?.serverOperationVersion).toBe(42);
 
     const bare = new FakeDatabase();
-    bare.seedStory({ id: 'story-1', userId: 'user-1' });
+    bare.seedScope({ id: 'story-1', userId: 'user-1' });
     bare.seedEntity('Chapter', { id: 'chapter-1', title: 'Mine', version: 3 });
     bare.seedOperation({
       id: 'op-9',
@@ -797,7 +797,7 @@ describe('SyncPush', () => {
     expect(database.conflicts[0]).toMatchObject({ localOperationType: 'delete' });
 
     const createDb = new FakeDatabase();
-    createDb.seedStory({ id: 'story-1', userId: 'user-1' });
+    createDb.seedScope({ id: 'story-1', userId: 'user-1' });
     createDb.seedEntity('Chapter', { id: 'chapter-1', title: 'Mine', version: 3 });
     createDb.seedOperation({
       id: 'op-c',

@@ -5,7 +5,7 @@
  */
 export interface ConflictRow {
   readonly id: string;
-  readonly storyId: string;
+  readonly scopeId: string;
   readonly entityType: string;
   readonly entityId: string;
   readonly reason: string;
@@ -27,7 +27,7 @@ export interface ConflictRow {
 
 export interface ConflictInsert {
   readonly id: string;
-  readonly storyId: string;
+  readonly scopeId: string;
   readonly entityType: string;
   readonly entityId: string;
   readonly reason: string;

@@ -35,6 +35,11 @@ export interface SyncPushOptions {
   /** Arranged entities (derived position + container fields), supplied by the host. */
   arranged?: ArrangedMap;
   /**
+   * The host's name for the scope column on its rows/payloads, stripped from wire data
+   * alongside the generic `scopeId`. Defaults to `scopeId` only.
+   */
+  scopeColumnName?: string;
+  /**
    * Validates one built operation before it is sent. Returns the quarantine reason, or
    * `null` when the operation may go. Default: accept every built operation.
    */
@@ -161,7 +166,7 @@ export class SyncPush {
       const prepared = mapped.slice(0, MAX_SYNC_BATCH_SIZE);
       if (mapped.length > prepared.length) {
         this.context.logger.debug(
-          `Push batch capped at ${MAX_SYNC_BATCH_SIZE} for story ${this.context.scopeId()}: ` +
+          `Push batch capped at ${MAX_SYNC_BATCH_SIZE} for scope ${this.context.scopeId()}: ` +
             `sending ${prepared.length} of ${mapped.length} ready operations, ` +
             `${mapped.length - prepared.length} deferred to the next round.`,
         );
@@ -170,7 +175,7 @@ export class SyncPush {
 
       if (chunk === 0) {
         this.context.logger.debug(
-          `Pushing local operations for story ${this.context.scopeId()} to server...`,
+          `Pushing local operations for scope ${this.context.scopeId()} to server...`,
         );
       }
 
@@ -203,7 +208,7 @@ export class SyncPush {
 
     if (roundsRun >= this.maxRounds && lastRemaining > 0) {
       this.context.logger.debug(
-        `Push hit the ${this.maxRounds}-round ceiling for story ${this.context.scopeId()} with ` +
+        `Push hit the ${this.maxRounds}-round ceiling for scope ${this.context.scopeId()} with ` +
           `${lastRemaining} operations still queued; they continue on the next cycle.`,
       );
     }
@@ -221,7 +226,7 @@ export class SyncPush {
       await this.database.trim(this.context.scopeId()!);
     } catch (trimError) {
       this.context.logger.debug(
-        `Error trimming synchronized operations for story ${this.context.scopeId()}:`,
+        `Error trimming synchronized operations for scope ${this.context.scopeId()}:`,
         detailOf(trimError),
       );
     }
@@ -296,7 +301,10 @@ export class SyncPush {
     delete filteredPayloadData.createdAt;
     delete filteredPayloadData.updatedAt;
     delete filteredPayloadData.deletedAt;
-    delete filteredPayloadData.storyId;
+    delete filteredPayloadData.scopeId;
+    if (this.options.scopeColumnName && this.options.scopeColumnName !== 'scopeId') {
+      delete filteredPayloadData[this.options.scopeColumnName];
+    }
 
     switch (op.operationType) {
       case 'create':
@@ -612,7 +620,7 @@ export class SyncPush {
       conflictsByEntity.size - autoMergedCount + (routePaths.conflicts ?? 0);
     if (appliedCount > 0) {
       this.context.logger.debug(
-        `Successfully pushed ${appliedCount} operations for story ${this.context.scopeId()}.`,
+        `Successfully pushed ${appliedCount} operations for scope ${this.context.scopeId()}.`,
       );
       if (!options.silent) {
         notifier.pushedUpdates?.(appliedCount);

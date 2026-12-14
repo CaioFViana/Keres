@@ -40,6 +40,7 @@ export type {
   MysqlScopeConfig,
   MysqlCheckpointConfig,
   MysqlEntityConfig,
+  EntityColumnNames,
   MysqlSyncAdapterConfig,
   MysqlSyncAdapter,
 } from './config';
@@ -88,10 +89,15 @@ function createEntityStore(
   config: MysqlEntityConfig | undefined,
 ): EntityStore {
   const columns = getTableColumns(table) as Record<string, MySqlColumn>;
-  const idColumn = columns.id!;
-  const deletedColumn = columns.isDeleted!;
-  const scopeColumn = columns.storyId!;
-  const versionColumn = columns.version!;
+  const idKey = config?.columns?.id ?? 'id';
+  const scopeKey = config?.columns?.scopeId ?? 'scopeId';
+  const versionKey = config?.columns?.version ?? 'version';
+  const isDeletedKey = config?.columns?.isDeleted ?? 'isDeleted';
+  const deletedAtKey = config?.columns?.deletedAt ?? 'deletedAt';
+  const idColumn = columns[idKey]!;
+  const deletedColumn = columns[isDeletedKey]!;
+  const scopeColumn = columns[scopeKey]!;
+  const versionColumn = columns[versionKey]!;
 
   const read = async (id: string, uow?: UnitOfWork): Promise<Row | undefined> => {
     const runner = (uow as MysqlSyncDatabase | undefined) ?? db;
@@ -130,20 +136,20 @@ function createEntityStore(
       // instead of overwriting the winner (a read-check-write would let both through).
       const result = await runner
         .update(table)
-        .set({ ...changes, version: expectedVersion + 1 } as never)
+        .set({ ...changes, [versionKey]: expectedVersion + 1 } as never)
         .where(and(eq(idColumn, id), eq(versionColumn, expectedVersion)));
       const affected = affectedRows(result);
       if (affected !== undefined) {
         if (affected > 0) return { version: expectedVersion + 1 };
       } else {
         const written = await read(id, uow);
-        if (written && Number(written.version) === expectedVersion + 1) {
+        if (written && Number(written[versionKey]) === expectedVersion + 1) {
           return { version: expectedVersion + 1 };
         }
       }
       const current = await read(id, uow);
       if (!current) return { version: expectedVersion + 1 };
-      throw new StaleVersionError(id, expectedVersion, Number(current.version));
+      throw new StaleVersionError(id, expectedVersion, Number(current[versionKey]));
     },
 
     async softDelete(
@@ -160,20 +166,20 @@ function createEntityStore(
       const result = await runner
         .update(table)
         .set({
-          isDeleted: true,
-          deletedAt: new Date(at),
-          ...(expectedVersion !== undefined ? { version: expectedVersion + 1 } : {}),
+          [isDeletedKey]: true,
+          [deletedAtKey]: new Date(at),
+          ...(expectedVersion !== undefined ? { [versionKey]: expectedVersion + 1 } : {}),
         } as never)
         .where(and(...conditions));
       const affected = affectedRows(result);
       if (affected !== undefined ? affected > 0 : false) return;
       const current = await read(id, uow);
-      if (!current || current.isDeleted === true) return;
+      if (!current || current[isDeletedKey] === true) return;
       if (expectedVersion !== undefined) {
-        if (Number(current.version) === expectedVersion + 1 && current.isDeleted === true) return;
-        throw new StaleVersionError(id, expectedVersion, Number(current.version));
+        if (Number(current[versionKey]) === expectedVersion + 1 && current[isDeletedKey] === true) return;
+        throw new StaleVersionError(id, expectedVersion, Number(current[versionKey]));
       }
-      await write(id, { isDeleted: true, deletedAt: new Date(at) }, uow);
+      await write(id, { [isDeletedKey]: true, [deletedAtKey]: new Date(at) }, uow);
     },
 
     async findLiveTwin(scopeId: ScopeId, row: Row, uow?: UnitOfWork): Promise<Row | undefined> {
@@ -188,7 +194,7 @@ function createEntityStore(
       });
       conditions.push(eq(scopeColumn, scopeId));
       conditions.push(eq(deletedColumn, false));
-      conditions.push(ne(idColumn, String(row.id)));
+      conditions.push(ne(idColumn, String(row[idKey])));
       const rows = (await runner
         .select()
         .from(table)
@@ -258,22 +264,38 @@ function createOperationLog(
       conflictState: requireColumn(columns.conflictState, 'conflictState'),
     });
 
+  // Rows come back keyed by the host's JS column names, which need not be the port's.
+  const journalKeys = {
+    id: columnKey(table, columns.id),
+    scopeId: columnKey(table, columns.scopeId),
+    userId: columnKey(table, columns.userId),
+    operationVersion: columnKey(table, columns.operationVersion),
+    operationType: columnKey(table, columns.operationType),
+    entityType: columnKey(table, columns.entityType),
+    entityId: columnKey(table, columns.entityId),
+    payload: columnKey(table, columns.payload),
+    createdAt: columnKey(table, columns.createdAt),
+  };
   const toLocal = (raw: RawJournalRow): LocalOperation => ({
-    id: String(raw.id),
-    storyId: String(raw.storyId),
-    userId: String(raw.userId),
-    operationVersion: Number(raw.operationVersion),
-    operationType: raw.operationType as LocalOperation['operationType'],
-    entityType: String(raw.entityType),
-    entityId: String(raw.entityId),
-    payload: parsePayload(raw.payload),
-    createdAt: new Date(raw.createdAt as string | number),
-    isSynced: raw.isSynced === true || raw.isSynced === 1,
+    id: String(raw[journalKeys.id]),
+    scopeId: String(raw[journalKeys.scopeId]),
+    userId: String(raw[journalKeys.userId]),
+    operationVersion: Number(raw[journalKeys.operationVersion]),
+    operationType: raw[journalKeys.operationType] as LocalOperation['operationType'],
+    entityType: String(raw[journalKeys.entityType]),
+    entityId: String(raw[journalKeys.entityId]),
+    payload: parsePayload(raw[journalKeys.payload]),
+    createdAt: new Date(raw[journalKeys.createdAt] as string | number),
+    isSynced:
+      raw[columnKey(table, clientColumns().isSynced)] === true ||
+      raw[columnKey(table, clientColumns().isSynced)] === 1,
     serverOperationVersion:
-      raw.serverOperationVersion === null || raw.serverOperationVersion === undefined
+      raw[columnKey(table, clientColumns().serverOperationVersion)] === null ||
+      raw[columnKey(table, clientColumns().serverOperationVersion)] === undefined
         ? null
-        : Number(raw.serverOperationVersion),
-    conflictState: (raw.conflictState ?? null) as LocalOperation['conflictState'],
+        : Number(raw[columnKey(table, clientColumns().serverOperationVersion)]),
+    conflictState: (raw[columnKey(table, clientColumns().conflictState)] ??
+      null) as LocalOperation['conflictState'],
   });
 
   const select = async (where: unknown, order?: unknown[]): Promise<LocalOperation[]> => {

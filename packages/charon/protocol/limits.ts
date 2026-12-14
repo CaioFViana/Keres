@@ -6,5 +6,5 @@ export const MAX_SYNC_BATCH_SIZE = 200;
 /** Ceiling of operations returned in a single pull. The client pulls again from the cursor. */
 export const MAX_SYNC_PULL_BATCH = 500;
 
-/** Version of the canonical wire. Keres v1 behind a codec reports its own protocol version. */
+/** Version of the canonical wire. A host binding behind a codec reports its own version. */
 export const SYNC_PROTOCOL_VERSION = 1;

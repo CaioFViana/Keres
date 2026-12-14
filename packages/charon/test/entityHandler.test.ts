@@ -36,7 +36,7 @@ function fakeStore(seed: Row[], naturalKey: readonly string[] = ['name']): Entit
     },
     async findLiveTwin(scopeId, row) {
       for (const candidate of rows.values()) {
-        if (candidate.id === row.id || candidate.storyId !== scopeId) continue;
+        if (candidate.id === row.id || candidate.scopeId !== scopeId) continue;
         if (candidate.isDeleted === true) continue;
         if (naturalKey.every((field) => candidate[field] === row[field])) return candidate;
       }
@@ -45,13 +45,13 @@ function fakeStore(seed: Row[], naturalKey: readonly string[] = ['name']): Entit
     async count(scopeIds) {
       let total = 0;
       for (const row of rows.values()) {
-        if (row.isDeleted !== true && scopeIds.includes(String(row.storyId))) total += 1;
+        if (row.isDeleted !== true && scopeIds.includes(String(row.scopeId))) total += 1;
       }
       return total;
     },
     async findDeleted(scopeId) {
       return [...rows.values()].filter(
-        (row) => row.isDeleted === true && (scopeId === undefined || row.storyId === scopeId),
+        (row) => row.isDeleted === true && (scopeId === undefined || row.scopeId === scopeId),
       );
     },
   };
@@ -59,7 +59,7 @@ function fakeStore(seed: Row[], naturalKey: readonly string[] = ['name']): Entit
 
 const chapter = (over: Row = {}): Row => ({
   id: 'chapter-1',
-  storyId: 'story-1',
+  scopeId: 'story-1',
   version: 1,
   isDeleted: false,
   name: 'Opening',
@@ -138,7 +138,7 @@ describe('createEntityMechanics', () => {
     const store = fakeStore([
       chapter(),
       chapter({ id: 'chapter-2', name: 'Second', isDeleted: true }),
-      chapter({ id: 'chapter-3', storyId: 'story-2' }),
+      chapter({ id: 'chapter-3', scopeId: 'story-2' }),
     ]);
     const mechanics = createEntityMechanics(store);
 

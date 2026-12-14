@@ -25,8 +25,8 @@ export function parsePayload(raw: unknown): Row | null {
 }
 
 /**
- * Drizzle names a column in a value object by its JavaScript key (`storyId`), not by the database
- * name (`story_id`). The table's column map already has that key, so we look it up rather than
+ * Drizzle names a column in a value object by its JavaScript key (`scopeId`), not by the database
+ * name (`scope_id`). The table's column map already has that key, so we look it up rather than
  * relying on the table object being enumerable.
  */
 export function columnKey(table: PgTable, column: PgColumn): string {

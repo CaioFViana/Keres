@@ -46,7 +46,7 @@ export interface ScopeDirectoryEntry {
   readonly meta?: unknown;
 }
 
-/** Which scopes to sync. Host data, not an operation: Keres maps `pullpreviews` here. */
+/** Which scopes to sync. Host data, not an operation (a synced-scope preview list maps here). */
 export interface ScopeDirectoryPort<TMeta = unknown> {
   list(): Promise<Array<{ scopeId: ScopeId; meta?: TMeta }>>;
   /** The scopes one user may access (ownership included), for the preview listing. */

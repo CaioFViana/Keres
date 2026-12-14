@@ -31,7 +31,7 @@ export type SyncErrorCategory =
   | 'offline'
   | 'not_found'
   | 'protocol_mismatch'
-  | 'verification_pending'
+  | 'policy_hold'
   | 'transient'
   | 'other';
 
@@ -97,10 +97,16 @@ export interface ClientSyncEngineOptions<
     userId: string,
     options?: { replaceOldCopy?: boolean },
   ) => Promise<unknown>;
-  /** Imports what a pull carried beside the operations (a public snapshot on Keres). */
+  /** Imports what a pull carried beside the operations (for example a host snapshot). */
   readonly importPullExtras?: (args: PullExtrasImportArgs<TExtras>) => Promise<void>;
-  /** Whether a pull sends its roster fingerprint for this behavior tag. Default: never. */
-  readonly shouldSendFingerprint?: (behavior: string) => boolean;
+  /**
+   * Computes the fingerprint a pull sends with its first page, or `null` to send none.
+   * When sending one is worthwhile is the host's call (sharing behavior, roster size, ...).
+   */
+  readonly extrasFingerprint?: (
+    scopeId: string,
+    database: import('../ports/ClientDatabasePort').ClientDatabasePort,
+  ) => Promise<import('../ports/ClientDatabasePort').ScopeFingerprint | null>;
   /** Reads the caller's role from a pull's response extras, to persist with the cursors. */
   readonly readRoleFromExtras?: (extras: TExtras) => string | undefined;
   /** The entity that is the scope itself, for its create guard and held-save report. */

@@ -56,10 +56,25 @@ export interface PostgresCheckpointConfig {
   readonly fields: Record<string, PgColumn>;
 }
 
+/**
+ * The conventional column names on a host entity table, as JS keys. Every synchronized
+ * table carries an id, a scope link, an OCC version and a tombstone flag; hosts whose
+ * schema names them differently (for example `storyId` for the scope link) say so here.
+ * Unset names fall back to `id`, `scopeId`, `version`, `isDeleted` and `deletedAt`.
+ */
+export interface EntityColumnNames {
+  readonly id?: string;
+  readonly scopeId?: string;
+  readonly version?: string;
+  readonly isDeleted?: string;
+  readonly deletedAt?: string;
+}
 /** Per-entity metadata the generic methods cannot infer from the table. */
 export interface PostgresEntityConfig {
   /** Columns that identify a duplicate row (duplicate fold). */
   readonly naturalKey?: readonly string[];
+  /** Conventional column names when they differ from the defaults. */
+  readonly columns?: EntityColumnNames;
 }
 
 export interface PostgresSyncAdapterConfig {

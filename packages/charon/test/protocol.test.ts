@@ -31,7 +31,7 @@ describe('protocol constants', () => {
     expect(
       omitSyncImmutableFields({
         id: 'x',
-        storyId: 's',
+        scopeId: 's',
         version: 4,
         title: 'Kept',
         nested: { a: 1 },

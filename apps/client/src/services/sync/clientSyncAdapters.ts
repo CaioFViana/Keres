@@ -50,6 +50,7 @@ export function keresPullHooks(): Omit<
 > {
   return {
     arranged: KERES_ARRANGED,
+    scopeColumnName: 'storyId',
     extrasCursorEntity: 'Favorite',
     buildRequestExtras: ({ extrasCursor, fingerprint }) => ({
       lastPublicFavoriteVersion: extrasCursor,

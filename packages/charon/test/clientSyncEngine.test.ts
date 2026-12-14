@@ -28,7 +28,7 @@ const categorize = (error: unknown): SyncErrorCategory => {
   if (message.includes('offline')) return 'offline';
   if (message.includes('not_found')) return 'not_found';
   if (message.includes('protocol')) return 'protocol_mismatch';
-  if (message.includes('verification')) return 'verification_pending';
+  if (message.includes('verification')) return 'policy_hold';
   if (message.includes('transient')) return 'transient';
   return 'other';
 };
@@ -59,7 +59,7 @@ describe('ClientSyncEngine', () => {
 
   beforeEach(() => {
     database = new FakeDatabase();
-    database.seedStory({ id: 'story-1', userId: 'user-1', myRole: 'owner' });
+    database.seedScope({ id: 'story-1', userId: 'user-1', myRole: 'owner' });
     database.seedEntity('Chapter', { id: 'chapter-1', title: 'Original', version: 2 });
     transport = new FakeTransport<TestExtras>();
     transport.onPull = vi.fn(async () => ({
@@ -169,9 +169,9 @@ describe('ClientSyncEngine', () => {
     expect(report).toEqual({ conflicts: 0, refusals: [] });
     expect(database.entity('Chapter', 'chapter-2')).toMatchObject({ title: 'From server' });
     expect(database.journalRow('local-1')?.isSynced).toBe(true);
-    const story = await database.story('story-1');
+    const story = await database.scope('story-1');
     expect(story).toMatchObject({ lastServerSyncedLog: 44, myRole: 'writer' });
-    expect(events.emitted).toContainEqual(['story_role_changed', 'story-1']);
+    expect(events.emitted).toContainEqual(['scope_role_changed', 'story-1']);
     expect(onSyncSucceeded).toHaveBeenCalled();
     expect(mediaSync).toHaveBeenCalled();
     expect(importPullExtras).toHaveBeenCalledWith(expect.objectContaining({ scopeId: 'story-1' }));
@@ -185,7 +185,7 @@ describe('ClientSyncEngine', () => {
     const report = await engine.syncScopeNow('story-1');
     expect(report).toEqual({ conflicts: 0, refusals: [] });
     expect(transport.pushRequests).toHaveLength(0);
-    const story = await database.story('story-1');
+    const story = await database.scope('story-1');
     expect(story?.lastServerSyncedLog).toBe(0);
   });
 
@@ -217,7 +217,7 @@ describe('ClientSyncEngine', () => {
     await bindAndActivate();
     await database.insert({
       id: 'conflict-1',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       entityType: 'Story',
       entityId: 'story-1',
       reason: 'concurrent_edit',
@@ -357,9 +357,9 @@ describe('ClientSyncEngine', () => {
       extras: { role: 'owner', publicFavorites: [] },
     }));
     await favEngine.syncScopeNow('story-1');
-    const story = await database.story('story-1');
+    const story = await database.scope('story-1');
     expect(story?.lastServerSyncedLog).toBe(40);
-    expect(story?.lastPublicFavoriteLog).toBe(33);
+    expect(story?.extrasCursor).toBe(33);
   });
 
   it.each([
@@ -436,7 +436,7 @@ describe('ClientSyncEngine', () => {
         expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'storyNotFound']),
       );
     // The pull progress persists even when the push cannot complete.
-    expect((await database.story('story-1'))?.lastServerSyncedLog).toBe(21);
+    expect((await database.scope('story-1'))?.lastServerSyncedLog).toBe(21);
   });
 
   it('push not_found persists the pull progress, notifies and deactivates', async () => {
@@ -461,8 +461,8 @@ describe('ClientSyncEngine', () => {
     ['boom', 'syncFailed'],
   ])('outer phase %s error handling', async (message, note) => {
     const throwingDatabase = new FakeDatabase();
-    throwingDatabase.seedStory({ id: 'story-1', userId: 'user-1' });
-    throwingDatabase.story = vi.fn(async () => {
+    throwingDatabase.seedScope({ id: 'story-1', userId: 'user-1' });
+    throwingDatabase.scope = vi.fn(async () => {
       throw new Error(message);
     }) as never;
     const outer = new ClientSyncEngine({
@@ -561,7 +561,7 @@ describe('ClientSyncEngine', () => {
   it('heldScopeSaveReport reads pending conflicts of the scope record only', async () => {
     await database.insert({
       id: 'conflict-1',
-      storyId: 'story-1',
+      scopeId: 'story-1',
       entityType: 'Story',
       entityId: 'story-1',
       reason: 'validation',

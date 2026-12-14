@@ -19,7 +19,7 @@ import { createPostgresSyncAdapter } from '../index';
 
 const characters = pgTable('characters', {
   id: text('id').primaryKey(),
-  storyId: text('story_id').notNull(),
+  scopeId: text('scope_id').notNull(),
   name: text('name').notNull(),
   version: integer('version').notNull(),
   isDeleted: boolean('is_deleted').notNull().default(false),
@@ -30,7 +30,7 @@ const characters = pgTable('characters', {
 
 const operationLogs = pgTable('operation_logs', {
   id: text('id').primaryKey(),
-  storyId: text('story_id').notNull(),
+  scopeId: text('scope_id').notNull(),
   userId: text('user_id').notNull(),
   operationVersion: integer('operation_version').notNull(),
   operationType: text('operation_type').notNull(),
@@ -62,12 +62,12 @@ async function createSubject() {
   await pool.query(`
     DROP TABLE IF EXISTS operation_logs, characters, stories;
     CREATE TABLE characters (
-      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, name TEXT NOT NULL,
+      id TEXT PRIMARY KEY, scope_id TEXT NOT NULL, name TEXT NOT NULL,
       version INTEGER NOT NULL, is_deleted BOOLEAN NOT NULL DEFAULT false,
       deleted_at TIMESTAMP, created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL
     );
     CREATE TABLE operation_logs (
-      id TEXT PRIMARY KEY, story_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      id TEXT PRIMARY KEY, scope_id TEXT NOT NULL, user_id TEXT NOT NULL,
       operation_version INTEGER NOT NULL, operation_type TEXT NOT NULL,
       entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, payload JSONB NOT NULL,
       entity_version INTEGER, client_operation_id TEXT,
@@ -85,7 +85,7 @@ async function createSubject() {
       table: operationLogs,
       columns: {
         id: operationLogs.id,
-        scopeId: operationLogs.storyId,
+        scopeId: operationLogs.scopeId,
         userId: operationLogs.userId,
         operationVersion: operationLogs.operationVersion,
         operationType: operationLogs.operationType,
@@ -142,7 +142,7 @@ describe.skipIf(!PG_URL)('@keres/charon-drizzle-postgres conformance (real Postg
         store: adapter.entityStore('Character'),
         scopeId: 'story-1',
         row: (over: Partial<Row> & { id: string }): Row => ({
-          storyId: 'story-1',
+          scopeId: 'story-1',
           name: 'Ada',
           version: 1,
           isDeleted: false,

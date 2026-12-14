@@ -25,7 +25,7 @@ import { parseJson } from '../core/conflictSnapshot';
 
 type Row = Record<string, unknown>;
 
-interface FakeStory extends ScopeSyncState {
+interface FakeScope extends ScopeSyncState {
   userId: string;
   lastOperationLog: number;
 }
@@ -35,23 +35,22 @@ const nextFakeId = (prefix: string) => `${prefix}-${String(++idCounter).padStart
 const at = (seconds: number) => new Date(1_700_000_000_000 + seconds * 1000);
 
 export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
-  public readonly stories = new Map<string, FakeStory>();
+  public readonly stories = new Map<string, FakeScope>();
   public readonly journal: LocalOperationRow[] = [];
   public readonly entities = new Map<string, Map<string, Row>>();
   public readonly conflicts: ConflictRow[] = [];
   public readonly registeredEntities = new Set<string>();
-  public readonly storyColumnEntities = new Set<string>();
+  public readonly scopeColumnEntities = new Set<string>();
   private clock = 0;
 
   // --- seeding helpers (test-facing) ---
 
-  public seedStory(over: Partial<FakeStory> & { id: string }): FakeStory {
-    const story: FakeStory = {
+  public seedScope(over: Partial<FakeScope> & { id: string }): FakeScope {
+    const story: FakeScope = {
       version: 1,
       lastServerSyncedLog: 0,
-      lastPublicFavoriteLog: 0,
+      extrasCursor: 0,
       myRole: 'owner',
-      favoriteBehavior: 'individual',
       userId: 'user-1',
       lastOperationLog: 0,
       ...over,
@@ -62,7 +61,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
 
   public seedOperation(over: Partial<LocalOperationRow> & { id: string }): LocalOperationRow {
     const row: LocalOperationRow = {
-      storyId: 'story-1',
+      scopeId: 'story-1',
       userId: 'user-1',
       operationVersion: this.journal.length + 1,
       operationType: 'create',
@@ -76,7 +75,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
       ...over,
     };
     this.journal.push(row);
-    const story = this.stories.get(row.storyId);
+    const story = this.stories.get(row.scopeId);
     if (story) story.lastOperationLog = Math.max(story.lastOperationLog, row.operationVersion);
     return row;
   }
@@ -88,9 +87,9 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     return row;
   }
 
-  public registerEntity(entityType: string, hasStoryColumn = true): void {
+  public registerEntity(entityType: string, hasScopeColumn = true): void {
     this.registeredEntities.add(entityType);
-    if (hasStoryColumn) this.storyColumnEntities.add(entityType);
+    if (hasScopeColumn) this.scopeColumnEntities.add(entityType);
     if (!this.entities.has(entityType)) this.entities.set(entityType, new Map());
   }
 
@@ -104,13 +103,13 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
 
   // --- ClientDatabasePort ---
 
-  public async story(scopeId: string): Promise<ScopeSyncState | undefined> {
+  public async scope(scopeId: string): Promise<ScopeSyncState | undefined> {
     return this.stories.get(scopeId);
   }
 
-  public async writeStorySyncState(
+  public async writeScopeSyncState(
     scopeId: string,
-    values: { lastServerSyncedLog?: number; lastPublicFavoriteLog?: number; myRole?: string },
+    values: { lastServerSyncedLog?: number; extrasCursor?: number; myRole?: string },
   ): Promise<void> {
     const story = this.stories.get(scopeId);
     if (story) Object.assign(story, values);
@@ -125,7 +124,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
   public async readPushable(scopeId: string): Promise<LocalOperationRow[]> {
     return this.sorted(
       this.journal.filter(
-        (row) => row.storyId === scopeId && !row.isSynced && row.conflictState === null,
+        (row) => row.scopeId === scopeId && !row.isSynced && row.conflictState === null,
       ),
     );
   }
@@ -138,7 +137,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     return this.sorted(
       this.journal.filter(
         (row) =>
-          row.storyId === scopeId &&
+          row.scopeId === scopeId &&
           row.entityType === entityType &&
           row.entityId === entityId &&
           !row.isSynced,
@@ -158,7 +157,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     return this.journal
       .filter(
         (row) =>
-          row.storyId === scopeId &&
+          row.scopeId === scopeId &&
           row.isSynced &&
           row.conflictState === null &&
           (row.serverOperationVersion ?? 0) > afterServerVersion,
@@ -174,7 +173,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
   ): Promise<boolean> {
     return this.journal.some(
       (row) =>
-        row.storyId === scopeId &&
+        row.scopeId === scopeId &&
         row.serverOperationVersion === serverOperationVersion &&
         row.isSynced &&
         row.entityType === entityType &&
@@ -190,7 +189,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     const versions = this.journal
       .filter(
         (row) =>
-          row.storyId === scopeId &&
+          row.scopeId === scopeId &&
           row.entityType === entityType &&
           row.entityId === entityId &&
           row.isSynced,
@@ -238,12 +237,12 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
   }
 
   public async appendRemote(operation: RemoteOperationWrite): Promise<void> {
-    const story = this.stories.get(operation.storyId);
+    const story = this.stories.get(operation.scopeId);
     const version = (story?.lastOperationLog ?? 0) + 1;
     if (story) story.lastOperationLog = version;
     this.journal.push({
       id: operation.id ?? nextFakeId('op'),
-      storyId: operation.storyId,
+      scopeId: operation.scopeId,
       userId: operation.userId,
       operationVersion: version,
       operationType: operation.operationType,
@@ -267,8 +266,8 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     return this.registeredEntities.has(entityType);
   }
 
-  public entityHasStoryColumn(entityType: string): boolean {
-    return this.storyColumnEntities.has(entityType);
+  public entityHasScopeColumn(entityType: string): boolean {
+    return this.scopeColumnEntities.has(entityType);
   }
 
   public entityColumns(
@@ -295,11 +294,11 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     if (row) Object.assign(row, fields);
   }
 
-  public async favoritesFingerprint(
+  public async scopeFingerprint(
     scopeId: string,
   ): Promise<{ count: number; maxVersion: number }> {
     const rows = [...(this.entities.get('Favorite')?.values() ?? [])].filter(
-      (row) => row.storyId === scopeId,
+      (row) => row.scopeId === scopeId,
     );
     return {
       count: rows.length,
@@ -327,7 +326,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     return this.conflicts
       .filter(
         (row) =>
-          row.storyId === scopeId &&
+          row.scopeId === scopeId &&
           row.status === 'pending' &&
           (!entityType || row.entityType === entityType) &&
           (!entityId || row.entityId === entityId),
@@ -348,7 +347,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
   public async detachLandedOperation(scopeId: string, operationId: string): Promise<boolean> {
     let changed = false;
     for (const conflict of this.conflicts) {
-      if (conflict.storyId !== scopeId || conflict.status !== 'pending') continue;
+      if (conflict.scopeId !== scopeId || conflict.status !== 'pending') continue;
       const ids = parseJson<string[]>(conflict.localOperationIds, []);
       if (!ids.includes(operationId)) continue;
       const remaining = ids.filter((id) => id !== operationId);
@@ -380,7 +379,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     if (typeof version !== 'number') return;
     for (const row of this.conflicts) {
       if (
-        row.storyId === scopeId &&
+        row.scopeId === scopeId &&
         row.entityType === entityType &&
         row.entityId === entityId &&
         row.status === 'pending' &&
@@ -411,7 +410,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
   ): Promise<ConflictRow | undefined> {
     return this.conflicts.find(
       (row) =>
-        row.storyId === scopeId &&
+        row.scopeId === scopeId &&
         row.entityType === entityType &&
         row.entityId === entityId &&
         row.status === 'pending',
@@ -420,7 +419,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
 
   public async listPending(scopeId?: string): Promise<ConflictRow[]> {
     return this.conflicts.filter(
-      (row) => row.status === 'pending' && (!scopeId || row.storyId === scopeId),
+      (row) => row.status === 'pending' && (!scopeId || row.scopeId === scopeId),
     );
   }
 
@@ -453,7 +452,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     if (story) story.lastOperationLog = version;
     this.journal.push({
       id: nextFakeId('op'),
-      storyId: input.scopeId,
+      scopeId: input.scopeId,
       userId: story?.userId ?? 'local_user',
       operationVersion: version,
       operationType: input.operationType,
@@ -526,7 +525,7 @@ export class FakeHandler implements ClientEntityHandler {
     table.set(update.id, {
       id: update.id,
       ...(update.data ?? {}),
-      ...(this.database.entityHasStoryColumn(this.entityName) ? { storyId: scopeId } : {}),
+      ...(this.database.entityHasScopeColumn(this.entityName) ? { scopeId: scopeId } : {}),
       version: update.version ?? 1,
     });
   }

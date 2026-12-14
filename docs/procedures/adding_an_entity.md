@@ -2,7 +2,7 @@
 
 A synchronized entity (a "thing a story owns": a character, a scene page, a song) lives in several places at once: the shared contract, the server, the device, the sync protocol, the package a story is exported in, the screens and the texts. Nothing in the code generates all of that for you, so this is the checklist. Do the steps in order; the tests named at the end fail with the name of whatever you forgot.
 
-Read first: [`docs/structure/file_structure.md`](../structure/file_structure.md) (where files go), [`docs/structure/conflict_resolution_client_strategy.md`](../structure/conflict_resolution_client_strategy.md) (how a change travels) and, for the rules of the log, [`docs/structure/project_plan.md`](../structure/project_plan.md).
+Read first: [`docs/structure/file_structure.md`](../structure/file_structure.md) (where files go), [`docs/structure/sync.md`](../structure/sync.md) (how a change travels) and, for the rules of the log, [`docs/structure/narrative-structure.md`](../structure/narrative-structure.md).
 
 A complete, recent example to copy from is **`ScenePage`**: search the repository for `ScenePage` / `scenePages` / `scene_page` to see every place it appears (about 17 source files, plus migrations, texts and tests). **`SceneMusic`** and **`Song`** are other full examples.
 

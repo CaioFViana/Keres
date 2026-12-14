@@ -367,11 +367,9 @@ O workflow `.github/workflows/pages.yml` constrói e publica a cada push em `mas
 A documentação técnica está em inglês. Quem chega agora deve começar por [CONTRIBUTING.md](CONTRIBUTING.md); os documentos ficam em `docs/`, em pastas por finalidade (`structure/`, `procedures/`, `compliance/`, `product/`, `legacy/`, `extras/`).
 
 - [Estrutura do monorepo e convenções de arquivos (onde vai um arquivo novo)](docs/structure/file_structure.md)
-- [Plano e arquitetura do projeto](docs/structure/project_plan.md)
-- [Fluxo de telas](docs/structure/screen_flow.md)
-- [Mecânicas de escolhas](docs/structure/choice_mechanics.md)
-- [Sistema de status e gráfico radar](docs/structure/stat_system.md)
-- [Sincronização e resolução de conflitos](docs/structure/conflict_resolution_client_strategy.md)
+- [Estrutura narrativa, catálogo de entidades, escolhas e status](docs/structure/narrative-structure.md)
+- [Fluxo de telas e tours guiados](docs/structure/screen_flow.md)
+- [Sincronização, resolução de conflitos e modos de falha](docs/structure/sync.md)
 
 ## Segurança operacional
 

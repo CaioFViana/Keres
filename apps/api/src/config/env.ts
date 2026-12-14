@@ -169,7 +169,7 @@ const envSchema = z.object({
    */
   /**
    * The payment connector this server sells plans through: the address of a separate service that speaks to one
-   * payment provider (see docs/compliance/payment_connectors.md). Absent, the server sells nothing and nothing about payments
+   * payment provider (see docs/compliance/payments.md). Absent, the server sells nothing and nothing about payments
    * is shown. It must be `https`, unless it is this machine (`localhost`) or `PAYMENT_CONNECTOR_ALLOW_INSECURE` says
    * the network between them can be trusted with what is not secret: every message is signed whatever the transport,
    * but only TLS keeps them private.

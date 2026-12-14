@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Phase 0 freezes the sync contract as a checklist: every failure mode in
- * `docs/structure/charon-failure-modes.md` must name at least one test, and no
- * entry may remain a known gap. This guard turns the document into a build
- * gate instead of prose that silently drifts.
+ * `docs/structure/sync.md` (the "Failure modes" section) must name at least one
+ * test, and no entry may remain a known gap. This guard turns the document
+ * into a build gate instead of prose that silently drifts.
  */
 
 const ROOT = resolve(__dirname, '../../../..');
-const CHECKLIST = join(ROOT, 'docs/structure/charon-failure-modes.md');
+const CHECKLIST = join(ROOT, 'docs/structure/sync.md');
 const TEST_FILE = /\.test\.tsx?$/;
 
 function collectTestBasenames(directory: string): Set<string> {

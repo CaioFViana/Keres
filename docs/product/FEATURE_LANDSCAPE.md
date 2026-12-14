@@ -287,7 +287,7 @@ planning documents, not a replacement for dedicated cartography or campaign-publ
 
 ## 10. 2026-10-20 capability record
 
-The 1.10 release (patch notes: `PATCH_NOTES_1.10.md`) widened the product beyond the September audit. What is
+The 1.10 release (patch notes: `docs/legacy/PATCH_NOTES_1.10.md`) widened the product beyond the September audit. What is
 implemented, and where it is recorded in detail (`docs/product/feature_inventory.md`):
 
 - **Arcs as works with a medium.** Each Arc has a medium, vocabulary, author, cover and page format and can

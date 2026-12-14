@@ -190,7 +190,7 @@ non-consensual imagery carries the diligent-removal duty (Marco Civil Art. 21).
 ## Self-hoster checklist
 
 For servers run by someone other than the Keres team. Work through it before
-the server opens. The reviewer handbook is `docs/compliance/age_verification_reviewer.md`.
+the server opens. The reviewer handbook is the final section of `docs/compliance/age_verification.md`.
 
 1. **Choose the mode** (`AGE_VERIFICATION_MODE`):
    - `required`: new accounts are created pending and become active only when

@@ -245,6 +245,12 @@ export function buildMainDrawerMenu({
     },
     { id: 'HelpDrawer', route: 'HelpDrawer', label: t('help_title'), icon: 'help-circle-outline' },
     {
+      id: 'StoryServerReLoginDrawer',
+      route: 'StoryServerReLoginDrawer',
+      label: t('server_relogin_title'),
+      icon: 'log-in-outline',
+    },
+    {
       id: 'StorySelection',
       route: 'StorySelection',
       label: t('story_selection_title'),

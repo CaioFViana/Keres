@@ -50,6 +50,7 @@ import NoteFormScreen from '@/src/screens/notes/NoteFormScreen';
 import NotesScreen from '@/src/screens/notes/NoteListScreen';
 import OperationLogDetailScreen from '@/src/screens/operation-log/OperationLogDetailScreen';
 import OperationLogScreen from '@/src/screens/operation-log/OperationLogListScreen';
+import StoryServerReLoginScreen from '@/src/screens/enter-stack/servers/StoryServerReLoginScreen';
 import StoryAnalysisScreen from '@/src/screens/main-story-stack/StoryAnalysisScreen';
 import StoryEntityCountScreen from '@/src/screens/main-story-stack/StoryEntityCountScreen';
 import PlotDetailScreen from '@/src/screens/plots/PlotDetailScreen';
@@ -467,6 +468,32 @@ export const CommentsStackNavigator = () => {
     <CommentsStack.Navigator screenOptions={{ headerShown: false }}>
       <CommentsStack.Screen name="CommentsList" component={CommentListScreen} />
     </CommentsStack.Navigator>
+  );
+};
+//#endregion
+//#region ServerReLogin
+
+/**
+ * The re-login inside a story: a one-screen stack renewing the story's own server. No list
+ * behind it, because no server is to be chosen here - and its own stack (not the
+ * story-selection drawer's re-login screens reused) so its back behaviour is this drawer's:
+ * the screen is the root, hardware back falls to the drawer history.
+ */
+const ServerReLoginInStoryStack = createNativeStackNavigator<ServerReLoginInStoryStackParamList>();
+
+export type ServerReLoginInStoryStackParamList = {
+  StoryServerReLogin: undefined;
+};
+
+export const ServerReLoginInStoryStackNavigator = () => {
+  useBackButtonHandler();
+  return (
+    <ServerReLoginInStoryStack.Navigator screenOptions={{ headerShown: false }}>
+      <ServerReLoginInStoryStack.Screen
+        name="StoryServerReLogin"
+        component={StoryServerReLoginScreen}
+      />
+    </ServerReLoginInStoryStack.Navigator>
   );
 };
 //#endregion

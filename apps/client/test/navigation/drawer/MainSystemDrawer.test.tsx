@@ -221,6 +221,10 @@ jest.mock('@/src/screens/global-search/GlobalSearchScreen', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('@/src/screens/enter-stack/servers/StoryServerReLoginScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('@/src/screens/item-journeys/ItemJourneyDetailScreen', () => ({
   __esModule: true,
   default: () => null,
@@ -451,7 +455,7 @@ it('leaves the story on screen when its access is lost, and only that story', as
 async function renderDrawer() {
   await render(<MainSystemDrawer />);
   // The customization stack is gone: arcs, calendars and stats have a stack each, the rest went to the settings.
-  expect(mockDrawerScreens).toHaveLength(26);
+  expect(mockDrawerScreens).toHaveLength(27);
 }
 
 it('configures a compact, front drawer and preserves the current story as its dashboard title', async () => {

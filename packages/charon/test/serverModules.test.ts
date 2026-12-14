@@ -386,6 +386,19 @@ describe('writtenPayload and wholeRowPayload', () => {
     expect(payload).toEqual({ title: 'Stored', isDeleted: false, ghost: 'x' });
   });
 
+  it('strips the host-named scope column from whole-row payloads', () => {
+    const payload = writtenPayload(
+      handler,
+      update({ type: 'delete', changes: undefined }),
+      { id: 'chapter-1', title: 'Old', version: 4 },
+      { id: 'chapter-1', storyId: 'story-1', title: 'Final', version: 5, isDeleted: true },
+      'ana',
+      'storyId',
+    );
+    expect(payload).toEqual({ id: 'chapter-1', title: 'Final', isDeleted: true });
+    expect(payload).not.toHaveProperty('storyId');
+  });
+
   it('records nothing when rows are missing or the operation carries no content', () => {
     expect(writtenPayload(handler, update(), undefined, undefined, 'ana')).toBeUndefined();
     expect(

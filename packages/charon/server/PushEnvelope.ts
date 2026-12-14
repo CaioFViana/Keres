@@ -86,9 +86,10 @@ export function wholeRowPayload(
   update: SyncOperation,
   before: SyncValues | undefined,
   after: SyncValues | undefined,
+  scopeColumnName?: string,
 ): Record<string, unknown> | undefined {
   if (!before || !after) return undefined;
-  const content = omitSyncImmutableFields(serializeSyncEntity(after));
+  const content = omitSyncImmutableFields(serializeSyncEntity(after), scopeColumnName);
   if (update.type === 'delete' && handler.isDeletedRow(after)) {
     return { id: update.id, ...content, isDeleted: true };
   }
@@ -111,8 +112,9 @@ export function writtenPayload(
   before: SyncValues | undefined,
   after: SyncValues | undefined,
   actingUserId: string,
+  scopeColumnName?: string,
 ): Record<string, unknown> | undefined {
-  const whole = wholeRowPayload(handler, update, before, after);
+  const whole = wholeRowPayload(handler, update, before, after, scopeColumnName);
   if (whole) return whole;
   if (!after || (update.type !== 'create' && update.type !== 'update')) return undefined;
   const logged = handler.sanitizePayloadForLog(update, actingUserId);

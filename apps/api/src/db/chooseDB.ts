@@ -66,8 +66,7 @@ export function createSyncAdapter(
       name,
       {
         naturalKey: naturalKeys[name] ?? [],
-        columns:
-          'storyId' in getTableColumns(table as never) ? { scopeId: 'storyId' } : undefined,
+        columns: 'storyId' in getTableColumns(table as never) ? { scopeId: 'storyId' } : undefined,
       },
     ]),
   );

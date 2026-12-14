@@ -294,9 +294,7 @@ export class FakeDatabase implements ClientDatabasePort, ConflictStorePort {
     if (row) Object.assign(row, fields);
   }
 
-  public async scopeFingerprint(
-    scopeId: string,
-  ): Promise<{ count: number; maxVersion: number }> {
+  public async scopeFingerprint(scopeId: string): Promise<{ count: number; maxVersion: number }> {
     const rows = [...(this.entities.get('Favorite')?.values() ?? [])].filter(
       (row) => row.scopeId === scopeId,
     );

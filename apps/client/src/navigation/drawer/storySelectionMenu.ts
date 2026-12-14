@@ -67,6 +67,12 @@ export function buildStorySelectionMenu({
           icon: 'server-outline',
         },
         {
+          id: 'ServerReLoginDrawer',
+          route: 'ServerReLoginDrawer',
+          label: t('server_relogin_title'),
+          icon: 'log-in-outline',
+        },
+        {
           id: 'ShowcaseDrawer',
           route: 'ShowcaseDrawer',
           label: t('showcase_title'),

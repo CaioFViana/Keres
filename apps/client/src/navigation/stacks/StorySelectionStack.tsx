@@ -40,6 +40,8 @@ import ServerManagementScreen from '@/src/screens/enter-stack/servers/ServerMana
 import ServerPaymentHistoryScreen from '@/src/screens/enter-stack/servers/ServerPaymentHistoryScreen';
 import ServerPlanScreen from '@/src/screens/enter-stack/servers/ServerPlanScreen';
 import ServerRegistrationScreen from '@/src/screens/enter-stack/servers/ServerRegistrationScreen';
+import { ServerReLoginStackNavigator } from './ServerReLoginStack';
+import type { ServerReLoginStackParamList } from './ServerReLoginStack';
 import ServerVerificationScreen from '@/src/screens/enter-stack/servers/ServerVerificationScreen';
 import StoryFormScreen from '@/src/screens/enter-stack/story-entry/StoryFormScreen';
 import StorySelectionScreen from '@/src/screens/enter-stack/story-entry/StorySelectionScreen';
@@ -52,6 +54,8 @@ import {
   useDrawerChrome,
 } from '@/src/navigation/drawer/drawerHeaderOptions';
 import { drawerItemListeners } from '@/src/navigation/drawer/drawerInteraction';
+
+export type { ServerReLoginStackParamList };
 
 export type StorySelectionMainStackParamList = {
   StorySelectionScreen: undefined;
@@ -150,6 +154,7 @@ export type SettingsStackParamList = {
 export type StorySelectionDrawerParamList = {
   StorySelectionMain: NavigatorScreenParams<StorySelectionMainStackParamList>;
   ServerManagementDrawer: NavigatorScreenParams<ServerManagementStackParamList>;
+  ServerReLoginDrawer: NavigatorScreenParams<ServerReLoginStackParamList>;
   FriendshipDrawer: NavigatorScreenParams<FriendshipStackParamList>;
   ImportStory: undefined;
   ExampleStories: undefined;
@@ -171,6 +176,7 @@ const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
 const storySelectionStackRootScreens = new Set([
   'StorySelectionScreen',
   'ServerManagement',
+  'ServerReLoginList',
   'FriendshipList',
   'PackList',
   'ShowcaseHome',
@@ -533,6 +539,16 @@ const StorySelectionNavigator = () => {
                 drawerIcon: ({ color, size }) => <ServerDrawerIcon color={color} size={size} />,
               }}
               listeners={drawerItemListeners('ServerManagementDrawer', 'ServerManagement')}
+            />
+            <Drawer.Screen
+              name="ServerReLoginDrawer"
+              component={ServerReLoginStackNavigator}
+              options={{
+                title: t('server_relogin_title'),
+                drawerLabel: t('server_relogin_title'),
+                drawerIcon: drawerIcon('log-in-outline'),
+              }}
+              listeners={drawerItemListeners('ServerReLoginDrawer', 'ServerReLoginList')}
             />
             <Drawer.Screen
               name="ShowcaseDrawer"

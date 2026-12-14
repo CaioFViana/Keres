@@ -49,6 +49,7 @@ describe('the story menu model', () => {
     expect(build().footer.map((leaf) => leaf.id)).toEqual([
       'StorySettings',
       'HelpDrawer',
+      'StoryServerReLoginDrawer',
       'StorySelection',
     ]);
   });

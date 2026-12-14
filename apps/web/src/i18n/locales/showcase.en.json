@@ -108,35 +108,6 @@
     "intro": "Official announcements written by the people who run this server. They are not stories and carry no author's timeline: they belong to the server.",
     "empty": "Nothing has been announced here yet."
   },
-  "timeline": {
-    "eyebrow": "From the authors writing here",
-    "title": "Timeline",
-    "intro": "Posts by the people who publish on this server: teasers, work in progress and word to their readers, newest first.",
-    "empty": "Nobody has posted here yet."
-  },
-  "post": {
-    "adminBadge": "Admin",
-    "edited": "Edited",
-    "editedOn": "Edited {{date}}",
-    "referencedStory": "Story",
-    "reactions": "Reactions",
-    "signInToReact": "Sign in to react",
-    "adultHint": "Signed-in verified adults can also see adults-only posts here, once they turn on adults-only content in their app profile.",
-    "loading": "Loading…",
-    "loadFailed": "Could not load the posts.",
-    "notFound": "This post is not here - it may be a draft, hidden, or adults-only for you.",
-    "backToNews": "← All news",
-    "backToTimeline": "← Timeline",
-    "showMore": "Show more posts",
-    "reaction": {
-      "like": "Like",
-      "love": "Love",
-      "fire": "Fire",
-      "applause": "Applaud",
-      "wow": "Mind-blown",
-      "joy": "Joy"
-    }
-  },
   "pack": {
     "back": "← All packs",
     "version": "v{{version}}",
@@ -225,6 +196,29 @@
     "loadFailed": "Could not load the packs.",
     "empty": "Nobody has shared a pack here yet."
   },
+  "post": {
+    "adminBadge": "Admin",
+    "edited": "Edited",
+    "editedOn": "Edited {{date}}",
+    "referencedStory": "Story",
+    "reactions": "Reactions",
+    "signInToReact": "Sign in to react",
+    "adultHint": "Signed-in verified adults can also see adults-only posts here, once they turn on adults-only content in their app profile.",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the posts.",
+    "notFound": "This post is not here - it may be a draft, hidden, or adults-only for you.",
+    "backToNews": "← All news",
+    "backToTimeline": "← Timeline",
+    "showMore": "Show more posts",
+    "reaction": {
+      "like": "Like",
+      "love": "Love",
+      "fire": "Fire",
+      "applause": "Applaud",
+      "wow": "Mind-blown",
+      "joy": "Joy"
+    }
+  },
   "reader": {
     "back": "← Back to the story",
     "loading": "Opening…",
@@ -276,5 +270,11 @@
     "system": "Theme: System",
     "light": "Theme: Light",
     "dark": "Theme: Dark"
+  },
+  "timeline": {
+    "eyebrow": "From the authors writing here",
+    "title": "Timeline",
+    "intro": "Posts by the people who publish on this server: teasers, work in progress and word to their readers, newest first.",
+    "empty": "Nobody has posted here yet."
   }
 }

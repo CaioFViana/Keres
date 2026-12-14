@@ -11,7 +11,6 @@ import { logger } from '@/src/utils/logging/logger';
 import { cloneConflictBoard } from './boardConflictClone';
 import { cloneConflictSketch } from './sketchConflictClone';
 import { KERES_ARRANGED } from './clientSyncAdapters';
-import { createConflictStore } from './conflictStore';
 import { isRoutePathConflict, landRoutePath } from './routePathDecision';
 import { createSyncDatabase } from './syncDatabase';
 import type { WireValues } from '@/src/types/wireValues';
@@ -99,7 +98,7 @@ const toAppPendingConflict = (conflict: GenericPendingConflict): PendingConflict
 
 export const createSyncConflictService = (db: AppDrizzleClient): SyncConflictService => {
   const coordinator: ConflictCoordinatorService = createConflictCoordinator({
-    store: createConflictStore(db),
+    store: createSyncDatabase(db),
     database: () => createSyncDatabase(db),
     events: entityEventEmitter as never,
     logger,

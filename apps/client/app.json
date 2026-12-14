@@ -44,6 +44,9 @@
       "expo-video",
       "expo-audio",
       "expo-asset",
+      "expo-image",
+      "expo-sharing",
+      "expo-status-bar",
       "./plugins/withCleartextTraffic"
     ],
     "experiments": {

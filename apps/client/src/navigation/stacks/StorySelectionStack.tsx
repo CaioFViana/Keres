@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import FriendshipDrawerIcon from '@/src/components/features/messages/FriendshipDrawerIcon';
 import ServerDrawerIcon from '@/src/components/features/messages/ServerDrawerIcon';
 import StorySelectionMenu from '@/src/components/common/navigation/SelectionDrawerMenu/SelectionDrawerMenu';
+import { useHasRegisteredServers } from '@/src/screens/enter-stack/servers/useHasRegisteredServers';
 import ResizableDrawerContent from '@/src/components/common/navigation/ResizableDrawerContent/ResizableDrawerContent';
 import ShippedPacksInstallerOverlay from '@/src/components/features/packs/ShippedPacksInstallerOverlay';
 import { isServerless } from '@/src/utils/platform/clientFlavor';
@@ -456,6 +457,7 @@ const SettingsStackNavigator = () => {
 };
 
 const StorySelectionNavigator = () => {
+  const hasServers = useHasRegisteredServers();
   const chrome = useDrawerChrome();
   const { t, isCompact, isWide, drawerWidth, setDrawerWidth, maximumWidth } = chrome;
   const drawerIcon = (name: keyof typeof Ionicons.glyphMap) =>
@@ -480,6 +482,7 @@ const StorySelectionNavigator = () => {
               state={props.state}
               navigation={props.navigation}
               drawerId="story-selection"
+              hasServers={hasServers}
             />
           </ResizableDrawerContent>
         )}

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildStorySelectionMenu } from '@/src/navigation/drawer/storySelectionMenu';
 
-const build = (serverless = false) => buildStorySelectionMenu({ t: (key) => key, serverless });
+const build = (serverless = false, hasServers = true) =>
+  buildStorySelectionMenu({ t: (key) => key, serverless, hasServers });
 
 describe('the menu outside a story', () => {
   it('has the stories on top, then what starts a story, then the server, with help and settings below', () => {
@@ -23,6 +24,19 @@ describe('the menu outside a story', () => {
       'FriendshipDrawer',
     ]);
     expect(menu.footer.map((leaf) => leaf.id)).toEqual(['HelpDrawer', 'Settings']);
+  });
+
+  it('offers the re-login only when a server is registered', () => {
+    const withServer = build().groups.find((group) => group.id === 'server')!;
+    expect(withServer.leaves.map((leaf) => leaf.id)).toContain('ServerReLoginDrawer');
+
+    const withoutServer = build(false, false).groups.find((group) => group.id === 'server')!;
+    expect(withoutServer.leaves.map((leaf) => leaf.id)).toEqual([
+      'ServerManagementDrawer',
+      'ShowcaseDrawer',
+      'NewsDrawer',
+      'FriendshipDrawer',
+    ]);
   });
 
   it('leaves the server group out of a build with no server', () => {

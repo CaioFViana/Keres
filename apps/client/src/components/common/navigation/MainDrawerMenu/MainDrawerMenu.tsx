@@ -40,12 +40,13 @@ const MainDrawerMenu: React.FC<MainDrawerMenuProps> = ({
   const { term } = useStoryVocabulary();
   const showLiteraryDevices = useUserSettingsStore((settings) => settings.suggestLiteraryDevices);
   const storyId = useStoryStore((current) => current.selectedStory?.id);
+  const hasStoryServer = useStoryStore((current) => current.selectedStory?.serverId != null);
   const { route: focusedRoute, focus } = nestedFocusOf(state);
   const badges = useStoryMenuBadges(storyId, `${focusedRoute}:${focus.screen ?? ''}`);
 
   const menu = useMemo(
-    () => buildMainDrawerMenu({ t: (key) => t(key), term, showLiteraryDevices }),
-    [t, term, showLiteraryDevices],
+    () => buildMainDrawerMenu({ t: (key) => t(key), term, showLiteraryDevices, hasStoryServer }),
+    [t, term, showLiteraryDevices, hasStoryServer],
   );
 
   const styles = useMemo(

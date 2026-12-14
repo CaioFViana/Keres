@@ -54,7 +54,7 @@ Media: a Gallery create/update with a hash **already existing in storage** only 
 
 ## Client
 
-`SyncEngineService.performSync`:
+`ClientSyncEngine.performSync` (inherited by `SyncEngineService`):
 
 - Story policy mutations (`type`, `favoriteBehavior`, `allowReaderComments`) and the story's delete/unlink are refused locally if the role is not `owner` (`assertStoryIsOwned` / `StoryService.updateStory` / `convertStoryType`), so as not to queue a push the server would refuse forever. A writer can still edit content.
 - The pull runs in pages until the response comes back incomplete. The cursor only advances to the last **applied** operation. A failure in the middle of a page does **not** skip the operation: the cycle stops on it.

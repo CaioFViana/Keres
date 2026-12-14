@@ -40,7 +40,7 @@ Off your own machine everything must be `https`; the clocks on both sides must b
 
 ```
 bun run payments:local            # starts both, creates the Free and Pro plans, keeps running (Ctrl+C stops it)
-bun run payments:local --smoke    # starts both, runs the whole flow once and exits (12 checks)
+bun run payments:local --smoke    # starts both, runs the whole flow once and exits (14 checks)
 ```
 
 What it does (none of this touches your `.env` files):
@@ -51,9 +51,9 @@ What it does (none of this touches your `.env` files):
 - the six keys above, made up and already matched; plans **Free** (default) and **Pro** (R$ 25/month, R$ 250/year, store product
   `pro_monthly`).
 
-### With your own `.env` files (the test ones already in the repository)
+### With your own `.env` files (test values)
 
-`apps/api/.env` (the `PAYMENT_*` block at the end) and `apps/payments/.env` already hold matched test values. Two commands prove it:
+`apps/api/.env` is tracked with test values (the `PAYMENT_*` block at the end); `apps/payments/.env` holds matched test values on this machine — on a fresh clone, copy `apps/payments/.env.example` to `.env` first. Two commands prove it:
 
 ```
 bun run payments:env-check                        # reads both files and checks the pair (keys, addresses, mock only on loopback)

@@ -12,7 +12,7 @@ How Keres is tested, what the coverage floors mean and how to add a test. The hi
 | `bun run --cwd apps/desktop test:sqlite-web` | The desktop app's web SQLite in Electron (wa-sqlite over OPFS with `SharedArrayBuffer`, behind the `app://` protocol's COOP/COEP headers): a long result comes back whole, a SQL error keeps its message, and a story import replaces what an interrupted one left behind. It builds the client with the probe in it first (`EXPO_PUBLIC_SQLITE_WEB_SMOKE_TEST`). **That flag is inlined at build time: a Metro cache left by an earlier export keeps the old value and the run times out**, so after any other export build with `expo export -p web --clear`. Runs in CI as `desktop-sqlite-smoke`, under `xvfb`. |
 | `bun run --cwd apps/e2e test:pages` | The web client's build in a real browser (Playwright), served like GitHub Pages serves it: boot under the Pages path, the service worker that isolates the page, the WASM SQLite, a first story that survives a reload. Build first: `bun run --cwd apps/client build:pages` with `KERES_WEB_BASE_URL=/Keres/client`; `E2E_CHANNEL=chrome` uses the installed Chrome instead of downloading Chromium. Runs in CI as the `e2e-web` job. |
 | `bun run --cwd apps/e2e test:online` | The client a person uses with a server, in two browser profiles of one account against the real API on a throwaway SQLite database (`apps/e2e/api-server.ts`, port 3399): sign-up, a story sent to the server, the pull on sign-in on the second device, and each device seeing the other's edit. Build first: `bun run --cwd apps/client build:hosted` (the API serves `dist-hosted` at `/client`). Runs in CI as `e2e-online`. |
-| `bun run test:charon-fuzz-api` | The client's sync engine against the real API (Postgres up first): three devices edit one story at random and must converge. Runs in CI as the `charon-fuzz` job; `CHARON_FUZZ_SEEDS=200` for a deeper local run. |
+| `bun run test:charon-fuzz-api` | The client's Charon sync engine against the real API (Postgres up first): three devices edit one story at random and must converge. Runs in CI as the `charon-fuzz` job; `CHARON_FUZZ_SEEDS=200` for a deeper local run. |
 | `bun run test:charon-db` | The Postgres and MySQL Charon adapters against their real databases, required: brings `postgres-test` and `mysql-test` up with docker compose, runs both packages with `KERES_CHARON_REQUIRE_DB=1` (a missing URL fails instead of skipping), and brings them down. With both `KERES_CHARON_CONFORMANCE_*_URL` variables already set (the CI services) it leaves compose alone. |
 | `bun run test:integration` | API integration tests on a real Postgres and a real SQLite. Start the disposable database first: `docker compose -f apps/api/docker-compose.test.yml up -d`. |
 | `bun run check` | Formatting and static checks for the whole repository (Biome). |
@@ -46,7 +46,7 @@ The API figure that counts is the **union** of its unit and integration suites: 
 | `bun run lint` | The linter of each package (ESLint for the client and the admin panel, Biome elsewhere). |
 | `bun run check` | Formatting for the whole repository, and the Biome rules where they are enabled. |
 | `bun run deps:audit` | A workspace with its own copy of `zod`, `drizzle-orm`, `elysia`, `typescript` or `react` in `bun.lock`. Two copies make the compiler instantiate every shared type twice; the API's typecheck ran out of its heap over exactly that. Runs in CI next to `knip`. |
-| `bun run docs:audit` | A path in backticks or a relative link in `README.md`, `CONTRIBUTING.md`, `docs/` (history in `docs/decisions/` and `docs/extras/` aside) and the workspaces' READMEs that points at a file or folder that no longer exists. Run in CI next to `knip`. |
+| `bun run docs:audit` | A path in backticks or a relative link in `README.md`, `CONTRIBUTING.md`, `docs/` (history in `docs/legacy/` and `docs/extras/` aside) and the workspaces' READMEs that points at a file or folder that no longer exists. Run in CI next to `knip`. |
 | `bun run knip` | Unused files, exports and types; dependencies that are used but not declared (or declared and not used); binaries nobody declared. Configured in `knip.json` and run in CI. |
 
 Read a `knip` finding as a question, not an order. It does not see code that is loaded by name or by path, so check with `grep` before deleting anything. The exceptions in `knip.json` are the cases it cannot see, each with its reason:
@@ -67,7 +67,7 @@ A module is ranked by three questions, not by how much code it is:
 
 | Rank | Kind of code | Why |
 | --- | --- | --- |
-| 0 | Sync engine, conflict resolution, sync handlers (both sides) | The only code that can destroy work the user already saved, on a machine they are not looking at. |
+| 0 | Charon sync engine, conflict resolution, sync handlers (both sides) | The only code that can destroy work the user already saved, on a machine they are not looking at. |
 | 1 | Export/import, story-management services | They write the writer's data, and a dropped field is a valid payload. |
 | 2 | Permissions, tier limits, auth, token vault, media transfer | Wrong answers are silent too, but the server is a second line of defence for most. |
 | 3 | Hooks, stores, navigation | Screen logic without the screen; cheap to test with `renderHook`. |
@@ -103,8 +103,11 @@ One global floor per workspace cannot say "sync is held to a higher standard", s
 | API export/import | 97% |
 | Shared | 93.2% |
 | Admin | 96.8% |
+| Payments | 80% |
 | Desktop | 95.3% |
 | Site | 96.2% |
+
+`apps/verification` runs `test:coverage` with no floor yet; it is the one package outside the ratchet.
 
 The file is the source of truth; this table is a snapshot of 2026-10-20.
 

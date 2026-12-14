@@ -14,9 +14,12 @@ placement rules).
 
 ---
 
-## 1. What exists today
+## 1. What existed before the extraction (snapshot)
 
-The synchronization engine is not one module. It is a protocol split across six homes:
+> Historical snapshot, recorded before the extraction began; sizes and homes below describe the
+> pre-extraction state, not the current one. The engine now lives in `packages/charon*`.
+
+The synchronization engine was not one module. It was a protocol split across six homes:
 
 | Home | Size | What it owns |
 | --- | --- | --- |
@@ -119,8 +122,8 @@ not operations. It must keep working exactly like that after the move, so the li
 2. **Keres Charon is an independent, publishable library family.**
    It is not merely an in-repo helper. It must be consumable outside the monorepo, so it must have
    no imports from `apps/*` or `@keres/shared`, no Keres vocabulary in its public API, and a
-   publishable build artifact. During incubation it stays `private` and source-consumed like
-   `@keres/shared`; publication flips it to a built `dist` package with optional peers. §4 covers
+   publishable build artifact. It shipped source-consumed like `@keres/shared` during incubation
+   and is now a built `dist` package with optional peers (`publishConfig`, no `private` field). §4 covers
    the mechanics and the repository changes this requires.
 
 3. **License stays MPL-2.0**, matching the repository. The library is published under the same
@@ -992,7 +995,7 @@ Any project can implement this contract in ~30 lines of server code. No codec is
 #### Tier 1/2 — `defineWireCodec`
 
 ```ts
-import { defineWireCodec } from '@keres/charon/codec';
+import { defineWireCodec } from '@keres/charon/client';
 import type { StoryUpdate, SyncPushResult } from '@keres/shared';
 
 export const keresV1Codec = defineWireCodec<StoryUpdate, SyncPushResult>({
@@ -1484,7 +1487,7 @@ client convergence suites (42 tests, including the 24-seed fuzz) pass against it
 - The `examples/todo` example must build and run from the packed tarball.
 - Delete re-export shims and dead env plumbing.
 - Update `file_structure.md`, `project_plan.md`, `conflict_resolution_client_strategy.md`,
-  `charon-failure-modes.md`, `testing.md` and `add_an_entity.md`.
+  `charon-failure-modes.md`, `testing.md` and `adding_an_entity.md`.
 - Update `knip.json`, `scripts/test-report.ts`, `scripts/lib/packages.ts`,
   `scripts/coverage-thresholds.json` and the CI matrices.
 - **Exit:** `bun run test:report` includes the sync family; all floors met; `npm pack` and the
@@ -2015,7 +2018,7 @@ The deferred codegen (§14.6) is a future maintenance option, not an open decisi
   `scripts/test-report.ts`, `scripts/coverage-thresholds.json` and the CI matrices.
 - Docs updated: `file_structure.md`, `project_plan.md`,
   `conflict_resolution_client_strategy.md`, `charon-failure-modes.md`, `testing.md`,
-  `add_an_entity.md`.
+  `adding_an_entity.md`.
 
 ---
 

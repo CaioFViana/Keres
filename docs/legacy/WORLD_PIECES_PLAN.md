@@ -1,8 +1,12 @@
 # World Pieces
 
+**Status:** implemented as a compatibility alias — `WorldPiece` is the public name of the
+`WorldRule` entity (`WorldPiece` section type in `packages/shared/entities/narrative/WorldRule.ts`;
+the `world_rules` table name is retained).
+
 ## Decision
 
-Keres will replace the narrowly named `WorldRule` with one persistent, story-owned
+Keres replaces the narrowly named `WorldRule` with one persistent, story-owned
 entity: `WorldPiece`. Existing World Rules are preserved and become World Pieces
 in the **Rules** section. This is a rename and extension of one model, not four
 parallel entity types; existing pieces therefore keep their IDs and their related
@@ -24,7 +28,7 @@ version and tombstone) plus:
 - `section`: a fixed drawer-organising value: `rule`, `fauna`, `flora`,
   `mythology`, `people`, `knowledge` or `other`;
 - `type`: optional free text, offered from the section-scoped suggestion catalogue;
-- `name`, `description`, `category`, `behavior`, `usability`, `danger`,
+- `title`, `description`, `category`, `behavior`, `usability`, `danger`,
   `isFavorite` and `extraNotes`.
 
 The fixed Section keeps the drawer legible. The optional Type remains owned by

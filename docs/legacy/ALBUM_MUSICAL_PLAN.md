@@ -16,7 +16,7 @@ Phases 1, 2, 3a and 3b done; of phase 4 only the music sheet. All in unsigned co
 | Part | State | Where |
 |---|---|---|
 | Phase 1: `SceneMusic` (link to Gallery media), role, cue, integrity findings | done | `SceneMusicScreen`, `useSceneMusic` |
-| Phase 2: `Song` (ChordPro lead sheet, sections, transpose with undo, syllable count, translation, ChordPro import/export), `sections` on the link, global search in the lyrics, Gallery owning `Song`, publication (appendix or after the scene; screenplay as Fountain lyrics), Story Analysis (deleted target, vanished section, whole song because of a vanished section, repeated label, mismatched translation, unused song), warning on exporting whole printed songs, example in Alice | done | `SongEditorScreen`, `musicChecks.ts`, `songPrint.ts` |
+| Phase 2: `Song` (ChordPro lead sheet, sections, transpose with undo, syllable count, translation, ChordPro import/export), `sections` on the link, global search in the lyrics, Gallery owning `Song`, publication (appendix or after the scene; screenplay as Fountain lyrics), Story Analysis (deleted target, vanished section, whole song because of a vanished section, repeated label, mismatched translation, unused song), warning on exporting whole printed songs, example in Alice (suggesting the scene's duration from the song: not done) | done | `SongEditorScreen`, `musicChecks.ts`, `songPrint.ts` |
 | Phase 3a: melody (closed ABC subset, one per section with inheritance), alignment with syllables, 2-octave keyboard, synthetic voice (hum, "ah", "la"), sliced WAV with hash cache (20 MB), karaoke, MIDI and ABC | done | `melody.ts`, `timeline.ts`, `voice.ts`, `SongAudioService.ts`, `MelodyPanel.tsx` |
 | Phase 3b: chord accompaniment (guitar, harp, piano, violin; waltz, ballad, march, lullaby), alone when there is no melody | done | `accompaniment.ts`, `instruments.ts` |
 | Phase 4: music sheet (CSV and Markdown) | done | `cueSheet.ts`, `CueSheetService.ts` |
@@ -261,7 +261,7 @@ lyrics) for a composer, linking a song to who sings it.
 
 ## Story Analysis
 
-The module (`apps/client/src/utils/storyAnalysis/`) separates **integrity** (a reference to something that does not
+The module (`apps/client/src/utils/analysis/`, checks in `checks/musicChecks.ts`) separates **integrity** (a reference to something that does not
 exist; true in any work, always on) from **opinion** (behind `completenessChecks`,
 off by default). The orphan section is integrity, and the rest of music splits the same way. A new file `musicChecks.ts`, category
 `'music'`, `analysis_*` keys with EN/PT text, findings anchored on the **scene** (already navigable) so as not to

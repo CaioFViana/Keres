@@ -89,7 +89,7 @@ update an existing Route), which writes the selected sequence of visits and Choi
 
 ## Shared narrative projection
 
-Introduce a pure shared package utility, tentatively `buildNarrativeProjection`. It receives
+Introduce a pure shared package utility, `buildNarrativeProjection` (`packages/shared/utils/narrativeProjection.ts`). It receives
 active Scenes, Chapters, Events and Choices and returns only derived information. Screens must use
 this projection rather than inventing local sorting rules.
 
@@ -147,7 +147,7 @@ not be one definition of a layer for maps and another for Plot matrix columns or
 | Surface | Linear presentation | Branching presentation |
 | --- | --- | --- |
 | Plot list/form | Same feature | Same feature |
-| Scene form | Plot membership editor | Same editor |
+| Scene form | Membership lives in the Plot form (`PlotSceneManager`), not the Scene form — see "Implementation status" | Same Plot editor |
 | Plot detail | Scenes in narrative order | “Scenes in this Plot, organised by graph flow”; show layer/component context where useful |
 | Plot matrix | Scenes in narrative order, grouped by Chapter | Scenes grouped by graph layer and component; Chapter remains a secondary colour/grouping cue |
 | Coverage | Narrative coverage | **Plot distribution**: scenes in the Plot / all active scenes, optionally reachable-only or detached-only |

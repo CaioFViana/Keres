@@ -40,7 +40,8 @@ key from the connector key), up to 100 events per push; Keres applies each `even
 
 Keys, on the Keres side: `PAYMENT_CONNECTOR_URL`, `PAYMENT_CONNECTOR_SECRET` (rotation via
 `PAYMENT_CONNECTOR_SECRET_PREVIOUS`), `PAYMENT_EVENTS_SECRET` (`_PREVIOUS` likewise, must differ from the
-connector key). `https` is required unless loopback or `ALLOW_INSECURE_HTTP=true`.
+connector key). `https` is required unless loopback or `PAYMENT_CONNECTOR_ALLOW_INSECURE=true`
+(the payments service's own equivalent is `ALLOW_INSECURE_HTTP`).
 
 ## The official microservice (`apps/payments`)
 

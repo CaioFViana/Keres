@@ -2,7 +2,7 @@
 
 An offline-first organizer for stories (solo or collaborative), with intelligent synchronization between local devices and a remote server. Keres offers writers a way of organizing characters, locations, scenes, world rules and the narrative structure, focused on quick access and efficient organization.
 
-The backend uses **Elysia (Bun)** + **Zod** for routes/validation, **Drizzle ORM** for persistence (**PostgreSQL** on the server), **ULID** as identifiers. The frontend is **React Native + Expo** (native mobile and web through React Native Web) with support for a local SQLite (Drizzle + expo-sqlite) in an offline-first model with a synchronization engine of its own. The frontend's web build is what the desktop app (**Electron**) packages for Windows/Mac/Linux. A separate administration panel (React + Vite) is served by the API itself.
+The backend uses **Elysia (Bun)** + **Zod** for routes/validation, **Drizzle ORM** for persistence (**PostgreSQL or SQLite** on the server, through the Charon adapters), **ULID** as identifiers. The frontend is **React Native + Expo** (native mobile and web through React Native Web) with support for a local SQLite (Drizzle + expo-sqlite) in an offline-first model with a synchronization engine of its own. The frontend's web build is what the desktop app (**Electron**) packages for Windows/Mac/Linux. A separate administration panel (React + Vite) is served by the API itself.
 
 > See `docs/structure/file_structure.md` for the complete, up-to-date directory mapping - the structure below is a high-level summary.
 
@@ -13,14 +13,14 @@ The backend uses **Elysia (Bun)** + **Zod** for routes/validation, **Drizzle ORM
 ```
 Keres/
 ├── apps/
-│ ├── api/      # Elysia API (Bun) + Drizzle/Postgres
+│ ├── api/      # Elysia API (Bun) + Drizzle/Postgres or SQLite
 │ │ ├── docker-compose.yml
 │ │ ├── src/
 │ │ │ ├── index.ts    # Elysia app bootstrap
 │ │ │ ├── modules/    # routes + handlers per resource (auth, sync, story, friend, admin, ...)
 │ │ │ ├── services/   # business logic + entity-sync-handlers/
-│ │ │ └── db/         # Drizzle schema (Postgres) and migrations
-│ ├── admin/    # internal administration panel (React + Vite), served by the API at /admin
+│ │ │ └── db/         # Drizzle schema (Postgres/SQLite) and migrations
+│ ├── web/      # admin panel (React + Vite), served by the API at /admin, + showcase
 │ ├── site/     # public landing page (GitHub Pages)
 │ ├── client/   # frontend (React Native + Expo, mobile and web)
 │ │ └── src/
@@ -33,7 +33,7 @@ Keres/
 │
 ├── packages/
 │ ├── shared/   # shared entities (TS), Zod schemas, metadata and utils
-│ ├── sync/     # @keres/charon: the sync engine (client/server/ports/testing), zero runtime deps
+│ ├── charon/   # @keres/charon: the extracted sync engine (client/server/ports/testing), zero runtime deps
 │ └── charon-drizzle-{postgres,sqlite,mysql}/  # Drizzle adapters for @keres/charon
 │
 ├── package.json
@@ -69,7 +69,7 @@ axes - editorial, temporal and causal - are described in [`narrative-structure.m
 The Story is the universe; an Arc is one work inside it (a book, a film, an issue, a season, a campaign module).
 Each Arc has a `medium` (`generic`, `screenplay`, `comic`, `storyboard`, `campaign`: an output profile, never a data rule),
 an optional vocabulary, author, cover (`coverGalleryId`) and page format, and can be published on its own. Every story has a default
-Arc. Rationale and leftovers: [`decisions/arc_medium_plan.md`](../decisions/arc_medium_plan.md).
+Arc. Rationale and leftovers: [legacy/arc_medium_plan.md](../legacy/arc_medium_plan.md).
 
 ### Calendars (`StoryCalendar`)
 A story-owned custom calendar (months, eras, seasons, moons, negative years, time of day). Scenes and containers
@@ -97,7 +97,7 @@ independently navigable destination. Deliberately, Plots do not get tags, favour
 suggestions or custom attributes.
 
 The history of the decisions and the implementation's acceptance criteria are preserved in
-[`decisions/PLOT_IMPLEMENTATION_PLAN.md`](../decisions/PLOT_IMPLEMENTATION_PLAN.md).
+[legacy/PLOT_IMPLEMENTATION_PLAN.md](../legacy/PLOT_IMPLEMENTATION_PLAN.md).
 
 ### Locations
 General information about a place.
@@ -109,7 +109,7 @@ General information about a place.
 - `Board`: a freeform spatial canvas (entity pins, free notes, arrows that are not story relations), saved as one JSON document.
 - `LocationMap`: a map over gallery image bases with positioned Location points, map-only markers and point-to-map navigation.
 - `Sketch`: a drawing (strokes and fills, no persisted bitmap) saved as one compact document and snapshotted to the Gallery
-  on demand. Format and decisions: [`decisions/sketch_canvas_plan.md`](../decisions/sketch_canvas_plan.md).
+  on demand. Format and decisions: [legacy/sketch_canvas_plan.md](../legacy/sketch_canvas_plan.md).
 
 ### Scene Pages (`ScenePage`)
 An ordered page of a comic or storyboard scene: exactly one of a `Sketch` or a Gallery image, plus the page's text and a
@@ -118,7 +118,7 @@ An ordered page of a comic or storyboard scene: exactly one of a `Sketch` or a G
 ### Songs and Scene Music (`Song`, `SceneMusic`)
 `Song` is a lead sheet (ChordPro subset lyrics, optional translation, melody in a closed ABC subset, key/tempo/meter).
 `SceneMusic` links a scene to exactly one of a `Song` or a Gallery item (audio or link), with a `role` (`in-world` or `score`), a cue
-and the sung `sections`. See [`decisions/ALBUM_MUSICAL_PLAN.md`](../decisions/ALBUM_MUSICAL_PLAN.md).
+and the sung `sections`. See [legacy/ALBUM_MUSICAL_PLAN.md](../legacy/ALBUM_MUSICAL_PLAN.md).
 
 ### Relational tables
 
@@ -162,7 +162,7 @@ path as a Route; it never persists simulated item or trigger state.
 ### World Rules / World Pieces
 `WorldRule` is the persisted entity behind the **World Pieces** feature: a `section` (rules, fauna, flora, mythology,
 people, knowledge and others) plus creator-owned types scoped to the section. Existing rules live in the **Rules** section
-([`decisions/WORLD_PIECES_PLAN.md`](../decisions/WORLD_PIECES_PLAN.md)). For example, who can do what? What is the balance of power?
+([legacy/WORLD_PIECES_PLAN.md](../legacy/WORLD_PIECES_PLAN.md)). For example, who can do what? What is the balance of power?
 
 E.g. Mana is required to cast spells.
 E.g. With elemental crystals, we can power machines to cast the same spells of that element.
@@ -185,6 +185,18 @@ A publication is an immutable package of one version of the story for the Showca
 
 ### Suggestions
 `Suggestion` is a per-story synchronizable entity (`storyId`, `type`, `value`) that underpins the reusable suggestion system. The `type` identifies the source/catalogue used by native and custom fields; that way, values entered in one source can be reused wherever that source is offered. Besides plain text, the system supports named lists and custom suggestion or suggestion-list fields.
+
+### News posts (`NewsPost`, server-only)
+A server post in one table for both kinds: `official` (written by an administrator in the panel) and
+`user` (written by an account holder in the app). Title, plain-text body, an optional marked own
+story, image attachments linked by hash to `media_blobs`, `draft`/`published` status, a separate
+`isHidden` moderation switch, soft delete and fixed-enum reactions in `post_reactions`. Posts never
+enter the sync engine or a story's counts; user posts carry the tier quotas of
+`docs/legacy/news_posts_plan.md`.
+
+### Guest servers (client-only)
+`guest_servers` holds server addresses a visitor saved without an account (address only). They list
+in the Showcase and News homes and are read as a visitor; nothing of the person is sent.
 
 ## Integrated help
 

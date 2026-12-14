@@ -134,6 +134,6 @@ instead of an opaque sync conflict hours later.
 - **On the character**: the panel on the detail (`components/features/stats/CharacterStatPanel`), and on the
   form the modes (`ModeManager`) and the values (`CharacterStatValuesEditor`) - the detail only
   displays, it never edits.
-- **Export format**: the four collections entered in **V5** (`CURRENT_STORY_FORMAT_VERSION`);
+- **Export format**: the four collections entered in **V5** (`CURRENT_STORY_FORMAT_VERSION` is now 12);
   the `V4 -> V5` migration materialises empty lists and leaves `statSystem` off, so old
   packages remain importable without turning the feature on by themselves.

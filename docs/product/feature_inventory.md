@@ -1,8 +1,8 @@
 # Keres feature inventory
 
 **Status:** code-grounded inventory (companion to `docs/structure/project_plan.md`)
-**Generated:** 2026-09-23, from a full read of the repository. **Last updated:** 2026-10-21,
-for version 1.10.1 (counts, services, music, scene pages, per-work publishing, accounts).
+**Generated:** 2026-09-23, from a full read of the repository. **Last updated:** 2026-12-13,
+for version 1.10.4 (counts, the extracted Charon sync engine, News and Timeline posts, guest servers).
 The code is the source of truth; file pointers below are the evidence. When a feature
 changes, update the section here and, if it affects the data model or sync,
 `docs/structure/project_plan.md` too.
@@ -20,11 +20,11 @@ branching narratives: characters, locations, scenes, plots, world rules, time,
 maps, boards and collaboration, with a self-hostable sync server, a public
 showcase, story packs and installable example stories. UI languages: **EN + PT**.
 
-Monorepo (`package.json`, v1.10.1, MPL-2.0):
+Monorepo (`package.json`, v1.10.4, MPL-2.0):
 
 | App | Stack | Delivers |
 | --- | --- | --- |
-| `apps/client` | React Native + Expo (Android/iOS/web), SQLite local-first | main app, 129 screens |
+| `apps/client` | React Native + Expo (Android/iOS/web), SQLite local-first | main app, 128 screens |
 | `apps/api` | Elysia (Bun), Drizzle over Postgres/SQLite, Zod | REST + sync + hosting |
 | `apps/web` | React + Vite, dual build | admin panel (`/admin`) + showcase (`/showcase`) |
 | `apps/payments` | Bun service | separate payment connector (PayPal, Google Pay via Stripe, Play Billing) |
@@ -32,6 +32,8 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
 | `apps/desktop` | Electron 43, win/mac/linux (`electron-builder`) | desktop wrapper of the client web build |
 | `apps/site` | React + Vite + i18next | public landing page (GitHub Pages) |
 | `packages/shared` | TS entities + Zod + graphs + rules | common vocabulary for api/admin/client |
+| `packages/charon` | TS sync engine (OCC, operation log, compaction) | `@keres/charon`, the extracted generic sync engine bound per entity by Keres |
+| `packages/charon-drizzle-{postgres,sqlite,mysql}` | Drizzle adapters for Charon | server storage adapters (`@keres/charon-drizzle-*`, 0.1.0) |
 
 ---
 
@@ -50,7 +52,7 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
   also on `Story`) and **page format** (`a5`, `comic-us`, `b5`, `wide`; `null` takes the
   medium's). The story form asks the medium of its first work. An arc can be released
   alone (manuscript and/or online reader, never the zip) under the tier ceiling
-  `maxPublishedArcs` (`docs/decisions/arc_medium_plan.md`).
+  `maxPublishedArcs` (`docs/legacy/arc_medium_plan.md`).
 - **Per-story vocabulary**: rename visible entity terms without duplicating the
   model (`screens/customization/VocabularyScreen.tsx`).
 - **Appearance/theme**: per-story branding, light/dark palettes
@@ -71,7 +73,7 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
   the text that goes with it and a `contain`/`cover` fit. A page outlives its image
   ("media removed", offered a replacement, left out of manuscripts). Sync, export/import,
   clone, tier entity limit; `ScenePagesScreen`, entry on the scene detail.
-- **Music in scenes** (`Song`, `SceneMusic`; `decisions/ALBUM_MUSICAL_PLAN.md`): a scene has any number of
+- **Music in scenes** (`Song`, `SceneMusic`; `docs/legacy/ALBUM_MUSICAL_PLAN.md`): a scene has any number of
   pieces of music, each a `Song` of the story or a Gallery medium (audio/link), `in-world`
   (someone sings it: its words may print) or `score` (never printed). A Song is a lead sheet in a
   ChordPro subset (chords, sections, `{chorus}` recall), optional translation, key/tempo/meter;
@@ -122,7 +124,7 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
   highlights — never an invented reading order.
 - Plots take part in export/import, sync, tombstones and op log; searchable by
   name/details. Deliberately no tags/favourites/comments/suggestions/custom
-  attributes (`decisions/PLOT_IMPLEMENTATION_PLAN.md`).
+  attributes (`docs/legacy/PLOT_IMPLEMENTATION_PLAN.md`).
 
 ## 5. Cast, places, things
 
@@ -137,7 +139,7 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
   **location graph** screen; **location maps** (§8).
 - **Items**: CRUD + **item journeys** (state/owner history scene by scene).
 - **World rules/pieces**: rules CRUD + world index; world pieces plan shipped
-  (`decisions/WORLD_PIECES_PLAN.md`).
+  (`docs/legacy/WORLD_PIECES_PLAN.md`).
 - **Notes**: free writing, zero-or-more entity anchors via `NoteRelation`.
 - **Tags**: entity + polymorphic `TagRelation` to anything.
 - **Gallery**: content-hash media assets linked to any owner via
@@ -212,6 +214,9 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
 - **Plan ceilings** also cap comments per story (`maxCommentsPerStory`) and collaborators per
   story (`maxContributorsPerStory`, counted against the story owner's plan, invitations
   included).
+- **News quotas** cap user posts only: published posts per rolling 24 hours
+  (`maxNewsPostsPerDay`), media bytes and images per post, and total post-media storage;
+  official posts and reactions are not tier-capped.
 
 ## 10. Sync and offline-first
 
@@ -227,7 +232,9 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
   human-readable summaries); delete-vs-edit offers restore/accept/resend;
   tombstones via `isDeleted`/`deletedAt`; reorders dispute whole order.
 - **One sync handler per entity** (`entity-sync-handlers/`, ~30 entities with
-  linear/branching guards; unique start/finish; orphan-blob sweep).
+  linear/branching guards; unique start/finish; orphan-blob sweep). The generic engine
+  (OCC, operation log, compaction) lives in `@keres/charon` and its Drizzle adapters; Keres
+  binds it per entity (`docs/legacy/sync_engine_extraction_plan.md`).
 - **Media sync**: bytes via `/media` after metadata (≤5 transfers/cycle);
   existing hash linkable only to stories already referencing it.
 - Bootstrap: local story up via `POST /stories/import`; remote down via
@@ -303,7 +310,7 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
   `resolveShowcaseLink` tells a **registered server** (compared like server addresses
   everywhere) from a **guest** one (read as a visitor, nothing of the person sent; asks
   `/public/config` first; offers to register it). A server can also be saved as a visit in Server
-  management (address only, no account, asked `/public/config` first) and then lists in both homes.
+  management (`guest_servers`, address only, no account, asked `/public/config` first) and then lists in both homes.
   **Browse** a registered server: stories
   (search, genre/language/structure/form/order filters with facet counts, paged), authors,
   an author's page (biography, web links, stories) and packs (searched in the app). **A story**:
@@ -319,6 +326,13 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
   Manage Servers > Author page): biography (4000 characters), up to 8 links and a
   palette, apart from the short bio friends see; erased with the account, in the
   LGPD export, and clearable by an administrator (audited).
+- **News and Timeline posts** (server posts, never synced): official posts (`kind=official`) written
+  by administrators in the panel and user posts (`kind=user`) written in the app, in one table with
+  drafts, publish, image attachments, a marked own story, a fixed-enum reaction set and moderation
+  (hide/delete, never edit another author's text). User posts are tier-capped (`maxNewsPostsPerDay`
+  and the media quotas); reactions have no tier limits. Read publicly at `/news` (official blog on
+  the server landing and in the showcase) and `/timeline` (global user feed, plus per-author
+  timelines), and inside the app through the News drawer. Plan: `docs/legacy/news_posts_plan.md`.
 - **Public API** (`public.route.ts` and `publicDirectory.route.ts`, no login):
   config, story list with search/filters/paging (passworded excluded; the match
   count in `X-Total-Count`), facets, authors and their pages, work covers, packs, password unlock (rate-limited, 1h JWT per story), full-zip
@@ -336,7 +350,7 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
 
 ## 14. Learning content (EN+PT)
 
-- **Help centre**: **74 pages** in 9 sections (start/stories/elements/branching/
+- **Help centre**: **76 pages** in 9 sections (start/stories/elements/branching/
   annotate/preferences/accounts/sync/support), local search, task-based layout
   (What it is → What it is for → How to do it → What it affects + example +
   steps + seeAlso), per-route contextual help (all routes except 3 drawers),
@@ -350,11 +364,11 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
 
 ## 15. Server, admin and ops
 
-- **API modules** (32 `*.route.ts`): `auth` (+`authVerification`, `ageVerification`), `sync`,
+- **API modules** (36 `*.route.ts`): `auth` (+`authVerification`, `ageVerification`), `sync`,
   `story` (+`publication`, `storyReport`, `storyInvitation`), `storyPermission`, `friend`,
-  `user`, `message`, `media`, `pack`, `payment`, `public` (+`publicLanding`, `publicReader`),
+  `user` (+`userNewsPost`), `message`, `media`, `pack`, `payment`, `public` (+`publicLanding`, `publicReader`, `publicNews`),
   `webSocket`, and `admin*` (users, tiers, registration, recovery, API logs, showcase, stories,
-  messages, payments, activity, access records, evidence holds).
+  messages, payments, activity, access records, evidence holds, news posts).
 - Hosts: landing page at `/` when enabled (else redirect to `/client/`,
   `/showcase` or Swagger), client web export at `/client` (COOP/COEP for
   SQLite WASM), `/admin`, `/showcase`, Swagger at `/swagger`; session cookie
@@ -397,11 +411,11 @@ Monorepo (`package.json`, v1.10.1, MPL-2.0):
 
 | Item | Count | Source |
 | --- | --- | --- |
-| Client screens (TSX in `screens/`) | 129 | counted 2026-10-20 |
-| API route files | 32 | `apps/api/src/modules/**/*.route.ts` |
-| Shared entities | 46 | `packages/shared/entities/*.ts` |
+| Client screens (TSX in `screens/`) | 128 | counted 2026-12-13 |
+| API route files | 36 | `apps/api/src/modules/**/*.route.ts` |
+| Shared entities | 48 | `packages/shared/entities/**/*.ts` |
 | Sync push / pull batch caps | 200 / 500 | `SyncSchemas.ts` (`MAX_SYNC_BATCH_SIZE`, `MAX_SYNC_PULL_BATCH`) |
-| Help pages × languages | 74 × EN+PT | `apps/client/src/content/help/catalog.ts` |
+| Help pages × languages | 76 × EN+PT | `apps/client/src/content/help/catalog.ts` |
 | Story-device entries × languages | 54 × EN+PT | `apps/client/src/content/story-devices/catalog.ts` |
 | Example stories × languages | 6 × EN+PT | `src/content/example-stories/generated/registry.ts` |
 | Shipped packs × languages | 5 × EN+PT | `src/content/shipped-packs/generated/registry.ts` |

@@ -102,7 +102,7 @@ describe('ServerService.refreshServerToken', () => {
     await expect(service.refreshServerToken(server)).resolves.toBe(server);
 
     expect(mockShowNotification).toHaveBeenCalledWith(
-      'Token refresh failed for server Principal. Please re-authenticate.',
+      'Token refresh failed for server Principal. Sign in again from the menu ("Re-login on server").',
       'error',
     );
   });
@@ -128,7 +128,7 @@ describe('ServerService.refreshServerToken', () => {
     await expect(service.refreshServerToken(server)).resolves.toBe(server);
 
     expect(mockShowNotification).toHaveBeenCalledWith(
-      'Failed to refresh token for server Principal. Please re-authenticate.',
+      'Failed to refresh token for server Principal. Sign in again from the menu ("Re-login on server").',
       'error',
     );
   });

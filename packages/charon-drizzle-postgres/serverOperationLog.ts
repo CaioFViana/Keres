@@ -69,8 +69,7 @@ export function createServerOperationLog(
         ? null
         : Number(raw[recordKeys.entityVersion]),
     clientOperationId:
-      raw[recordKeys.clientOperationId] === null ||
-      raw[recordKeys.clientOperationId] === undefined
+      raw[recordKeys.clientOperationId] === null || raw[recordKeys.clientOperationId] === undefined
         ? null
         : String(raw[recordKeys.clientOperationId]),
     createdAt: new Date(raw[recordKeys.createdAt] as string | number),

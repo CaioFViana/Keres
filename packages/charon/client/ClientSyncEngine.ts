@@ -564,7 +564,9 @@ export class ClientSyncEngine<
           this.deps.notifier.protocolMismatch?.();
         } else if (this.isPolicyHoldError(pullError)) {
           // A policy hold is not a sync failure to report; the host acts on the classified outcome.
-          this.logger.debug(`Pull held for scope ${scopeId}: the classifier reported a policy hold.`);
+          this.logger.debug(
+            `Pull held for scope ${scopeId}: the classifier reported a policy hold.`,
+          );
         } else if (this.isTransientServerError(pullError)) {
           // Rate limited or restarting: the backoff retries, and there is nothing to tell the user.
           this.logger.debug(
@@ -607,7 +609,9 @@ export class ClientSyncEngine<
           );
           this.deps.notifier.protocolMismatch?.();
         } else if (this.isPolicyHoldError(pushError)) {
-          this.logger.debug(`Push held for scope ${scopeId}: the classifier reported a policy hold.`);
+          this.logger.debug(
+            `Push held for scope ${scopeId}: the classifier reported a policy hold.`,
+          );
         } else if (this.isTransientServerError(pushError)) {
           // Rate limited or restarting: the operations stay queued and the backoff retries them.
           this.logger.debug(

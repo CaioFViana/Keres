@@ -923,20 +923,29 @@ describe('custom entity column names', () => {
       tables: { ...config().tables, Note: notes },
       entities: {
         Note: {
-          columns: { scopeId: 'storyId', version: 'rev', isDeleted: 'deleted', deletedAt: 'removedAt' },
+          columns: {
+            scopeId: 'storyId',
+            version: 'rev',
+            isDeleted: 'deleted',
+            deletedAt: 'removedAt',
+          },
         },
       },
     });
 
   it('runs every store operation against the host-named columns', async () => {
     const store = customAdapter().entityStore('Note');
-    await store.insert({ id: 'note-1', storyId: 'story-1', title: 'Hello', rev: 1, deleted: false });
+    await store.insert({
+      id: 'note-1',
+      storyId: 'story-1',
+      title: 'Hello',
+      rev: 1,
+      deleted: false,
+    });
 
     await expect(store.update('note-1', 1, { title: 'Hi' })).resolves.toEqual({ version: 2 });
     expect(await store.get('note-1')).toMatchObject({ title: 'Hi', rev: 2 });
-    await expect(store.update('note-1', 9, { title: 'Nope' })).rejects.toThrow(
-      StaleVersionError,
-    );
+    await expect(store.update('note-1', 9, { title: 'Nope' })).rejects.toThrow(StaleVersionError);
     await expect(store.count(['story-1'])).resolves.toBe(1);
 
     await store.softDelete('note-1', 2, NOW.toISOString());

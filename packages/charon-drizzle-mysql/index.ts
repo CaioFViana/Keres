@@ -176,7 +176,8 @@ function createEntityStore(
       const current = await read(id, uow);
       if (!current || current[isDeletedKey] === true) return;
       if (expectedVersion !== undefined) {
-        if (Number(current[versionKey]) === expectedVersion + 1 && current[isDeletedKey] === true) return;
+        if (Number(current[versionKey]) === expectedVersion + 1 && current[isDeletedKey] === true)
+          return;
         throw new StaleVersionError(id, expectedVersion, Number(current[versionKey]));
       }
       await write(id, { [isDeletedKey]: true, [deletedAtKey]: new Date(at) }, uow);

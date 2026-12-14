@@ -27,6 +27,7 @@ export async function getChangedFieldsSinceVersion(
   entityType: string,
   entityId: string,
   sinceVersion: number,
+  scopeColumnName = 'scopeId',
 ): Promise<string[] | undefined> {
   const rows = await serverOperationLog.listForEntity(scopeId, entityType, entityId);
   if (rows.some((row) => row.entityVersion === null)) return undefined;
@@ -35,7 +36,7 @@ export async function getChangedFieldsSinceVersion(
   for (const row of rows) {
     if ((row.entityVersion as number) <= sinceVersion) continue;
     for (const key of Object.keys(row.payload ?? {})) {
-      if (!bookkeepingFields.has(key)) fields.add(key);
+      if (key !== scopeColumnName && !bookkeepingFields.has(key)) fields.add(key);
     }
   }
   return Array.from(fields);

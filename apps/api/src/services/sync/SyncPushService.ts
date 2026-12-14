@@ -197,6 +197,7 @@ export function createApiPushService(
       return undefined;
     },
     scopeEntityName: 'Story',
+    scopeColumnName: 'storyId',
     lockScope: async (scopeId, tx) => {
       // One operation of a story at a time: a no-op write takes the story row's lock
       // (Postgres; SQLite's write transaction already serializes), so two pushes cannot both

@@ -137,6 +137,11 @@ export interface PushServiceDeps {
   /** The entity that is the scope itself; its operations pass even on a deleted scope. */
   readonly scopeEntityName?: string;
   /**
+   * The host's name for the scope column on stored rows, stripped from whole-row log
+   * payloads alongside the generic `scopeId`. Defaults to `scopeId` only.
+   */
+  readonly scopeColumnName?: string;
+  /**
    * Serializes writers of one scope (locking the scope row). Called first inside the
    * transaction, before any read the write decision depends on.
    */
@@ -478,7 +483,14 @@ export class PushService {
               update,
               entityId,
               entityVersion: versionOf(entityAfter),
-              payload: writtenPayload(handler, update, currentEntity, entityAfter, userId),
+              payload: writtenPayload(
+                handler,
+                update,
+                currentEntity,
+                entityAfter,
+                userId,
+                this.deps.scopeColumnName,
+              ),
             },
             tx,
           );
@@ -532,6 +544,7 @@ export class PushService {
                   update.entity,
                   entityId,
                   clientVersion,
+                  this.deps.scopeColumnName,
                 )
               : undefined;
           const entityOperationVersion =

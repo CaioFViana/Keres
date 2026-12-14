@@ -17,6 +17,18 @@ export const VERSIONED_JSON_FILES = [
   'apps/payments/package.json',
   'packages/shared/package.json',
 ];
+
+/**
+ * Charon's own versioned files. The sync engine is versioned on its own schedule - it only
+ * moves when a release says so (`version:set --charon`), never as a side effect of the
+ * application version, and `release:check` does not hold it to the application version.
+ */
+export const CHARON_VERSIONED_JSON_FILES = [
+  'packages/charon/package.json',
+  'packages/charon-drizzle-mysql/package.json',
+  'packages/charon-drizzle-postgres/package.json',
+  'packages/charon-drizzle-sqlite/package.json',
+];
 export const APP_JSON_FILE = 'apps/client/app.json';
 export const APP_RELEASE_FILE = 'packages/shared/metadata/AppRelease.ts';
 /**
@@ -71,6 +83,18 @@ export function setPackageVersions(version: string): void {
   appJson.expo.version = version;
   writeJson(appJsonPath, appJson);
   console.log(`Set version ${version} in ${APP_JSON_FILE}`);
+}
+
+/** Stamps only Charon's files, on the schedule its own releases choose. */
+export function setCharonVersions(version: string): void {
+  assertTagVersion(version);
+  for (const relativePath of CHARON_VERSIONED_JSON_FILES) {
+    const filePath = join(repoRoot, relativePath);
+    const json = JSON.parse(readFileSync(filePath, 'utf8')) as { version?: string };
+    json.version = version;
+    writeJson(filePath, json);
+    console.log(`Set Charon version ${version} in ${relativePath}`);
+  }
 }
 
 const APP_RELEASE_BLOCK_PATTERN = /(export const APP_RELEASE = \{)([\s\S]*?)(\} as const;)/;

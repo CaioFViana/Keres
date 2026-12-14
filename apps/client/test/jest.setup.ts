@@ -171,22 +171,41 @@ require('i18next')
  * time, depending on how busy the machine was. The list's state updates are made inside `act` here, which
  * is where a user's frame would have made them.
  */
-const listStateUpdates = require('@react-native/virtualized-lists/Lists/StateSafePureComponent')
-  .default.prototype;
-const setListState = listStateUpdates.setState;
-listStateUpdates.setState = function setStateInAct(this: unknown, ...args: unknown[]) {
-  // React's own `act`, not Testing Library's: that one always wraps the callback in an async function, which
-  // React then expects to be awaited. The update is synchronous, and so is the scope around it.
-  const wasActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  try {
-    require('react').act(() => {
-      setListState.apply(this, args);
-    });
-  } finally {
-    globalThis.IS_REACT_ACT_ENVIRONMENT = wasActEnvironment;
-  }
-};
+/**
+ * Two copies of the lists package can be installed at once (react-native 0.88.2 nests its own
+ * 0.88.2 under `react-native/node_modules`, beside the hoisted 0.88.0), and Jest loads the
+ * nested one for `FlatList` while a plain require here resolves the hoisted one - patching only
+ * the hoisted copy left the copy that actually renders lists unwrapped. Patch every copy that
+ * resolution can reach: the hoisted one, and react-native's nested one when it exists.
+ */
+const listStateCopies = new Set<string>([
+  require.resolve('@react-native/virtualized-lists/Lists/StateSafePureComponent'),
+]);
+{
+  const nestedCopy = require('node:path').join(
+    require('node:path').dirname(require.resolve('react-native/package.json')),
+    'node_modules/@react-native/virtualized-lists/Lists/StateSafePureComponent.js',
+  );
+  if (require('node:fs').existsSync(nestedCopy)) listStateCopies.add(nestedCopy);
+}
+for (const copy of listStateCopies) {
+  const listStateUpdates = require(copy).default.prototype;
+  if (listStateUpdates.setState.name === 'setStateInAct') continue;
+  const setListState = listStateUpdates.setState;
+  listStateUpdates.setState = function setStateInAct(this: unknown, ...args: unknown[]) {
+    // React's own `act`, not Testing Library's: that one always wraps the callback in an async function, which
+    // React then expects to be awaited. The update is synchronous, and so is the scope around it.
+    const wasActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    try {
+      require('react').act(() => {
+        setListState.apply(this, args);
+      });
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = wasActEnvironment;
+    }
+  };
+}
 
 // Skia draws on the GPU with no host tree; tests assert the declarative scene instead, so each
 // drawing maps to a host placeholder that keeps its props (paths, paints, camera) queryable.

@@ -385,9 +385,14 @@ describe('extracted simple form responsibilities', () => {
  * editing any more, and that is when the same rule starts existing in two places. The list below is
  * today's debt and can only shrink - `toEqual` refuses both a new file blowing the ceiling
  * and a name that stays listed after having been broken up.
+ *
+ * The ceiling covers the client sources and, since the sync engine moved into `packages/charon`,
+ * the Charon packages and the repository scripts too - the same non-test files `code:lines`
+ * reports on. `scripts/age-verification-local.ts` is archived, unused code kept for reference:
+ * it is exempt until it is deleted or revived, and the entry leaves the list with it.
  */
 const LINE_LIMIT = 600;
-const FILES_OVER_THE_LIMIT: string[] = [];
+const FILES_OVER_THE_LIMIT: string[] = ['scripts/age-verification-local.ts'];
 
 /** Counts only meaningful source lines, leaving comments and visual spacing out of the ceiling. */
 function codeLineCount(content: string): number {
@@ -431,6 +436,54 @@ function codeLineCount(content: string): number {
   return lines;
 }
 
+const REPO_ROOT = resolve(__dirname, '../../../..');
+
+/** The roots the ceiling covers, as repo-relative prefixes: client sources, Charon, repo scripts. */
+const SIZED_ROOTS: { from: string; prefix: string }[] = [
+  { from: SOURCE_ROOT, prefix: 'apps/client/src' },
+  { from: join(REPO_ROOT, 'packages/charon'), prefix: 'packages/charon' },
+  {
+    from: join(REPO_ROOT, 'packages/charon-drizzle-mysql'),
+    prefix: 'packages/charon-drizzle-mysql',
+  },
+  {
+    from: join(REPO_ROOT, 'packages/charon-drizzle-postgres'),
+    prefix: 'packages/charon-drizzle-postgres',
+  },
+  {
+    from: join(REPO_ROOT, 'packages/charon-drizzle-sqlite'),
+    prefix: 'packages/charon-drizzle-sqlite',
+  },
+  { from: join(REPO_ROOT, 'scripts'), prefix: 'scripts' },
+];
+
+/** Non-test sources under one sized root, skipping dependencies and build output (`dist`, `dist-*`). */
+function collectSizedFiles(directory: string): string[] {
+  return readdirSync(directory).flatMap((entry) => {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) {
+      if (
+        ['node_modules', 'test', 'tests', '__tests__'].includes(entry) ||
+        entry === 'dist' ||
+        entry.startsWith('dist-')
+      ) {
+        return [];
+      }
+      return collectSizedFiles(path);
+    }
+    return /\.tsx?$/.test(entry) && !entry.endsWith('.d.ts') && !/\.(test|spec)\.tsx?$/.test(entry)
+      ? [path]
+      : [];
+  });
+}
+
+const sizedFiles = SIZED_ROOTS.flatMap(({ from, prefix }) =>
+  collectSizedFiles(from).map((path) => ({
+    path,
+    repoPath: `${prefix}/${relative(from, path).replace(/\\/g, '/')}`,
+  })),
+);
+
 describe('file size', () => {
   it('disregards comments and blank lines when measuring source files', () => {
     expect(
@@ -443,9 +496,9 @@ describe('file size', () => {
   });
 
   it('does not let a new file be born above the ceiling', () => {
-    const oversized = sourceFiles
-      .filter((path) => codeLineCount(readFileSync(path, 'utf8')) > LINE_LIMIT)
-      .map(relativeOf)
+    const oversized = sizedFiles
+      .filter(({ path }) => codeLineCount(readFileSync(path, 'utf8')) > LINE_LIMIT)
+      .map(({ repoPath }) => repoPath)
       .sort();
 
     expect(oversized).toEqual([...FILES_OVER_THE_LIMIT].sort());

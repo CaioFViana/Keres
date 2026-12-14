@@ -6,15 +6,15 @@
  * This module is consumed by both the client and the API, so there is no separate server version.
  */
 export const APP_RELEASE = {
-  name: 'Pandora',
-  version: '1.10.4',
+  name: 'Eidolon',
+  version: '1.11.0',
   /**
    * The release's line, shown verbatim on the credits screen. English, never translated - it is
    * the release's voice, quoted from `docs/extras/fluff_release_names.md`. Update it by hand with every
    * release (see `docs/procedures/release_process.md`).
    */
   phrase:
-    'The first woman to exist. From her grand curiosity a never ending curse, as the world wont go back to what it was ever again.',
+    'A memory of their former self. Shadowy, almost forgotten, giving those who sees it the distant bells of better days.',
 } as const;
 
 /**

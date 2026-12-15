@@ -34,9 +34,6 @@ export function formatDate(isoDate: string, language?: string): string {
   });
 }
 
-// The server filters by the same split, so the chips and the filter agree on what a genre is.
-export { genreList } from '@keres/shared/utils/genreList';
-
 /**
  * What a pack contains, as short phrases.
  *

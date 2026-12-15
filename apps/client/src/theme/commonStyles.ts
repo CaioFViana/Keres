@@ -3,10 +3,6 @@ import { webOnlyStyle } from './webStyle';
 import type { ThemeColors } from '@keres/shared';
 import { saturateColor } from '@/src/utils/format/colorMath';
 
-// Compatibility re-export: color analysis stays in the pure utility module so it can be
-// shared by themed and non-themed components without an import cycle.
-export { isColorLight } from '@keres/shared';
-
 export const getCommonCardStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     cardContainer: {

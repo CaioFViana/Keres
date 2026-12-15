@@ -25,9 +25,6 @@ import { usePublishManuscript } from './usePublishManuscript';
 import { buildStoryPublicUrl } from '@/src/utils/format/showcaseUrls';
 import { logger } from '@/src/utils/logging/logger';
 
-// A story's public address lives with the author's (see `showcaseUrls`); the publish screen reads it from here.
-export { buildStoryPublicUrl };
-
 /**
  * Why the story cannot be published at all, as opposed to not right now (`reason`): it never left this
  * device, or it is somebody else's. Publishing exposes the story to the world, and that decision belongs

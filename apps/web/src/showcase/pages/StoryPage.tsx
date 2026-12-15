@@ -15,7 +15,8 @@ import { PasswordGate } from '@/showcase/components/PasswordGate';
 import { StoryCover } from '@/showcase/components/StoryCover';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
 import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
-import { authorPath, formatBytes, formatDate, genreList } from '@/showcase/format';
+import { genreList } from '@keres/shared/utils/genreList';
+import { authorPath, formatBytes, formatDate } from '@/showcase/format';
 import { paletteDisplayName, paletteVars } from '@/showcase/theme/paletteVars';
 import { useShowcaseTheme } from '@/showcase/theme/ShowcaseThemeProvider';
 

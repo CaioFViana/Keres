@@ -27,8 +27,6 @@ import {
   withSvgExtension,
 } from '@/src/state/ui/svgRaster';
 
-export { StoryImportError };
-
 /**
  * Delivering and reading a story's package as a *file*.
  *

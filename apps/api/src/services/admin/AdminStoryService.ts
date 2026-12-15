@@ -17,7 +17,7 @@ import type { ApplicationTable } from '@/db/schema/columns';
 import { insensitiveLike } from '@/db/sqlOperators';
 import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
-import { API_ENTITY_TABLES } from '@/services/entity-sync-handlers/ApiEntityTableRegistry';
+import { API_ENTITY_TABLES } from '@/db/entityTables';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
 import { storyNsfwService } from '@/services/stories/StoryNsfwService';
 

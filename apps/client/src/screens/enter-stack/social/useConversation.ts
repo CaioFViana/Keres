@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { useDrizzle } from '@/src/db';
 import { isOfflineError } from '@/src/services/api/apiClient';
 import {
-  conversationKey,
   createMessageService,
   type MessagePeerRef,
   MESSAGES_CHANGED,
   setOpenConversation,
 } from '@/src/services/social/MessageService';
+import { conversationKey } from '@/src/utils/entity/conversationKey';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
 import { useUnseenMessagesStore } from '@/src/state/ui/unseenMessagesStore';
 import { AppAlert } from '@/src/state/ui/AppAlert';

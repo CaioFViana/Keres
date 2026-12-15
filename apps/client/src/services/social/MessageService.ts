@@ -45,8 +45,6 @@ export interface Inbox {
 
 export const createMessageService = (db: AppDrizzleClient) => new MessageService(db);
 
-export { conversationKey };
-
 /**
  * What the conversation open on screen is (if any), so a message that arrives in it is not also
  * announced as a notification on top of it.

@@ -1,7 +1,8 @@
 import type { ShowcaseStoryCard } from '@keres/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { authorPath, formatBytes, formatDate, genreList } from '@/showcase/format';
+import { genreList } from '@keres/shared/utils/genreList';
+import { authorPath, formatBytes, formatDate } from '@/showcase/format';
 import { paletteVars } from '@/showcase/theme/paletteVars';
 import { useShowcaseTheme } from '@/showcase/theme/ShowcaseThemeProvider';
 import { OwnerAvatar } from './OwnerAvatar';

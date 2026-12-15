@@ -13,8 +13,9 @@ import {
 /**
  * Adapter-level tests over a real MySQL (the MySQL counterpart of the SQLite adapter suite):
  * entity store OCC, the client journal port, checkpoints, transactions and the server journal.
- * Gated on `KERES_CHARON_CONFORMANCE_MYSQL_URL`; the fake-handle factory tests at the bottom run
- * everywhere.
+ * Against the real MySQL at `KERES_CHARON_CONFORMANCE_MYSQL_URL` (or the compose default);
+ * `test/globalSetup.ts` fails fast when it is unreachable. The fake-handle factory tests at the
+ * bottom need no database.
  */
 
 const text = (name: string) => varchar(name, { length: 64 });
@@ -56,13 +57,10 @@ const stories = mysqlTable('stories', {
   myRole: text('my_role'),
 });
 
-const MYSQL_URL = process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL;
-if (process.env.KERES_CHARON_REQUIRE_DB && !MYSQL_URL) {
-  throw new Error(
-    'KERES_CHARON_REQUIRE_DB is set but KERES_CHARON_CONFORMANCE_MYSQL_URL is not: this suite needs its real database instead of skipping (bun run test:charon-db brings the compose databases up).',
-  );
-}
-const describeDb = MYSQL_URL ? describe : describe.skip;
+const MYSQL_URL =
+  process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL ??
+  `mysql://root:keres_test@127.0.0.1:${process.env.KERES_TEST_MYSQL_PORT ?? '3307'}/keres_charon_test?allowPublicKeyRetrieval=true`;
+const describeDb = describe;
 
 const NOW = new Date('2026-08-10T12:00:00.000Z');
 

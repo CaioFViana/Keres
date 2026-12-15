@@ -8,7 +8,6 @@ import {
   filterLcov,
   type LcovReport,
   mergeCoverage,
-  mergeLcovReports,
   parseLcov,
 } from './lib/coverage';
 import { repoRoot } from './lib/packages';
@@ -61,26 +60,17 @@ const scopesByProject: Record<string, Scope[]> = {
   api: [
     {
       threshold: 'apiSyncCore',
-      reports: [
-        ['apps/api', 'coverage'],
-        ['apps/api', 'coverage-integration'],
-      ],
+      reports: [['apps/api', 'coverage']],
       prefixes: ['src/services/sync/SyncService.ts'],
     },
     {
       threshold: 'apiSyncHandlers',
-      reports: [
-        ['apps/api', 'coverage'],
-        ['apps/api', 'coverage-integration'],
-      ],
+      reports: [['apps/api', 'coverage']],
       prefixes: ['src/services/entity-sync-handlers/'],
     },
     {
       threshold: 'apiExportImport',
-      reports: [
-        ['apps/api', 'coverage'],
-        ['apps/api', 'coverage-integration'],
-      ],
+      reports: [['apps/api', 'coverage']],
       prefixes: ['src/services/stories/StoryExportImportService.ts'],
     },
   ],
@@ -179,7 +169,8 @@ for (const scope of scopes) {
   const reports = scope.reports.map(([path, directory]) =>
     filterLcov(parseLcov(repoRoot, path, directory), scope.prefixes),
   );
-  if (reports.some((report) => report === null)) {
+  const report = reports[0];
+  if (!report) {
     rows.push({ scope: scope.threshold, cells: COVERAGE_KINDS.map(() => '✗ report missing') });
     failures.push({
       scope: scope.threshold,
@@ -189,8 +180,7 @@ for (const scope of scopes) {
     continue;
   }
 
-  const merged = mergeLcovReports(reports);
-  const coverage = mergeCoverage([merged]);
+  const coverage = mergeCoverage([report]);
   const cells = COVERAGE_KINDS.map((kind) => measure(coverage, kind, floors[kind]));
   rows.push({ scope: scope.threshold, cells });
 
@@ -200,7 +190,7 @@ for (const scope of scopes) {
       message:
         `${cell.kind} ${percent(cell.measured)} is under the floor of ${cell.minimum}%: ` +
         `${cell.missing} more of ${cell.found} must be covered (${cell.hit}/${cell.found} now).`,
-      worstFiles: worstFiles(merged, cell.kind),
+      worstFiles: worstFiles(report, cell.kind),
     });
   }
 }

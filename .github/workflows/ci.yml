@@ -40,9 +40,10 @@ jobs:
           - name: site
     name: verify (${{ matrix.name }})
     runs-on: ubuntu-latest
-    # The charon-drizzle-postgres/mysql entries gate their conformance and convergence suites on
-    # these URLs: without real databases the suites skip and the coverage floors measure the
-    # skip, not the adapter. Other entries ignore the variables.
+    # The charon-drizzle-postgres/mysql entries run their conformance and convergence suites
+    # against these databases: their global setups fail fast when unreachable, and without real
+    # databases the coverage floors would measure the failure, not the adapter. Other entries
+    # ignore the variables.
     services:
       postgres:
         image: postgres:16-alpine
@@ -103,7 +104,11 @@ jobs:
       # workspace. Without it the floors would sit in the file and never be checked. `CI` is set
       # here, so the client runs its `test:coverage:ci` variant: the local script caps Jest at two
       # workers and 512 MB each so a laptop stays usable; a runner has the machine to itself.
-      - run: bun scripts/run-all.ts test:coverage --only ${{ matrix.name }}
+      # The API keeps its own job below (`integration`): its coverage is the single run over the
+      # unit, Postgres and SQLite projects, which needs Postgres and SeaweedFS - services this
+      # matrix job does not carry.
+      - if: matrix.name != 'api'
+        run: bun scripts/run-all.ts test:coverage --only ${{ matrix.name }}
       - if: matrix.name == 'client'
         run: bun scripts/coverage-check.ts client
 
@@ -139,12 +144,12 @@ jobs:
       - run: bun run typecheck:scripts
 
   # Separate from `verify` so a database failure is not mistaken for a code failure, and so both
-  # run in parallel. The local equivalent is
-  # `docker compose -f apps/api/docker-compose.test.yml up -d && bun run test:integration`.
-  #
-  # The Postgres and SQLite runs are two jobs because each one is serial by design (one shared
-  # database per run, see `vitest.integration.config.ts`): in one job their times added up, in two
-  # the run takes as long as the slower one.
+  # run in parallel. The local equivalent is simply `bun run --cwd apps/api test:coverage`: the
+  # API's test command is the whole suite in one run - unit, Postgres integration and SQLite
+  # integration as Vitest projects, one coverage report, one floor. With `DATABASE_URL` set (the
+  # service below) its wrapper leaves compose alone and runs against the service database. The
+  # SQLite project is what executes `test/db/migrationParity.integration.test.ts` (it skips itself
+  # under Postgres): a column added to `drizzle/` and forgotten in `drizzle-sqlite/` fails here.
   integration:
     runs-on: ubuntu-latest
     services:
@@ -189,42 +194,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - run: bun run --cwd apps/api test:integration:coverage
-      # The critical API floors use the union of unit and integration coverage. Produce the small unit
-      # report here as well so the sync/export ratchets cannot be hidden by either suite in isolation.
       - run: bun run --cwd apps/api test:coverage
-      - run: bun run api:coverage:merge
       - run: bun scripts/coverage-check.ts api
-
-  # The same suite over SQLite, which is what the Keres Server home binary actually runs. It is
-  # also the only thing that executes `test/db/migrationParity.integration.test.ts`: that test
-  # skips itself under Postgres, and without this job a column added to `drizzle/` and forgotten
-  # in `drizzle-sqlite/` reaches a release green, breaking every home server on its first boot.
-  integration-sqlite:
-    runs-on: ubuntu-latest
-    services:
-      seaweedfs:
-        image: chrislusf/seaweedfs
-        env:
-          AWS_ACCESS_KEY_ID: admin
-          AWS_SECRET_ACCESS_KEY: secret
-          S3_BUCKET: my-bucket
-        ports:
-          - 8333:8333
-        options: >-
-          --health-cmd "wget -q -O /dev/null http://localhost:9333/cluster/status"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      JWT_SECRET: ci-jwt-secret-that-is-at-least-thirty-two-characters
-      JWT_SECRET_REFRESH: ci-refresh-secret-that-is-at-least-thirty-two-characters
-    steps:
-      - uses: actions/checkout@v5
-      - uses: ./.github/actions/setup
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - run: bun run --cwd apps/api test:integration:sqlite
 
   # The client's sync engine against the real API, not against its in-memory reference model: three
   # devices of one user edit one story at random and have to converge on the server's rows. The unit and

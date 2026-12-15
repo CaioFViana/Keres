@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import {
   charonMysqlUrl,
@@ -6,87 +5,90 @@ import {
   ensureCharonPostgresDatabase,
 } from './lib/charonDatabases';
 import { repoRoot } from './lib/packages';
+import { runCommand, TEST_COMPOSE_FILE, withComposeServices } from './lib/testInfra';
 
 /**
- * The Charon adapter suites against their real databases, with the databases required.
+ * The Charon adapter suites against their real databases - the databases are required, never
+ * skipped: each suite's global setup fails fast when its database is unreachable.
  *
- *   bun run test:charon-db
+ *   bun run test:charon-db            both adapters, plain test run
+ *   bun scripts/test-charon-databases.ts --only charon-drizzle-postgres --coverage
  *
- * Brings `postgres-test` and `mysql-test` from `apps/api/docker-compose.test.yml` up, waits for their
- * healthchecks, runs both adapter packages' tests with `KERES_CHARON_REQUIRE_DB=1` - a missing URL then
- * fails the suite instead of skipping it, so a run that reaches no database can never pass by absence -
- * and brings the databases down again. When both conformance URLs are already in the environment (the
- * CI services), compose is left alone and the suites run against those.
- *
- * The compose URLs (ports, the separate Charon Postgres database) live in `lib/charonDatabases.ts`,
- * shared with `test-report.ts`.
+ * Behind each adapter package's `test`/`test:coverage` scripts (with `--only`), so any runner -
+ * local, `test:report`, a release slice - gets the same behaviour with no setup of its own: when
+ * the suite's URL is already in the environment (a CI service database) compose is left alone;
+ * otherwise the suite's compose service is brought up, the Charon Postgres database created when
+ * missing, and the service removed again afterwards. The URLs live in `lib/charonDatabases.ts`.
  */
 
-const composeFile = join(repoRoot, 'apps/api/docker-compose.test.yml');
-const externalPgUrl = process.env.KERES_CHARON_CONFORMANCE_PG_URL;
-const externalMysqlUrl = process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL;
-const managesCompose = !(externalPgUrl && externalMysqlUrl);
+const onlyIndex = process.argv.indexOf('--only');
+const only = onlyIndex === -1 ? undefined : process.argv[onlyIndex + 1];
+const coverage = process.argv.includes('--coverage');
 
-const suites: { pkg: string; envVar: string; url: string }[] = [
+interface Suite {
+  pkg: 'charon-drizzle-postgres' | 'charon-drizzle-mysql';
+  envVar: 'KERES_CHARON_CONFORMANCE_PG_URL' | 'KERES_CHARON_CONFORMANCE_MYSQL_URL';
+  service: 'postgres-test' | 'mysql-test';
+  composeUrl: () => string;
+  ensureDatabase: boolean;
+}
+
+const allSuites: Suite[] = [
   {
     pkg: 'charon-drizzle-postgres',
     envVar: 'KERES_CHARON_CONFORMANCE_PG_URL',
-    url: externalPgUrl ?? charonPostgresUrl(),
+    service: 'postgres-test',
+    composeUrl: charonPostgresUrl,
+    ensureDatabase: true,
   },
   {
     pkg: 'charon-drizzle-mysql',
     envVar: 'KERES_CHARON_CONFORMANCE_MYSQL_URL',
-    url: externalMysqlUrl ?? charonMysqlUrl(),
+    service: 'mysql-test',
+    composeUrl: charonMysqlUrl,
+    ensureDatabase: false,
   },
 ];
 
-function run(
-  command: string,
-  args: string[],
-  options: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
-): Promise<number> {
-  return new Promise((resolveRun) => {
-    const child = spawn(command, args, {
-      cwd: options.cwd ?? repoRoot,
-      env: options.env,
-      stdio: 'inherit',
-    });
-    child.on('error', () => resolveRun(1));
-    child.on('close', (code) => resolveRun(code ?? 1));
-  });
+const suites = allSuites.filter((suite) => !only || suite.pkg === only);
+
+if (suites.length === 0) {
+  console.error(
+    `Unknown adapter "${only}". Options: charon-drizzle-postgres, charon-drizzle-mysql.`,
+  );
+  process.exit(1);
 }
 
-const compose = (...args: string[]) => run('docker', ['compose', '-f', composeFile, ...args]);
-
 let exitCode = 0;
-try {
-  if (managesCompose) {
-    const upCode = await compose('up', '-d', '--wait', 'postgres-test', 'mysql-test');
-    if (upCode !== 0) {
-      throw new Error(
-        'Could not start the test databases with docker compose (is Docker running?). ' +
-          'Start them by hand, or set both KERES_CHARON_CONFORMANCE_*_URL variables to databases that are already up.',
-      );
-    }
-    if (!(await ensureCharonPostgresDatabase(composeFile))) {
-      throw new Error(
-        'Could not create the Charon test database (keres_charon_test) on postgres-test ' +
-          'with docker compose exec. Is the postgres-test service up and healthy?',
-      );
-    }
-    console.log('Test databases are up; running the Charon adapter suites against them.');
-  }
+for (const suite of suites) {
+  const externalUrl = process.env[suite.envVar];
+  const env = { ...process.env, [suite.envVar]: externalUrl ?? suite.composeUrl() };
+  // Vitest directly, not the package's test script: that script is this wrapper (`--only`), so
+  // going through it would recurse.
+  const run = () =>
+    runCommand(
+      'bunx',
+      ['vitest', 'run', ...(coverage ? ['--coverage'] : [])],
+      join(repoRoot, 'packages', suite.pkg),
+      env,
+    );
 
-  for (const suite of suites) {
-    const code = await run('bun', ['run', 'test'], {
-      cwd: join(repoRoot, 'packages', suite.pkg),
-      env: { ...process.env, KERES_CHARON_REQUIRE_DB: '1', [suite.envVar]: suite.url },
-    });
+  try {
+    const code = externalUrl
+      ? await run()
+      : await withComposeServices([suite.service], async () => {
+          if (suite.ensureDatabase && !(await ensureCharonPostgresDatabase(TEST_COMPOSE_FILE))) {
+            throw new Error(
+              'Could not create the Charon test database (keres_charon_test) on postgres-test. ' +
+                'Is the postgres-test service up and healthy?',
+            );
+          }
+          return run();
+        });
     if (code !== 0) exitCode = code;
-  }
-} finally {
-  if (managesCompose) {
-    await compose('down');
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    exitCode = 1;
   }
 }
 

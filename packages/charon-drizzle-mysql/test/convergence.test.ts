@@ -7,8 +7,8 @@ import { createMysqlSyncAdapter } from '../index';
 
 /**
  * Phase 7 exit evidence over a real adapter: the generic convergence harness against the
- * MySQL Drizzle adapter. Gated on `KERES_CHARON_CONFORMANCE_MYSQL_URL` (same gate as the
- * conformance suite); devices stay on the in-memory client database.
+ * MySQL Drizzle adapter, at `KERES_CHARON_CONFORMANCE_MYSQL_URL` or the compose default;
+ * devices stay on the in-memory client database.
  */
 
 const characters = mysqlTable('characters', {
@@ -41,12 +41,9 @@ const stories = mysqlTable('stories', {
   lastOperationLog: int('last_operation_log').notNull().default(0),
 });
 
-const MYSQL_URL = process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL;
-if (process.env.KERES_CHARON_REQUIRE_DB && !MYSQL_URL) {
-  throw new Error(
-    'KERES_CHARON_REQUIRE_DB is set but KERES_CHARON_CONFORMANCE_MYSQL_URL is not: this suite needs its real database instead of skipping (bun run test:charon-db brings the compose databases up).',
-  );
-}
+const MYSQL_URL =
+  process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL ??
+  `mysql://root:keres_test@127.0.0.1:${process.env.KERES_TEST_MYSQL_PORT ?? '3307'}/keres_charon_test?allowPublicKeyRetrieval=true`;
 
 async function createHarness() {
   const pool: Pool = createPool(MYSQL_URL as string);
@@ -109,7 +106,7 @@ async function createHarness() {
   return { pool, harness: new ConvergenceHarness({ server }) };
 }
 
-describe.skipIf(!MYSQL_URL)('convergence over the MySQL adapter (real MySQL)', () => {
+describe('convergence over the MySQL adapter (real MySQL)', () => {
   it('converges edits and a fuzz seed', async () => {
     const { pool, harness } = await createHarness();
     try {

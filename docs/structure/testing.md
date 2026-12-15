@@ -8,13 +8,12 @@ How Keres is tested, what the coverage floors mean and how to add a test. The hi
 | --- | --- |
 | `bun run test:report` | Every suite, with coverage, and a summary table per workspace. Prefer it over reading the raw output of `bun run test`. |
 | `bun run --cwd apps/client test` | The client (Jest). Already limited to two workers and a 512 MB idle limit. |
-| `bun run --cwd apps/api test` | API unit tests (Vitest). |
+| `bun run --cwd apps/api test` | The API's whole suite behind one command: unit, Postgres integration and SQLite integration as Vitest projects, run as concurrent processes (each with its own coverage floor), merged into one coverage report checked against the combined `api` floor. Brings `postgres-test` and `s3-test` up with docker compose and removes them after; with `DATABASE_URL` already set (the CI service) it runs against that database instead. |
 | `bun run --cwd apps/desktop test:sqlite-web` | The desktop app's web SQLite in Electron (wa-sqlite over OPFS with `SharedArrayBuffer`, behind the `app://` protocol's COOP/COEP headers): a long result comes back whole, a SQL error keeps its message, and a story import replaces what an interrupted one left behind. It builds the client with the probe in it first (`EXPO_PUBLIC_SQLITE_WEB_SMOKE_TEST`). **That flag is inlined at build time: a Metro cache left by an earlier export keeps the old value and the run times out**, so after any other export build with `expo export -p web --clear`. Runs in CI as `desktop-sqlite-smoke`, under `xvfb`. |
 | `bun run --cwd apps/e2e test:pages` | The web client's build in a real browser (Playwright), served like GitHub Pages serves it: boot under the Pages path, the service worker that isolates the page, the WASM SQLite, a first story that survives a reload. Build first: `bun run --cwd apps/client build:pages` with `KERES_WEB_BASE_URL=/Keres/client`; `E2E_CHANNEL=chrome` uses the installed Chrome instead of downloading Chromium. Runs in CI as the `e2e-web` job. |
 | `bun run --cwd apps/e2e test:online` | The client a person uses with a server, in two browser profiles of one account against the real API on a throwaway SQLite database (`apps/e2e/api-server.ts`, port 3399): sign-up, a story sent to the server, the pull on sign-in on the second device, and each device seeing the other's edit. Build first: `bun run --cwd apps/client build:hosted` (the API serves `dist-hosted` at `/client`). Runs in CI as `e2e-online`. |
 | `bun run test:charon-fuzz-api` | The client's Charon sync engine against the real API (Postgres up first): three devices edit one story at random and must converge. Runs in CI as the `charon-fuzz` job; `CHARON_FUZZ_SEEDS=200` for a deeper local run. |
-| `bun run test:charon-db` | The Postgres and MySQL Charon adapters against their real databases, required: brings `postgres-test` and `mysql-test` up with docker compose, runs both packages with `KERES_CHARON_REQUIRE_DB=1` (a missing URL fails instead of skipping), and brings them down. With both `KERES_CHARON_CONFORMANCE_*_URL` variables already set (the CI services) it leaves compose alone. The Postgres adapter runs against its own `keres_charon_test` database on `postgres-test` (created by the runner when missing), never the API's `keres_test`: both schemas own `characters`/`stories` tables and would break each other's drops. `test:report` wires the same databases up for its adapter rows. |
-| `bun run test:integration` | API integration tests on a real Postgres and a real SQLite. Start the disposable database first: `docker compose -f apps/api/docker-compose.test.yml up -d`. |
+| `bun run test:charon-db` | The Postgres and MySQL Charon adapters against their real databases, required (their global setups fail fast when unreachable - nothing skips): with a `KERES_CHARON_CONFORMANCE_*_URL` already set (the CI services) it runs against that database; otherwise it brings that adapter's compose service up, runs, and removes it. It is also what each adapter package's own `test`/`test:coverage` scripts call (with `--only`), so every runner gets the same behaviour with no wiring of its own. The Postgres adapter runs against its own `keres_charon_test` database on `postgres-test` (created by the runner when missing), never the API's `keres_test`: both schemas own `characters`/`stories` tables and would break each other's drops. |
 | `bun run check` | Formatting and static checks for the whole repository (Biome). |
 
 On a small machine run one workspace at a time and keep the worker count low (`--maxWorkers=2`; for Vitest in `packages/shared`, `NODE_OPTIONS=--max-old-space-size=512`).
@@ -24,7 +23,7 @@ Two things that look like failures on such a machine and are not tests failing:
 - A client suite reported as "failed to run" with `A jest worker process ... SIGTERM` while every test passes. With `--workerIdleMemoryLimit` Jest restarts a worker that went over the limit, and it can do so while the next file is already running on it; a different file is hit each time and the file passes alone. CI does not set the limit. A suite whose own heap passes the `--max-old-space-size` cap does die for real, with `heap out of memory` in the log: build big inputs smaller (see the byte-cap tests in `publishCompile.test.ts`, which lower the shared cap instead of creating a 100 MB string).
 - One `An update to VirtualizedList inside a test was not wrapped in act(...)` per run, in a different list screen each time. It is the list's batching timer firing after the test's last `act`, under load; it does not reproduce running the file alone.
 
-The API figure that counts is the **union** of its unit and integration suites: neither alone is representative (the unit-only file reads far lower), so `coverage-check.ts api` merges both.
+The API's combined figure covers its unit, Postgres-integration and SQLite-integration suites: they run as concurrent Vitest processes (one per project, each under its own floor), and the wrapper merges their reports into the one `coverage/` report the combined `api` floor - and `coverage-check.ts api`'s scoped floors - read.
 
 ## End-to-end
 
@@ -95,7 +94,7 @@ One global floor per workspace cannot say "sync is held to a higher standard", s
 | Client sync core | 95.7% |
 | Client sync handlers | 97% |
 | Client story services | 94.4% |
-| API combined (unit + integration) | 89.5% |
+| API | 91.2% |
 | Sync package (`@keres/charon`) | 97% |
 | Sync Drizzle adapters (each) | 95% |
 | API sync core | 97% |
@@ -103,9 +102,9 @@ One global floor per workspace cannot say "sync is held to a higher standard", s
 | API export/import | 97% |
 | Shared | 93.2% |
 | Admin | 96.8% |
-| Payments | 80% |
-| Desktop | 95.3% |
-| Site | 96.2% |
+| Payments | 80.2% |
+| Desktop | 97% |
+| Site | 96.4% |
 
 `apps/verification` runs `test:coverage` with no floor yet; it is the one package outside the ratchet.
 

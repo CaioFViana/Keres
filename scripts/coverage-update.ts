@@ -29,7 +29,7 @@ const projectArgumentIndex = process.argv.indexOf('--project');
 const selectedProject =
   projectArgumentIndex === -1 ? null : process.argv[projectArgumentIndex + 1]?.trim();
 
-/** Where each floor's lcov lives. The API has three: unit, integration, and the union of both. */
+/** Where each floor's lcov lives: one report per package. */
 const reports: Record<string, [string, string][]> = {
   shared: [['packages/shared', 'coverage']],
   charon: [['packages/charon', 'coverage']],
@@ -37,12 +37,10 @@ const reports: Record<string, [string, string][]> = {
   charonDrizzleSqlite: [['packages/charon-drizzle-sqlite', 'coverage']],
   charonDrizzleMysql: [['packages/charon-drizzle-mysql', 'coverage']],
   client: [['apps/client', 'coverage']],
-  apiUnit: [['apps/api', 'coverage']],
-  apiIntegration: [['apps/api', 'coverage-integration']],
-  apiCombined: [
-    ['apps/api', 'coverage'],
-    ['apps/api', 'coverage-integration'],
-  ],
+  api: [['apps/api', 'coverage']],
+  apiUnit: [['apps/api', 'coverage-unit']],
+  apiIntegration: [['apps/api', 'coverage-postgres']],
+  apiSqlite: [['apps/api', 'coverage-sqlite']],
   payments: [['apps/payments', 'coverage']],
   web: [['apps/web', 'coverage']],
   desktop: [['apps/desktop', 'coverage']],
@@ -68,15 +66,15 @@ const scopedReports: Record<string, { reports: [string, string][]; prefixes: str
     prefixes: ['src/services/storymanagement/'],
   },
   apiSyncCore: {
-    reports: reports.apiCombined,
+    reports: reports.api,
     prefixes: ['src/services/sync/SyncService.ts'],
   },
   apiSyncHandlers: {
-    reports: reports.apiCombined,
+    reports: reports.api,
     prefixes: ['src/services/entity-sync-handlers/'],
   },
   apiExportImport: {
-    reports: reports.apiCombined,
+    reports: reports.api,
     prefixes: ['src/services/stories/StoryExportImportService.ts'],
   },
 };

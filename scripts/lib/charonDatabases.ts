@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 
 /**
- * The databases the Charon Postgres/MySQL adapter suites run against, shared by the two runners
- * that need real databases: `scripts/test-charon-databases.ts` (which owns the compose lifecycle)
- * and `scripts/test-report.ts` (which finds them already up).
+ * The databases the Charon Postgres/MySQL adapter suites run against, for
+ * `scripts/test-charon-databases.ts` - the runner behind both adapter packages' test scripts -
+ * when no URL is already in the environment.
  *
  * The Postgres adapter gets its own database (`keres_charon_test`) on the API's test server
  * instead of sharing `keres_test`: the adapter fixtures create `characters` and `stories` tables,

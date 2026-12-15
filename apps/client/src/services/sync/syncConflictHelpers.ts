@@ -7,7 +7,7 @@ import type { WireValues } from '@/src/types/wireValues';
  * file keeps the app's import path and binds the Keres arranged map for the one helper
  * whose signature predates the generic form.
  */
-export { foldServerSnapshot, parseJson, SNAPSHOT_BOOKKEEPING } from '@keres/charon/client';
+export { foldServerSnapshot, SNAPSHOT_BOOKKEEPING } from '@keres/charon/client';
 
 /**
  * The values without the entity's derived position (`index`/`order` of an arranged row): it

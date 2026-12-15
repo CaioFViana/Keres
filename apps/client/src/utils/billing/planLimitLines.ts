@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+
 /** The ceilings of a plan, as the server states them: a ceiling it does not have is `null`. */
 export interface PlanLimits {
   maxStories: number | null;
@@ -15,7 +17,7 @@ export interface PlanLimits {
   maxContributorsPerStory?: number | null;
 }
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+type Translate = TFunction;
 
 /** `plan_limit_<what>_<one|other>` for 1 or another number, `_unlimited` for no ceiling. */
 function line(t: Translate, what: string, limit: number | null): string {

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { PackContentCounts } from '@/src/services/storymanagement/packs/PackService';
 import { packExtrasChips } from '@/src/services/storymanagement/packs/packChips';
 
@@ -10,7 +11,8 @@ const countsOf = (extras: PackContentCounts['extras']): PackContentCounts => ({
   extras,
 });
 
-const t = (key: string, options?: Record<string, unknown>) => `${key}:${options?.['count']}`;
+const t = ((key: string, options?: Record<string, unknown>) =>
+  `${key}:${options?.['count']}`) as unknown as TFunction;
 
 describe('packExtrasChips', () => {
   it('lists each nonzero skeleton collection in reading order', () => {

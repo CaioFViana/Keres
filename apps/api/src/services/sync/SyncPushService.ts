@@ -56,7 +56,9 @@ function toHostPolicyContext(context: ServerEntityPolicyContext): SyncOperationP
   return {
     userId: context.userId,
     storyId: context.scopeId,
-    role: context.role,
+    // The Charon role vocabulary is open to host-defined strings; the Keres policy port only
+    // ever resolves the three built-in roles, which is all the host handlers understand.
+    role: context.role as SyncOperationPolicyContext['role'],
     allowReaderComments: context.scopeMeta?.allowReaderComments === true,
     update: context.update as StoryUpdate,
   };

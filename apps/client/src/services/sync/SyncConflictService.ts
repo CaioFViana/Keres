@@ -89,8 +89,6 @@ export interface SyncConflictService {
   dismissConflict(conflictId: string): Promise<void>;
 }
 
-export { findContestedFields, mergeLocalOperationPayloads } from '@keres/charon/client';
-
 const toAppPendingConflict = (conflict: GenericPendingConflict): PendingConflict => {
   const { scopeId, ...rest } = conflict;
   return { ...rest, storyId: scopeId };

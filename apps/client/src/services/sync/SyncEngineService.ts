@@ -43,8 +43,6 @@ import { createKeresCharonTransport } from './syncTransport';
  * existing callers and tests construct it with.
  */
 export type { ServerStoryPreview };
-export type { PushOutcomeReport };
-export { OFFLINE_RETRY_MS, SYNC_INTERVAL_MS } from '@keres/charon/client';
 
 export interface SyncTokenProvider extends TokenProvider {
   setGetServerById(getServerById: ServerService['getServerById']): void;

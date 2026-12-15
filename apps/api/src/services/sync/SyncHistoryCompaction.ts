@@ -17,17 +17,8 @@ import { createSyncAdapter } from '@/db/chooseDB';
  *
  * Which entities squash sooner (the heavy tier) or never across authors (favourites) is registry
  * data — see `apiEntityRegistry` — so no entity name appears in the algorithm anymore. The
- * re-exports below keep every existing import working.
+ * generic planner pieces are imported from `@keres/charon` directly by their callers.
  */
-export {
-  DEFAULT_KEEP_RECENT_PER_ENTITY,
-  DEFAULT_SQUASH_AGE_MS,
-  mergeRunPayloads,
-  planUpdateSquash,
-  recordedAt,
-} from '@keres/charon';
-export type { CompactableOperation, HistoryCompactionPolicy } from '@keres/charon';
-export type { CompactionOptions } from '@keres/charon/server';
 
 const HOUR_MS = 60 * 60 * 1000;
 

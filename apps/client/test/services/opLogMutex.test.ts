@@ -4,7 +4,7 @@
 import { asc, eq } from 'drizzle-orm';
 import * as schema from '@/src/db/schema';
 import { createSyncConflictService } from '@/src/services/sync/SyncConflictService';
-import { withOpLogLock } from '@/src/utils/sync/opLogMutex';
+import { withOpLogLock } from '@keres/charon/client';
 import { recordLocalOperation } from '@/src/services/sync/syncUtils';
 import { createTestDatabase, type TestDatabase } from '@/test/helpers/testDb';
 

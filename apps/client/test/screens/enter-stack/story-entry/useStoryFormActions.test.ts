@@ -3,7 +3,7 @@ import { useStoryFormActions } from '@/src/screens/enter-stack/story-entry/useSt
 import { withSilencedConsole } from '@/test/helpers/silenceConsole';
 import type { StoryFormState } from '@/src/screens/enter-stack/story-entry/useStoryFormState';
 import type { PackService } from '@/src/services/storymanagement/packs/PackService';
-import type { PushOutcomeReport } from '@/src/services/sync/SyncPush';
+import type { PushOutcomeReport } from '@keres/charon/client';
 import type { StoryService } from '@/src/services/storymanagement/story-lifecycle/StoryService';
 
 const mockAlert = jest.fn();

@@ -1,6 +1,7 @@
 import type { CompactableOperation } from '../../core/compaction';
 import type { Row, ScopeId } from '../../registry/EntityDefinition';
 import {
+  pageVisibilityRules,
   ScopeNotFoundError,
   type AppliedLogEntry,
   type PageVisibility,
@@ -98,15 +99,14 @@ export class MemoryServerOperationLog implements ServerOperationLogPort {
   }): Promise<{ entries: ServerLogRecord[]; maxVersion: number }> {
     const state = this.state(input.scopeId);
     if (!state) return { entries: [], maxVersion: 0 };
-    const visibility = input.visibility;
+    const rules = pageVisibilityRules(input.visibility);
     const visible = state.records.filter((record) => {
       if (record.operationVersion <= input.afterVersion) return false;
       if (input.entityType && record.entityType !== input.entityType) return false;
       if (
-        visibility?.entityType &&
-        visibility.onlyUserId &&
-        record.entityType === visibility.entityType &&
-        record.userId !== visibility.onlyUserId
+        rules.some(
+          (rule) => record.entityType === rule.entityType && record.userId !== rule.onlyUserId,
+        )
       ) {
         return false;
       }

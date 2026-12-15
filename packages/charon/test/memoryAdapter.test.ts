@@ -264,3 +264,51 @@ describe('toy host over the memory adapters', () => {
     expect((await bob.database.scope(SCOPE))?.lastServerSyncedLog).toBe(2);
   });
 });
+
+describe('memory server operation log visibility', () => {
+  const entry = (over: Record<string, unknown> = {}) => ({
+    id: 'op-1',
+    scopeId: SCOPE,
+    userId: 'user-1',
+    operationType: 'create' as const,
+    entityType: 'Chapter',
+    entityId: 'chapter-1',
+    payload: { title: 'One' },
+    ...over,
+  });
+
+  it('applies every visibility rule, and still honours the legacy single pair', async () => {
+    const log = createMemoryServerOperationLog({ scopes: [SCOPE] });
+    await log.appendApplied(entry());
+    await log.appendApplied(
+      entry({ id: 'op-2', userId: 'user-2', entityType: 'Favorite', entityId: 'fav-1' }),
+    );
+    await log.appendApplied(entry({ id: 'op-3', entityType: 'Favorite', entityId: 'fav-2' }));
+    await log.appendApplied(
+      entry({ id: 'op-4', userId: 'user-2', entityType: 'Note', entityId: 'note-1' }),
+    );
+    await log.appendApplied(entry({ id: 'op-5', entityType: 'Note', entityId: 'note-2' }));
+
+    const ruled = await log.readPage({
+      scopeId: SCOPE,
+      afterVersion: 0,
+      limit: 10,
+      visibility: {
+        rules: [
+          { entityType: 'Favorite', onlyUserId: 'user-1' },
+          { entityType: 'Note', onlyUserId: 'user-1' },
+        ],
+      },
+    });
+    expect(ruled.entries.map((row) => row.id)).toEqual(['op-1', 'op-3', 'op-5']);
+    expect(ruled.maxVersion).toBe(5);
+
+    const legacy = await log.readPage({
+      scopeId: SCOPE,
+      afterVersion: 0,
+      limit: 10,
+      visibility: { entityType: 'Favorite', onlyUserId: 'user-1' },
+    });
+    expect(legacy.entries.map((row) => row.id)).toEqual(['op-1', 'op-3', 'op-4', 'op-5']);
+  });
+});

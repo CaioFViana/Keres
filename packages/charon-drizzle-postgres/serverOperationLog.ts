@@ -1,4 +1,4 @@
-import { ScopeNotFoundError } from '@keres/charon';
+import { pageVisibilityRules, ScopeNotFoundError } from '@keres/charon';
 import type {
   AppliedLogEntry,
   CompactableOperation,
@@ -193,11 +193,10 @@ export function createServerOperationLog(
         sql`${columns.operationVersion} > ${input.afterVersion}`,
       ];
       if (input.entityType) conditions.push(eq(columns.entityType, input.entityType));
-      const visibility = input.visibility;
-      if (visibility?.entityType && visibility.onlyUserId) {
+      for (const rule of pageVisibilityRules(input.visibility)) {
         conditions.push(
           // sql`` keeps the OR a single condition for `and` to consume.
-          sql`(${columns.entityType} <> ${visibility.entityType} OR ${columns.userId} = ${visibility.onlyUserId})`,
+          sql`(${columns.entityType} <> ${rule.entityType} OR ${columns.userId} = ${rule.onlyUserId})`,
         );
       }
       const rows = (await runner

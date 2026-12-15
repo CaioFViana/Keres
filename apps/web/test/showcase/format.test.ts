@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { formatBytes, formatDate, genreList, packContentLines } from '@/showcase/format';
 
@@ -61,7 +62,8 @@ describe('genreList', () => {
 });
 
 describe('packContentLines', () => {
-  const t = (key: string, options?: Record<string, unknown>) => `${key}:${options?.count ?? ''}`;
+  const t = ((key: string, options?: Record<string, unknown>) =>
+    `${key}:${options?.count ?? ''}`) as unknown as TFunction;
   const noExtrasSummary = {
     chapterCount: 0,
     sceneCount: 0,

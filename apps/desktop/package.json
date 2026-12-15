@@ -24,11 +24,11 @@
     "test:sqlite-web": "bun test/run-sqlite-web-smoke.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
-    "electron": "^43.2.0",
-    "electron-builder": "^26.15.6",
-    "typescript": "^5.5.3",
-    "vitest": "^4.1.10",
-    "@vitest/coverage-v8": "^4.1.10"
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "4.1.12",
+    "electron": "45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
   }
 }

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { PackContentSummary } from '@keres/shared';
 
 /** Formatting shared by the listing and the story page. */
@@ -43,10 +44,7 @@ export { genreList } from '@keres/shared/utils/genreList';
  * zeroes across the card. The stat notation rides along with the axes because a ladder of letters
  * and a ladder of numbers are different offers.
  */
-export function packContentLines(
-  summary: PackContentSummary,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string[] {
+export function packContentLines(summary: PackContentSummary, t: TFunction): string[] {
   const lines: string[] = [];
   // The suffix is chosen here rather than left to i18next, the convention the rest of the
   // repository follows: the translation audit reads literal keys out of the source, and a key it
@@ -104,10 +102,7 @@ export function packContentLines(
  * "3 stories". The plural form is chosen here, with both keys written out, rather than left to i18next: the
  * translation audit reads literal keys out of the source and cannot see one that is assembled.
  */
-export function storyCountLabel(
-  t: (key: string, options?: Record<string, unknown>) => string,
-  count: number,
-): string {
+export function storyCountLabel(t: TFunction, count: number): string {
   return count === 1
     ? t('author.storyCount_one', { count })
     : t('author.storyCount_other', { count });

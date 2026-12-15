@@ -1,8 +1,11 @@
+import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { paymentDetailText } from '@/utils/paymentDetail';
 
-const t = (key: string, options?: Record<string, unknown>) =>
-  options && Object.keys(options).length > 0 ? `${key} ${JSON.stringify(options)}` : key;
+const t = ((key: string, options?: Record<string, unknown>) =>
+  options && Object.keys(options).length > 0
+    ? `${key} ${JSON.stringify(options)}`
+    : key) as unknown as TFunction;
 
 describe('paymentDetailText', () => {
   it('shows a dash when the event has no detail', () => {

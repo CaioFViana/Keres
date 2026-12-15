@@ -96,7 +96,7 @@ describe('the cover of a book', () => {
       const start = match.index + match[0].length;
       const end = text.indexOf('endstream', start);
       try {
-        const raw = latin1(inflate(bytes.subarray(start, end - 1)));
+        const raw = latin1(inflate(bytes.subarray(start, end)));
         if (!/ Tf| Do/.test(raw)) continue;
         pages.push({
           words: [...raw.matchAll(/\((.*?)\)\s*Tj/g)].map((entry) => entry[1]).join(' '),

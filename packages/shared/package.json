@@ -12,17 +12,17 @@
     "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
-    "@types/pako": "1",
-    "@vitest/coverage-v8": "^4.1.10",
-    "typescript": "^5.5.3",
-    "vitest": "^4.1.10"
+    "@types/pako": "3.0.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "@keres/charon": "workspace:*",
     "@pdf-lib/fontkit": "^1.1.1",
-    "docx": "^9.7.1",
-    "jszip": "^3.10.1",
-    "pako": "~1.0.2",
-    "zod": "^4.1.12"
+    "docx": "^9.16.2",
+    "jszip": "^3.10.2",
+    "pako": "3.0.3",
+    "zod": "^4.6.7"
   }
 }

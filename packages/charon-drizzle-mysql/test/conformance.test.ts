@@ -10,9 +10,10 @@ import {
 import { createMysqlSyncAdapter } from '../index';
 
 /**
- * The shared conformance suite (plan §14.2) over a real MySQL. Gated on
- * `KERES_CHARON_CONFORMANCE_MYSQL_URL`: without a database the suite skips. Each subject
- * recreates the tables, so scenarios stay isolated.
+ * The shared conformance suite (plan §14.2) over a real MySQL, at
+ * `KERES_CHARON_CONFORMANCE_MYSQL_URL` or the compose default on `KERES_TEST_MYSQL_PORT`;
+ * `test/globalSetup.ts` fails fast when the database is unreachable instead of skipping. Each
+ * subject recreates the tables, so scenarios stay isolated.
  */
 
 const characters = mysqlTable('characters', {
@@ -47,12 +48,9 @@ const stories = mysqlTable('stories', {
 
 const NOW = new Date('2026-08-10T12:00:00.000Z');
 
-const MYSQL_URL = process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL;
-if (process.env.KERES_CHARON_REQUIRE_DB && !MYSQL_URL) {
-  throw new Error(
-    'KERES_CHARON_REQUIRE_DB is set but KERES_CHARON_CONFORMANCE_MYSQL_URL is not: this suite needs its real database instead of skipping (bun run test:charon-db brings the compose databases up).',
-  );
-}
+const MYSQL_URL =
+  process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL ??
+  `mysql://root:keres_test@127.0.0.1:${process.env.KERES_TEST_MYSQL_PORT ?? '3307'}/keres_charon_test?allowPublicKeyRetrieval=true`;
 
 async function createSubject() {
   const pool: Pool = createPool(MYSQL_URL as string);
@@ -123,7 +121,7 @@ const entry = (over: Partial<ServerLogEntry> = {}): ServerLogEntry => {
   };
 };
 
-describe.skipIf(!MYSQL_URL)('@keres/charon-drizzle-mysql conformance (real MySQL)', () => {
+describe('@keres/charon-drizzle-mysql conformance (real MySQL)', () => {
   it('passes the server operation log suite', async () => {
     await checkServerOperationLogConformance(async () => {
       const { pool, adapter } = await createSubject();

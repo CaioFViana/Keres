@@ -13,8 +13,9 @@ import {
 /**
  * Adapter-level tests over a real Postgres (the PG counterpart of the SQLite adapter suite):
  * entity store OCC, the client journal port, checkpoints, transactions and the server journal.
- * Gated on `KERES_CHARON_CONFORMANCE_PG_URL`; the fake-handle factory tests at the bottom run
- * everywhere.
+ * Against the real Postgres at `KERES_CHARON_CONFORMANCE_PG_URL` (or the compose default);
+ * `test/globalSetup.ts` fails fast when it is unreachable. The fake-handle factory tests at the
+ * bottom need no database.
  */
 
 const characters = pgTable('characters', {
@@ -54,13 +55,10 @@ const stories = pgTable('stories', {
   myRole: text('my_role'),
 });
 
-const PG_URL = process.env.KERES_CHARON_CONFORMANCE_PG_URL;
-if (process.env.KERES_CHARON_REQUIRE_DB && !PG_URL) {
-  throw new Error(
-    'KERES_CHARON_REQUIRE_DB is set but KERES_CHARON_CONFORMANCE_PG_URL is not: this suite needs its real database instead of skipping (bun run test:charon-db brings the compose databases up).',
-  );
-}
-const describeDb = PG_URL ? describe : describe.skip;
+const PG_URL =
+  process.env.KERES_CHARON_CONFORMANCE_PG_URL ??
+  `postgres://keres_test:keres_test@127.0.0.1:${process.env.KERES_TEST_DB_PORT ?? '45432'}/keres_charon_test`;
+const describeDb = describe;
 
 const NOW = new Date('2026-08-10T12:00:00.000Z');
 

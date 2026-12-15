@@ -2,11 +2,23 @@ import { apiAliases } from './vitest.alias';
 import { defineConfig } from 'vitest/config';
 import coverageThresholds from '../../scripts/coverage-thresholds.json';
 
+/**
+ * The Postgres integration project of the API run (see `vitest.config.ts`). Its own coverage
+ * directory and floor; the wrapper merges the three projects' reports and enforces the merged
+ * `api` floor over the union.
+ */
 export default defineConfig({
+  // One cache per project: the wrapper runs the three projects as concurrent processes, and
+  // three Vite servers writing one cache directory would race each other.
+  cacheDir: 'node_modules/.vite-postgres',
   resolve: { alias: apiAliases },
   test: {
+    name: 'postgres',
     environment: 'node',
     include: ['test/**/*.integration.test.ts'],
+    // Pinned per project, not inherited: the SQLite project sets its own driver, and a worker
+    // must never pick the other dialect up from the environment it happens to fork in.
+    env: { DATABASE_DRIVER: 'postgres' },
     setupFiles: ['test/setup.ts', 'test/drainBackgroundSetup.ts'],
     // Migrations applied exactly once, before any file runs.
     globalSetup: ['test/helpers/globalSetup.ts'],
@@ -29,10 +41,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov'],
       include: ['src/**'],
-      // A directory of its own: without it the integration report would overwrite the unit suites', and
-      // `test:report` would show one in place of the other.
-      reportsDirectory: 'coverage-integration',
-      // A floor, not a target - see the ratchet rule in docs/structure/testing.md.
+      reportsDirectory: 'coverage-postgres',
       thresholds: coverageThresholds.apiIntegration,
     },
   },

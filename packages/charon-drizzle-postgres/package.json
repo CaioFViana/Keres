@@ -33,8 +33,8 @@
     "postpack": "node ../../scripts/pack-manifest.mjs restore",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "biome lint --error-on-warnings .",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test": "bun ../../scripts/test-charon-databases.ts --only charon-drizzle-postgres",
+    "test:coverage": "bun ../../scripts/test-charon-databases.ts --only charon-drizzle-postgres --coverage"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

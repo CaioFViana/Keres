@@ -4,9 +4,9 @@
 // `src/config/env`'s `dotenv.config()` from overwriting it (dotenv never replaces an existing key).
 // That is what guarantees a suite never touches the development database.
 //
-// The default points at `docker-compose.test.yml`'s disposable Postgres, so `bun run test:integration`
-// works locally with nothing to configure. With `DATABASE_DRIVER=sqlite` the suite runs over a
-// temporary file and needs no database up at all - see `test:integration:sqlite`.
+// The default points at `docker-compose.test.yml`'s disposable Postgres, which the test command
+// (`scripts/test-api.ts`) brings up itself. With `DATABASE_DRIVER=sqlite` the suite runs over a
+// temporary file and needs no database up at all.
 if (process.env.DATABASE_DRIVER === 'sqlite') {
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -21,9 +21,14 @@ if (process.env.DATABASE_DRIVER === 'sqlite') {
 } else {
   // The port is the same as `docker-compose.test.yml`'s, and comes from the same place:
   // `KERES_TEST_DB_PORT`. The 45432 default exists because the 55389-55488 range is reserved by Windows
-  // on machines with Hyper-V/WSL, and Docker cannot publish on it.
+  // on machines with Hyper-V/WSL, and Docker cannot publish on it. As with SQLite above, an inherited
+  // URL that is not the disposable test database is replaced: Vitest loads the developer's `.env` into
+  // the process, and its `DATABASE_URL` must never point a suite at a development database. A CI
+  // service database keeps the `keres_test` name and is respected as-is.
   const port = process.env.KERES_TEST_DB_PORT ?? '45432';
-  process.env.DATABASE_URL ??= `postgres://keres_test:keres_test@localhost:${port}/keres_test`;
+  if (!/^postgres(ql)?:\/\/[^/]+\/keres_test(\?|$)/.test(process.env.DATABASE_URL ?? '')) {
+    process.env.DATABASE_URL = `postgres://keres_test:keres_test@localhost:${port}/keres_test`;
+  }
 }
 process.env.JWT_SECRET ??= 'test-jwt-secret-that-is-at-least-thirty-two-characters';
 process.env.JWT_SECRET_REFRESH ??= 'test-refresh-secret-that-is-at-least-thirty-two-characters';

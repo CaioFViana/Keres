@@ -7,8 +7,8 @@ import { createPostgresSyncAdapter } from '../index';
 
 /**
  * Phase 7 exit evidence over a real adapter: the generic convergence harness against the
- * Postgres Drizzle adapter. Gated on `KERES_CHARON_CONFORMANCE_PG_URL` (same gate as the
- * conformance suite); devices stay on the in-memory client database.
+ * Postgres Drizzle adapter, at `KERES_CHARON_CONFORMANCE_PG_URL` or the compose default;
+ * devices stay on the in-memory client database.
  */
 
 const characters = pgTable('characters', {
@@ -41,12 +41,9 @@ const stories = pgTable('stories', {
   lastOperationLog: integer('last_operation_log').notNull().default(0),
 });
 
-const PG_URL = process.env.KERES_CHARON_CONFORMANCE_PG_URL;
-if (process.env.KERES_CHARON_REQUIRE_DB && !PG_URL) {
-  throw new Error(
-    'KERES_CHARON_REQUIRE_DB is set but KERES_CHARON_CONFORMANCE_PG_URL is not: this suite needs its real database instead of skipping (bun run test:charon-db brings the compose databases up).',
-  );
-}
+const PG_URL =
+  process.env.KERES_CHARON_CONFORMANCE_PG_URL ??
+  `postgres://keres_test:keres_test@127.0.0.1:${process.env.KERES_TEST_DB_PORT ?? '45432'}/keres_charon_test`;
 
 async function createHarness() {
   // One client on its own schema: this file may run beside the conformance suite, which
@@ -114,7 +111,7 @@ async function createHarness() {
   return { pool, harness: new ConvergenceHarness({ server }) };
 }
 
-describe.skipIf(!PG_URL)('convergence over the Postgres adapter (real Postgres)', () => {
+describe('convergence over the Postgres adapter (real Postgres)', () => {
   it('converges edits and a fuzz seed', async () => {
     const { pool, harness } = await createHarness();
     try {

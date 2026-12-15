@@ -10,10 +10,9 @@ import {
 import { createPostgresSyncAdapter } from '../index';
 
 /**
- * The shared conformance suite (plan §14.2) over a real Postgres. Gated on
- * `KERES_CHARON_CONFORMANCE_PG_URL`: without a database the suite skips (the fake-db SQL-shape
- * tests in `adapter.test.ts` still run everywhere), unless `KERES_CHARON_REQUIRE_DB` is set - as
- * `bun run test:charon-db` sets it - which makes a missing URL fail instead of skipping. Each
+ * The shared conformance suite (plan §14.2) over a real Postgres, at
+ * `KERES_CHARON_CONFORMANCE_PG_URL` or the compose default on `KERES_TEST_DB_PORT`;
+ * `test/globalSetup.ts` fails fast when the database is unreachable instead of skipping. Each
  * subject recreates the tables, so scenarios stay isolated.
  */
 
@@ -49,12 +48,9 @@ const stories = pgTable('stories', {
 
 const NOW = new Date('2026-08-10T12:00:00.000Z');
 
-const PG_URL = process.env.KERES_CHARON_CONFORMANCE_PG_URL;
-if (process.env.KERES_CHARON_REQUIRE_DB && !PG_URL) {
-  throw new Error(
-    'KERES_CHARON_REQUIRE_DB is set but KERES_CHARON_CONFORMANCE_PG_URL is not: this suite needs its real database instead of skipping (bun run test:charon-db brings the compose databases up).',
-  );
-}
+const PG_URL =
+  process.env.KERES_CHARON_CONFORMANCE_PG_URL ??
+  `postgres://keres_test:keres_test@127.0.0.1:${process.env.KERES_TEST_DB_PORT ?? '45432'}/keres_charon_test`;
 
 async function createSubject() {
   const pool = new Pool({ connectionString: PG_URL });
@@ -122,7 +118,7 @@ const entry = (over: Partial<ServerLogEntry> = {}): ServerLogEntry => {
   };
 };
 
-describe.skipIf(!PG_URL)('@keres/charon-drizzle-postgres conformance (real Postgres)', () => {
+describe('@keres/charon-drizzle-postgres conformance (real Postgres)', () => {
   it('passes the server operation log suite', async () => {
     await checkServerOperationLogConformance(async () => {
       const { pool, adapter } = await createSubject();

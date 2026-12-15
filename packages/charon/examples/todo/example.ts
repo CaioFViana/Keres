@@ -39,6 +39,7 @@ const todoStore = new MemoryEntityStore();
 const mechanics = createEntityMechanics(todoStore);
 const todoHandler: ServerEntityHandlerPort = {
   entityName: 'Todo',
+  belongsToScope: (row, scopeId) => row.scopeId === scopeId,
   findById: (id) => mechanics.findById(id),
   create: async (update, ctx) => {
     await todoStore.insert({

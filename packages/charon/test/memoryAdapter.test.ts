@@ -44,6 +44,7 @@ function createToyServer() {
 
   const todoHandler: ServerEntityHandlerPort = {
     entityName: 'Todo',
+    belongsToScope: (row, scopeId) => row.scopeId === scopeId,
     findById: (id) => mechanics.findById(id) as Promise<Record<string, unknown> | undefined>,
     create: async (update, ctx) => {
       await store.insert({

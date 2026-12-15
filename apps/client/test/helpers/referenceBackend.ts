@@ -155,6 +155,7 @@ function createKeresReferenceHandler(
 ): ServerEntityHandlerPort {
   const generic = createGenericServerEntityHandler(entityType, store, {
     naturalKey: NATURAL_KEYS[entityType],
+    scopeColumnName: 'storyId',
   });
   const lastKnown = new Map<string, Row>();
 

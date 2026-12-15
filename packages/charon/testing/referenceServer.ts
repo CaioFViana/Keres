@@ -61,12 +61,20 @@ export class ReferenceDuplicateError extends Error {
 export function createGenericServerEntityHandler(
   entityName: string,
   store: EntityStore,
-  options: { readonly naturalKey?: readonly string[] } = {},
+  options: {
+    readonly naturalKey?: readonly string[];
+    /** The host's JS name for the scope column on stored rows. Defaults to `scopeId`. */
+    readonly scopeColumnName?: string;
+  } = {},
 ): ServerEntityHandlerPort {
   const mechanics = createEntityMechanics(store);
+  const scopeColumn = options.scopeColumnName ?? 'scopeId';
   return {
     entityName,
     naturalKey: options.naturalKey,
+    // A row proves its scope by its scope column, or — the scope entity itself, whose table
+    // carries none — by identity.
+    belongsToScope: (row, scopeId) => row[scopeColumn] === scopeId || row.id === scopeId,
     findById: (id, uow) => mechanics.findById(id, uow) as Promise<Row | undefined>,
     create: async (update, ctx) => {
       const now = update.operationTime ?? new Date().toISOString();
@@ -158,6 +166,8 @@ export interface ReferenceServerOptions {
   readonly handlers?: ReadonlyMap<string, ServerEntityHandlerPort>;
   /** Natural keys per entity for the generic handlers' twin checks. */
   readonly naturalKeys?: Readonly<Record<string, readonly string[]>>;
+  /** The host's JS name for the scope column on stored rows. Defaults to `scopeId`. */
+  readonly scopeColumnName?: string;
   /** Access policy. Default: `userId` owns the scope; nobody else has a role. */
   readonly policy?: PolicyPort;
   /** Pull page size; small values exercise paging. Defaults to the protocol batch. */
@@ -205,6 +215,7 @@ export class ReferenceSyncServer {
         name,
         createGenericServerEntityHandler(name, this.storeFor(name), {
           naturalKey: options.naturalKeys?.[name],
+          scopeColumnName: options.scopeColumnName,
         }),
       );
     }

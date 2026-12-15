@@ -57,6 +57,33 @@ context. Any other role the host defines may push, and is refused only by handle
 on the device (`myRole`) and surfaced through the `scope_role_changed` event, so the host UI
 can disable editing affordances without re-asking the server.
 
+## Security contract
+
+The engine authenticates nobody. Everything it trusts arrives through ports, and the host
+owns the edge around it:
+
+- **Authenticated principals only.** The `userId` and `scopeId` a host passes to push/pull must
+  come from its own authenticated session, never from the request body. The wire's
+  `originatingUser` field is client-supplied and ignored on the server; the operation log
+  records the authenticated `userId` the host passed in. Authenticate before calling the
+  engine (401/403 at your HTTP layer), serve over TLS, and rate-limit per principal yourself.
+- **Batch and page ceilings.** The server refuses a push batch over `maxBatchSize` (default
+  `MAX_SYNC_BATCH_SIZE`) whole, with `PushBatchTooLargeError` before any write, and caps pull
+  pages at `batchSize`. HTTP body-size limits remain the host's.
+- **Handler obligations.** `belongsToScope` is required — a handler without it is refused
+  fail-closed, and rows of other scopes are never echoed in conflicts. Handlers validate
+  payloads themselves (the engine validates envelopes, not entity fields), stamp the scope
+  column from the write context rather than the payload, and `sanitizePayloadForLog` must
+  never relay client-supplied identity: force the acting user's id server-side wherever a
+  payload names its author.
+- **Visibility is per entity type, all-or-nothing.** Pull visibility rules hide every row of a
+  named entity type except the reader's own; there is no per-field redaction on pull. A field
+  a scope member must not see must never enter the operation log — sanitize at write time.
+- **Revocation is prospective.** Losing a role (`readRole` → `null`) stops future push and
+  pull; data already pulled onto a device stays there. Wiping local state on account or scope
+  switches is the host's job, and client sync state is keyed by scope only — isolate the local
+  database per account on shared devices.
+
 ## Column names
 
 Entity tables follow four conventions — an id, a scope link, an OCC `version` and an
@@ -71,7 +98,9 @@ their names were never the library's to choose.
 ## Extras beyond operations
 
 Pulls may carry host data beside the operations — a role read, a public snapshot, a roster
-fingerprint that lets the server skip re-sending rows the client already holds. The engine
+fingerprint that lets the server skip re-sending rows the client already holds. The pull plan
+can also carry visibility rules restricting named entity types to the reader's own rows,
+applied in the log query before the page limit. The engine
 treats extras as opaque: the host shapes them (`buildRequestExtras`), reads them back
 (`readRoleFromExtras`, `importPullExtras`) and decides when a fingerprint is worth computing
 (`extrasFingerprint`). The second pull cursor that tracks the extras stream is persisted as

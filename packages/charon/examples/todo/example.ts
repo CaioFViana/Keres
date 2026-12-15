@@ -78,8 +78,10 @@ const logService = new OperationLogService({
   ids: { next: () => `srv-${++opCounter}` },
 });
 const policy = {
-  resolveScope: async () => ({ ownerUserId: USER }),
-  readRole: async () => 'owner' as const,
+  resolveScope: async (scopeId: string) =>
+    scopeId === SCOPE ? { ownerUserId: USER } : null,
+  readRole: async (userId: string, scopeId: string) =>
+    userId === USER && scopeId === SCOPE ? ('owner' as const) : null,
 };
 const server = new ServerSyncService({
   push: new PushService({

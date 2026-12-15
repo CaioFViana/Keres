@@ -195,7 +195,7 @@ describe('ClientSyncEngine', () => {
       throw new Error('not_found');
     });
     await engine.syncScopeNow('story-1');
-    expect(notifier.calls).toContainEqual(['storyNotFound']);
+    expect(notifier.calls).toContainEqual(['scopeNotFound']);
     expect(engine.lifecycle).toBe('idle');
   });
 
@@ -381,7 +381,7 @@ describe('ClientSyncEngine', () => {
     if (note) expect(notifier.calls).toContainEqual([note]);
     else
       expect(notifier.calls.map((call) => call[0])).not.toEqual(
-        expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'storyNotFound']),
+        expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'scopeNotFound']),
       );
     expect(transport.pushRequests).toHaveLength(1);
   });
@@ -433,7 +433,7 @@ describe('ClientSyncEngine', () => {
     if (note) expect(notifier.calls).toContainEqual([note]);
     else
       expect(notifier.calls.map((call) => call[0])).not.toEqual(
-        expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'storyNotFound']),
+        expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'scopeNotFound']),
       );
     // The pull progress persists even when the push cannot complete.
     expect((await database.scope('story-1'))?.lastServerSyncedLog).toBe(21);
@@ -450,7 +450,7 @@ describe('ClientSyncEngine', () => {
       throw new Error('not_found');
     }) as never;
     await engine.syncScopeNow('story-1');
-    expect(notifier.calls).toContainEqual(['storyNotFound']);
+    expect(notifier.calls).toContainEqual(['scopeNotFound']);
     expect(engine.lifecycle).toBe('idle');
   });
 
@@ -666,7 +666,7 @@ describe('ClientSyncEngine', () => {
       // A new scope is active now; the abandoned cycle ends on the gone story and must leave it alone.
       (engine as unknown as { scopeId: string }).scopeId = 'story-2';
       release(new Error('not_found'));
-      await vi.waitFor(() => expect(notifier.calls).toContainEqual(['storyNotFound']));
+      await vi.waitFor(() => expect(notifier.calls).toContainEqual(['scopeNotFound']));
       expect((engine as unknown as { scopeId: string }).scopeId).toBe('story-2');
     } finally {
       vi.useRealTimers();

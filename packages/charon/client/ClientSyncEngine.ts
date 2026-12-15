@@ -553,7 +553,7 @@ export class ClientSyncEngine<
           // next cycle changes nothing. Tell the user once and deactivate instead of
           // hammering a settled fact forever.
           this.logger.debug(`Sync stopped for scope ${scopeId}: not found on the server.`);
-          this.deps.notifier.storyNotFound?.();
+          this.deps.notifier.scopeNotFound?.();
           this.deactivateScopeFromActiveCycle(scopeId);
           return 'failed';
         }
@@ -598,7 +598,7 @@ export class ClientSyncEngine<
           // hammering the gone scope like the pull phase does.
           await persistPullProgress();
           this.logger.debug(`Sync stopped for scope ${scopeId}: not found on the server.`);
-          this.deps.notifier.storyNotFound?.();
+          this.deps.notifier.scopeNotFound?.();
           this.deactivateScopeFromActiveCycle(scopeId);
           return 'failed';
         }

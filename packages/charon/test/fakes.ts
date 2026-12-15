@@ -560,8 +560,8 @@ export class FakeHandler implements ClientEntityHandler {
 
 export class FakeNotifier implements ClientNotifierPort {
   public readonly calls: Array<[string, ...unknown[]]> = [];
-  public storyNotFound(): void {
-    this.calls.push(['storyNotFound']);
+  public scopeNotFound(): void {
+    this.calls.push(['scopeNotFound']);
   }
   public syncFailed(): void {
     this.calls.push(['syncFailed']);

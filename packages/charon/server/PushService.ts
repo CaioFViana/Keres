@@ -381,6 +381,17 @@ export class PushService {
           // same row the write is going to touch.
           currentEntity = await handler.findById(entityId, tx);
 
+          if (currentEntity && typeof handler.belongsToScope !== 'function') {
+            // Fail closed: a handler that cannot prove which scope its rows belong to is
+            // refused, never trusted. Forgotten before refusing, like the refusal below, so
+            // the conflict response cannot echo a row the caller may not read.
+            currentEntity = undefined;
+            throw new PushConflictError(
+              'unauthorized',
+              `Sync handler for ${update.entity} declares no belongsToScope check; refusing to touch its rows.`,
+            );
+          }
+
           if (
             currentEntity &&
             handler.belongsToScope &&

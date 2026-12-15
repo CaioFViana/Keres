@@ -300,6 +300,23 @@ describe('PushService authorization', () => {
     expect(log.entries).toEqual([]);
   });
 
+  it('fails closed when the handler declares no scope check for an existing row', async () => {
+    const handler = new FakeHandler();
+    (handler as { belongsToScope?: unknown }).belongsToScope = undefined;
+    handler.rows.set('chapter-1', {
+      id: 'chapter-1',
+      scopeId: 'story-1',
+      version: 1,
+      title: 'Mine',
+      isDeleted: false,
+    });
+    const { push } = setup({ handler });
+    const result = await push.processAndRecordUpdates('ana', 'story-1', [update()]);
+    expect(result.conflicts[0]).toMatchObject({ reason: 'unauthorized' });
+    expect(result.conflicts[0]?.serverEntity).toBeNull();
+    expect(handler.rows.get('chapter-1')).toMatchObject({ title: 'Mine', version: 1 });
+  });
+
   it('refuses non-scope entities on a deleted scope but lets the scope entity through', async () => {
     const storyHandler = new FakeHandler();
     storyHandler.entityName = 'Story';

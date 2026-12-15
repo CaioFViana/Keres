@@ -34,8 +34,9 @@ export interface ServerEntityPolicyContext<TCurrent = SyncValues> {
  * handler: the database mechanics (queries, twins, schemas) stay host-side behind it, and the
  * registry's generic operations (`applyCreate` and friends) remain available for hosts whose
  * handlers are thin. Methods a host does not need may be absent; the engine then applies its
- * safe default (a reader with no opinion is refused, a row with no ownership opinion is
- * trusted, a delete with no preparation deletes as sent).
+ * safe default (a reader with no opinion is refused, a delete with no preparation deletes as
+ * sent) — except `belongsToScope`, which is required: a handler without a scope check is
+ * refused fail-closed rather than trusted with rows it may not prove it owns.
  */
 export interface ServerEntityHandlerPort {
   readonly entityName: string;
@@ -59,8 +60,13 @@ export interface ServerEntityHandlerPort {
   isDeletedRow(row: SyncValues): boolean;
   /** A resent create: does the sanitised payload describe the same row that already exists? */
   createPayloadMatches?(existing: SyncValues, incomingData: SyncValues): boolean;
-  /** Whether the row lives in this scope; rows of other scopes are refused and never echoed. */
-  belongsToScope?(row: SyncValues, scopeId: string): boolean;
+  /**
+   * Whether the row lives in this scope; rows of other scopes are refused and never echoed.
+   * Required: the push refuses fail-closed (`unauthorized`, nothing echoed) when a handler
+   * declares no scope check. A row whose table carries no scope column — the scope entity
+   * itself — answers by identity (`row.id === scopeId`).
+   */
+  belongsToScope(row: SyncValues, scopeId: string): boolean;
   /** Whether a reader may write this entity at all. Absent means no. */
   allowsReaderWrite?(context: ServerEntityPolicyContext): boolean;
   /** Operation-level refusal (throws the host's conflict error, classified by the service). */

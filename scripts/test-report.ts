@@ -2,6 +2,11 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  charonMysqlUrl,
+  charonPostgresUrl,
+  ensureCharonPostgresDatabase,
+} from './lib/charonDatabases';
+import {
   type CoverageKind,
   type CoverageTotals,
   coveragePercentage,
@@ -16,8 +21,10 @@ import { repoRoot } from './lib/packages';
  * Runs every suite in the monorepo and prints a table: suites, tests, and coverage against each
  * project's floor.
  *
- * Needs the test infrastructure up (Postgres and SeaweedFS), because the API's coverage only
- * makes sense as the sum of its unit and integration suites.
+ * Needs the test infrastructure up (Postgres, MySQL and SeaweedFS), because the API's coverage
+ * only makes sense as the sum of its unit and integration suites, and because the Charon
+ * Postgres/MySQL adapter suites skip - and then fail their coverage floors - unless they are
+ * handed their real databases, which this script wires up the same way `test:charon-db` does.
  */
 const TEST_COMPOSE = 'apps/api/docker-compose.test.yml';
 
@@ -68,9 +75,14 @@ interface RunResult {
   output: string;
 }
 
-function run(command: string, args: string[], cwd = repoRoot): Promise<RunResult> {
+function run(
+  command: string,
+  args: string[],
+  cwd = repoRoot,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<RunResult> {
   return new Promise((resolveRun) => {
-    const child = spawn(command, args, { cwd });
+    const child = spawn(command, args, { cwd, env });
     let output = '';
     child.stdout.on('data', (chunk) => {
       output += chunk;
@@ -96,7 +108,7 @@ async function requireTestInfrastructure(): Promise<boolean> {
   } catch {
     return false;
   }
-  return ['postgres-test', 's3-test'].every((service) =>
+  return ['postgres-test', 'mysql-test', 's3-test'].every((service) =>
     services.some(
       (item) => item.Service === service && item.State === 'running' && item.Health === 'healthy',
     ),
@@ -170,10 +182,38 @@ function printTable(rows: string[][]): void {
 
 if (!(await requireTestInfrastructure())) {
   console.error(
-    `Test infrastructure unavailable. Start Postgres and SeaweedFS with:\n  docker compose -f ${TEST_COMPOSE} up -d`,
+    `Test infrastructure unavailable. Start Postgres, MySQL and SeaweedFS with:\n  docker compose -f ${TEST_COMPOSE} up -d`,
   );
   process.exit(1);
 }
+
+// The Charon adapter suites are gated on their database URLs and skip without them, which fails
+// their coverage floors instead of the tests. Hand each adapter its real database - an URL already
+// in the environment wins, otherwise the compose one - and require it, so a missing database
+// fails loudly here rather than passing by absence. The Postgres database is the Charon suite's
+// own (`keres_charon_test`, see lib/charonDatabases.ts), created on the shared test server when
+// the compose URL is the one in use.
+const externalPgUrl = process.env.KERES_CHARON_CONFORMANCE_PG_URL;
+if (!externalPgUrl && !(await ensureCharonPostgresDatabase(resolve(repoRoot, TEST_COMPOSE)))) {
+  console.error(
+    'Could not create the Charon test database (keres_charon_test) on postgres-test. ' +
+      `Is postgres-test healthy? See: docker compose -f ${TEST_COMPOSE} ps`,
+  );
+  process.exit(1);
+}
+const projectEnv: Record<string, NodeJS.ProcessEnv> = {
+  'charon-drizzle-postgres': {
+    ...process.env,
+    KERES_CHARON_REQUIRE_DB: '1',
+    KERES_CHARON_CONFORMANCE_PG_URL: externalPgUrl ?? charonPostgresUrl(),
+  },
+  'charon-drizzle-mysql': {
+    ...process.env,
+    KERES_CHARON_REQUIRE_DB: '1',
+    KERES_CHARON_CONFORMANCE_MYSQL_URL:
+      process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL ?? charonMysqlUrl(),
+  },
+};
 
 interface ProjectResult {
   name: string;
@@ -192,7 +232,12 @@ for (const [name, path, runs] of projects) {
     // Running `bun run --cwd <path>` as a child can make Bun's Windows launcher close before the
     // test runner it started. Use the package itself as the child working directory so `close`
     // unequivocally means the suite and its coverage report have finished.
-    const result = await run('bun', ['run', script], resolve(repoRoot, path));
+    const result = await run(
+      'bun',
+      ['run', script],
+      resolve(repoRoot, path),
+      projectEnv[name] ?? process.env,
+    );
     executions.push({ ...result, coverageDirectory });
     if (result.code !== 0) break;
   }

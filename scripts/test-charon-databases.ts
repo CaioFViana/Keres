@@ -1,5 +1,10 @@
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
+import {
+  charonMysqlUrl,
+  charonPostgresUrl,
+  ensureCharonPostgresDatabase,
+} from './lib/charonDatabases';
 import { repoRoot } from './lib/packages';
 
 /**
@@ -13,13 +18,11 @@ import { repoRoot } from './lib/packages';
  * and brings the databases down again. When both conformance URLs are already in the environment (the
  * CI services), compose is left alone and the suites run against those.
  *
- * The ports follow the compose file's variables (`KERES_TEST_DB_PORT`, `KERES_TEST_MYSQL_PORT`), and
- * the URLs use 127.0.0.1, not localhost: Bun resolves localhost to ::1 first, where Docker may not listen.
+ * The compose URLs (ports, the separate Charon Postgres database) live in `lib/charonDatabases.ts`,
+ * shared with `test-report.ts`.
  */
 
 const composeFile = join(repoRoot, 'apps/api/docker-compose.test.yml');
-const pgPort = process.env.KERES_TEST_DB_PORT ?? '45432';
-const mysqlPort = process.env.KERES_TEST_MYSQL_PORT ?? '3307';
 const externalPgUrl = process.env.KERES_CHARON_CONFORMANCE_PG_URL;
 const externalMysqlUrl = process.env.KERES_CHARON_CONFORMANCE_MYSQL_URL;
 const managesCompose = !(externalPgUrl && externalMysqlUrl);
@@ -28,14 +31,12 @@ const suites: { pkg: string; envVar: string; url: string }[] = [
   {
     pkg: 'charon-drizzle-postgres',
     envVar: 'KERES_CHARON_CONFORMANCE_PG_URL',
-    url: externalPgUrl ?? `postgres://keres_test:keres_test@127.0.0.1:${pgPort}/keres_test`,
+    url: externalPgUrl ?? charonPostgresUrl(),
   },
   {
     pkg: 'charon-drizzle-mysql',
     envVar: 'KERES_CHARON_CONFORMANCE_MYSQL_URL',
-    url:
-      externalMysqlUrl ??
-      `mysql://root:keres_test@127.0.0.1:${mysqlPort}/keres_charon_test?allowPublicKeyRetrieval=true`,
+    url: externalMysqlUrl ?? charonMysqlUrl(),
   },
 ];
 
@@ -65,6 +66,12 @@ try {
       throw new Error(
         'Could not start the test databases with docker compose (is Docker running?). ' +
           'Start them by hand, or set both KERES_CHARON_CONFORMANCE_*_URL variables to databases that are already up.',
+      );
+    }
+    if (!(await ensureCharonPostgresDatabase(composeFile))) {
+      throw new Error(
+        'Could not create the Charon test database (keres_charon_test) on postgres-test ' +
+          'with docker compose exec. Is the postgres-test service up and healthy?',
       );
     }
     console.log('Test databases are up; running the Charon adapter suites against them.');

@@ -50,6 +50,22 @@ const createOp = (id: string, data: Record<string, unknown>) => ({
   data,
 });
 
+describe('generic handler scope check', () => {
+  it('accepts the canonical scopeId stamp beside a blank host scope column, and scope identity', () => {
+    const handler = createGenericServerEntityHandler('Todo', new MemoryEntityStore(), {
+      scopeColumnName: 'storyId',
+    });
+    // A row the generic create wrote: the host column stayed blank-filled, the canonical
+    // `scopeId` stamp carries the scope.
+    expect(handler.belongsToScope({ id: 't1', storyId: null, scopeId: SCOPE }, SCOPE)).toBe(true);
+    expect(handler.belongsToScope({ id: 't1', storyId: SCOPE }, SCOPE)).toBe(true);
+    expect(handler.belongsToScope({ id: SCOPE }, SCOPE)).toBe(true);
+    expect(handler.belongsToScope({ id: 't1', storyId: 'other', scopeId: 'other' }, SCOPE)).toBe(
+      false,
+    );
+  });
+});
+
 describe('reference server reads', () => {
   it('seeds with blank columns, places without history, and reports rows and journal', async () => {
     const { server } = makeServer({ blankColumns: { Todo: ['note'] } });

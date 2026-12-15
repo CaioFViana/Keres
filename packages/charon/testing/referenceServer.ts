@@ -72,9 +72,11 @@ export function createGenericServerEntityHandler(
   return {
     entityName,
     naturalKey: options.naturalKey,
-    // A row proves its scope by its scope column, or — the scope entity itself, whose table
-    // carries none — by identity.
-    belongsToScope: (row, scopeId) => row[scopeColumn] === scopeId || row.id === scopeId,
+    // A row proves its scope by its scope column, by the canonical `scopeId` key the generic
+    // create stamps (a host column such as `storyId` may still be blank-filled null on that
+    // same row), or — the scope entity itself, whose table carries none — by identity.
+    belongsToScope: (row, scopeId) =>
+      row[scopeColumn] === scopeId || row.scopeId === scopeId || row.id === scopeId,
     findById: (id, uow) => mechanics.findById(id, uow) as Promise<Row | undefined>,
     create: async (update, ctx) => {
       const now = update.operationTime ?? new Date().toISOString();

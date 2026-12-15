@@ -64,15 +64,15 @@
     "packages/*"
   ],
   "patchedDependencies": {
-    "drizzle-orm@0.44.7": "patches/drizzle-orm@0.44.7.patch",
-    "react-native-enriched-html@1.1.1": "patches/react-native-enriched-html@1.1.1.patch"
+    "drizzle-orm@0.45.4": "patches/drizzle-orm@0.45.4.patch",
+    "react-native-enriched-html@1.3.0": "patches/react-native-enriched-html@1.3.0.patch"
   },
   "overrides": {
     "react-native-drawer-layout": "^4.2.14"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.8",
-    "dotenv": "^17.2.3",
+    "dotenv": "18.0.10",
     "knip": "6.42.1"
   }
 }

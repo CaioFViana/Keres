@@ -4,7 +4,6 @@
     // `verbatimModuleSyntax` does not apply here: Electron's main process is CommonJS, and the
     // flag forbids ES module syntax in a CJS file. The linter covers the same discipline.
     "module": "CommonJS",
-    "moduleResolution": "node",
     "lib": ["ES2022"],
     "outDir": "dist-electron",
     "rootDir": "src",

@@ -3,22 +3,29 @@
   "version": "0.1.0",
   "description": "SQLite Drizzle adapter for @keres/charon. The host owns the driver and the tables.",
   "license": "MPL-2.0",
-    "type": "module",
+  "type": "module",
   "main": "index.ts",
   "types": "index.ts",
   "sideEffects": false,
-  "exports": { ".": "./index.ts" },
+  "exports": {
+    ".": "./index.ts"
+  },
   "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": {
     "access": "public",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
-    "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } }
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
   },
   "dependencies": {},
   "peerDependencies": {
     "@keres/charon": "0.1.0",
-    "drizzle-orm": ">=0.44 <2"
+    "drizzle-orm": ">=0.44.7 <0.46.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -31,10 +38,10 @@
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^22.10.2",
-    "@vitest/coverage-v8": "^4.1.10",
-    "better-sqlite3": "^13.0.3",
-    "typescript": "^5.5.3",
-    "vitest": "^4.1.10"
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
+    "better-sqlite3": "^13.2.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
   }
 }

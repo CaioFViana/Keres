@@ -35,10 +35,10 @@ index 1556d939bfbdf0001d7ae5680ad32bccb40a90b2..1e20874ccf08bfe43bbdf1caacb3d275
        return result;
      } catch (err) {
 diff --git a/expo-sqlite/session.js b/expo-sqlite/session.js
-index 23dcc2a7448137b64d7e54887ce5a003a413aff4..9f0668c1b269486c2af80734863d2eab1454a8a2 100644
+index 23dcc2a7448137b64d7e54887ce5a003a413aff4..22c70f348dedf39cee74d07bb4a3abf27b18c887 100644
 --- a/expo-sqlite/session.js
 +++ b/expo-sqlite/session.js
-@@ -28,11 +28,17 @@ class ExpoSQLiteSession extends SQLiteSession {
+@@ -28,11 +28,14 @@ class ExpoSQLiteSession extends SQLiteSession {
        customResultMapper
      );
    }
@@ -48,17 +48,14 @@ index 23dcc2a7448137b64d7e54887ce5a003a413aff4..9f0668c1b269486c2af80734863d2eab
      this.run(sql.raw(`begin${config?.behavior ? " " + config.behavior : ""}`));
      try {
 -      const result = transaction(tx);
-+      // `transaction` is user code, and drizzle's own transaction() type signature (matching
-+      // every other driver) allows it to be async - but this "sync" driver used to call it
-+      // without awaiting, then commit immediately. For an async callback that just kicks off
-+      // the callback up to its first `await` and commits after only its first statement ran;
-+      // everything after executes post-commit, un-atomically, and a later throw hits `catch`
-+      // trying to roll back a transaction that's already committed.
++      // `transaction` is user code and may be async; without awaiting it, an async callback
++      // only runs up to its first `await` before commit fires, and everything after runs
++      // un-atomically post-commit. See the repo patches/drizzle-orm patch.
 +      const result = await transaction(tx);
        this.run(sql`commit`);
        return result;
      } catch (err) {
-@@ -43,12 +49,12 @@ class ExpoSQLiteSession extends SQLiteSession {
+@@ -43,12 +46,12 @@ class ExpoSQLiteSession extends SQLiteSession {
  }
  class ExpoSQLiteTransaction extends SQLiteTransaction {
    static [entityKind] = "ExpoSQLiteTransaction";

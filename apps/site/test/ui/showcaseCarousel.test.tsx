@@ -79,7 +79,8 @@ describe('showcase carousel', () => {
   it('slides the track one viewport per screen', async () => {
     const { container, unmount } = await renderShowcase();
     const track = container.querySelector('.carousel-track') as HTMLElement;
-    expect(track.style.transform).toBe('translateX(-0%)');
+    // jsdom 31 normalizes `-0%` to `0%`; both mean the track sits at the first slide.
+    expect(track.style.transform).toMatch(/^translateX\(-?0%\)$/);
 
     await click(container.querySelector('[aria-label="Next screen"]')!);
     expect(track.style.transform).toBe('translateX(-100%)');

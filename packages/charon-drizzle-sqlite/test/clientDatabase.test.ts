@@ -242,7 +242,16 @@ function freshClientDatabase() {
     }
   };
 
-  return { raw, db, database, seedScope, seedEntity, cleanup: () => raw.close() };
+  return {
+    raw,
+    db,
+    database,
+    seedScope,
+    seedEntity,
+    cleanup: async () => {
+      raw.close();
+    },
+  };
 }
 
 describe('client database conformance (storyId-keyed schema)', () => {
@@ -302,7 +311,10 @@ describe('storyId-keyed client database', () => {
         .update(scopes)
         .set({ favoriteBehavior: 'individual_public' })
         .where(eq(scopes.id, SCOPE));
-      const state = (await fresh.database.scope(SCOPE)) as { favoriteBehavior?: string };
+      const state = (await fresh.database.scope(SCOPE)) as {
+        favoriteBehavior?: string;
+        version?: number;
+      };
       expect(state?.favoriteBehavior).toBe('individual_public');
       expect(state?.version).toBe(1);
     } finally {

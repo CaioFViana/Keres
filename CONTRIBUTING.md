@@ -41,7 +41,7 @@ Folders are `kebab-case`, imports use the aliases (`@/src/...`), never `../`, an
 
    On a small machine run one workspace at a time (`bun run --cwd apps/client test`); the client suite is already limited to two workers.
 3. Read a failing architecture test as a message: its name says what you forgot (see the table in [`docs/procedures/adding_an_entity.md`](docs/procedures/adding_an_entity.md)). Do not weaken a test to make it pass; coverage floors only go up ([`docs/structure/testing.md`](docs/structure/testing.md)).
-4. Commit messages are one short line with an area prefix: `(APP)`, `(API)`, `(SHRD)` for the shared package, `(WEB)` for the admin panel and the showcase, `(SITE)`, `(DESKTOP)`, `(DOCS)`, `(REPO)` for tooling. Combine areas with a slash when a change really spans two (`(APP/API)`).
+4. Commit messages are one short line starting with an area tag that names the part of the repository the change touches — `(APP)`, `(API)`, `(SYNC)`, `(TEST)`, `(DOCS)`, `(REPO)` and so on. There is no closed list; pick the tag a reader would search `git log` by, and combine areas with a slash when a change really spans two (`(APP/API)`).
 5. Update the document that describes what you changed in the same commit. A document that disagrees with the code is worse than none.
 
 ## Rules that are easy to break

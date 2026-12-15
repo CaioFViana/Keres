@@ -40,6 +40,8 @@ coverage/
 coverage-unit/
 coverage-postgres/
 coverage-sqlite/
+coverage-integration/
+coverage-combined/
 coverage-sync/
 
 .tmp*

@@ -25,7 +25,7 @@ export interface ClientNotifierPort {
   conflictsDetected?(count: number): void;
   pushedUpdates?(count: number): void;
   protocolMismatch?(): void;
-  storyNotFound?(): void;
+  scopeNotFound?(): void;
   syncFailed?(): void;
   pushFailed?(): void;
 }

@@ -706,6 +706,59 @@ describeDb('server operation log', () => {
     expect(favorites.entries.map((row) => row.id)).toEqual(['op-2', 'op-3']);
   });
 
+  it('applies every visibility rule, not only the first entity type', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied(entry());
+    await log.appendApplied(
+      entry({
+        id: 'op-2',
+        userId: 'user-2',
+        entityType: 'Favorite',
+        entityId: 'fav-1',
+        clientOperationId: 'client-op-2',
+      }),
+    );
+    await log.appendApplied(
+      entry({
+        id: 'op-3',
+        entityType: 'Favorite',
+        entityId: 'fav-2',
+        clientOperationId: 'client-op-3',
+      }),
+    );
+    await log.appendApplied(
+      entry({
+        id: 'op-4',
+        userId: 'user-2',
+        entityType: 'Note',
+        entityId: 'note-1',
+        clientOperationId: 'client-op-4',
+      }),
+    );
+    await log.appendApplied(
+      entry({
+        id: 'op-5',
+        entityType: 'Note',
+        entityId: 'note-2',
+        clientOperationId: 'client-op-5',
+      }),
+    );
+
+    const page = await log.readPage({
+      scopeId: 'story-1',
+      afterVersion: 0,
+      limit: 10,
+      visibility: {
+        rules: [
+          { entityType: 'Favorite', onlyUserId: 'user-1' },
+          { entityType: 'Note', onlyUserId: 'user-1' },
+        ],
+      },
+    });
+    expect(page.entries.map((row) => row.id)).toEqual(['op-1', 'op-3', 'op-5']);
+    expect(page.maxVersion).toBe(5);
+  });
+
   it('finds the first recorded operation of an entity', async () => {
     const log = adapter.serverOperationLog;
     await log.appendApplied(entry());

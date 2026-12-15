@@ -46,13 +46,36 @@ export interface AppliedLogEntry {
 }
 
 /**
+ * One per-entity visibility restriction inside a page: rows of `entityType` are visible only
+ * when their `userId` is `onlyUserId`. Every other row is visible.
+ */
+export interface PageVisibilityRule {
+  readonly entityType: EntityName;
+  readonly onlyUserId: string;
+}
+
+/**
  * Per-entity visibility inside a page, applied in SQL before the limit so a page never stalls on
- * rows the reader may not see. When both fields are set, rows of `entityType` are visible only
- * when their `userId` is `onlyUserId`; every other row is visible.
+ * rows the reader may not see. `rules` carries any number of per-entity restrictions (a private
+ * per-user entity type each), all applied conjunctively; the `entityType`/`onlyUserId` pair is
+ * the legacy single-rule spelling and still works.
  */
 export interface PageVisibility {
+  readonly rules?: readonly PageVisibilityRule[];
   readonly entityType?: EntityName;
   readonly onlyUserId?: string;
+}
+
+/** The effective restrictions of a visibility plan: the declared rules plus the legacy pair. */
+export function pageVisibilityRules(
+  visibility: PageVisibility | undefined,
+): readonly PageVisibilityRule[] {
+  if (!visibility) return [];
+  const rules = [...(visibility.rules ?? [])];
+  if (visibility.entityType && visibility.onlyUserId) {
+    rules.push({ entityType: visibility.entityType, onlyUserId: visibility.onlyUserId });
+  }
+  return rules;
 }
 
 export interface ServerLogPage {

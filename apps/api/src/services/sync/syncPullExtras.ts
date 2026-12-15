@@ -44,7 +44,7 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
       const publishesFavorites = story?.favoriteBehavior === 'individual_public';
       if (!publishesFavorites) {
         return {
-          visibility: { entityType: 'Favorite', onlyUserId: userId },
+          visibility: { rules: [{ entityType: 'Favorite', onlyUserId: userId }] },
           state: { includeSnapshot: false, favoritesFingerprint: undefined } satisfies PullState,
         };
       }

@@ -7,6 +7,12 @@ COPY package.json bun.lock ./
 COPY packages/shared/package.json packages/shared/package.json
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
+# The workspace closure of the three above: shared depends on @keres/charon, and the API on the
+# two Charon Drizzle adapters it runs over. bun install refuses a pruned checkout that lacks a
+# workspace one of the copied workspaces depends on (it is in bun.lock but not on disk).
+COPY packages/charon/package.json packages/charon/package.json
+COPY packages/charon-drizzle-postgres/package.json packages/charon-drizzle-postgres/package.json
+COPY packages/charon-drizzle-sqlite/package.json packages/charon-drizzle-sqlite/package.json
 # patchedDependencies (root package.json) applies repo-wide during install, regardless of
 # whether this particular image ends up using the patched package - bun still needs the
 # .patch file on disk to apply it. Neither patch here (expo-sqlite, drizzle-orm/expo-sqlite)
@@ -26,6 +32,7 @@ RUN bun install
 # png-to-ico relata "not a valid PNG" no lugar de ENOENT.
 FROM deps AS web-build
 COPY packages/shared packages/shared
+COPY packages/charon packages/charon
 COPY apps/web apps/web
 COPY apps/client/assets/images/desktop_icon.png apps/client/assets/images/desktop_icon.png
 RUN cd apps/web && bun run build
@@ -45,12 +52,18 @@ COPY --from=web-build /app/apps/web/dist/index.html /tmp/.web-built
 COPY package.json bun.lock ./
 COPY packages/shared/package.json packages/shared/package.json
 COPY apps/client/package.json apps/client/package.json
+# The client's workspace closure, same pruned-checkout rule as the deps stage: shared and client
+# both depend on @keres/charon, and the client also on the SQLite Charon adapter.
+COPY packages/charon/package.json packages/charon/package.json
+COPY packages/charon-drizzle-sqlite/package.json packages/charon-drizzle-sqlite/package.json
 COPY patches patches
 # --linker=hoisted: o Metro resolve `zod` (e o resto) subindo de
 # packages/shared até /app/node_modules. Sem hoist, bun deixa os pacotes
 # só em node_modules/.bun e o export falha com "Unable to resolve module zod".
 RUN bun install --production --linker=hoisted
 COPY packages/shared packages/shared
+COPY packages/charon packages/charon
+COPY packages/charon-drizzle-sqlite packages/charon-drizzle-sqlite
 COPY apps/client apps/client
 # Metro no Bun infla demais; o CLI do Expo é `#!/usr/bin/env node`. Um worker
 # (CI=1 → metro.config.js) e heap limitado cabem no Docker Desktop sem congelar o host.
@@ -99,6 +112,9 @@ WORKDIR /app
 COPY package.json ./
 COPY packages/shared/package.json packages/shared/package.json
 COPY apps/api/package.json apps/api/package.json
+COPY packages/charon/package.json packages/charon/package.json
+COPY packages/charon-drizzle-postgres/package.json packages/charon-drizzle-postgres/package.json
+COPY packages/charon-drizzle-sqlite/package.json packages/charon-drizzle-sqlite/package.json
 COPY patches patches
 # --linker=hoisted: without a lockfile present, bun defaults a fresh install to its "isolated"
 # linker layout (packages live under node_modules/.bun/, with no top-level compatibility
@@ -114,6 +130,9 @@ WORKDIR /app
 COPY package.json bun.lock ./
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY packages/shared packages/shared
+COPY packages/charon packages/charon
+COPY packages/charon-drizzle-postgres packages/charon-drizzle-postgres
+COPY packages/charon-drizzle-sqlite packages/charon-drizzle-sqlite
 COPY apps/api/package.json apps/api/tsconfig.json ./apps/api/
 COPY apps/api/src ./apps/api/src
 # Needed at runtime, not just dev: `runMigrations()` (src/db/migrate.ts) reads these SQL files

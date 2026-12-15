@@ -1,6 +1,12 @@
 import type { ScopeId } from '../registry/EntityDefinition';
 
-export type ScopeRole = 'owner' | 'writer' | 'reader';
+/**
+ * The role a user holds in a scope. `owner` / `writer` / `reader` are the built-in vocabulary;
+ * a host may define its own strings (`editor`, `billing`, ...) — the engine only ever treats
+ * `reader` specially (writes refused unless a handler opts in), every other role may push and
+ * is refused only by handler policy.
+ */
+export type ScopeRole = 'owner' | 'writer' | 'reader' | (string & {});
 
 /** What the host knows about a scope before any per-user question is asked. */
 export interface ScopePolicy {

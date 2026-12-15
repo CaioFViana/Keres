@@ -1,3 +1,4 @@
+import { MAX_SYNC_BATCH_SIZE } from '../protocol/limits';
 import type { SyncOperation, SyncValues } from '../protocol/SyncOperation';
 import type { SyncAppliedOperation, SyncConflict } from '../protocol/SyncResults';
 import type { PolicyPort } from '../ports/PolicyPort';
@@ -28,6 +29,21 @@ export class PushConflictError extends Error {
     readonly serverVersion?: number,
   ) {
     super(message);
+  }
+}
+
+/**
+ * The batch exceeded the server's push cap, refused whole before any scope lookup or write.
+ * The host maps this to its own request error (413 or 422); a conforming client never sends
+ * more than the cap, so this only fires on a hostile or buggy caller.
+ */
+export class PushBatchTooLargeError extends Error {
+  constructor(
+    readonly limit: number,
+    readonly received: number,
+  ) {
+    super(`Push batch of ${received} operations exceeds the server cap of ${limit}.`);
+    this.name = 'PushBatchTooLargeError';
   }
 }
 
@@ -146,6 +162,11 @@ export interface PushServiceDeps {
    * transaction, before any read the write decision depends on.
    */
   readonly lockScope?: (scopeId: string, uow: UnitOfWork) => Promise<void>;
+  /**
+   * Server-side ceiling on one push batch, refused whole (`PushBatchTooLargeError`) before any
+   * write. Defaults to `MAX_SYNC_BATCH_SIZE`; the client's own slice is a courtesy, not a guard.
+   */
+  readonly maxBatchSize?: number;
   /** Best-effort history compaction after a writing batch; failures never fail the push. */
   readonly compaction?: HistoryCompaction;
   readonly logger?: LoggerPort;
@@ -185,6 +206,11 @@ export class PushService {
     applied: SyncAppliedOperation[];
     conflicts: SyncConflict[];
   }> {
+    const maxBatchSize = this.deps.maxBatchSize ?? MAX_SYNC_BATCH_SIZE;
+    if (rawUpdates.length > maxBatchSize) {
+      throw new PushBatchTooLargeError(maxBatchSize, rawUpdates.length);
+    }
+
     const scope = await this.deps.policy.resolveScope(scopeId);
     if (!scope) throw new ScopeNotFoundError(scopeId);
 

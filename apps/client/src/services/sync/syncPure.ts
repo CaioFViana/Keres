@@ -15,21 +15,14 @@ import { omitClientProtectedFields, toEntityColumns } from '@/src/db/entityTable
 /**
  * Pure sync helpers, free of database and network access so they stay unit-testable.
  *
- * The generic ones live in `@keres/charon` and are re-exported here, so existing imports keep
- * working. What stays in this file needs Keres knowledge: the entity registry, the arranged
- * columns and the concrete `StoryUpdate` type.
+ * The generic ones live in `@keres/charon` and are imported from there directly. What stays
+ * in this file needs Keres knowledge: the entity registry, the arranged columns and the
+ * concrete `StoryUpdate` type.
  *
  * The key invariant here is the version convention: every local write stores the
  * *resulting* version in the operation payload, while the server's optimistic
  * concurrency check needs the *base* the edit was made on.
  */
-export {
-  deriveBaseVersion,
-  describeIncorporatedOperation,
-  syncEntityKey,
-} from '@keres/charon';
-export type { IncorporatedOperation } from '@keres/charon';
-
 /**
  * The part of a remote operation this device has not already superseded. The implementation is
  * the generic engine one; this wrapper pins the Keres operation type and keeps the exact

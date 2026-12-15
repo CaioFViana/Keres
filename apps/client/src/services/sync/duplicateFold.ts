@@ -5,10 +5,14 @@ import * as schema from '@/src/db/schema';
 import type { OperationLogSelect } from '@/src/db/schema';
 import { recordLocalOperationSync } from '@/src/services/sync/syncUtils';
 import { columnsOf, getEntityTable, toEntityColumns } from '@/src/db/entityTableRegistry';
-import { mergeLocalOperationPayloads } from '@keres/charon/client';
+import { ARRANGED } from '@keres/shared';
+import {
+  mergeLocalOperationPayloads,
+  SNAPSHOT_BOOKKEEPING,
+  withoutDerivedPosition as stripDerivedPosition,
+} from '@keres/charon/client';
+import { deriveBaseVersion } from '@keres/charon';
 import type { SyncContext } from './SyncContext';
-import { SNAPSHOT_BOOKKEEPING, withoutDerivedPosition } from './syncConflictHelpers';
-import { deriveBaseVersion } from './syncPure';
 import type { WireValues } from '@/src/types/wireValues';
 
 /**
@@ -20,6 +24,15 @@ import type { WireValues } from '@/src/types/wireValues';
  * and only where the two disagree on content does the user get asked (a conflict on the twin, with
  * this device's values as "mine"). Nothing is dropped silently and nothing waits forever.
  */
+
+/**
+ * The values without the entity's derived position (`index`/`order` of an arranged row): it
+ * follows the row's rank on each device, so no snapshot or merge ever writes it and no conflict
+ * ever asks about it. The generic helper takes the arranged map; this binds the Keres one.
+ */
+function withoutDerivedPosition(entityType: string, values: WireValues): WireValues {
+  return stripDerivedPosition(entityType, values, ARRANGED);
+}
 
 /** Rows that point at an entity by a column of their own. */
 const DIRECT_REFERENCES: Record<string, { entityType: string; field: string }[]> = {

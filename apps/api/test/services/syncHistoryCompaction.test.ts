@@ -2,8 +2,6 @@ import { createEntityRegistry, defineEntity } from '@keres/charon';
 import { ulid } from 'ulid';
 import { describe, expect, it } from 'vitest';
 import {
-  compactionOptionsFromEnv,
-  defaultCompactionPolicy,
   DEFAULT_KEEP_RECENT_PER_ENTITY,
   DEFAULT_SQUASH_AGE_MS,
   mergeRunPayloads,
@@ -11,6 +9,10 @@ import {
   recordedAt,
   type CompactableOperation,
   type HistoryCompactionPolicy,
+} from '@keres/charon';
+import {
+  compactionOptionsFromEnv,
+  defaultCompactionPolicy,
 } from '@/services/sync/SyncHistoryCompaction';
 
 const OLD = new Date('2026-01-01T00:00:00.000Z');

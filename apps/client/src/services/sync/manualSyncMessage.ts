@@ -1,6 +1,6 @@
 import { getEntityConflictLabelKey } from '@keres/shared';
 import type { TFunction } from 'i18next';
-import type { PushOutcomeReport } from './SyncPush';
+import type { PushOutcomeReport } from '@keres/charon/client';
 
 /** How many refusals the message names; the rest are only counted, so the alert stays readable. */
 export const MANUAL_SYNC_LISTED_REFUSALS = 3;

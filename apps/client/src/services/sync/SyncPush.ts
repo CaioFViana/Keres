@@ -57,8 +57,6 @@ export class SyncPush extends GenericSyncPush {
   }
 }
 
-export type { PushOutcomeReport } from '@keres/charon/client';
-
 /** Stored rows carry `storyId`; the port's rows carry `scopeId` for the same column. */
 function aliasScopeRows(
   operations: readonly (OperationLogSelect | LocalOperationRow)[],

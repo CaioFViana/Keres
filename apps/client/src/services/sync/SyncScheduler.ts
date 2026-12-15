@@ -6,15 +6,6 @@ import {
 import { isAbortError, isOfflineError } from '@/src/services/api/apiClient';
 import { logger } from '@/src/utils/logging/logger';
 
-export {
-  FAILED_RETRY_MAX_MS,
-  LIVE_SYNC_INTERVAL_MS,
-  OFFLINE_RETRY_MS,
-  SYNC_INTERVAL_MS,
-  failedRetryDelayMs,
-} from '@keres/charon/client';
-export type { SyncCycleOutcome } from '@keres/charon/client';
-
 /**
  * Keres-facing scheduler: the generic scheduler from `@keres/charon/client` with the app's
  * readiness vocabulary (`storyId`), error classification (axios abort/offline) and logger

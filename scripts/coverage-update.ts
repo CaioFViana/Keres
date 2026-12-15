@@ -32,6 +32,10 @@ const selectedProject =
 /** Where each floor's lcov lives. The API has three: unit, integration, and the union of both. */
 const reports: Record<string, [string, string][]> = {
   shared: [['packages/shared', 'coverage']],
+  charon: [['packages/charon', 'coverage']],
+  charonDrizzlePostgres: [['packages/charon-drizzle-postgres', 'coverage']],
+  charonDrizzleSqlite: [['packages/charon-drizzle-sqlite', 'coverage']],
+  charonDrizzleMysql: [['packages/charon-drizzle-mysql', 'coverage']],
   client: [['apps/client', 'coverage']],
   apiUnit: [['apps/api', 'coverage']],
   apiIntegration: [['apps/api', 'coverage-integration']],

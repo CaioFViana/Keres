@@ -6,6 +6,9 @@
 #
 # The Charon Postgres/MySQL adapter suites need no manual steps: `bun run test:charon-db` brings
 # postgres-test and mysql-test up, waits for health, runs them with the databases required, and down.
+# The Postgres adapter uses its own `keres_charon_test` database on postgres-test (the runners create
+# it when missing), because the API schema shares its database and table names - see
+# scripts/lib/charonDatabases.ts. `test:report` wires the same databases for its adapter rows.
 name: keres-test
 
 services:

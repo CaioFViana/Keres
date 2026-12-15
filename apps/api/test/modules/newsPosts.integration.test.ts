@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AdminNewsPost, NewsPostDetail, OwnNewsPost } from '@keres/shared';
 import { db } from '@/db';
-import { newsPosts, stories, tiers, users } from '@/db/schema';
+import { newsPosts, stories, storyShowcaseEntries, tiers, users } from '@/db/schema';
 import { newId, registerUser, request, type TestUser, uploadTestStory } from '@test/helpers/app';
 import { promoteToAdmin, truncateAll } from '@test/helpers/database';
 import { installBunShim } from '@test/helpers/bunShim';
@@ -318,6 +318,107 @@ describe('post media', () => {
     const refused = await upload(bia, video.id, new Uint8Array([1, 2, 3]), 'video/mp4');
     expect(refused.status).toBe(415);
   });
+
+  it('refuses bytes that do not match the declared hash', async () => {
+    const own = await declareImage(ana);
+    const refused = await upload(ana, own.id, new Uint8Array([1, 2, 3]));
+    expect(refused.status).toBe(400);
+  });
+
+  it('takes the mime type from the file when the field is absent, and refuses an untyped file', async () => {
+    const own = await declareImage(ana);
+    const form = new FormData();
+    form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+    const fromFile = await request('POST', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`, {
+      token: ana.token,
+      body: form,
+    });
+    expect(fromFile.status).toBe(200);
+
+    const untypedPost = await declareImage(bia);
+    const bare = new FormData();
+    bare.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: '' }));
+    const refused = await request('POST', `/user/news-posts/${untypedPost.id}/blobs/${PNG_HASH}`, {
+      token: bia.token,
+      body: bare,
+    });
+    expect(refused.status).toBe(415);
+  });
+
+  it('accepts the same image uploaded twice', async () => {
+    const own = await declareImage(ana);
+    expect((await upload(ana, own.id, PNG_BYTES)).status).toBe(200);
+    expect((await upload(ana, own.id, PNG_BYTES)).status).toBe(200);
+  });
+
+  it('answers the status of an empty hash list and refuses a malformed hash', async () => {
+    const own = await declareImage(ana);
+
+    const empty = await request('POST', `/user/news-posts/${own.id}/blobs/status`, {
+      token: ana.token,
+      body: { hashes: [] },
+    });
+    expect(empty.status).toBe(200);
+    expect(empty.data).toEqual({ present: [], missing: [] });
+
+    const malformed = await request('POST', `/user/news-posts/${own.id}/blobs/status`, {
+      token: ana.token,
+      body: { hashes: ['nope'] },
+    });
+    expect(malformed.status).toBe(400);
+  });
+
+  it('previews only declared, stored images, to valid hashes', async () => {
+    const own = await declareImage(ana);
+    const other = md5(new Uint8Array([4]));
+
+    expect(
+      (await request('GET', `/user/news-posts/${own.id}/blobs/nope`, { token: ana.token })).status,
+    ).toBe(400);
+    expect(
+      (await request('GET', `/user/news-posts/${own.id}/blobs/${other}`, { token: ana.token }))
+        .status,
+    ).toBe(404);
+    expect(
+      (await request('GET', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`, { token: ana.token }))
+        .status,
+    ).toBe(404);
+
+    expect((await upload(ana, own.id, PNG_BYTES)).status).toBe(200);
+    expect(
+      (await request('GET', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`, { token: ana.token }))
+        .status,
+    ).toBe(200);
+  });
+
+  it('refuses an upload addressed by a malformed hash', async () => {
+    const own = await declareImage(ana);
+    const form = new FormData();
+    form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+    const refused = await request('POST', `/user/news-posts/${own.id}/blobs/nope`, {
+      token: ana.token,
+      body: form,
+    });
+    expect(refused.status).toBe(400);
+  });
+
+  it('charges an upload at its true size among several declared images', async () => {
+    const other = md5(new Uint8Array([7]));
+    const own = await createUserPost(ana, {
+      attachments: [
+        { hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 },
+        { hash: other, mimeType: 'image/png', sizeBytes: 5000, sortOrder: 1 },
+      ],
+    });
+
+    expect((await upload(ana, own.id, PNG_BYTES)).status).toBe(200);
+
+    const status = await request('POST', `/user/news-posts/${own.id}/blobs/status`, {
+      token: ana.token,
+      body: { hashes: [PNG_HASH, other] },
+    });
+    expect(status.data).toEqual({ present: [PNG_HASH], missing: [other] });
+  });
 });
 
 describe('plan quotas', () => {
@@ -374,6 +475,101 @@ describe('plan quotas', () => {
       body: { title: 'Edited', body: 'Still fine.' },
     });
     expect(edited.status).toBe(200);
+  });
+
+  it('caps the bytes of one post at draft save, and lets a post at the image limit save', async () => {
+    await givePlan(ana, { maxNewsMediaBytesPerPost: 10, maxNewsImagesPerPost: 1 });
+    const tooBig = await request('POST', '/user/news-posts', {
+      token: ana.token,
+      body: {
+        title: 'Too big',
+        body: 'x',
+        attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 100, sortOrder: 0 }],
+      },
+    });
+    expect(tooBig.status).toBe(403);
+
+    const atTheCaps = await request('POST', '/user/news-posts', {
+      token: ana.token,
+      body: {
+        title: 'Just fits',
+        body: 'x',
+        attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 10, sortOrder: 0 }],
+      },
+    });
+    expect(atTheCaps.status).toBe(201);
+  });
+
+  it('caps the account total storage, and still saves a post with no image', async () => {
+    await givePlan(ana, { maxNewsStorageBytesTotal: 10 });
+
+    const textOnly = await createUserPost(ana);
+    expect(textOnly.title).toBe('Ana writes');
+
+    const tooBig = await request('POST', '/user/news-posts', {
+      token: ana.token,
+      body: {
+        title: 'Too big',
+        body: 'x',
+        attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 100, sortOrder: 0 }],
+      },
+    });
+    expect(tooBig.status).toBe(403);
+  });
+
+  it('does not count a draft against its own total when it is edited', async () => {
+    await givePlan(ana, { maxNewsStorageBytesTotal: 15 });
+    const own = await createUserPost(ana, {
+      attachments: [
+        { hash: PNG_HASH, mimeType: 'image/png', sizeBytes: PNG_BYTES.length, sortOrder: 0 },
+      ],
+    });
+
+    const form = new FormData();
+    form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+    form.append('mimeType', 'image/png');
+    const uploaded = await request('POST', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`, {
+      token: ana.token,
+      body: form,
+    });
+    expect(uploaded.status).toBe(200);
+
+    // The stored 11 bytes are this post's own; counting them again would refuse the edit.
+    const edited = await request('PUT', `/user/news-posts/${own.id}`, {
+      token: ana.token,
+      body: {
+        title: 'Edited',
+        body: 'Still fine.',
+        attachments: [
+          { hash: PNG_HASH, mimeType: 'image/png', sizeBytes: PNG_BYTES.length, sortOrder: 0 },
+        ],
+      },
+    });
+    expect(edited.status).toBe(200);
+  });
+
+  it('refuses at upload a blob that would breach the total, then accepts it under a bigger plan', async () => {
+    await givePlan(ana, { maxNewsStorageBytesTotal: 5 });
+    const own = await createUserPost(ana, {
+      attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],
+    });
+
+    const uploadPng = () => {
+      const form = new FormData();
+      form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+      form.append('mimeType', 'image/png');
+      return request('POST', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`, {
+        token: ana.token,
+        body: form,
+      });
+    };
+
+    expect((await uploadPng()).status).toBe(403);
+
+    await givePlan(ana, { maxNewsStorageBytesTotal: 100 });
+    expect((await uploadPng()).status).toBe(200);
+    // Already stored, the ledger counts it once: a second upload answers without re-judging.
+    expect((await uploadPng()).status).toBe(200);
   });
 });
 
@@ -453,5 +649,492 @@ describe('adults-only posts', () => {
 
     const anonymous = await request<NewsPostDetail[]>('GET', '/public/timeline');
     expect(anonymous.data).toEqual([]);
+  });
+});
+
+describe('guards on the user surface', () => {
+  it('refuses every own-post route without a session', async () => {
+    const own = await createUserPost(ana);
+    const form = new FormData();
+    form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+
+    expect((await request('GET', '/user/news-posts')).status).toBe(401);
+    expect(
+      (await request('POST', '/user/news-posts', { body: { title: 'x', body: 'y' } })).status,
+    ).toBe(401);
+    expect((await request('GET', `/user/news-posts/${own.id}`)).status).toBe(401);
+    expect(
+      (await request('PUT', `/user/news-posts/${own.id}`, { body: { title: 'x', body: 'y' } }))
+        .status,
+    ).toBe(401);
+    expect((await request('DELETE', `/user/news-posts/${own.id}`)).status).toBe(401);
+    expect((await request('POST', `/user/news-posts/${own.id}/publish`)).status).toBe(401);
+    expect(
+      (await request('POST', `/user/news-posts/${own.id}/blobs/status`, { body: { hashes: [] } }))
+        .status,
+    ).toBe(401);
+    expect(
+      (await request('POST', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`, { body: form }))
+        .status,
+    ).toBe(401);
+    expect((await request('GET', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`)).status).toBe(401);
+  });
+
+  it('refuses a page query and a write the schema rejects', async () => {
+    const own = await createUserPost(ana);
+
+    expect((await request('GET', '/user/news-posts?limit=0', { token: ana.token })).status).toBe(
+      400,
+    );
+
+    const badAttachment = { hash: 'nope', mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 };
+    expect(
+      (
+        await request('POST', '/user/news-posts', {
+          token: ana.token,
+          body: { title: 'x', body: 'y', attachments: [badAttachment] },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request('PUT', `/user/news-posts/${own.id}`, {
+          token: ana.token,
+          body: { title: 'x', body: 'y', attachments: [badAttachment] },
+        })
+      ).status,
+    ).toBe(400);
+  });
+});
+
+describe('write refusals', () => {
+  it('answers 404 for a post that is not there, and for another author’s', async () => {
+    const own = await createUserPost(ana);
+    const body = { title: 'Changed', body: 'By someone else.' };
+
+    expect(
+      (await request('PUT', '/user/news-posts/no-such-post', { token: ana.token, body })).status,
+    ).toBe(404);
+    expect(
+      (await request('PUT', `/user/news-posts/${own.id}`, { token: bia.token, body })).status,
+    ).toBe(404);
+    expect(
+      (await request('POST', '/user/news-posts/no-such-post/publish', { token: ana.token })).status,
+    ).toBe(404);
+    expect(
+      (await request('POST', `/user/news-posts/${own.id}/publish`, { token: bia.token })).status,
+    ).toBe(404);
+    expect(
+      (await request('DELETE', '/user/news-posts/no-such-post', { token: ana.token })).status,
+    ).toBe(404);
+    expect(
+      (await request('DELETE', `/user/news-posts/${own.id}`, { token: bia.token })).status,
+    ).toBe(404);
+  });
+
+  it('publishes only once: a second publish answers the same post', async () => {
+    await enableShowcase();
+    const own = await createUserPost(ana);
+
+    const first = await publishUser(ana, own.id);
+    const second = await publishUser(ana, own.id);
+
+    expect(second.status).toBe(200);
+    expect(second.data.publishedAt).toBe(first.data.publishedAt);
+  });
+
+  it('refuses to publish an empty title or body, whitespace included', async () => {
+    const noTitle = await createUserPost(ana, { title: '   ', body: 'x' });
+    expect((await publishUser(ana, noTitle.id)).status).toBe(400);
+
+    const noBody = await createUserPost(ana, { title: 'T', body: '  ' });
+    expect((await publishUser(ana, noBody.id)).status).toBe(400);
+  });
+
+  it('keeps one attachment when the same image is declared twice', async () => {
+    const own = await createUserPost(ana, {
+      attachments: [
+        { hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 },
+        { hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 1 },
+      ],
+    });
+
+    expect(own.attachments).toHaveLength(1);
+  });
+
+  it('drops the referenced story title once the story is deleted', async () => {
+    const own = await createUserPost(ana, { referencedStoryId: storyId });
+    const before = await request<OwnNewsPost>('GET', `/user/news-posts/${own.id}`, {
+      token: ana.token,
+    });
+    expect(before.data.referencedStoryTitle).toBe('A Queda');
+
+    await db.update(stories).set({ isDeleted: true }).where(eq(stories.id, storyId));
+    const after = await request<OwnNewsPost>('GET', `/user/news-posts/${own.id}`, {
+      token: ana.token,
+    });
+    expect(after.data.referencedStoryTitle).toBeNull();
+  });
+});
+
+describe('the admin panel surface', () => {
+  const adminUpload = (postId: string, hash: string, bytes: Uint8Array, mimeType?: string) => {
+    const form = new FormData();
+    form.append(
+      'file',
+      new File([Buffer.from(bytes)], 'news.png', { type: mimeType ?? 'image/png' }),
+    );
+    if (mimeType !== undefined) form.append('mimeType', mimeType);
+    return request('POST', `/admin/news-posts/${postId}/blobs/${hash}`, {
+      token: admin.token,
+      body: form,
+    });
+  };
+
+  it('refuses a list query and a write the schema rejects', async () => {
+    const official = await createOfficial();
+
+    expect(
+      (await request('GET', '/admin/news-posts?kind=bogus', { token: admin.token })).status,
+    ).toBe(400);
+
+    const badAttachment = { hash: 'nope', mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 };
+    expect(
+      (
+        await request('POST', '/admin/news-posts', {
+          token: admin.token,
+          body: { title: 'x', body: 'y', attachments: [badAttachment] },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request('PUT', `/admin/news-posts/${official.id}`, {
+          token: admin.token,
+          body: { title: 'x', body: 'y', attachments: [badAttachment] },
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it('answers 404 for a post that is not there', async () => {
+    expect(
+      (await request('GET', '/admin/news-posts/no-such-post', { token: admin.token })).status,
+    ).toBe(404);
+    expect(
+      (await request('POST', '/admin/news-posts/no-such-post/publish', { token: admin.token }))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        await request('PATCH', '/admin/news-posts/no-such-post/moderation', {
+          token: admin.token,
+          body: { hidden: true },
+        })
+      ).status,
+    ).toBe(404);
+  });
+
+  it('filters the panel list by kind, status and text, paging and deleted included', async () => {
+    const official = await createOfficial();
+    const own = await createUserPost(ana);
+
+    const officials = await request<{ items: AdminNewsPost[]; total: number }>(
+      'GET',
+      '/admin/news-posts?kind=official',
+      { token: admin.token },
+    );
+    expect(officials.data.items.map((post) => post.id)).toEqual([official.id]);
+
+    const userDrafts = await request<{ items: AdminNewsPost[]; total: number }>(
+      'GET',
+      '/admin/news-posts?kind=user&status=draft',
+      { token: admin.token },
+    );
+    expect(userDrafts.data.items.map((post) => post.id)).toEqual([own.id]);
+
+    const search = await request<{ items: AdminNewsPost[]; total: number }>(
+      'GET',
+      '/admin/news-posts?q=Server%20news',
+      { token: admin.token },
+    );
+    expect(search.data.items.map((post) => post.id)).toEqual([official.id]);
+
+    const page = await request<{ items: AdminNewsPost[]; total: number }>(
+      'GET',
+      '/admin/news-posts?limit=1',
+      { token: admin.token },
+    );
+    expect(page.data.items).toHaveLength(1);
+    expect(page.data.total).toBe(2);
+
+    await request('DELETE', `/admin/news-posts/${official.id}`, { token: admin.token });
+    const live = await request<{ items: AdminNewsPost[]; total: number }>(
+      'GET',
+      '/admin/news-posts',
+      {
+        token: admin.token,
+      },
+    );
+    expect(live.data.total).toBe(1);
+
+    const withDeleted = await request<{ items: AdminNewsPost[]; total: number }>(
+      'GET',
+      '/admin/news-posts?includeDeleted=true',
+      { token: admin.token },
+    );
+    expect(withDeleted.data.total).toBe(2);
+  });
+
+  it('publishes an official post once, and refuses a user post from the panel', async () => {
+    const own = await createUserPost(ana);
+    expect((await publishOfficial(own.id)).status).toBe(403);
+
+    const official = await createOfficial();
+    const first = await publishOfficial(official.id);
+    const second = await publishOfficial(official.id);
+    expect(second.status).toBe(200);
+    expect(second.data.publishedAt).toBe(first.data.publishedAt);
+  });
+
+  it('refuses moderation of an official post', async () => {
+    const official = await createOfficial();
+    const refused = await request('PATCH', `/admin/news-posts/${official.id}/moderation`, {
+      token: admin.token,
+      body: { hidden: true },
+    });
+    expect(refused.status).toBe(403);
+  });
+
+  it('answers blob status, and refuses uploads the post does not declare, mistyped or mismatched', async () => {
+    const official = await createOfficial({
+      attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],
+    });
+
+    const empty = await request('POST', `/admin/news-posts/${official.id}/blobs/status`, {
+      token: admin.token,
+      body: { hashes: [] },
+    });
+    expect(empty.data).toEqual({ present: [], missing: [] });
+
+    const malformed = await request('POST', `/admin/news-posts/${official.id}/blobs/status`, {
+      token: admin.token,
+      body: { hashes: ['nope'] },
+    });
+    expect(malformed.status).toBe(400);
+
+    expect((await adminUpload(official.id, 'nope', PNG_BYTES)).status).toBe(400);
+
+    const undeclared = await createOfficial();
+    expect((await adminUpload(undeclared.id, PNG_HASH, PNG_BYTES)).status).toBe(409);
+
+    expect((await adminUpload(official.id, PNG_HASH, PNG_BYTES, 'image/svg+xml')).status).toBe(415);
+    expect((await adminUpload(official.id, PNG_HASH, new Uint8Array([1, 2, 3]))).status).toBe(400);
+    expect((await adminUpload(official.id, PNG_HASH, PNG_BYTES)).status).toBe(200);
+  });
+
+  it('previews only declared, stored images, to valid hashes', async () => {
+    const official = await createOfficial({
+      attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],
+    });
+
+    expect(
+      (await request('GET', `/admin/news-posts/${official.id}/blobs/nope`, { token: admin.token }))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await request('GET', `/admin/news-posts/${official.id}/blobs/${PNG_HASH}`, {
+          token: admin.token,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await request('GET', `/admin/news-posts/${official.id}/blobs/${md5(new Uint8Array([4]))}`, {
+          token: admin.token,
+        })
+      ).status,
+    ).toBe(404);
+
+    const untyped = new FormData();
+    untyped.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: '' }));
+    expect(
+      (
+        await request('POST', `/admin/news-posts/${official.id}/blobs/${PNG_HASH}`, {
+          token: admin.token,
+          body: untyped,
+        })
+      ).status,
+    ).toBe(415);
+
+    await adminUpload(official.id, PNG_HASH, PNG_BYTES);
+    const preview = await request('GET', `/admin/news-posts/${official.id}/blobs/${PNG_HASH}`, {
+      token: admin.token,
+    });
+    expect(preview.status).toBe(200);
+  });
+});
+
+describe('public surfaces and media gates', () => {
+  const uploadPng = (user: TestUser, postId: string) => {
+    const form = new FormData();
+    form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+    form.append('mimeType', 'image/png');
+    return request('POST', `/user/news-posts/${postId}/blobs/${PNG_HASH}`, {
+      token: user.token,
+      body: form,
+    });
+  };
+
+  it('keeps the timeline off with the showcase, and refuses queries the schema rejects', async () => {
+    expect((await request('GET', '/public/timeline')).status).toBe(404);
+
+    await enableLanding();
+    expect((await request('GET', '/public/news?limit=0')).status).toBe(400);
+    expect((await request('GET', '/public/news/no-such-post')).status).toBe(404);
+
+    await enableShowcase();
+    expect((await request('GET', '/public/timeline?offset=-1')).status).toBe(400);
+    expect((await request('GET', '/public/authors/ana/posts?limit=0')).status).toBe(400);
+  });
+
+  it('gates a post image by visibility, declaration and stored bytes', async () => {
+    await enableShowcase();
+    const own = await createUserPost(ana);
+    await publishUser(ana, own.id);
+
+    expect((await request('GET', `/public/news-posts/${own.id}/media/nope`)).status).toBe(400);
+    expect((await request('GET', `/public/news-posts/no-such-post/media/${PNG_HASH}`)).status).toBe(
+      404,
+    );
+    expect((await request('GET', `/public/news-posts/${own.id}/media/${PNG_HASH}`)).status).toBe(
+      404,
+    );
+  });
+
+  it('answers 404 for a declared image whose bytes never arrived', async () => {
+    await enableShowcase();
+    const own = await createUserPost(ana, {
+      attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],
+    });
+    await publishUser(ana, own.id);
+
+    expect((await request('GET', `/public/news-posts/${own.id}/media/${PNG_HASH}`)).status).toBe(
+      404,
+    );
+  });
+
+  it('serves an official image on the landing surface while the showcase is off', async () => {
+    await enableLanding();
+    const official = await createOfficial({
+      attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],
+    });
+    const form = new FormData();
+    form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+    form.append('mimeType', 'image/png');
+    expect(
+      (
+        await request('POST', `/admin/news-posts/${official.id}/blobs/${PNG_HASH}`, {
+          token: admin.token,
+          body: form,
+        })
+      ).status,
+    ).toBe(200);
+    await publishOfficial(official.id);
+
+    const media = await request('GET', `/public/news-posts/${official.id}/media/${PNG_HASH}`);
+    expect(media.status).toBe(200);
+  });
+
+  it('keeps an adults-only image out of the shared cache', async () => {
+    await enableShowcase();
+    const own = await createUserPost(ana, {
+      isNsfw: true,
+      attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],
+    });
+    expect((await uploadPng(ana, own.id)).status).toBe(200);
+    await publishUser(ana, own.id);
+
+    expect((await request('GET', `/public/news-posts/${own.id}/media/${PNG_HASH}`)).status).toBe(
+      404,
+    );
+
+    await db
+      .update(users)
+      .set({ isAdultVerified: true, showNsfw: true })
+      .where(eq(users.id, bia.userId));
+    const adult = await request('GET', `/public/news-posts/${own.id}/media/${PNG_HASH}`, {
+      token: bia.token,
+    });
+    expect(adult.status).toBe(200);
+    expect(adult.headers.get('cache-control')).toBe('private, max-age=3600');
+  });
+
+  it('refuses a reaction outside the offered set', async () => {
+    await enableShowcase();
+    const own = await createUserPost(ana);
+    await publishUser(ana, own.id);
+
+    const refused = await request('PUT', `/public/news-posts/${own.id}/reaction`, {
+      token: bia.token,
+      body: { reaction: 'bogus' },
+    });
+    expect(refused.status).toBe(400);
+  });
+});
+
+describe('author pages and story references', () => {
+  it('gives an account with posts but no story a page, and 404s an unknown account', async () => {
+    await enableShowcase();
+    const own = await createUserPost(bia);
+    await publishUser(bia, own.id);
+
+    const page = await request('GET', '/public/authors/bia');
+    expect(page.status).toBe(200);
+    expect(page.data).toMatchObject({
+      owner: { username: 'bia' },
+      biography: null,
+      links: [],
+      theme: null,
+      stories: [],
+    });
+
+    expect((await request('GET', '/public/authors/nobody')).status).toBe(404);
+  });
+
+  it('does not link a password-protected referenced story', async () => {
+    await enableShowcase();
+    await db.insert(storyShowcaseEntries).values({
+      storyId,
+      ownerUserId: ana.userId,
+      visibility: 'password',
+    });
+    const own = await createUserPost(ana, { referencedStoryId: storyId });
+    await publishUser(ana, own.id);
+
+    const timeline = await request<NewsPostDetail[]>('GET', '/public/timeline');
+    expect(timeline.data[0].referencedStory).toMatchObject({ storyId, linkable: false });
+  });
+
+  it('links a public adults-only referenced story for an adult viewer', async () => {
+    await enableShowcase();
+    await db.update(stories).set({ isNsfw: true }).where(eq(stories.id, storyId));
+    await db.insert(storyShowcaseEntries).values({
+      storyId,
+      ownerUserId: ana.userId,
+      visibility: 'public',
+    });
+    const own = await createUserPost(ana, { referencedStoryId: storyId });
+    await publishUser(ana, own.id);
+
+    await db
+      .update(users)
+      .set({ isAdultVerified: true, showNsfw: true })
+      .where(eq(users.id, bia.userId));
+    const timeline = await request<NewsPostDetail[]>('GET', '/public/timeline', {
+      token: bia.token,
+    });
+    expect(timeline.data[0].referencedStory).toMatchObject({ storyId, linkable: true });
   });
 });

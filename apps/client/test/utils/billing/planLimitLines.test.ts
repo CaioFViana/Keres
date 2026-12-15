@@ -1,7 +1,8 @@
+import type { TFunction } from 'i18next';
 import { planLimitLines } from '@/src/utils/billing/planLimitLines';
 
-const t = (key: string, options?: Record<string, unknown>) =>
-  options ? `${key}:${options.count}` : key;
+const t = ((key: string, options?: Record<string, unknown>) =>
+  options ? `${key}:${options.count}` : key) as unknown as TFunction;
 
 const unlimited = {
   maxStories: null,

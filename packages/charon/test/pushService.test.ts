@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PushService, PushConflictError, type PushHooks } from '../server/PushService';
+import {
+  PushService,
+  PushBatchTooLargeError,
+  PushConflictError,
+  type PushHooks,
+} from '../server/PushService';
 import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler';
 import { readPushEnvelope } from '../server/PushEnvelope';
 import { ScopeAccessDeniedError } from '../server/PullService';
@@ -267,6 +272,32 @@ describe('PushService authorization', () => {
     const allowed = await push.processAndRecordUpdates('ana', 'story-1', [create()]);
     expect(allowed.conflicts).toEqual([]);
     expect(handler.rows.size).toBe(1);
+  });
+
+  it('lets a host-defined role push: only reader is special to the engine', async () => {
+    const handler = new FakeHandler();
+    const { push } = setup({
+      handler,
+      policy: policy({ readRole: async () => 'editor' }),
+    });
+    const result = await push.processAndRecordUpdates('ana', 'story-1', [create()]);
+    expect(result.conflicts).toEqual([]);
+    expect(handler.rows.size).toBe(1);
+  });
+
+  it('refuses a batch over the server cap before anything is written', async () => {
+    const handler = new FakeHandler();
+    const log = new FakeLog();
+    const { push } = setup({ handler, log, extra: { maxBatchSize: 2 } });
+    await expect(
+      push.processAndRecordUpdates('ana', 'story-1', [
+        create({ id: 'chapter-1' }),
+        create({ id: 'chapter-2' }),
+        create({ id: 'chapter-3' }),
+      ]),
+    ).rejects.toBeInstanceOf(PushBatchTooLargeError);
+    expect(handler.rows.size).toBe(0);
+    expect(log.entries).toEqual([]);
   });
 
   it('refuses non-scope entities on a deleted scope but lets the scope entity through', async () => {

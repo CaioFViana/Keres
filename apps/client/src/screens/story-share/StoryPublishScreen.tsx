@@ -32,7 +32,8 @@ import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { PublishManuscriptSection } from './PublishManuscriptSection';
-import { buildStoryPublicUrl, useStoryPublishing } from './useStoryPublishing';
+import { buildStoryPublicUrl } from '@/src/utils/format/showcaseUrls';
+import { useStoryPublishing } from './useStoryPublishing';
 import { serverDisplayName } from '@/src/utils/auth/defaultServer';
 
 const LABEL_MODES: PublicationLabelMode[] = ['both', 'version', 'date'];

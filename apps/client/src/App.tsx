@@ -28,7 +28,7 @@ import {
   shouldRunSqliteWebSmokeProbe,
 } from './testing/sqliteWebSmokeProbe';
 import { useTheme } from './theme';
-import { isColorLight } from './theme/commonStyles';
+import { isColorLight } from '@keres/shared';
 import { ThemeProvider } from './theme/ThemeProvider';
 import i18n from './utils/format/i18n';
 import { keepPageOutOfBackForwardCache } from './utils/ui/pageLifecycle';

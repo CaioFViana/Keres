@@ -17,7 +17,7 @@ import {
   BOARD_NOTE_BODY_MAX_LINES,
   type BoardGalleryMedia,
 } from '@/src/utils/board/boardLayout';
-import type { BoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
+import type { BoardEntitySummary } from '@keres/shared';
 import { usePanResponder } from '@/src/hooks/ui/usePanResponder';
 
 const DRAG_THRESHOLD = 5;

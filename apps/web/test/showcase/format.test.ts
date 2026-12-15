@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDate, genreList, packContentLines } from '@/showcase/format';
+import { genreList } from '@keres/shared/utils/genreList';
+import { formatBytes, formatDate, packContentLines } from '@/showcase/format';
 
 /**
  * The site's formatting. The pack-lines plural rule mirrors the convention the translation audit

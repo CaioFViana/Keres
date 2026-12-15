@@ -39,10 +39,8 @@ import { useStoryStore } from '@/src/state/story/storyStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import {
-  loadBoardEntitySummary,
-  type BoardEntitySummary,
-} from '@/src/services/storymanagement/entities/boardEntitySummary';
+import type { BoardEntitySummary } from '@keres/shared';
+import { loadBoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 import type { BoardGalleryMedia, BoardGalleryMediaById } from '@/src/utils/board/boardLayout';
 import { galleryMediaForNode, nextStaggeredPosition } from '@/src/utils/board/boardLayout';
 import type { NavigableEntityType } from '@/src/utils/entity/entityNavigation';

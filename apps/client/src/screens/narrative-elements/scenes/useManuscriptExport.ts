@@ -36,8 +36,8 @@ import {
   styleForExport,
   type ManuscriptExportSettings,
 } from '@/src/components/features/manuscript/export/manuscriptExportSettings';
+import { compileScreenplayManuscript } from '@keres/shared';
 import {
-  compileScreenplayManuscript,
   screenplayEstimateOf,
   screenplayInputOf,
   screenplayOptionsOf,

@@ -2,12 +2,12 @@
  * @jest-environment node
  */
 import {
-  conversationKey,
   createMessageService,
   MESSAGES_CHANGED,
   resetMessageNudgeState,
   setOpenConversation,
 } from '@/src/services/social/MessageService';
+import { conversationKey } from '@/src/utils/entity/conversationKey';
 
 const mockGetAllServers = jest.fn();
 const mockGetServerById = jest.fn();

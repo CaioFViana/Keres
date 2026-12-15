@@ -1,9 +1,7 @@
 import type { LocationMapContentType } from '@keres/shared';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  loadBoardEntitySummary,
-  type BoardEntitySummary,
-} from '@/src/services/storymanagement/entities/boardEntitySummary';
+import type { BoardEntitySummary } from '@keres/shared';
+import { loadBoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 
 /**

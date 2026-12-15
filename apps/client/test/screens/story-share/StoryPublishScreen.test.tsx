@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 import StoryPublishScreen from '@/src/screens/story-share/StoryPublishScreen';
-import { buildStoryPublicUrl } from '@/src/screens/story-share/useStoryPublishing';
+import { buildStoryPublicUrl } from '@/src/utils/format/showcaseUrls';
 import { withSilencedConsole } from '@/test/helpers/silenceConsole';
 
 const mockNavigateAcross = jest.fn();

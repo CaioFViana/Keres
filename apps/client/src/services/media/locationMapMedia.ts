@@ -22,6 +22,3 @@ export function imageSizeOf(localPath: string): Promise<{ width: number; height:
       .catch(reject);
   });
 }
-
-/** Base64 of the bytes, chunked so a large image does not blow the call stack. */
-export { bytesToBase64 } from '@keres/shared';

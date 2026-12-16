@@ -105,6 +105,10 @@ jest.mock('@/src/screens/showcase/ShowcaseStoryScreen', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('@/src/screens/showcase/ShowcaseDocumentReaderScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('@/src/screens/showcase/ShowcaseNewsHomeScreen', () => ({
   __esModule: true,
   default: () => null,
@@ -377,7 +381,7 @@ describe('a serverless build', () => {
 
 /** The showcase entry is a nested stack: a story opens from the home, where the link is pasted, and goes back to it. */
 describe('the showcase stack', () => {
-  it('has the home, the lists, the author and the story', async () => {
+  it('has the home, the lists, the author, the story and its document reader', async () => {
     await render(<StorySelectionStack />);
     const ShowcaseStack = drawerScreen('ShowcaseDrawer')?.component;
     mockStackScreens.length = 0;
@@ -389,6 +393,7 @@ describe('the showcase stack', () => {
       'ShowcaseAuthor',
       'ShowcasePack',
       'ShowcaseStory',
+      'ShowcaseDocumentReader',
       'ShowcasePostDetail',
     ]);
   });

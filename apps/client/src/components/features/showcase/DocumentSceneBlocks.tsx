@@ -137,7 +137,7 @@ export function DocumentSceneBlocks({
     if (sliced.spans.length === 0 && block.spans.length > 0) break;
 
     const prefix =
-      block.kind === 'bullet' ? 'â€¢ ' : block.kind === 'ordered' ? `${block.index}. ` : '';
+      block.kind === 'bullet' ? '\u2022 ' : block.kind === 'ordered' ? `${block.index}. ` : '';
     elements.push(
       <Text key={`${block.kind}-${blockIndex}`} style={styles.paragraph}>
         {prefix ? <Text style={styles.listMarker}>{prefix}</Text> : null}

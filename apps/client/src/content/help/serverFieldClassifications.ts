@@ -103,6 +103,7 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
       'packageIncluded',
       'manuscript',
       'reader',
+      'document',
     ],
   },
   // The News and Timeline posts the server sends: what a reader sees of them in the app and the
@@ -179,6 +180,7 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
       'mediaTotal',
       'manuscriptFormat',
       'readerByteSize',
+      'documentByteSize',
       'packageIncluded',
       'createdAt',
     ],

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   compileStoryDocument,
   extractStoryDocument,
-} from '../../../manuscript/reader/storyDocument';
+} from '../../../manuscript/reader/storyDocumentPackage';
 import {
   applyDocumentEffects,
   documentChoiceAvailable,

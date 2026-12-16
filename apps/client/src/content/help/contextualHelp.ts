@@ -29,6 +29,7 @@ export const screenHelpPage: Record<string, HelpPageId> = {
   NewsHome: 'browse-showcase',
   NewsBrowse: 'browse-showcase',
   ShowcasePostDetail: 'browse-showcase',
+  ShowcaseDocumentReader: 'browse-showcase',
   MyNewsPosts: 'your-posts',
   NewsPostEditor: 'your-posts',
   Settings: 'app-settings',

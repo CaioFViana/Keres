@@ -39,7 +39,10 @@ export function spansToHtml(spans: CompiledSpan[]): string {
               ? `<em>${text}</em>`
               : text;
       const underlined = span.underline ? `<u>${emphasized}</u>` : emphasized;
-      return span.strikethrough ? `<s>${underlined}</s>` : underlined;
+      const struck = span.strikethrough ? `<s>${underlined}</s>` : underlined;
+      // Reader-only effects: the class is inert in documents (EPUB, standalone HTML carry no CSS for it).
+      const wavy = span.wavy ? `<span class="k-wavy">${struck}</span>` : struck;
+      return span.shaky ? `<span class="k-shaky">${wavy}</span>` : wavy;
     })
     .join('');
 }

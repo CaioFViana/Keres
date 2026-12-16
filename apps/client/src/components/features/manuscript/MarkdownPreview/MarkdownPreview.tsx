@@ -5,15 +5,30 @@ import {
   parseMarkdownToDocument,
   sliceMatchAcrossSpans,
 } from '@keres/shared';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type React from 'react';
-import { type HostInstance, StyleSheet, Text, type TextStyle, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  type HostInstance,
+  StyleSheet,
+  Text,
+  type TextStyle,
+  View,
+} from 'react-native';
 import MarkedText from '@/src/components/common/display/MarkedText/MarkedText';
 import { useTheme } from '@/src/theme';
 import { manuscriptTextMetrics } from '@/src/components/features/manuscript/manuscriptTextMetrics';
 
+const SHAKY_FRAMES = [
+  { x: 0, y: 0, r: '0deg' },
+  { x: 0.6, y: -0.6, r: '0.4deg' },
+  { x: -0.6, y: 0.6, r: '-0.4deg' },
+  { x: 0.6, y: 0.6, r: '0.3deg' },
+];
+
 function decorationLine(marks: ManuscriptMark[]): TextStyle['textDecorationLine'] {
-  const underline = marks.includes('underline');
+  // Wavy has no native underline style; the plain underline carries it until an animated wave lands.
+  const underline = marks.includes('underline') || marks.includes('wavy');
   const strike = marks.includes('strikethrough');
   if (underline && strike) return 'underline line-through';
   if (underline) return 'underline';
@@ -36,6 +51,31 @@ function InlineText({
   activeRangeIndex: number | null;
   activeTextRef?: React.Ref<HostInstance>;
 }) {
+  const animateShaky =
+    span.marks.includes('shaky') && ranges.length === 0 && commentRanges.length === 0;
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((value) => {
+        if (alive) setReduceMotion(value);
+      })
+      .catch(() => setReduceMotion(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    if (!animateShaky || reduceMotion) return;
+    const id = setInterval(() => setFrame((value) => (value + 1) % SHAKY_FRAMES.length), 140);
+    return () => clearInterval(id);
+  }, [animateShaky, reduceMotion]);
+  const offset = SHAKY_FRAMES[frame];
+  const shakyTransform =
+    animateShaky && !reduceMotion
+      ? [{ translateX: offset.x }, { translateY: offset.y }, { rotate: offset.r }]
+      : undefined;
   return (
     <MarkedText
       text={span.text}
@@ -53,13 +93,14 @@ function InlineText({
         fontStyle: span.marks.includes('italic') ? 'italic' : 'normal',
         textDecorationLine: decorationLine(span.marks),
         fontSize: manuscriptTextMetrics.fontSize,
+        transform: shakyTransform,
       }}
     />
   );
 }
 
 /**
- * Read-mode renderer over the shared document model — the same model the
+ * Read-mode renderer over the shared document model â€” the same model the
  * editor writes, so combined marks (`***both***`) render exactly as typed and
  * write mode and read mode can never diverge. The export pipeline owns its
  * own reader AST in `@keres/shared`.
@@ -169,7 +210,7 @@ export function MarkdownPreview({
         },
         // Blank lines read as full beats with no text node to pollute copies:
         // exactly one line-height, no margins, so each stored blank line
-        // costs one line — the same beat as the editor's empty line.
+        // costs one line â€” the same beat as the editor's empty line.
         blankBlock: {
           height: manuscriptTextMetrics.lineHeight,
         },
@@ -230,7 +271,7 @@ export function MarkdownPreview({
         return (
           <View key={`block-${index}`} style={styles.listRow}>
             <Text selectable={false} style={styles.listMarker}>
-              {block.kind === 'bullet' ? '•' : `${orderedNumber}.`}
+              {block.kind === 'bullet' ? 'â€¢' : `${orderedNumber}.`}
             </Text>
             <View style={styles.listBody}>{inline}</View>
           </View>

@@ -235,6 +235,7 @@ export * from './rules/storyOwnerFields';
 // Manuscript document model: the client editor and (later) the API publisher
 // share styled runs as the source of truth, with markdown as serialization.
 export * from './manuscript/ManuscriptDocument';
+export * from './manuscript/selectionMarks';
 // Storage boundary with the enriched-html editor (HTML in/out, doc inside).
 export * from './manuscript/enrichedHtml';
 // Pure manuscript pipeline: sections, markdown reader, compiler, renderers and entry.
@@ -269,6 +270,9 @@ export * from './manuscript/screenplay/screenplayPdf';
 export * from './manuscript/screenplay/compileScreenplay';
 export * from './manuscript/compile/presentedManuscript';
 export * from './manuscript/reader/storyReader';
+export * from './manuscript/reader/storyDocument';
+export * from './manuscript/reader/storyDocumentSimulation';
+export * from './manuscript/reader/textReveal';
 // The reader's block collides with the editor model's `ManuscriptBlock`, so it
 // exports under its own name; the file itself stays as-is.
 export {

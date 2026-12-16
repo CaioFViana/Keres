@@ -18,4 +18,5 @@ the code is the source of truth, and [`../product/`](../product/feature_inventor
 | [Charon extraction](sync_engine_extraction_plan.md) | Complete (phases 0–8); the engine lives in `packages/charon*` |
 | [News and Timeline](news_posts_plan.md) | Phase 1 implemented (text + images); video and the web composer are later phases |
 | [AI web research](ai_web_research_plan.md) | Planned, not implemented — kept as a proposal, no code exists |
+| [Compiled story document](reader_document_plan.md) | Implemented (phases 1–9) — native in-app reading, text speed, wavy/shaky marks; desktop editor selection restore still deserves a real-browser pass |
 | [Patch notes 1.10](PATCH_NOTES_1.10.md) | Summarised 1.10 notes; superseded by the 1.11 release cycle |

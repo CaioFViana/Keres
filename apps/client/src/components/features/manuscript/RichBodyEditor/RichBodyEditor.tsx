@@ -16,6 +16,8 @@ export type RichBodyEditorProps = {
   defaultHtml: string;
   onHtmlChange(html: string): void;
   onMarksChange(marks: ManuscriptMark[]): void;
+  /** Selection as plain-text offsets, for selection-driven actions (desktop mark buttons). */
+  onSelectionChange?: (selection: { start: number; end: number }) => void;
   editable?: boolean;
   /**
    * Whether the user may edit at all (story role). The web remount key tracks
@@ -109,6 +111,7 @@ function RichBodyEditorInner({
   defaultHtml,
   onHtmlChange,
   onMarksChange,
+  onSelectionChange,
   editable = true,
   canEdit = true,
   autoFocus = false,
@@ -188,6 +191,12 @@ function RichBodyEditorInner({
         defaultValue={seedHtml}
         onChangeHtml={handleChangeHtml}
         onChangeState={handleChangeState}
+        onChangeSelection={
+          onSelectionChange
+            ? (event) =>
+                onSelectionChange({ start: event.nativeEvent.start, end: event.nativeEvent.end })
+            : undefined
+        }
         editable={editable}
         autoFocus={autoFocus}
         placeholder={placeholder}

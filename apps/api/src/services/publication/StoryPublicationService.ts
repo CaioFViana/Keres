@@ -24,12 +24,14 @@ import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsSer
 import { storyNsfwService } from '@/services/stories/StoryNsfwService';
 import {
   assertArcBelongs,
+  compileDocument,
   compileManuscript,
   compileReader,
   ownerHandleOf,
   parseManuscriptOptions,
   parseReaderOptions,
   readStoredMedia,
+  validateUploadedDocument,
   validateUploadedManuscript,
   validateUploadedReader,
 } from './publicationCompile';
@@ -62,6 +64,7 @@ export interface PublishUploadedFile {
 export interface PublishUploadedArtifacts {
   manuscript?: PublishUploadedFile;
   reader?: PublishUploadedFile;
+  document?: PublishUploadedFile;
 }
 
 export class StoryPublicationService {
@@ -161,7 +164,11 @@ export class StoryPublicationService {
   private async deleteVersionBlobs(
     storyId: string,
     publicationId: string,
-    published: { manuscriptFormat: string | null; readerByteSize: number | null },
+    published: {
+      manuscriptFormat: string | null;
+      readerByteSize: number | null;
+      documentByteSize?: number | null;
+    },
   ): Promise<void> {
     await publicationStorageService.delete(storyId, publicationId).catch(() => undefined);
     if (published.manuscriptFormat) {
@@ -174,6 +181,9 @@ export class StoryPublicationService {
     }
     if (published.readerByteSize != null) {
       await publicationStorageService.deleteReader(storyId, publicationId).catch(() => undefined);
+    }
+    if (published.documentByteSize != null) {
+      await publicationStorageService.deleteDocument(storyId, publicationId).catch(() => undefined);
     }
   }
 
@@ -189,6 +199,7 @@ export class StoryPublicationService {
     includePackage = true,
     arcId?: string,
     uploaded?: PublishUploadedArtifacts,
+    document?: ReaderOptionsInput,
   ) {
     await this.assertShowcaseEnabled();
     const story = await this.assertOwnership(userId, storyId);
@@ -206,11 +217,11 @@ export class StoryPublicationService {
           'A release of one work carries a manuscript and/or the online reader, never the story package.',
         );
       }
-      for (const options of [manuscript, reader]) {
+      for (const options of [manuscript, reader, document]) {
         if (options?.arcId !== undefined && options.arcId !== arcId) {
           throw new AppError(
             400,
-            'The manuscript and the reader must be of the work being released.',
+            'The manuscript, the reader and the document must be of the work being released.',
           );
         }
       }
@@ -230,11 +241,16 @@ export class StoryPublicationService {
     }
 
     // A version with nothing to offer is no version: the package may be left out only when a
-    // manuscript or the online reader is there instead.
-    if (!includePackage && manuscript === undefined && reader === undefined) {
+    // manuscript, the online reader or the story document is there instead.
+    if (
+      !includePackage &&
+      manuscript === undefined &&
+      reader === undefined &&
+      document === undefined
+    ) {
       throw new AppError(
         400,
-        'Select at least one of the story package, the manuscript and the online reader.',
+        'Select at least one of the story package, the manuscript, the online reader and the story document.',
       );
     }
 
@@ -269,6 +285,9 @@ export class StoryPublicationService {
     if (uploaded?.reader && reader === undefined) {
       throw new AppError(400, 'An uploaded reader needs its reader options.');
     }
+    if (uploaded?.document && document === undefined) {
+      throw new AppError(400, 'An uploaded story document needs its document options.');
+    }
 
     let storyExport: FullStoryExportType | null = await this.exportImportService.exportStory(
       storyId,
@@ -296,6 +315,10 @@ export class StoryPublicationService {
       reader === undefined
         ? null
         : parseReaderOptions(storyExport, { ...reader, ...(arcId ? { arcId } : {}) });
+    const documentOptions =
+      document === undefined
+        ? null
+        : parseReaderOptions(storyExport, { ...document, ...(arcId ? { arcId } : {}) });
     // A file part selects the pre-compiled path for its artifact: the bytes are validated (cap,
     // extension/MIME, magic bytes) but never compiled - the device already did. Either artifact may
     // be pre-compiled while the other still compiles here.
@@ -317,6 +340,15 @@ export class StoryPublicationService {
             uploaded.reader.mimeType,
           )
         : await compileGate(() => compileReader(storyExport!, readerOptions, ownerHandle))
+      : null;
+    let compiledDocument = documentOptions
+      ? uploaded?.document
+        ? await validateUploadedDocument(
+            uploaded.document.bytes,
+            uploaded.document.filename,
+            uploaded.document.mimeType,
+          )
+        : await compileGate(() => compileDocument(storyExport!, documentOptions, ownerHandle))
       : null;
     // Explicit release between stages: the export fed every compile above and nothing below reads
     // it, so drop it now instead of carrying a whole book beside its compiled outputs.
@@ -340,6 +372,9 @@ export class StoryPublicationService {
     if (compiledReader) {
       await publicationStorageService.storeReader(storyId, publicationId, compiledReader.bytes);
     }
+    if (compiledDocument) {
+      await publicationStorageService.storeDocument(storyId, publicationId, compiledDocument.bytes);
+    }
     // The row below only needs scalars: release every staged byte blob now so a
     // package + manuscript + reader never sit side by side any longer than storage needs.
     const packageByteSize = zip ? zip.bytes.byteLength : 0;
@@ -349,9 +384,11 @@ export class StoryPublicationService {
     const manuscriptFormat = compiledManuscript?.format ?? null;
     const manuscriptByteSize = compiledManuscript ? compiledManuscript.bytes.byteLength : null;
     const readerByteSize = compiledReader ? compiledReader.bytes.byteLength : null;
+    const documentByteSize = compiledDocument ? compiledDocument.bytes.byteLength : null;
     zip = null;
     compiledManuscript = null;
     compiledReader = null;
+    compiledDocument = null;
 
     const passwordHash = visibility === 'password' ? await hashPassword(password!) : null;
 
@@ -395,6 +432,7 @@ export class StoryPublicationService {
           manuscriptFormat,
           manuscriptByteSize,
           readerByteSize,
+          documentByteSize,
           snapshot: this.snapshotOf(story, arcRow),
         });
 
@@ -407,6 +445,7 @@ export class StoryPublicationService {
               arcId: storyPublications.arcId,
               manuscriptFormat: storyPublications.manuscriptFormat,
               readerByteSize: storyPublications.readerByteSize,
+              documentByteSize: storyPublications.documentByteSize,
             })
             .from(storyPublications)
             .where(eq(storyPublications.storyId, storyId))
@@ -433,6 +472,9 @@ export class StoryPublicationService {
         }
         if (readerByteSize !== null) {
           await publicationStorageService.deleteReader(storyId, publicationId);
+        }
+        if (documentByteSize !== null) {
+          await publicationStorageService.deleteDocument(storyId, publicationId);
         }
       },
     );
@@ -581,6 +623,7 @@ export class StoryPublicationService {
           id: storyPublications.id,
           manuscriptFormat: storyPublications.manuscriptFormat,
           readerByteSize: storyPublications.readerByteSize,
+          documentByteSize: storyPublications.documentByteSize,
         })
         .from(storyPublications)
         .where(eq(storyPublications.storyId, storyId));

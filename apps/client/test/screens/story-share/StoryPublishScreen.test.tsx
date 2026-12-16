@@ -800,6 +800,8 @@ describe('StoryPublishScreen', () => {
         undefined,
         true,
         undefined,
+        undefined,
+        undefined,
       ),
     );
     const sent = mockPublish.mock.calls[0][6];
@@ -1071,6 +1073,8 @@ describe('StoryPublishScreen', () => {
         manuscriptPayload({ sceneOrder: 'discovery', scenePerPage: false }),
         undefined,
         true,
+        undefined,
+        undefined,
         undefined,
       ),
     );

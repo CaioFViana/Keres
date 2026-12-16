@@ -90,7 +90,9 @@ function spansToRuns(spans: CompiledSpan[]): TextRun[] {
       prev.bold === span.bold &&
       prev.italic === span.italic &&
       prev.underline === span.underline &&
-      prev.strikethrough === span.strikethrough
+      prev.strikethrough === span.strikethrough &&
+      (prev.wavy ?? false) === (span.wavy ?? false) &&
+      (prev.shaky ?? false) === (span.shaky ?? false)
     ) {
       merged[merged.length - 1] = { ...prev, text: prev.text + span.text };
     } else {
@@ -102,7 +104,7 @@ function spansToRuns(spans: CompiledSpan[]): TextRun[] {
       new TextRun({
         text: span.text,
         bold: span.bold || undefined,
-        italics: span.italic || undefined,
+        italics: span.italic || span.wavy || span.shaky || undefined,
         underline: span.underline ? {} : undefined,
         strike: span.strikethrough || undefined,
       }),

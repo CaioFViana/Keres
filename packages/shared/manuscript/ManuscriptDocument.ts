@@ -24,7 +24,7 @@
  * save round-trip and count in the text like the final output counts them.
  */
 
-export type ManuscriptMark = 'bold' | 'italic' | 'underline' | 'strikethrough';
+export type ManuscriptMark = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'wavy' | 'shaky';
 
 export type ManuscriptSpan = {
   text: string;
@@ -40,17 +40,36 @@ export type ManuscriptBlock =
 export type ManuscriptDocument = { blocks: ManuscriptBlock[] };
 
 /** Canonical mark order: sorting spans and (reversed) serialization nesting. */
-const MARK_ORDER: readonly ManuscriptMark[] = ['bold', 'italic', 'underline', 'strikethrough'];
+const MARK_ORDER: readonly ManuscriptMark[] = [
+  'bold',
+  'italic',
+  'underline',
+  'strikethrough',
+  'wavy',
+  'shaky',
+];
 
 const MARKER: Record<ManuscriptMark, string> = {
   bold: '**',
   italic: '*',
   underline: '__',
   strikethrough: '~~',
+  wavy: '^^',
+  shaky: '%%',
+};
+
+/** The marks written as a doubled character pair, keyed by that character. */
+const PAIR_MARK_BY_CHAR: Record<string, ManuscriptMark> = {
+  _: 'underline',
+  '~': 'strikethrough',
+  '^': 'wavy',
+  '%': 'shaky',
 };
 
 /** Serialization wraps outside-in in this order, so output is deterministic. */
 const SERIALIZE_OUTER_FIRST: readonly ManuscriptMark[] = [
+  'wavy',
+  'shaky',
   'strikethrough',
   'underline',
   'bold',
@@ -58,7 +77,7 @@ const SERIALIZE_OUTER_FIRST: readonly ManuscriptMark[] = [
 ];
 const SERIALIZE_INNER_FIRST: readonly ManuscriptMark[] = [...SERIALIZE_OUTER_FIRST].reverse();
 
-const ESCAPABLE = new Set(['\\', '*', '_', '~', '#']);
+const ESCAPABLE = new Set(['\\', '*', '_', '~', '#', '^', '%']);
 
 function sortMarks(marks: ManuscriptMark[]): ManuscriptMark[] {
   return [...new Set(marks)].sort((a, b) => MARK_ORDER.indexOf(a) - MARK_ORDER.indexOf(b));
@@ -216,22 +235,30 @@ export function parseInlineLine(line: string): ManuscriptSpan[] {
       i += 1;
       continue;
     }
-    if ((char === '_' || char === '~') && line[i + 1] === char) {
-      const mark: ManuscriptMark = char === '_' ? 'underline' : 'strikethrough';
-      if (current().marker === mark) closeTopFrame();
-      else stack.push({ marker: mark, parts: [] });
+    const pairMark = PAIR_MARK_BY_CHAR[char];
+    if (pairMark && line[i + 1] === char) {
+      if (current().marker === pairMark) closeTopFrame();
+      else stack.push({ marker: pairMark, parts: [] });
       i += 2;
       continue;
     }
     // Plain run: consecutive chars that can never open markup merge into the
     // same unmarked span either way, so consume them in one slice instead of
     // one pushText per char (a 15MB unstyled line must parse in milliseconds).
-    // Lone `_`, `~` and `\` are literal, so the run starts at `i` itself and
-    // only stops before a char that may start a marker or an escape.
+    // Lone `_`, `~`, `^`, `%` and `\` are literal, so the run starts at `i`
+    // itself and only stops before a char that may start a marker or an escape.
     let j = i + 1;
     while (j < line.length) {
       const next = line[j];
-      if (next === '\\' || next === '*' || next === '_' || next === '~') break;
+      if (
+        next === '\\' ||
+        next === '*' ||
+        next === '_' ||
+        next === '~' ||
+        next === '^' ||
+        next === '%'
+      )
+        break;
       j += 1;
     }
     pushText(current(), line.slice(i, j));
@@ -304,10 +331,10 @@ export function stripInlineMarkup(line: string): string {
       i += 1;
       continue;
     }
-    if ((char === '_' || char === '~') && line[i + 1] === char) {
-      const mark: ManuscriptMark = char === '_' ? 'underline' : 'strikethrough';
-      if (top()?.marker === mark) closeTop(i, 2);
-      else stack.push({ marker: mark, openAt: i, openLength: 2, innerConsumed: 0 });
+    const pairMark = PAIR_MARK_BY_CHAR[char];
+    if (pairMark && line[i + 1] === char) {
+      if (top()?.marker === pairMark) closeTop(i, 2);
+      else stack.push({ marker: pairMark, openAt: i, openLength: 2, innerConsumed: 0 });
       i += 2;
       continue;
     }
@@ -444,7 +471,7 @@ function escapeLineSegments(segments: LineSegment[]): LineSegment[] {
     segments.some((segment) => segment.marks.includes('strikethrough')) ||
     TILDE_PAIR_PATTERN.test(raw);
   return segments.map((segment) => {
-    let text = segment.text.replace(/\\(?=[\\*_~#])/g, '\\\\');
+    let text = segment.text.replace(/\\(?=[\\*_~#^%])/g, '\\\\');
     if (escapeStars) text = text.replace(/\*/g, '\\*');
     if (escapeUnderscores) text = text.replace(/_/g, '\\_');
     if (escapeTildes) text = text.replace(/~/g, '\\~');

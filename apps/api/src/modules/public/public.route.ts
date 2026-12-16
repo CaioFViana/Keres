@@ -13,6 +13,7 @@ import { AppError } from '@/utils/errors';
 import { createAttemptLimiter } from '@/utils/rateLimiter';
 import { publicDirectoryRoutes } from './publicDirectory.route';
 import { publicReaderRoutes } from './publicReader.route';
+import { publicDocumentRoutes } from './publicDocument.route';
 import {
   manuscriptMetaOf,
   OwnerSchema,
@@ -567,4 +568,5 @@ export const publicRoutes = new Elysia()
       ),
   )
   .use(publicDirectoryRoutes)
-  .use(publicReaderRoutes);
+  .use(publicReaderRoutes)
+  .use(publicDocumentRoutes);

@@ -44,6 +44,9 @@ export type CompiledSpan = {
   italic: boolean;
   underline: boolean;
   strikethrough: boolean;
+  /** Reader-only effects; document renderers ignore them (italic fallback where a font choice exists). */
+  wavy?: boolean;
+  shaky?: boolean;
 };
 
 /** A page's picture as it is placed: which one, and how it sits in its frame. */
@@ -144,15 +147,22 @@ function toSpans(block: {
     italic?: boolean;
     underline?: boolean;
     strikethrough?: boolean;
+    wavy?: boolean;
+    shaky?: boolean;
   }[];
 }): CompiledSpan[] {
-  return block.inlines.map((span) => ({
-    text: span.text,
-    bold: span.bold ?? false,
-    italic: span.italic ?? false,
-    underline: span.underline ?? false,
-    strikethrough: span.strikethrough ?? false,
-  }));
+  return block.inlines.map((span) => {
+    const compiled: CompiledSpan = {
+      text: span.text,
+      bold: span.bold ?? false,
+      italic: span.italic ?? false,
+      underline: span.underline ?? false,
+      strikethrough: span.strikethrough ?? false,
+    };
+    if (span.wavy) compiled.wavy = true;
+    if (span.shaky) compiled.shaky = true;
+    return compiled;
+  });
 }
 
 type SectionsInput = {

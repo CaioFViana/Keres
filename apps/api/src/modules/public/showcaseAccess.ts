@@ -21,7 +21,7 @@ export async function signedPublicationUrl({
   storyId: string;
   publicationId: string;
   includeNsfw: boolean;
-  resource: 'download' | 'manuscript/download' | 'reader';
+  resource: 'download' | 'manuscript/download' | 'reader' | 'document';
 }): Promise<{ url: string }> {
   const needsToken = entry.visibility === 'password' || includeNsfw;
   const access = needsToken

@@ -247,8 +247,11 @@ Monorepo (`package.json`, v1.10.4, MPL-2.0):
   with typed build/extract errors and counts; phased importer
   (core → narrative → assets → interactions → final) with migration, validation
   and ID remap; language-aware file naming (slug + date).
-- **Manuscript pipeline** (`packages/shared/manuscript`): styled runs,
-  never-throw markdown parser with whitespace round-trip, 50 MB cap
+- **Manuscript pipeline** (`packages/shared/manuscript`): styled runs
+  (bold, italic, underline, strikethrough, plus the reader-only `^^wavy^^`
+  and `%%shaky%%` effects — toolbar buttons on desktop web, raw markers on
+  native; effects are ignored in documents, with italic as the DOCX/PDF
+  fallback), never-throw markdown parser with whitespace round-trip, 50 MB cap
   (`MAX_MANUSCRIPT_BYTES`); paragraphs plus single-line list items
   (`- `, `1. `, stored backslash-escaped when literal); compiles **DOCX**
   (TOC/bookmarks/PAGEREF/footer), **MD**, **TXT**, **HTML**, **EPUB** and
@@ -269,7 +272,16 @@ Monorepo (`package.json`, v1.10.4, MPL-2.0):
   theme and text size; branching: one scene at a time over an engine that
   mirrors `storySimulation`, with inventory, path, back and a saves list).
   Served sandboxed (`Content-Security-Policy: sandbox allow-scripts`), embedded
-  by the showcase in a sandboxed frame that keeps its saves.
+  by the showcase in a sandboxed frame that keeps its saves. Branching scenes
+  can reveal their text at a reader-chosen speed (visual-novel pacing with
+  punctuation pauses; instant by default, reduced motion forces instant).
+- **Compiled story document** (`packages/shared/manuscript/reader`):
+  the same reading model as a standalone zip (`document.json` + media files,
+  never base64) that the app reads natively in-app — linear scroll, or
+  branching play over `storySimulation` with on-device progress, saves and
+  the same text-speed choice. Served behind the same showcase gate and
+  signed URLs as the reader; uploaded copies are schema-validated and
+  rebuilt canonically before storage.
 - **Import from a link** (client): the same importer takes a package that was downloaded
   instead of picked - `importStoryFromSource` / `importStoryZipBytes`
   (`StoryImportService`), shared by the "Import a story" screen and the in-app showcase.
@@ -280,9 +292,10 @@ Monorepo (`package.json`, v1.10.4, MPL-2.0):
 - **Publications** (`StoryPublication`, immutable, outside incremental sync):
   publish requires ownership + being in sync; labelled versions (keeps 5);
   visibility `public`/`password` (password change on switch); manuscript
-  renditions and the online reader recorded per version (`manuscriptFormat`,
-  `readerByteSize`); the story file (.zip) is itself optional (`packageIncluded`)
-  as long as a manuscript and/or the reader is published - the publish screen
+  renditions, the online reader and the compiled story document recorded per
+  version (`manuscriptFormat`, `readerByteSize`, `documentByteSize`); the story
+  file (.zip) is itself optional (`packageIncluded`)
+  as long as a manuscript, the reader and/or the document is published - the publish screen
   asks to select at least one, the API refuses an empty version (400), and the
   showcase offers no package download for one; offline-diff notice on reconnect.
 - **Showcase** (`apps/web` showcase build, served at `/showcase`): public story pages

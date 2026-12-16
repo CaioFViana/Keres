@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { BoardNodeType } from '@keres/shared';
+import type { BoardNodeType, BoardEntitySummary } from '@keres/shared';
 import { Image } from 'expo-image';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -17,7 +17,6 @@ import {
   BOARD_NOTE_BODY_MAX_LINES,
   type BoardGalleryMedia,
 } from '@/src/utils/board/boardLayout';
-import type { BoardEntitySummary } from '@keres/shared';
 import { usePanResponder } from '@/src/hooks/ui/usePanResponder';
 
 const DRAG_THRESHOLD = 5;

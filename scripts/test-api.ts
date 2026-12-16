@@ -74,19 +74,20 @@ function runProject(
       output += chunk;
       process.stderr.write(chunk);
     });
-    child.on('error', () => resolveRun({ name, code: 1, output }));
+    child.on('error', (error) =>
+      resolveRun({ name, code: 1, output: `${output}\n[spawn error] ${error.message}` }),
+    );
     child.on('close', (code) => resolveRun({ name, code: code ?? 1, output }));
   });
 }
 
-function mergeAndCheckMergedFloor(): number {
+function mergeAndCheckMergedFloor(): { code: number; detail: string } {
   const reports = PROJECTS.map((project) => parseLcov(repoRoot, 'apps/api', project.directory));
   if (reports.some((report) => report === null)) {
-    console.error(
-      'Merged coverage check needs every project report (coverage-unit, coverage-postgres, ' +
-        'coverage-sqlite); a project produced none.',
-    );
-    return 1;
+    const detail =
+      'a project produced no coverage report (coverage-unit, coverage-postgres, coverage-sqlite)';
+    console.error(`Merged coverage check needs every project report: ${detail}.`);
+    return { code: 1, detail };
   }
 
   const merged = mergeLcovReports(reports);
@@ -102,30 +103,136 @@ function mergeAndCheckMergedFloor(): number {
   for (const kind of ['lines', 'functions', 'branches'] as const) {
     const value = coveragePercentage(totals, kind);
     if (value === null || value < thresholds[kind]) {
-      console.error(
-        `Merged ${kind} coverage ${value === null ? '—' : `${value.toFixed(1)}%`} is below the api floor ${thresholds[kind]}%.`,
-      );
-      return 1;
+      const detail = `merged ${kind} coverage ${value === null ? '—' : `${value.toFixed(1)}%`} is below the api floor ${thresholds[kind]}%`;
+      console.error(`${detail[0]!.toUpperCase()}${detail.slice(1)}.`);
+      return { code: 1, detail };
     }
   }
-  return 0;
+  return { code: 0, detail: 'merged coverage above the api floor' };
+}
+
+interface ProjectResult {
+  name: string;
+  code: number;
+  output: string;
+}
+
+interface ProjectSummary {
+  name: string;
+  status: 'passed' | 'failed' | 'excluded';
+  code: number;
+  counts: string | null;
+  /** The exact lines worth searching for: which tests, files or coverage floors failed. */
+  evidence: string[];
+}
+
+const EVIDENCE_LIMIT = 10;
+
+function stripAnsi(text: string): string {
+  return text.replace(/\x1b\[[0-9;]*m/g, '');
+}
+
+/**
+ * One project's line in the final summary: its exit code, Vitest's own counts, and - when it
+ * failed - the lines that say what failed. The three projects run concurrently into one log in
+ * which a one-test failure scrolls minutes away; the summary at the end is the searchable part.
+ */
+function summarizeProject(result: ProjectResult, excludedByFilter: boolean): ProjectSummary {
+  const text = stripAnsi(result.output);
+  const countsLine = (label: string): string | null => {
+    const matches = [...text.matchAll(new RegExp(`^\\s*${label}\\s+.*$`, 'gm'))];
+    return matches.at(-1)?.[0].trim() ?? null;
+  };
+  const counts = [countsLine('Test Files'), countsLine('Tests')].filter(Boolean).join('; ');
+
+  const evidence: string[] = [];
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (
+      trimmed.includes('FAIL ') ||
+      trimmed.includes('[spawn error]') ||
+      /Coverage for .* does not meet/.test(trimmed)
+    ) {
+      evidence.push(trimmed);
+    }
+  }
+
+  return {
+    name: result.name,
+    status: excludedByFilter ? 'excluded' : result.code === 0 ? 'passed' : 'failed',
+    code: result.code,
+    counts: counts || null,
+    evidence: evidence.slice(0, EVIDENCE_LIMIT),
+  };
+}
+
+function printSummary(
+  summaries: ProjectSummary[],
+  merged: { code: number; detail: string } | null,
+): void {
+  const width = Math.max(...PROJECTS.map((project) => project.name.length));
+  console.log('\nAPI test summary');
+  for (const summary of summaries) {
+    const counts = summary.counts ? ` — ${summary.counts}` : '';
+    if (summary.status === 'excluded') {
+      console.log(`  ${summary.name.padEnd(width)}  no tests matched the filter${counts}`);
+      continue;
+    }
+    const verdict = summary.status === 'passed' ? 'passed' : `FAILED (exit ${summary.code})`;
+    console.log(`  ${summary.name.padEnd(width)}  ${verdict}${counts}`);
+    for (const line of summary.evidence) console.log(`    ${line}`);
+    if (summary.status === 'failed' && process.env.GITHUB_ACTIONS) {
+      console.log(
+        `::error title=API test project (${summary.name})::${summary.name} exited ${summary.code}${summary.counts ? `: ${summary.counts}` : ''}`,
+      );
+    }
+  }
+  if (merged) {
+    console.log(
+      `  ${'merged coverage'.padEnd(width)}  ${merged.code === 0 ? 'passed' : 'FAILED'} — ${merged.detail}`,
+    );
+    if (merged.code !== 0 && process.env.GITHUB_ACTIONS) {
+      console.log(`::error title=API merged coverage::${merged.detail}`);
+    }
+  } else {
+    console.log(
+      `  ${'merged coverage'.padEnd(width)}  skipped (${passthrough.length > 0 ? 'filtered run' : 'a project failed'})`,
+    );
+  }
+  const failed = summaries.filter((summary) => summary.status === 'failed');
+  const failedCount = failed.length + (merged?.code === 1 ? 1 : 0);
+  if (failedCount === 0) {
+    console.log('Overall: PASSED');
+  } else {
+    const where = [
+      ...failed.map((summary) => summary.name),
+      ...(merged?.code === 1 ? ['merged coverage'] : []),
+    ].join(', ');
+    console.log(
+      `Overall: FAILED — ${failedCount} of ${PROJECTS.length + 1} checks failed (${where})`,
+    );
+  }
 }
 
 async function runAllProjects(): Promise<number> {
   const results = await Promise.all(PROJECTS.map((project) => runProject(project)));
 
-  let exitCode = 0;
-  for (const result of results) {
-    // A filter that matches nothing in this project is not a failure (`vitest run <file>` in a
-    // three-project world always excludes two of them).
-    const excludedByFilter =
-      passthrough.length > 0 && result.output.includes('No test files found');
-    if (result.code !== 0 && !excludedByFilter) exitCode = 1;
-  }
+  const summaries = results.map((result) =>
+    summarizeProject(
+      result,
+      // A filter that matches nothing in this project is not a failure (`vitest run <file>` in a
+      // three-project world always excludes two of them).
+      passthrough.length > 0 && result.output.includes('No test files found'),
+    ),
+  );
 
+  let exitCode = summaries.some((summary) => summary.status === 'failed') ? 1 : 0;
+  let merged: { code: number; detail: string } | null = null;
   if (exitCode === 0 && coverage && passthrough.length === 0) {
-    exitCode = mergeAndCheckMergedFloor();
+    merged = mergeAndCheckMergedFloor();
+    exitCode = merged.code;
   }
+  printSummary(summaries, merged);
   return exitCode;
 }
 

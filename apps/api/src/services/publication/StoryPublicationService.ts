@@ -18,30 +18,21 @@ import { db } from '@/db';
 import { stories, storyPermissions, storyPublications, storyShowcaseEntries } from '@/db/schema';
 import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
-import { createExclusiveGate } from '@/utils/exclusive';
 import { publicationStorageService } from './PublicationStorageService';
 import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
 import { storyNsfwService } from '@/services/stories/StoryNsfwService';
+import { assertArcBelongs, ownerHandleOf, readStoredMedia } from './publicationCompile';
 import {
-  assertArcBelongs,
-  compileDocument,
-  compileManuscript,
-  compileReader,
-  ownerHandleOf,
-  parseManuscriptOptions,
-  parseReaderOptions,
-  readStoredMedia,
-  validateUploadedDocument,
-  validateUploadedManuscript,
-  validateUploadedReader,
-} from './publicationCompile';
+  deletePublicationArtifacts,
+  publicationArtifactScalars,
+  resolvePublicationArtifacts,
+  storePublicationArtifacts,
+} from './publicationArtifacts';
 import {
   TierLimitExceededError,
   tierEnforcementService,
 } from '@/services/tiers/TierEnforcementService';
 import { StoryExportImportService } from '@/services/stories/StoryExportImportService';
-/** One manuscript or reader is compiled at a time: the memory a book costs is not worth multiplying. */
-const compileGate = createExclusiveGate();
 
 /**
  * How many versions of a story the server keeps. Publishing the sixth deletes the oldest, package
@@ -307,49 +298,19 @@ export class StoryPublicationService {
       ? (storyExport.storyArcs ?? []).find((row) => row.id === arcId)
       : undefined;
     const ownerHandle = await ownerHandleOf(userId);
-    const manuscriptOptions =
-      manuscript === undefined
-        ? null
-        : parseManuscriptOptions(storyExport, { ...manuscript, ...(arcId ? { arcId } : {}) });
-    const readerOptions =
-      reader === undefined
-        ? null
-        : parseReaderOptions(storyExport, { ...reader, ...(arcId ? { arcId } : {}) });
-    const documentOptions =
-      document === undefined
-        ? null
-        : parseReaderOptions(storyExport, { ...document, ...(arcId ? { arcId } : {}) });
     // A file part selects the pre-compiled path for its artifact: the bytes are validated (cap,
     // extension/MIME, magic bytes) but never compiled - the device already did. Either artifact may
     // be pre-compiled while the other still compiles here.
-    let compiledManuscript = manuscriptOptions
-      ? uploaded?.manuscript
-        ? validateUploadedManuscript(
-            uploaded.manuscript.bytes,
-            manuscriptOptions.format,
-            uploaded.manuscript.filename,
-            uploaded.manuscript.mimeType,
-          )
-        : await compileGate(() => compileManuscript(storyExport!, manuscriptOptions, ownerHandle))
-      : null;
-    let compiledReader = readerOptions
-      ? uploaded?.reader
-        ? validateUploadedReader(
-            uploaded.reader.bytes,
-            uploaded.reader.filename,
-            uploaded.reader.mimeType,
-          )
-        : await compileGate(() => compileReader(storyExport!, readerOptions, ownerHandle))
-      : null;
-    let compiledDocument = documentOptions
-      ? uploaded?.document
-        ? await validateUploadedDocument(
-            uploaded.document.bytes,
-            uploaded.document.filename,
-            uploaded.document.mimeType,
-          )
-        : await compileGate(() => compileDocument(storyExport!, documentOptions, ownerHandle))
-      : null;
+    let artifacts: Awaited<ReturnType<typeof resolvePublicationArtifacts>> | null =
+      await resolvePublicationArtifacts({
+        storyExport: storyExport!,
+        manuscript,
+        reader,
+        document,
+        arcId,
+        uploaded,
+        ownerHandle,
+      });
     // Explicit release between stages: the export fed every compile above and nothing below reads
     // it, so drop it now instead of carrying a whole book beside its compiled outputs.
     storyExport = null;
@@ -360,35 +321,22 @@ export class StoryPublicationService {
     // Bytes before the row: a row with no blob is a broken download exposed on the site, while a blob with
     // no row is invisible. If the transaction below fails, the files are removed in the `catch` - without
     // that, every refused publication would leave an orphaned .zip taking up disk.
-    if (zip) await publicationStorageService.store(storyId, publicationId, zip.bytes);
-    if (compiledManuscript) {
-      await publicationStorageService.storeManuscript(
-        storyId,
-        publicationId,
-        compiledManuscript.bytes,
-        compiledManuscript.format,
-      );
-    }
-    if (compiledReader) {
-      await publicationStorageService.storeReader(storyId, publicationId, compiledReader.bytes);
-    }
-    if (compiledDocument) {
-      await publicationStorageService.storeDocument(storyId, publicationId, compiledDocument.bytes);
-    }
+    await storePublicationArtifacts(storyId, publicationId, zip?.bytes ?? null, artifacts);
     // The row below only needs scalars: release every staged byte blob now so a
     // package + manuscript + reader never sit side by side any longer than storage needs.
-    const packageByteSize = zip ? zip.bytes.byteLength : 0;
-    const packageMediaIncluded = zip ? zip.includedCount : 0;
-    const packageMediaTotal = zip ? zip.totalCount : 0;
-    const packageIncluded = zip !== null;
-    const manuscriptFormat = compiledManuscript?.format ?? null;
-    const manuscriptByteSize = compiledManuscript ? compiledManuscript.bytes.byteLength : null;
-    const readerByteSize = compiledReader ? compiledReader.bytes.byteLength : null;
-    const documentByteSize = compiledDocument ? compiledDocument.bytes.byteLength : null;
+    const scalars = publicationArtifactScalars(zip, artifacts);
+    const {
+      packageByteSize,
+      packageMediaIncluded,
+      packageMediaTotal,
+      packageIncluded,
+      manuscriptFormat,
+      manuscriptByteSize,
+      readerByteSize,
+      documentByteSize,
+    } = scalars;
     zip = null;
-    compiledManuscript = null;
-    compiledReader = null;
-    compiledDocument = null;
+    artifacts = null;
 
     const passwordHash = visibility === 'password' ? await hashPassword(password!) : null;
 
@@ -463,19 +411,9 @@ export class StoryPublicationService {
         return [];
       },
       // Rollback reads the captured scalars, not the released blobs above: by the time this runs,
-      // `zip`/`compiledManuscript`/`compiledReader` are already null, but storage still holds the bytes.
+      // the staged bytes are already null, but storage still holds them.
       async () => {
-        if (packageIncluded) await publicationStorageService.delete(storyId, publicationId);
-        if (manuscriptFormat) {
-          const extension = FORMAT_META[manuscriptFormat].extension;
-          await publicationStorageService.deleteManuscript(storyId, publicationId, extension);
-        }
-        if (readerByteSize !== null) {
-          await publicationStorageService.deleteReader(storyId, publicationId);
-        }
-        if (documentByteSize !== null) {
-          await publicationStorageService.deleteDocument(storyId, publicationId);
-        }
+        await deletePublicationArtifacts(storyId, publicationId, scalars);
       },
     );
 

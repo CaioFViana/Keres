@@ -1,9 +1,5 @@
-import {
-  compileStoryDocument,
-  extractStoryDocument,
-  MAX_MANUSCRIPT_BYTES,
-  type CompileStoryReaderInput,
-} from '@keres/shared';
+import { MAX_MANUSCRIPT_BYTES, type CompileStoryReaderInput } from '@keres/shared';
+import { compileStoryDocument, extractStoryDocument } from '@keres/shared/manuscript/export';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import {

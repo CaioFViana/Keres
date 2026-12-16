@@ -1,0 +1,307 @@
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+import type { StoryDocument } from '@keres/shared';
+import { compileStoryDocument } from '@keres/shared/manuscript/export';
+import ShowcaseDocumentReaderScreen from '@/src/screens/showcase/ShowcaseDocumentReaderScreen';
+
+const mockGoBack = jest.fn();
+const mockHeader = jest.fn();
+const mockLoadStoryDocument = jest.fn();
+const mockLoadProgress = jest.fn();
+const mockLoadSaves = jest.fn();
+const mockLoadSpeed = jest.fn();
+const mockSaveProgress = jest.fn();
+const mockSaveSaves = jest.fn();
+const mockSaveSpeed = jest.fn();
+const mockRoute: { params: Record<string, unknown> } = {
+  params: {
+    storyId: 'S1',
+    publicationId: 'P1',
+    unlockToken: null,
+    serverId: undefined,
+    guestOrigin: undefined,
+  },
+};
+const mockSourceState: { source: unknown; missing: boolean } = {
+  source: { kind: 'guest', origin: 'https://other.example' },
+  missing: false,
+};
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+}));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ goBack: (...args: unknown[]) => mockGoBack(...args) }),
+  useRoute: () => mockRoute,
+}));
+jest.mock('@/src/theme', () => {
+  const actual = jest.requireActual('@/src/theme');
+  return {
+    ...actual,
+    useTheme: () => ({
+      isDarkMode: false,
+      setTheme: jest.fn(),
+      colors: {
+        primary: '#0000ff',
+        onPrimary: '#ffffff',
+        primaryContainer: '#e0e0ff',
+        onPrimaryContainer: '#000088',
+        secondary: '#00aa00',
+        onSecondary: '#ffffff',
+        text: '#111111',
+        textSecondary: '#555555',
+        background: '#ffffff',
+        surface: '#f5f5f5',
+        border: '#cccccc',
+        error: '#ff0000',
+        onError: '#ffffff',
+        accent: '#ff8800',
+        onAccent: '#000000',
+        notification: '#00aaff',
+        onNotification: '#000000',
+        shadow: '#000000',
+      },
+    }),
+  };
+});
+jest.mock('@/src/hooks/nav/useScreenHeader', () => ({
+  useScreenHeader: (options: unknown) => mockHeader(options),
+}));
+jest.mock('@/src/hooks/nav/useBackButtonHandler', () => ({ useBackButtonHandler: () => {} }));
+jest.mock('@/src/screens/showcase/useShowcaseSource', () => ({
+  useShowcaseSource: () => mockSourceState,
+}));
+jest.mock('@/src/services/showcase/storyDocumentReader', () => ({
+  loadStoryDocument: (...args: unknown[]) => mockLoadStoryDocument(...args),
+  loadDocumentProgress: (...args: unknown[]) => mockLoadProgress(...args),
+  loadDocumentSaves: (...args: unknown[]) => mockLoadSaves(...args),
+  loadDocumentSpeed: (...args: unknown[]) => mockLoadSpeed(...args),
+  saveDocumentProgress: (...args: unknown[]) => mockSaveProgress(...args),
+  saveDocumentSaves: (...args: unknown[]) => mockSaveSaves(...args),
+  saveDocumentSpeed: (...args: unknown[]) => mockSaveSpeed(...args),
+}));
+
+let branching: StoryDocument;
+let linear: StoryDocument;
+
+beforeAll(async () => {
+  const scene = (
+    id: string,
+    name: string,
+    index: number,
+    body: string,
+    overrides: Record<string, unknown> = {},
+  ) => ({ id, chapterId: null, name, index, body, isDeleted: false, ...overrides });
+  const compiledBranching = await compileStoryDocument(
+    {
+      storyTitle: 'The Key',
+      storyType: 'branching',
+      chapters: [],
+      scenes: [
+        scene('a', 'Hall', 1, 'You stand in the ^^hall^^, %%cold%%.', { isStart: true }),
+        scene('b', 'Cellar', 2, 'Damp stone.'),
+      ],
+      choices: [
+        { id: 'c-key', sceneId: 'a', nextSceneId: 'b', text: 'Fetch the key' },
+        { id: 'c-back', sceneId: 'b', nextSceneId: 'a', text: 'Return upstairs' },
+      ],
+      rules: {
+        items: [{ id: 'key', name: 'Brass Key' }],
+        effects: [
+          {
+            entityType: 'Choice',
+            entityId: 'c-key',
+            effectType: 'itemGrant',
+            itemId: 'key',
+            triggerName: null,
+            isDeleted: false,
+          },
+        ],
+        groups: [],
+        checks: [],
+      },
+    },
+    { language: 'en' },
+  );
+  branching = compiledBranching.document;
+  const compiledLinear = await compileStoryDocument(
+    {
+      storyTitle: 'A Tale',
+      storyType: 'linear',
+      chapters: [{ id: 'ch1', name: 'Opening', index: 1, type: 'chapter' }],
+      scenes: [
+        { ...scene('s1', 'First', 1, 'Once upon a time.'), chapterId: 'ch1' },
+        { ...scene('s2', 'Second', 2, 'And then.'), chapterId: 'ch1' },
+      ],
+      choices: [],
+    },
+    { language: 'en' },
+  );
+  linear = compiledLinear.document;
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  mockLoadStoryDocument.mockResolvedValue({ document: branching, mediaUriById: {} });
+  mockLoadProgress.mockResolvedValue(null);
+  mockLoadSaves.mockResolvedValue([]);
+  mockLoadSpeed.mockResolvedValue('instant');
+  mockSaveProgress.mockResolvedValue(undefined);
+  mockSaveSaves.mockResolvedValue(undefined);
+  mockSaveSpeed.mockResolvedValue(undefined);
+  mockSourceState.source = { kind: 'guest', origin: 'https://other.example' };
+  mockSourceState.missing = false;
+});
+
+async function renderScreen() {
+  return render(<ShowcaseDocumentReaderScreen />);
+}
+
+describe('ShowcaseDocumentReaderScreen', () => {
+  it('plays a branching document: begin, choose, inventory, back, path, saves, restart', async () => {
+    const labels = branching.labels;
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByText('The Key')).toBeTruthy());
+    await fireEvent.press(view.getByText(labels.newGame));
+
+    await waitFor(() => expect(view.getByText('Hall')).toBeTruthy());
+    expect(view.getByText('hall')).toBeTruthy();
+    expect(view.getByText('Fetch the key')).toBeTruthy();
+
+    // Nothing carried yet.
+    await fireEvent.press(view.getByText(labels.inventory));
+    await waitFor(() => expect(view.getByText(labels.inventoryEmpty)).toBeTruthy());
+
+    await fireEvent.press(view.getByText('Fetch the key'));
+    await waitFor(() => expect(view.getByText('Damp stone.')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Brass Key')).toBeTruthy());
+
+    await fireEvent.press(view.getByText(labels.back));
+    await waitFor(() => expect(view.queryByText('Damp stone.')).toBeNull());
+
+    await fireEvent.press(view.getByText(labels.path));
+    await waitFor(() => expect(view.getByText('1. Hall')).toBeTruthy());
+
+    await fireEvent.press(view.getByText(labels.saves));
+    await waitFor(() => expect(view.getByText(labels.noSaves)).toBeTruthy());
+    expect(view.getByText(labels.autosave)).toBeTruthy();
+    await fireEvent.changeText(view.getByPlaceholderText(labels.saveName), 'My save');
+    await fireEvent.press(view.getByText(labels.save));
+    await waitFor(() => expect(view.getByText('My save')).toBeTruthy());
+    expect(mockSaveSaves).toHaveBeenCalled();
+
+    await fireEvent.press(view.getByText(labels.remove));
+    await waitFor(() => expect(view.getByText(labels.noSaves)).toBeTruthy());
+
+    await fireEvent.press(view.getByText(labels.restart));
+    await waitFor(() => expect(view.getByText(labels.newGame)).toBeTruthy());
+    expect(mockHeader).toHaveBeenCalledWith(expect.objectContaining({ title: 'The Key' }));
+  });
+
+  it('saves the chosen text speed from the appearance panel', async () => {
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('The Key')).toBeTruthy());
+
+    await fireEvent.press(view.getByText(branching.labels.appearance));
+    await waitFor(() => expect(view.getByText('reader_text_speed')).toBeTruthy());
+    await fireEvent.press(view.getByText('reader_speed_fast'));
+
+    await waitFor(() => expect(mockSaveSpeed).toHaveBeenCalledWith('fast'));
+  });
+
+  it('shows the end mark in a scene with no choices left', async () => {
+    const endDoc = JSON.parse(JSON.stringify(branching)) as StoryDocument;
+    const cellar = endDoc.scenes.find((scene) => scene.id === 'b');
+    if (cellar) cellar.choices = [];
+    mockLoadStoryDocument.mockResolvedValue({ document: endDoc, mediaUriById: {} });
+
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('The Key')).toBeTruthy());
+    await fireEvent.press(view.getByText(branching.labels.newGame));
+    await waitFor(() => expect(view.getByText('Fetch the key')).toBeTruthy());
+    await fireEvent.press(view.getByText('Fetch the key'));
+
+    await waitFor(() => expect(view.getByText(branching.labels.theEnd)).toBeTruthy());
+  });
+
+  it('disables a choice that leads nowhere', async () => {
+    const stuckDoc = JSON.parse(JSON.stringify(branching)) as StoryDocument;
+    const hall = stuckDoc.scenes.find((scene) => scene.id === 'a');
+    if (hall?.choices[0]) hall.choices[0].to = null;
+    mockLoadStoryDocument.mockResolvedValue({ document: stuckDoc, mediaUriById: {} });
+
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('The Key')).toBeTruthy());
+    await fireEvent.press(view.getByText(branching.labels.newGame));
+    await waitFor(() => expect(view.getByText('Fetch the key')).toBeTruthy());
+
+    await fireEvent.press(view.getByText('Fetch the key'));
+    expect(view.queryByText('Damp stone.')).toBeNull();
+    expect(view.getByText('Hall')).toBeTruthy();
+  });
+
+  it('offers the prompt text on the start options, and says when there are none', async () => {
+    const prompted = JSON.parse(JSON.stringify(branching)) as StoryDocument;
+    prompted.start.prompt = 'Choose wisely';
+    mockLoadStoryDocument.mockResolvedValue({ document: prompted, mediaUriById: {} });
+
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('Choose wisely')).toBeTruthy());
+    expect(view.getByText('Begin')).toBeTruthy();
+    await view.unmount();
+
+    const empty = JSON.parse(JSON.stringify(branching)) as StoryDocument;
+    empty.start.options = [];
+    mockLoadStoryDocument.mockResolvedValue({ document: empty, mediaUriById: {} });
+    const emptyView = await renderScreen();
+    await waitFor(() => expect(emptyView.getByText(branching.labels.empty)).toBeTruthy());
+  });
+
+  it('reads a linear document from top to bottom, chapters included', async () => {
+    mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
+
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
+    expect(view.getByText('Opening')).toBeTruthy();
+    expect(view.getByText('First')).toBeTruthy();
+    expect(view.getByText('Once upon a time.')).toBeTruthy();
+    expect(view.getByText('Second')).toBeTruthy();
+    expect(view.getByText('And then.')).toBeTruthy();
+    expect(view.queryByText(linear.labels.back)).toBeNull();
+  });
+
+  it('shows download progress while loading', async () => {
+    mockLoadStoryDocument.mockImplementation(
+      (...args: unknown[]) =>
+        new Promise(() => {
+          (args[4] as (fraction: number) => void)?.(0.5);
+        }),
+    );
+
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByText('loading 50%')).toBeTruthy());
+  });
+
+  it('reports a document that cannot be loaded', async () => {
+    mockLoadStoryDocument.mockRejectedValue(new Error('boom'));
+
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByText('showcase_document_failed')).toBeTruthy());
+  });
+
+  it('says so when the source server is gone', async () => {
+    mockSourceState.source = null;
+    mockSourceState.missing = true;
+
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByText('server_not_found')).toBeTruthy());
+    await fireEvent.press(view.getByText('server_not_found'));
+  });
+});

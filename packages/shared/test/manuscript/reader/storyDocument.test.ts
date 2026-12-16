@@ -1,11 +1,13 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import {
-  compileStoryDocument,
-  extractStoryDocument,
   StoryDocumentReadError,
   type StoryDocument,
 } from '../../../manuscript/reader/storyDocument';
+import {
+  compileStoryDocument,
+  extractStoryDocument,
+} from '../../../manuscript/reader/storyDocumentPackage';
 import type { CompileStoryReaderInput } from '../../../manuscript/reader/storyReader';
 
 const scene = (

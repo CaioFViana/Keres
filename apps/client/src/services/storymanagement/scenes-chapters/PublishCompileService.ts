@@ -1,5 +1,4 @@
 import {
-  compileStoryDocument,
   compileStoryReader,
   type CompileStoryReaderInput,
   type LocationIntExt,
@@ -8,6 +7,7 @@ import {
   type ReaderOptionsInput,
   sceneMatchesArc,
 } from '@keres/shared';
+import { compileStoryDocument } from '@keres/shared/manuscript/export';
 import type { TFunction } from 'i18next';
 import type { AppDrizzleClient } from '@/src/db';
 import type { StorySelect } from '@/src/db/schema';

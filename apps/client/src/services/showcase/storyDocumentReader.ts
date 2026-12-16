@@ -2,11 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   base64ToBytes,
   bytesToBase64,
-  extractStoryDocument,
   TEXT_SPEEDS,
   type StoryDocument,
   type TextSpeed,
 } from '@keres/shared';
+import { extractStoryDocument } from '@keres/shared/manuscript/export';
 import { showcaseApiService, type ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
 import { logger } from '@/src/utils/logging/logger';
 

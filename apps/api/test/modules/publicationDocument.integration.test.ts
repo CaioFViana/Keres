@@ -1,4 +1,4 @@
-import { extractStoryDocument } from '@keres/shared';
+import { extractStoryDocument } from '@keres/shared/manuscript/export';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db';
 import { chapters, choices, scenes, showcaseSettings } from '@/db/schema';

@@ -343,6 +343,18 @@ export class ShowcaseApiService {
     return this.fetchBytes(url, options);
   }
 
+  /** A version's compiled story document (.zip) for native in-app reading. */
+  async downloadDocument(
+    source: ShowcaseSource,
+    storyId: string,
+    publicationId: string,
+    unlockToken?: string | null,
+    options: DownloadOptions = {},
+  ): Promise<Uint8Array> {
+    const url = await this.signedUrl(source, storyId, publicationId, 'document/url', unlockToken);
+    return this.fetchBytes(url, options);
+  }
+
   /** A version's manuscript, in the one format its author published it in. */
   async downloadManuscript(
     source: ShowcaseSource,

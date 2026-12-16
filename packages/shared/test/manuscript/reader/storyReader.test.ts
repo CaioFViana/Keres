@@ -581,6 +581,25 @@ describe('the bridge to the showcase page', () => {
     expect(last.find((save) => save.kind === 'prefs')).toMatchObject({ theme: 'sepia', size: 120 });
   });
 
+  it('reveals scene text over time at the saved speed, and a tap completes it', async () => {
+    const html = decode(compileStoryReader(keyStory(), READER_OPTIONS).bytes);
+    const stored = [{ id: 'prefs', kind: 'prefs', theme: '', size: 100, speed: 'slow' }];
+    const { frame, host } = embed(html, stored);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const document = frame.contentDocument!;
+
+    document.querySelector<HTMLButtonElement>('#view .choice.primary')!.click();
+    expect(document.querySelector('.scene-name')!.textContent).toBe('Hall');
+    // Still revealing: no choices yet, and only part of the text is painted.
+    expect(document.querySelectorAll('#view .choice')).toHaveLength(0);
+    const text = document.querySelector('#view .text')!;
+    expect(text.textContent?.length ?? 0).toBeLessThan('You stand in the hall.'.length);
+
+    text.dispatchEvent(new host.window.Event('click', { bubbles: true }));
+    expect(text.textContent).toContain('You stand in the hall.');
+    expect(document.querySelectorAll('#view .choice').length).toBeGreaterThan(0);
+  });
+
   it("wears the site's colors while its own theme is auto, and only real colors", async () => {
     const html = decode(compileStoryReader(keyStory(), READER_OPTIONS).bytes);
     const { host, frame } = embed(html, []);

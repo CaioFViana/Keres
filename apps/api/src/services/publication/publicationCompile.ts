@@ -1,5 +1,9 @@
 import {
+  buildStoryDocumentZipBytes,
+  compileStoryDocument,
   compileStoryReader,
+  extractStoryDocument,
+  StoryDocumentReadError,
   FORMAT_META,
   ManuscriptFormatSchema,
   ManuscriptOptionsSchema,
@@ -152,9 +156,10 @@ function mimeByteKindOf(mimeType: string | null | undefined): 'pdf' | 'zip' | 't
 }
 
 /** The shared manuscript cap for uploads: 413, not 400 - the bytes are fine, there are too many. */
-function assertUploadSize(kind: 'manuscript' | 'reader', bytes: Uint8Array): void {
+function assertUploadSize(kind: 'manuscript' | 'reader' | 'document', bytes: Uint8Array): void {
   if (bytes.byteLength > MAX_MANUSCRIPT_BYTES) {
-    const what = kind === 'manuscript' ? 'Manuscript' : 'Reader';
+    const what =
+      kind === 'manuscript' ? 'Manuscript' : kind === 'reader' ? 'Reader' : 'Story document';
     throw new AppError(
       413,
       `${what} exceeds the ${MAX_MANUSCRIPT_BYTES}-byte limit (${bytes.byteLength} bytes).`,
@@ -359,6 +364,87 @@ export async function compileReader(
   } catch (error) {
     if (error instanceof Error && /exceeds the .* limit/.test(error.message)) {
       throw new AppError(400, error.message);
+    }
+    throw error;
+  }
+}
+
+/** Compiles the story document (.zip) from the same export, with the same guarantees. */
+export async function compileDocument(
+  storyExport: FullStoryExportType,
+  options: ReaderOptionsInput,
+  ownerHandle: string | null,
+  readMedia: ReadMediaBytes = readStoredMedia,
+): Promise<{ bytes: Uint8Array }> {
+  try {
+    const input = await withCover(
+      withSceneSongs(
+        await withScenePages(
+          compileInputOf(storyExport),
+          storyExport,
+          { format: 'reader', arcId: options.arcId },
+          readMedia,
+        ),
+        storyExport,
+        options,
+      ),
+      storyExport,
+      { format: 'reader', arcId: options.arcId, includeCover: options.includeCover },
+      readMedia,
+    );
+    const compiled = await compileStoryDocument(input, {
+      ...options,
+      author:
+        options.author === undefined
+          ? defaultAuthor(storyExport, options.arcId, ownerHandle)
+          : options.author,
+    });
+    return { bytes: compiled.bytes };
+  } catch (error) {
+    if (error instanceof Error && /exceeds the .* limit/.test(error.message)) {
+      throw new AppError(400, error.message);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Validates a client-compiled story document: the zip is opened, its
+ * document parsed against the shared schema, its media sniffed, and a
+ * canonical zip rebuilt from the validated parts. Nothing the sender
+ * stored beyond that ever reaches storage.
+ */
+export async function validateUploadedDocument(
+  bytes: Uint8Array,
+  filename?: string | null,
+  mimeType?: string | null,
+): Promise<{ bytes: Uint8Array }> {
+  assertUploadSize('document', bytes);
+  if (filename) {
+    const extension = filename.split('.').pop()?.toLowerCase() ?? '';
+    if (extension !== 'zip') {
+      throw new AppError(
+        400,
+        `The uploaded story document file extension ".${extension}" must be ".zip".`,
+      );
+    }
+  }
+  const mimeKind = mimeByteKindOf(mimeType);
+  if (mimeKind && mimeKind !== 'zip') {
+    throw new AppError(
+      400,
+      `The uploaded story document MIME type "${mimeType}" must be a zip ("application/zip").`,
+    );
+  }
+  if (sniffByteKind(bytes) !== 'zip') {
+    throw new AppError(400, 'The uploaded story document is not a zip file.');
+  }
+  try {
+    const { document, media } = await extractStoryDocument(bytes, 'The uploaded story document');
+    return { bytes: await buildStoryDocumentZipBytes(document, media) };
+  } catch (error) {
+    if (error instanceof StoryDocumentReadError) {
+      throw new AppError(error.reason === 'too_large' ? 413 : 400, error.message);
     }
     throw error;
   }

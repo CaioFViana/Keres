@@ -174,6 +174,27 @@ describe('parseMarkdownToDocument', () => {
     ]);
   });
 
+  it('parses wavy and shaky marks', () => {
+    expect(parseMarkdownToDocument('A ^^wave^^ and %%shake%%.').blocks).toEqual([
+      {
+        kind: 'paragraph',
+        spans: [
+          { text: 'A ', marks: [] },
+          { text: 'wave', marks: ['wavy'] },
+          { text: ' and ', marks: [] },
+          { text: 'shake', marks: ['shaky'] },
+          { text: '.', marks: [] },
+        ],
+      },
+    ]);
+    expect(parseMarkdownToDocument('^^**both**^^').blocks).toEqual([
+      paragraph('both', ['bold', 'wavy']),
+    ]);
+    expect(parseMarkdownToDocument('^^unclosed').blocks).toEqual([paragraph('^^unclosed')]);
+    expect(parseMarkdownToDocument('\\^^literal\\^\\^').blocks).toEqual([paragraph('^^literal^^')]);
+    expect(stripMarkdownText('A ^^wave^^ %%shake%% end')).toBe('A wave shake end');
+  });
+
   it('nests distinct markers', () => {
     expect(parseMarkdownToDocument('__**x**__').blocks).toEqual([
       paragraph('x', ['bold', 'underline']),
@@ -284,6 +305,8 @@ describe('serializeDocumentToMarkdown', () => {
       'plain',
       'A **bold** move',
       '*it* and __ul__ and ~~s~~',
+      'A ^^wave^^ and %%shake%%',
+      '^^**both**^^',
       '***both***',
       '__**nest**__',
       'a*b',

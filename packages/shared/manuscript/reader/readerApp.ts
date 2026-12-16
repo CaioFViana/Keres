@@ -51,7 +51,7 @@ function el(tag, className, text) {
   return node;
 }
 
-var readerPrefs = { theme: '', size: 100 };
+var readerPrefs = { theme: '', size: 100, speed: 'instant' };
 // The page that embeds the reader may lend it its colors: they apply while the theme is "auto", so
 // the reading looks like part of the site. Only plain color values are taken from a message.
 var PALETTE_KEYS = ['bg', 'fg', 'muted', 'accent', 'line', 'card'];
@@ -92,13 +92,22 @@ function readPrefs(list) {
       readerPrefs.theme = theme === 'dark' || theme === 'sepia' || theme === 'light' ? theme : '';
       var size = Number(list[i].size);
       readerPrefs.size = size >= 70 && size <= 200 ? size : 100;
+      var speed = list[i].speed;
+      readerPrefs.speed =
+        speed === 'fast' || speed === 'normal' || speed === 'slow' ? speed : 'instant';
     }
   }
   applyPrefs();
 }
 function writePrefs(list) {
   var rest = list.filter(function (entry) { return !entry || entry.kind !== 'prefs'; });
-  rest.push({ id: 'prefs', kind: 'prefs', theme: readerPrefs.theme, size: readerPrefs.size });
+  rest.push({
+    id: 'prefs',
+    kind: 'prefs',
+    theme: readerPrefs.theme,
+    size: readerPrefs.size,
+    speed: readerPrefs.speed
+  });
   return rest;
 }
 
@@ -155,6 +164,23 @@ function appearanceSheet(labels, persist) {
     sizes.appendChild(smaller);
     sizes.appendChild(larger);
     body.appendChild(sizes);
+    var speeds = el('div', 'row');
+    [
+      ['instant', labels.speedInstant || 'Instant'],
+      ['fast', labels.speedFast || 'Fast'],
+      ['normal', labels.speedNormal || 'Normal'],
+      ['slow', labels.speedSlow || 'Slow']
+    ].forEach(function (pair) {
+      var button = el('button', 'pill' + (readerPrefs.speed === pair[0] ? ' on' : ''), pair[1]);
+      button.addEventListener('click', function () {
+        readerPrefs.speed = pair[0];
+        persist();
+        appearanceSheet(labels, persist);
+      });
+      speeds.appendChild(button);
+    });
+    body.appendChild(el('p', 'note', labels.textSpeed || 'Text speed'));
+    body.appendChild(speeds);
   });
 }
 `;
@@ -171,6 +197,36 @@ export const READER_BRANCHING_SOURCE = `
   var saves = [];
   var persistent = false;
   var loaded = false;
+  var revealSeq = 0;
+  var revealTimer = 0;
+
+  // Text-speed timing, mirroring textReveal in the shared package: base
+  // wait per character plus beats after punctuation and paragraph turns.
+  var SPEED_TIMING = {
+    fast: { perChar: 6, comma: 60, sentence: 180, paragraph: 350 },
+    normal: { perChar: 14, comma: 120, sentence: 350, paragraph: 600 },
+    slow: { perChar: 28, comma: 220, sentence: 600, paragraph: 1000 }
+  };
+  function revealDelayAfter(full, index, timing) {
+    var ch = full[index];
+    var delay = timing.perChar;
+    if (ch === ',' || ch === ';' || ch === ':') delay += timing.comma;
+    else if (ch === '.' || ch === '!' || ch === '?') delay += timing.sentence;
+    if (ch === '\\n') {
+      delay += index > 0 && full[index - 1] === '\\n'
+        ? timing.paragraph
+        : Math.round(timing.paragraph / 3);
+    }
+    return delay;
+  }
+  function visibleAt(full, elapsed, timing) {
+    var used = 0;
+    for (var i = 0; i < full.length; i += 1) {
+      used += revealDelayAfter(full, i, timing);
+      if (used > elapsed) return i;
+    }
+    return full.length;
+  }
 
   function sceneOf(id) { return D.scenes[id]; }
   // A scene is told by its name or, where names are left out, by its number in the gamebook - the
@@ -266,6 +322,7 @@ export const READER_BRANCHING_SOURCE = `
   }
 
   function renderStart() {
+    revealSeq += 1;
     view.innerHTML = '';
     var box = el('div', 'start');
     box.appendChild(el('h1', 'story-title', D.title));
@@ -302,26 +359,69 @@ export const READER_BRANCHING_SOURCE = `
     var text = el('div', 'text');
     text.innerHTML = scene.html;
     page.appendChild(text);
-    if (scene.choices.length) {
-      var list = el('div', 'choices');
-      scene.choices.forEach(function (choice) {
-        var open = choice.to && sceneOf(choice.to) && E.isAvailable(D.choiceRules[choice.i] || [], state);
-        var button = el('button', 'choice' + (open ? '' : ' closed'), choice.text);
-        if (!open) button.disabled = true;
-        else button.addEventListener('click', function () { choose(choice); });
-        list.appendChild(button);
-      });
-      page.appendChild(list);
+    var finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      if (scene.choices.length) {
+        var list = el('div', 'choices');
+        scene.choices.forEach(function (choice) {
+          var open = choice.to && sceneOf(choice.to) && E.isAvailable(D.choiceRules[choice.i] || [], state);
+          var button = el('button', 'choice' + (open ? '' : ' closed'), choice.text);
+          if (!open) button.disabled = true;
+          else button.addEventListener('click', function () { choose(choice); });
+          list.appendChild(button);
+        });
+        page.appendChild(list);
+      } else {
+        var end = el('div', 'the-end');
+        end.appendChild(el('p', 'end-mark', L.theEnd));
+        var again = el('button', 'choice', L.newGame);
+        again.addEventListener('click', restart);
+        end.appendChild(again);
+        var load = el('button', 'choice', L.saves);
+        load.addEventListener('click', savesSheet);
+        end.appendChild(load);
+        page.appendChild(end);
+      }
+    }
+    var timing = SPEED_TIMING[readerPrefs.speed];
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!timing || reduced) {
+      finish();
     } else {
-      var end = el('div', 'the-end');
-      end.appendChild(el('p', 'end-mark', L.theEnd));
-      var again = el('button', 'choice', L.newGame);
-      again.addEventListener('click', restart);
-      end.appendChild(again);
-      var load = el('button', 'choice', L.saves);
-      load.addEventListener('click', savesSheet);
-      end.appendChild(load);
-      page.appendChild(end);
+      var seq = ++revealSeq;
+      var nodes = [];
+      var walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+      var node = null;
+      while ((node = walker.nextNode())) nodes.push(node);
+      var fulls = nodes.map(function (entry) { return entry.nodeValue || ''; });
+      var full = fulls.join('\\n');
+      nodes.forEach(function (entry) { entry.nodeValue = ''; });
+      var started = Date.now();
+      function paint(count) {
+        var budget = count;
+        nodes.forEach(function (entry, index) {
+          if (index > 0) budget -= 1;
+          var take = Math.max(0, Math.min(budget, fulls[index].length));
+          entry.nodeValue = fulls[index].slice(0, take);
+          budget -= take;
+        });
+      }
+      function complete() {
+        if (seq !== revealSeq || finished) return;
+        clearTimeout(revealTimer);
+        nodes.forEach(function (entry, index) { entry.nodeValue = fulls[index]; });
+        finish();
+      }
+      text.addEventListener('click', complete);
+      (function step() {
+        if (seq !== revealSeq || finished) return;
+        var count = visibleAt(full, Date.now() - started, timing);
+        paint(count);
+        if (count >= full.length) complete();
+        else revealTimer = setTimeout(step, 30);
+      })();
     }
     view.appendChild(page);
     syncBar();

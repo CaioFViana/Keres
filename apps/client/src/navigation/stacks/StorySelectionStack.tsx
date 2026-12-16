@@ -28,6 +28,7 @@ import ShowcasePostScreen from '@/src/screens/showcase/ShowcasePostScreen';
 import ShowcaseHomeScreen from '@/src/screens/showcase/ShowcaseHomeScreen';
 import ShowcasePackScreen from '@/src/screens/showcase/ShowcasePackScreen';
 import ShowcaseStoryScreen from '@/src/screens/showcase/ShowcaseStoryScreen';
+import ShowcaseDocumentReaderScreen from '@/src/screens/showcase/ShowcaseDocumentReaderScreen';
 import PackBrowseScreen from '@/src/screens/packs/PackBrowseScreen';
 import PackFormScreen from '@/src/screens/packs/PackFormScreen';
 import PackListScreen from '@/src/screens/packs/PackListScreen';
@@ -122,6 +123,11 @@ export type ShowcaseStackParamList = {
   /** The lists of one server's public site: its stories, its authors and its packs. */
   ShowcaseBrowse: ShowcaseSourceParams & { tab?: ShowcaseTab };
   ShowcaseStory: ShowcaseSourceParams & { storyId: string };
+  ShowcaseDocumentReader: ShowcaseSourceParams & {
+    storyId: string;
+    publicationId: string;
+    unlockToken?: string | null;
+  };
   ShowcaseAuthor: ShowcaseSourceParams & { username: string };
   ShowcasePack: ShowcaseSourceParams & { packId: string };
   ShowcasePostDetail: ShowcaseSourceParams & {
@@ -393,6 +399,11 @@ const ShowcaseStackNavigator = () => {
         name="ShowcaseStory"
         component={ShowcaseStoryScreen}
         options={{ headerTitle: t('showcase_story_title') }}
+      />
+      <ShowcaseStack.Screen
+        name="ShowcaseDocumentReader"
+        component={ShowcaseDocumentReaderScreen}
+        options={{ headerTitle: t('showcase_document_title') }}
       />
       <ShowcaseStack.Screen
         name="ShowcasePostDetail"

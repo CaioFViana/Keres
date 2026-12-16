@@ -115,6 +115,39 @@ export class PublicationStorageService {
   async deleteReader(storyId: string, publicationId: string): Promise<void> {
     await this.blobStorage.delete(this.readerKeyFor(storyId, publicationId));
   }
+
+  /** The compiled story document, a sibling of the package: same folder, `.document.zip`. */
+  documentKeyFor(storyId: string, publicationId: string): string {
+    return `publications/${storyId}/${publicationId}.document.zip`;
+  }
+
+  async storeDocument(storyId: string, publicationId: string, bytes: Uint8Array): Promise<void> {
+    await this.blobStorage.put(
+      this.documentKeyFor(storyId, publicationId),
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+      'application/zip',
+    );
+  }
+
+  async readDocument(storyId: string, publicationId: string) {
+    return this.blobStorage.get(this.documentKeyFor(storyId, publicationId));
+  }
+
+  /** Signed document URL, or `null` on backends that cannot sign (same contract as the .zip). */
+  async presignedDocumentUrl(
+    storyId: string,
+    publicationId: string,
+    ttlSeconds: number,
+  ): Promise<string | null> {
+    if (!this.blobStorage.presignGet) {
+      return null;
+    }
+    return this.blobStorage.presignGet(this.documentKeyFor(storyId, publicationId), ttlSeconds);
+  }
+
+  async deleteDocument(storyId: string, publicationId: string): Promise<void> {
+    await this.blobStorage.delete(this.documentKeyFor(storyId, publicationId));
+  }
 }
 
 export const publicationStorageService = new PublicationStorageService();

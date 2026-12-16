@@ -1,0 +1,1 @@
+ALTER TABLE "story_publications" ADD COLUMN "document_byte_size" bigint;

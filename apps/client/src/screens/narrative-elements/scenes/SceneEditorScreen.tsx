@@ -3,7 +3,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import {
   ScreenError,
   ScreenLoading,
@@ -100,6 +100,7 @@ function SceneEditorContent({
     initialHtml,
     onHtmlChange,
     onMarksChange,
+    onSelectionChange,
     serializedBody,
     applyFormat,
     activeMarks,
@@ -230,11 +231,14 @@ function SceneEditorContent({
             testID="scene-body-toolbar"
             onAction={handleToolbarAction}
             disabled={!canEdit || saving}
+            showEffects={Platform.OS === 'web' && !screenplay.isScreenplay}
             active={{
               bold: activeMarks.includes('bold'),
               italic: activeMarks.includes('italic'),
               underline: activeMarks.includes('underline'),
               strikethrough: activeMarks.includes('strikethrough'),
+              wavy: activeMarks.includes('wavy'),
+              shaky: activeMarks.includes('shaky'),
             }}
           />
         </GuideAnchor>
@@ -265,6 +269,7 @@ function SceneEditorContent({
                 defaultHtml={initialHtml}
                 onHtmlChange={onHtmlChange}
                 onMarksChange={onMarksChange}
+                onSelectionChange={onSelectionChange}
                 editable={canEdit && !saving}
                 canEdit={canEdit}
                 inputRef={editorRef}

@@ -39,15 +39,23 @@ const TAG_TO_MARK: Record<string, ManuscriptMark> = {
   del: 'strikethrough',
 };
 
-const MARK_TO_TAG: Record<ManuscriptMark, string> = {
+const MARK_TO_TAG: Partial<Record<ManuscriptMark, string>> = {
   bold: 'b',
   italic: 'i',
   underline: 'u',
   strikethrough: 's',
 };
 
+/** Raw editor text for the reader-only marks: the editor shows the markers themselves. */
+const MARK_TO_RAW: Partial<Record<ManuscriptMark, string>> = {
+  wavy: '^^',
+  shaky: '%%',
+};
+
 /** Same outside-in nesting as the markdown serializer, so output is canonical. */
 const HTML_OUTER_FIRST: readonly ManuscriptMark[] = [
+  'wavy',
+  'shaky',
   'strikethrough',
   'underline',
   'bold',
@@ -338,8 +346,12 @@ export function documentToEnrichedHtml(doc: ManuscriptDocument): string {
   if (normalized.blocks.length === 0) return '';
   const wrapMark = (text: string, marks: ManuscriptMark[]): string => {
     for (const mark of [...HTML_OUTER_FIRST].reverse()) {
-      if (marks.includes(mark)) {
-        const tag = MARK_TO_TAG[mark];
+      if (!marks.includes(mark)) continue;
+      const raw = MARK_TO_RAW[mark];
+      if (raw) {
+        text = `${raw}${text}${raw}`;
+      } else {
+        const tag = MARK_TO_TAG[mark]!;
         text = `<${tag}>${text}</${tag}>`;
       }
     }

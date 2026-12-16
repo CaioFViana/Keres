@@ -1,6 +1,8 @@
 /** @jest-environment node */
 import {
+  compileStoryDocument,
   compileStoryReader,
+  extractStoryDocument,
   FORMAT_META,
   type ManuscriptFormat,
   type ManuscriptImage,
@@ -9,6 +11,7 @@ import { compileStoryManuscript } from '@keres/shared/manuscript/export';
 import type { TFunction } from 'i18next';
 import {
   buildPublishCompileInput,
+  renderPublishDocument,
   renderPublishManuscript,
   renderPublishReader,
   type PublishCompileRows,
@@ -342,6 +345,19 @@ describe('renderPublishReader wiring', () => {
     const throughService = renderPublishReader(input, { language: 'en' });
 
     expect(new TextDecoder().decode(throughService.bytes)).toContain('Waves break');
+  });
+
+  it('renders the compiled story document as a readable zip', async () => {
+    const input = buildPublishCompileInput(branchingRows(), t);
+
+    const throughService = await renderPublishDocument(input, { language: 'en' });
+    const direct = await compileStoryDocument(input, { language: 'en' });
+
+    expect(throughService.mimeType).toBe('application/zip');
+    expect(throughService.bytes).toEqual(direct.bytes);
+    const { document } = await extractStoryDocument(throughService.bytes, 'test.zip');
+    expect(document.kind).toBe('branching');
+    expect(document.scenes.length).toBeGreaterThan(0);
   });
 
   it('throws past the shared byte cap', () => {

@@ -32,6 +32,8 @@ export interface ShowcaseVersion {
   manuscript: ManuscriptInfo | null;
   /** The version's online reader page, when one was published alongside it. */
   reader: ReaderInfo | null;
+  /** The version's compiled story document (native in-app reading), when one was published. Absent from older servers. */
+  document?: ReaderInfo | null;
 }
 
 /** A card on the Showcase's home page. */

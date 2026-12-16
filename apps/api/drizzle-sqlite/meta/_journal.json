@@ -498,6 +498,13 @@
       "when": 1797112094324,
       "tag": "0070_nostalgic_fat_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1797444385566,
+      "tag": "0071_flashy_chameleon",
+      "breakpoints": true
     }
   ]
 }

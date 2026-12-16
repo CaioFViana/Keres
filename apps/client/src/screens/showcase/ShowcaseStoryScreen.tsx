@@ -36,10 +36,11 @@ interface OpenStoryProps {
   source: ShowcaseSource;
   story: ShowcaseStoryDetail;
   unlockToken: string | null;
+  onReadInApp: (publicationId: string) => void;
 }
 
 /** A story that is open to read: what it is, and each of its versions with what can be done with them. */
-const OpenStory = ({ source, story, unlockToken }: OpenStoryProps) => {
+const OpenStory = ({ source, story, unlockToken, onReadInApp }: OpenStoryProps) => {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const actions = useShowcaseVersionActions({ source, story, unlockToken });
@@ -80,6 +81,7 @@ const OpenStory = ({ source, story, unlockToken }: OpenStoryProps) => {
               busy={actions.busy?.versionId === version.id ? actions.busy : null}
               disabled={actions.busy !== null}
               onRead={() => void actions.readOnline(version)}
+              onDocument={() => onReadInApp(version.id)}
               onDownload={() => void actions.downloadPackage(version)}
               onManuscript={() => void actions.downloadManuscript(version)}
               onImport={() => actions.importCopy(version)}
@@ -161,7 +163,19 @@ const ShowcaseStoryScreen = () => {
           error={unlockError}
         />
       ) : (
-        <OpenStory source={source!} story={state.story} unlockToken={handle.unlockToken} />
+        <OpenStory
+          source={source!}
+          story={state.story}
+          unlockToken={handle.unlockToken}
+          onReadInApp={(publicationId) =>
+            navigation.navigate('ShowcaseDocumentReader', {
+              ...params,
+              storyId,
+              publicationId,
+              unlockToken: handle.unlockToken,
+            })
+          }
+        />
       )}
       {openInBrowser ? (
         <View style={styles.footer}>

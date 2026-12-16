@@ -6,12 +6,16 @@ import {
   enrichedHtmlToDocument,
   getManuscriptSizeStatus,
   parseMarkdownToDocument,
+  selectionIsWrapped,
   serializeDocumentToMarkdown,
+  wrapSelectionWithRawMark,
   type ManuscriptDocument,
   type ManuscriptMark,
+  type RawMark,
 } from '@keres/shared';
 import type { EnrichedTextInputInstance } from 'react-native-enriched-html';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import {
   SCENE_BODY_DRAFT_FIELD,
   readBoundEditorDraft,
@@ -149,16 +153,72 @@ export function useSceneBodyDraft({
   const onMarksChange = useCallback((marks: ManuscriptMark[]) => {
     setActiveMarks(marks);
   }, []);
-  const applyFormat = useCallback((kind: ManuscriptMark | 'bullet' | 'ordered') => {
-    const instance = editorRef.current;
-    if (!instance) return;
-    if (kind === 'bold') instance.toggleBold();
-    else if (kind === 'italic') instance.toggleItalic();
-    else if (kind === 'underline') instance.toggleUnderline();
-    else if (kind === 'bullet') instance.toggleUnorderedList();
-    else if (kind === 'ordered') instance.toggleOrderedList();
-    else instance.toggleStrikeThrough();
+  const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
+  const selectionRef = useRef(selection);
+  const onSelectionChange = useCallback((next: { start: number; end: number }) => {
+    selectionRef.current = next;
+    setSelection(next);
   }, []);
+  // The raw-marker marks have no editor style state; their active state is
+  // whether the current selection already sits inside their markers.
+  const displayedActiveMarks = useMemo(() => {
+    const marks = [...activeMarks];
+    if (selection && selection.start < selection.end) {
+      for (const mark of ['wavy', 'shaky'] as const) {
+        if (
+          selectionIsWrapped(doc, selection.start, selection.end, mark) &&
+          !marks.includes(mark)
+        ) {
+          marks.push(mark);
+        }
+      }
+    }
+    return marks;
+  }, [activeMarks, doc, selection]);
+
+  // Desktop (web) only: wrap the selection in a mark's raw markers on the
+  // document model, then push it back. Android/iOS keep raw typing: a
+  // full-document setValue mid-IME-composition breaks caret and selection.
+  const applyRawMark = useCallback((mark: RawMark) => {
+    if (Platform.OS !== 'web') return;
+    const instance = editorRef.current;
+    const sel = selectionRef.current;
+    if (!instance || !sel || sel.start >= sel.end) return;
+    const currentDoc = enrichedHtmlToDocument(lastGoodHtmlRef.current);
+    const wrapped = wrapSelectionWithRawMark(currentDoc, sel.start, sel.end, mark);
+    if (!wrapped) return;
+    const nextStorageLength = serializeDocumentToMarkdown(wrapped.doc).length;
+    if (
+      nextStorageLength > MAX_SCENE_BODY_LENGTH &&
+      nextStorageLength > prevStorageLengthRef.current
+    ) {
+      return;
+    }
+    const html = documentToEnrichedHtml(wrapped.doc);
+    lastGoodHtmlRef.current = html;
+    prevStorageLengthRef.current = nextStorageLength;
+    setDoc(wrapped.doc);
+    instance.setValue(html);
+    instance.setSelection(wrapped.selection.start, wrapped.selection.end);
+  }, []);
+
+  const applyFormat = useCallback(
+    (kind: ManuscriptMark | 'bullet' | 'ordered') => {
+      if (kind === 'wavy' || kind === 'shaky') {
+        applyRawMark(kind);
+        return;
+      }
+      const instance = editorRef.current;
+      if (!instance) return;
+      if (kind === 'bold') instance.toggleBold();
+      else if (kind === 'italic') instance.toggleItalic();
+      else if (kind === 'underline') instance.toggleUnderline();
+      else if (kind === 'bullet') instance.toggleUnorderedList();
+      else if (kind === 'ordered') instance.toggleOrderedList();
+      else instance.toggleStrikeThrough();
+    },
+    [applyRawMark],
+  );
 
   const save = useCallback(async (): Promise<boolean> => {
     let ok = false;
@@ -204,8 +264,9 @@ export function useSceneBodyDraft({
     initialHtml,
     onHtmlChange,
     onMarksChange,
+    onSelectionChange,
     applyFormat,
-    activeMarks,
+    activeMarks: displayedActiveMarks,
     serializedBody,
     wordCount,
     charCount,

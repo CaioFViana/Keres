@@ -1,11 +1,10 @@
 import type { SyncConflict as SharedSyncConflict } from '@keres/shared';
-import { syncConflictValuesDiffer } from '@keres/shared';
+import { syncConflictValuesDiffer, ARRANGED } from '@keres/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import * as schema from '@/src/db/schema';
 import type { OperationLogSelect } from '@/src/db/schema';
 import { recordLocalOperationSync } from '@/src/services/sync/syncUtils';
 import { columnsOf, getEntityTable, toEntityColumns } from '@/src/db/entityTableRegistry';
-import { ARRANGED } from '@keres/shared';
 import {
   mergeLocalOperationPayloads,
   SNAPSHOT_BOOKKEEPING,

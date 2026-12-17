@@ -8,7 +8,7 @@ import type {
 import { CreateScenePageDataSchema, PartialScenePageSchema } from '@keres/shared';
 import { db } from '@/db';
 import { scenePages } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class ScenePageSyncHandler extends BaseSyncEntityHandler<
   typeof CreateScenePageDataSchema,
@@ -27,8 +27,9 @@ export class ScenePageSyncHandler extends BaseSyncEntityHandler<
   async create(update: CreateStoryUpdate, { storyId, database = db }: SyncWriteContext) {
     const data: CreateScenePageDataType = this.createSchema.parse(update.data);
     await this.assertSceneAlive(storyId, data.sceneId, database, 'page');
-    if (await this.findById(update.id!, database)) {
-      throw new Error(`Conflict: ScenePage with ID ${update.id} already exists.`);
+    const existing = await this.findById(update.id!, database);
+    if (existing) {
+      throw duplicateOf(existing, `Conflict: ScenePage with ID ${update.id} already exists.`);
     }
     await database.insert(scenePages).values({
       id: update.id!,

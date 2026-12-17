@@ -147,7 +147,8 @@ export class NoteRelationSyncHandler extends BaseSyncEntityHandler<
         }
         break;
       default:
-        throw new Error(
+        throw new SyncConflictError(
+          'validation',
           `Validation Error: Unsupported NoteRelationEntities type: ${relationType}.`,
         );
     }
@@ -207,16 +208,23 @@ export class NoteRelationSyncHandler extends BaseSyncEntityHandler<
 
     // Prevent changing core identifiers of the relation
     if (validatedChanges.noteId && validatedChanges.noteId !== currentEntity.noteId) {
-      throw new Error("Validation Error: Cannot change 'noteId' of an existing NoteRelation.");
+      throw new SyncConflictError(
+        'validation',
+        "Validation Error: Cannot change 'noteId' of an existing NoteRelation.",
+      );
     }
     if (validatedChanges.relationId && validatedChanges.relationId !== currentEntity.relationId) {
-      throw new Error("Validation Error: Cannot change 'relationId' of an existing NoteRelation.");
+      throw new SyncConflictError(
+        'validation',
+        "Validation Error: Cannot change 'relationId' of an existing NoteRelation.",
+      );
     }
     if (
       validatedChanges.relationType &&
       validatedChanges.relationType !== currentEntity.relationType
     ) {
-      throw new Error(
+      throw new SyncConflictError(
+        'validation',
         "Validation Error: Cannot change 'relationType' of an existing NoteRelation.",
       );
     }

@@ -15,7 +15,7 @@ import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { galleries } from '@/db/schema';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
 
 /**
  * Synchronizes a media file's *metadata*. The bytes do not go through here: they are uploaded and
@@ -44,11 +44,15 @@ export class GallerySyncHandler extends BaseSyncEntityHandler<
    */
   private assertSupportedMedia(mimeType: string, mediaType: string): void {
     if (!isSupportedMediaMimeType(mimeType)) {
-      throw new Error(`Validation Error: unsupported media MIME type "${mimeType}".`);
+      throw new SyncConflictError(
+        'validation',
+        `Validation Error: unsupported media MIME type "${mimeType}".`,
+      );
     }
     const expected = mediaTypeForMimeType(mimeType);
     if (expected !== mediaType) {
-      throw new Error(
+      throw new SyncConflictError(
+        'validation',
         `Validation Error: mediaType "${mediaType}" does not match MIME type "${mimeType}" (expected "${expected}").`,
       );
     }
@@ -87,7 +91,7 @@ export class GallerySyncHandler extends BaseSyncEntityHandler<
 
     const currentGallery = await this.findById(update.id!, database);
     if (currentGallery) {
-      throw new Error(`Conflict: Gallery with ID ${update.id} already exists.`);
+      throw duplicateOf(currentGallery, `Conflict: Gallery with ID ${update.id} already exists.`);
     }
 
     this.assertSupportedMedia(validatedData.mimeType, validatedData.mediaType);

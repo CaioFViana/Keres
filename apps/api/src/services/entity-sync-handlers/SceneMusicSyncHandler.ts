@@ -8,7 +8,7 @@ import type {
 import { CreateSceneMusicDataSchema, PartialSceneMusicSchema } from '@keres/shared';
 import { db } from '@/db';
 import { sceneMusic } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class SceneMusicSyncHandler extends BaseSyncEntityHandler<
   typeof CreateSceneMusicDataSchema,
@@ -27,8 +27,9 @@ export class SceneMusicSyncHandler extends BaseSyncEntityHandler<
   async create(update: CreateStoryUpdate, { storyId, database = db }: SyncWriteContext) {
     const data: CreateSceneMusicDataType = this.createSchema.parse(update.data);
     await this.assertSceneAlive(storyId, data.sceneId, database, 'music');
-    if (await this.findById(update.id!, database)) {
-      throw new Error(`Conflict: SceneMusic with ID ${update.id} already exists.`);
+    const existing = await this.findById(update.id!, database);
+    if (existing) {
+      throw duplicateOf(existing, `Conflict: SceneMusic with ID ${update.id} already exists.`);
     }
     await database.insert(sceneMusic).values({
       id: update.id!,

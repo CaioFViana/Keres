@@ -1,4 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
+import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type {
   CreateSceneDataType,
   CreateStoryUpdate,
@@ -9,7 +10,6 @@ import { CreateSceneDataSchema, PartialSceneSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { chapters, locations, scenes, storyCalendars } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class SceneSyncHandler extends BaseSyncEntityHandler<
   typeof CreateSceneDataSchema,
@@ -102,7 +102,7 @@ export class SceneSyncHandler extends BaseSyncEntityHandler<
 
     const currentScene = await this.findById(update.id!, database);
     if (currentScene) {
-      throw new Error(`Conflict: Scene with ID ${update.id} already exists.`);
+      throw duplicateOf(currentScene, `Conflict: Scene with ID ${update.id} already exists.`);
     }
 
     await this.validateRelatedEntities(

@@ -3,7 +3,7 @@ import { CreateCharacterDataSchema, PartialCharacterSchema } from '@keres/shared
 import type { z } from 'zod';
 import { db } from '@/db';
 import { characters } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
 
 type CharacterCreateType = z.infer<typeof CreateCharacterDataSchema>;
 
@@ -28,7 +28,10 @@ export class CharacterSyncHandler extends BaseSyncEntityHandler<
 
     const currentCharacter = await this.findById(update.id!, database);
     if (currentCharacter) {
-      throw new Error(`Conflict: Character with ID ${update.id} already exists.`);
+      throw duplicateOf(
+        currentCharacter,
+        `Conflict: Character with ID ${update.id} already exists.`,
+      );
     }
 
     await database.insert(characters).values({

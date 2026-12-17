@@ -2,7 +2,7 @@ import type { CreateLocationMapDataType, CreateStoryUpdate } from '@keres/shared
 import { CreateLocationMapDataSchema, PartialLocationMapSchema } from '@keres/shared';
 import { db } from '@/db';
 import { locationMaps } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
 
 /**
  * Location maps arriving from a client.
@@ -30,7 +30,7 @@ export class LocationMapSyncHandler extends BaseSyncEntityHandler<
 
     const existing = await this.findById(update.id!, database);
     if (existing) {
-      throw new Error(`Conflict: LocationMap with ID ${update.id} already exists.`);
+      throw duplicateOf(existing, `Conflict: LocationMap with ID ${update.id} already exists.`);
     }
 
     await database.insert(locationMaps).values({

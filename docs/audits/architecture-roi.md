@@ -264,10 +264,14 @@ client e `bun run knip` limpo.
 - [x] 41. `packages/charon/examples/todo/example.ts:244` — `console.log`
   no exemplo que os hosts copiam. Usar o port de logger ou marcar
   como exceção de demonstração.
-- [ ] 61. `packages/shared/utils/storySimulation.ts:1` e
+- [x] 61. `packages/shared/utils/storySimulation.ts:1` e
   `packages/charon/client/Push.ts:6` — imports `../` contra a regra
   do AGENTS.md, sem aliases configurados e com a doc se contradizendo.
   Adicionar aliases e migrar, ou emendar a regra para shared/charon.
+  Feito (emenda): são ~1000 imports relativos nos dois pacotes-biblioteca
+  e um alias interno teria de resolver em cada consumidor; a regra do
+  AGENTS.md e a seção Imports do `file_structure.md` agora delimitam a
+  exigência de alias às aplicações.
 
 ### Scripts e operação
 
@@ -368,7 +372,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 57 | `131d7a20` | 2026-12-17 |
 | 58 | `674bed65` | 2026-12-17 |
 | 59 | `1e85b6f5` | 2026-12-17 |
-| 60 | `_(este commit)_` | 2026-12-17 |
+| 60 | `bd600e83` | 2026-12-17 |
+| 61 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

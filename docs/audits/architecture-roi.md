@@ -93,7 +93,7 @@ client e `bun run knip` limpo.
 
 ### Arquivos grandes e teto de linhas
 
-- [ ] 13. `apps/desktop/src/main.ts:289` — shell Electron de 805 linhas
+- [x] 13. `apps/desktop/src/main.ts:289` — shell Electron de 805 linhas
   misturando janela, captura, smoke test, vault e IPC de mídia.
   Extrair módulos por responsabilidade.
 - [ ] 14. `packages/shared/graphs/timeline/storyTimelineLayout.ts:1` —
@@ -302,5 +302,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 9 | `3e7d9414` | 2026-12-17 |
 | 10 | `838bab78` | 2026-12-17 |
 | 11 | `7ea6a944` | 2026-12-17 |
-| 12 | _(este commit)_ | 2026-12-17 |
+| 12 | `b2c17489` | 2026-12-17 |
+| 13 | _(este commit)_ | 2026-12-17 |
 

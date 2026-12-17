@@ -523,7 +523,7 @@ export class SyncPush {
 
     const pushedById = new Map(pushedOperations.map((op) => [op.id, op]));
 
-    // Conflicts come per operation, but the decision is per entity: five refused edits on the same chapter
+    // Conflicts come per operation, but the decision is per entity: five refused edits on the same record
     // are one choice for the user, not five. The entity is read from the refused local operation when the
     // server echoed its id: a refusal of an envelope the server could not even parse may not name it.
     const conflictsByEntity = new Map<
@@ -689,7 +689,7 @@ export class SyncPush {
     // fields - `checkVersionConflict` on the server compares only the version number (see
     // `BaseSyncEntityHandler.ts`). If no field is genuinely disputed, merging silently and rebasing the
     // pending operation is the same thing `reconcileRemoteUpdate` already does on the pull path; without
-    // this, editing different fields of the same character in two places always became a decision for the
+    // this, editing different fields of the same record in two places always became a decision for the
     // user, with nothing to decide. Restricted to an `update` with the entity still alive on the server - a
     // deleted entity arrives with `reason: 'deleted_on_server'`, never `'version_conflict'` (checked
     // earlier, in `BaseSyncEntityHandler.update()` itself), so this never merges over a deletion.

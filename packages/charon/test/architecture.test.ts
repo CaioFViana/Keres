@@ -94,19 +94,9 @@ describe('library dependency rule', () => {
   });
 
   it('keeps host vocabulary out of the generic engine', () => {
-    // Today's debt, shrink-only: a file leaves this list by being renamed to generic scope
-    // terms, never by adding to it.
-    const FILES_WITH_HOST_VOCABULARY = [
-      'client/ConflictCoordinator.ts',
-      'client/Pull.ts',
-      'client/Push.ts',
-      'core/compaction.ts',
-      'examples/todo/example.ts',
-      'protocol/SyncOperation.ts',
-      'registry/EntityDefinition.ts',
-      'testing/conformance.ts',
-      'testing/referenceServer.ts',
-    ];
+    // The debt list is empty and stays empty: generic scope terms only (record, scope, owner),
+    // never the host's nouns. A file joins this list only with a decision recorded in the audit.
+    const FILES_WITH_HOST_VOCABULARY: string[] = [];
     const offenders = files
       .filter((file) => HOST_VOCABULARY.test(readFileSync(file, 'utf8')))
       .map((file) => relative(packageRoot, file).split(/[\\/]/).join('/'))

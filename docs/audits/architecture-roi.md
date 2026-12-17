@@ -232,7 +232,7 @@ client e `bun run knip` limpo.
 
 ### Engine genérica (charon) e vocabulário
 
-- [ ] 37. `packages/charon/client/ClientSyncEngine.ts:462` e
+- [x] 37. `packages/charon/client/ClientSyncEngine.ts:462` e
   `packages/charon/core/compaction.ts:20` — vocabulário de host
   (story, character, favourites) em código, comentários e README do
   engine genérico. Renomear para termos genéricos de escopo.
@@ -327,7 +327,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 33 | `2ec8ce76` | 2026-12-17 |
 | 34 | `198190be` | 2026-12-17 |
 | 35 | `d74d3855` | 2026-12-17 |
-| 36 | `_(este commit)_` | 2026-12-17 |
+| 36 | `ea98ebbd` | 2026-12-17 |
+| 37 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

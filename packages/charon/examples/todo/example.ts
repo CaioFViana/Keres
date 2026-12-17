@@ -227,7 +227,7 @@ function createDevice(name: string) {
   };
 }
 
-// --- The story: two devices, made offline, meeting in the middle. ---
+// --- The scenario: two devices, made offline, meeting in the middle. ---
 const alice = createDevice('alice');
 const bob = createDevice('bob');
 

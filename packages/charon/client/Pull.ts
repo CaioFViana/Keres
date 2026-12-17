@@ -276,8 +276,8 @@ export class SyncPull<TExtras = unknown> {
     if (!existing) {
       // The pull never carries `scopeId` (the server strips it, and so does
       // `protectRemoteUpdate`), and a dozen handlers insert `data` as it comes: every remote
-      // create of a scene, choice, item, route... failed its NOT NULL `scope_id` - three
-      // failures, then retired, so another device's new scenes never appeared here. The scope
+      // create of a record failed its NOT NULL `scope_id` - three
+      // failures, then retired, so another device's new records never appeared here. The scope
       // is known: the one being synchronized.
       const table = this.database.entityHasScopeColumn(update.entity);
       const scoped = table

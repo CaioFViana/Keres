@@ -1,19 +1,11 @@
 import { signRequestHeaders, type Direction } from '@/services/payments/connector/signing';
-import {
-  createSignedEventsClient,
-  type SignedEventsRequest,
-  type SignEventsOptions as BaseSignEventsOptions,
-} from './signedEvents';
+import { createSignedEventsClient } from './signedEvents';
 
 /** The keys the server checks a connector's events with, and signs its own requests with: one per direction. */
 export const EVENTS_SECRET = process.env.PAYMENT_EVENTS_SECRET as string;
 export const CONNECTOR_SECRET = process.env.PAYMENT_CONNECTOR_SECRET as string;
 
 export const EVENTS_PATH = '/api/payments/events';
-
-export type SignEventsOptions = BaseSignEventsOptions<Direction>;
-
-export type SignedEvents = SignedEventsRequest;
 
 const client = createSignedEventsClient<Direction>({
   signRequestHeaders,

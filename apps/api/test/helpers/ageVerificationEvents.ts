@@ -1,18 +1,10 @@
 import { signRequestHeaders, type Direction } from '@/services/age-verification/connector/signing';
-import {
-  createSignedEventsClient,
-  type SignedEventsRequest,
-  type SignEventsOptions,
-} from './signedEvents';
+import { createSignedEventsClient } from './signedEvents';
 
 /** The keys the server checks a service's events with, and signs its own requests with: one per direction. */
 export const AGE_EVENTS_SECRET = process.env.AGE_VERIFICATION_EVENTS_SECRET as string;
 
 export const AGE_EVENTS_PATH = '/api/age-verification/events';
-
-export type SignVerifierEventsOptions = SignEventsOptions<Direction>;
-
-export type SignedVerifierEvents = SignedEventsRequest;
 
 const client = createSignedEventsClient<Direction>({
   signRequestHeaders,

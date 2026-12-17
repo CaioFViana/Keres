@@ -6,6 +6,7 @@ import { friendshipApiService } from '@/src/services/api/FriendshipApiService';
 import { createUserProfileService } from '@/src/services/social/UserProfileService';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
+import { logger } from '@/src/utils/logging/logger';
 
 export interface ResolvedUserProfile {
   id: string;
@@ -79,7 +80,10 @@ export function useUserProfileResolver() {
                   }
                 : undefined,
             )
-            .catch(() => {
+            .catch((error: unknown) => {
+              // Say why before the fallback shows the raw user id: a failed lookup is a server or
+              // network problem worth a log line, not a silent degradation.
+              logger.error('Failed to resolve a user profile remotely:', error);
               remoteProfileCache.delete(cacheKey);
               return undefined;
             });

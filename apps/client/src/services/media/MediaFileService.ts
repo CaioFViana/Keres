@@ -1,40 +1,34 @@
 import type { MediaType } from '@keres/shared';
 import {
   DOCUMENT_PICKER_MIME_FILTERS,
-  base64ToBytes,
   extensionForMimeType,
   MEDIA_PICKER_MIME_FILTERS,
-  MEDIA_SNIFF_HEADER_BYTES,
-  isSupportedMediaMimeType,
   mediaTypeForMimeType,
-  sniffMediaMimeType,
 } from '@keres/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as LegacyFileSystem from 'expo-file-system/legacy';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { createVideoPlayer, type VideoPlayer } from 'expo-video';
 import SparkMD5 from 'spark-md5';
-import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
-import { decodeFileUriOnce } from '@/src/utils/platform/fileUri';
 import * as webMediaStore from '@/src/services/platform-web/webMediaStore';
+import { wantsImageThumbnail } from '@/src/services/platform-web/webImageThumbnail';
 import {
-  captureImageThumbnail,
-  wantsImageThumbnail,
-} from '@/src/services/platform-web/webImageThumbnail';
-import { captureVideoThumbnail } from '@/src/services/platform-web/webVideoThumbnail';
+  legacyMd5,
+  resolveMimeType,
+  sniffAssetMimeType,
+} from '@/src/services/media/mediaMimeSniffing';
+import {
+  ensureDirectory,
+  isWeb,
+  storyMediaDirectory,
+  webMediaRelativePath,
+  webThumbnailRelativePath,
+} from '@/src/services/media/mediaStoragePaths';
+import {
+  ensureWebImageThumbnail,
+  generateVideoThumbnail as generateStoredVideoThumbnail,
+  generateWebImageThumbnail,
+} from '@/src/services/media/mediaThumbnails';
 import { logger } from '@/src/utils/logging/logger';
-
-const isWeb = isWebPlatform();
-
-/** The on-disk path (without the `desktop-media:` prefix) where this medium lives, in webMediaStore's convention. */
-function webMediaRelativePath(storyId: string, hash: string, mimeType: string): string {
-  return `media/${storyId}/${hash}.${extensionForMimeType(mimeType)}`;
-}
-
-function webThumbnailRelativePath(storyId: string, hash: string): string {
-  return `media/${storyId}/${hash}_thumb.jpg`;
-}
 
 /**
  * Media files on the device.
@@ -46,6 +40,9 @@ function webThumbnailRelativePath(storyId: string, hash: string): string {
  *
  * `documents` and not `cache`: the system may empty the cache at any moment, and media
  * not yet synchronized would have no way of being recovered.
+ *
+ * The path conventions live in `mediaStoragePaths.ts`, mime detection in `mediaMimeSniffing.ts`
+ * and thumbnail generation in `mediaThumbnails.ts`; this module is the service the app calls.
  */
 
 /** A medium chosen by the person, already copied into the application's storage. */
@@ -67,249 +64,6 @@ export class UnsupportedMediaError extends Error {
   ) {
     super(`Unsupported media type "${mimeType ?? 'unknown'}" for file "${fileName}".`);
     this.name = 'UnsupportedMediaError';
-  }
-}
-
-function storyMediaDirectory(storyId: string): Directory {
-  // Keep the spelling `Paths.document` arrives with: inside Expo Go it is percent-encoded
-  // and the permission scope only accepts that form, so decoding here breaks creation with
-  // a missing-WRITE-permission rejection. See `decodeFileUriOnce`.
-  return new Directory(Paths.document, 'media', storyId);
-}
-
-function ensureDirectory(directory: Directory): Directory {
-  if (!directory.exists) {
-    directory.create({ intermediates: true, idempotent: true });
-  }
-  return directory;
-}
-
-/**
- * Not every picker returns the mime type (some only give the file name), so the extension
- * serves as a second attempt before giving up on the file.
- */
-function resolveMimeType(asset: DocumentPicker.DocumentPickerAsset): string | undefined {
-  if (asset.mimeType && isSupportedMediaMimeType(asset.mimeType)) {
-    return asset.mimeType.toLowerCase();
-  }
-
-  const extension = asset.name?.split('.').pop()?.toLowerCase();
-  if (!extension) {
-    return undefined;
-  }
-
-  const byExtension: Record<string, string> = {
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    png: 'image/png',
-    gif: 'image/gif',
-    webp: 'image/webp',
-    bmp: 'image/bmp',
-    heic: 'image/heic',
-    heif: 'image/heif',
-    mp4: 'video/mp4',
-    mov: 'video/quicktime',
-    webm: 'video/webm',
-    m4v: 'video/x-m4v',
-    mkv: 'video/x-matroska',
-    mp3: 'audio/mpeg',
-    m4a: 'audio/mp4',
-    aac: 'audio/aac',
-    wav: 'audio/wav',
-    ogg: 'audio/ogg',
-    flac: 'audio/flac',
-    '3gp': 'video/3gpp',
-    pdf: 'application/pdf',
-    doc: 'application/msword',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    odt: 'application/vnd.oasis.opendocument.text',
-    rtf: 'application/rtf',
-    txt: 'text/plain',
-    md: 'text/markdown',
-    csv: 'text/csv',
-    html: 'text/html',
-    htm: 'text/html',
-    epub: 'application/epub+zip',
-    xls: 'application/vnd.ms-excel',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    ppt: 'application/vnd.ms-powerpoint',
-    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    json: 'application/json',
-  };
-
-  return byExtension[extension];
-}
-
-/**
- * Identifies the file from its first bytes when the picker and the file name say nothing
- * usable.
- *
- * Only the header is read - the whole file is never loaded for this. An unreadable file yields
- * nothing and the caller reports it as unsupported, exactly as if no sniffing existed.
- */
-async function sniffAssetMimeType(
-  asset: DocumentPicker.DocumentPickerAsset,
-): Promise<string | undefined> {
-  try {
-    const header = isWeb
-      ? asset.file
-        ? await asset.file.slice(0, MEDIA_SNIFF_HEADER_BYTES).arrayBuffer()
-        : undefined
-      : await nativeHeaderBytes(asset.uri);
-    if (!header) {
-      return undefined;
-    }
-    const sniffed = sniffMediaMimeType(new Uint8Array(header));
-    return sniffed && isSupportedMediaMimeType(sniffed) ? sniffed : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Reads a file's first bytes natively, retrying through the legacy module on failure. */
-async function nativeHeaderBytes(uri: string): Promise<ArrayBuffer | undefined> {
-  try {
-    return await new File(uri).slice(0, MEDIA_SNIFF_HEADER_BYTES).arrayBuffer();
-  } catch {
-    // Same retry as the hash fallback in `importAsset`: the provider URI can defeat either
-    // module, so the header comes from the legacy one when the new API cannot read it.
-  }
-  try {
-    const base64 = await LegacyFileSystem.readAsStringAsync(uri, {
-      encoding: 'base64',
-      position: 0,
-      length: MEDIA_SNIFF_HEADER_BYTES,
-    });
-    return base64ToBytes(base64).buffer as ArrayBuffer;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Hashes through the legacy module when the new API cannot read the picked URI. */
-async function legacyMd5(uri: string): Promise<string | undefined> {
-  try {
-    const info = await LegacyFileSystem.getInfoAsync(uri, { md5: true });
-    return info.exists && info.md5 ? info.md5 : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** The second of the video the grid thumbnail is taken from. */
-const VIDEO_THUMBNAIL_TIME_SECONDS = 1;
-/** Grid cells are small; anything bigger wastes disk and decode time. */
-const VIDEO_THUMBNAIL_MAX_WIDTH = 480;
-/** JPEG quality of the persisted thumbnail. */
-const VIDEO_THUMBNAIL_JPEG_QUALITY = 0.6;
-
-/**
- * Extracts a frame from the video and writes it beside the medium, with the same hash address.
- *
- * Generated once and persisted (instead of recomputed on every display) because extracting a
- * frame is expensive enough to stall the scrolling if it happened per grid cell on every
- * render. `expo-video` only hands back a reference to a native image, not a file, so the frame
- * is rendered to the cache through `expo-image-manipulator` before it is persisted.
- *
- * The player is created and released inside this function because extraction happens in services
- * (import, sync), outside any component that could own a `useVideoPlayer` hook.
- *
- * A failure here does not stop the medium existing - a video with no thumbnail still plays, it just
- * shows the generic icon in the list.
- */
-/**
- * The web counterpart of the native extraction below: the stored bytes are resolved to a
- * `blob:` URL, a frame is captured from it, and the frame is written back to the store under
- * the thumbnail address. `writeBytes` overwrites, so regenerating needs no prior delete.
- */
-async function generateWebVideoThumbnail(
-  storyId: string,
-  hash: string,
-  videoUri: string,
-): Promise<string | undefined> {
-  try {
-    const blobUrl = await webMediaStore.resolveBlobUri(videoUri);
-    const frame = await captureVideoThumbnail(blobUrl);
-    if (!frame) {
-      return undefined;
-    }
-    const thumbnailRelativePath = webThumbnailRelativePath(storyId, hash);
-    await webMediaStore.writeBytes(thumbnailRelativePath, frame);
-    return webMediaStore.DESKTOP_MEDIA_URI_PREFIX + thumbnailRelativePath;
-  } catch (error) {
-    logger.warn('Could not generate video thumbnail:', error);
-    return undefined;
-  }
-}
-
-/**
- * The thumbnail of a picture on web, written beside it. `undefined` when the picture needs none (it is small, or of a
- * format a canvas cannot redraw) or the browser cannot make one: the list then shows the picture itself.
- */
-async function generateWebImageThumbnail(
-  storyId: string,
-  hash: string,
-  source: Blob,
-): Promise<string | undefined> {
-  try {
-    const bytes = await captureImageThumbnail(source);
-    if (!bytes) {
-      return undefined;
-    }
-    const thumbnailRelativePath = webThumbnailRelativePath(storyId, hash);
-    await webMediaStore.writeBytes(thumbnailRelativePath, bytes);
-    return webMediaStore.DESKTOP_MEDIA_URI_PREFIX + thumbnailRelativePath;
-  } catch (error) {
-    logger.warn('Could not generate picture thumbnail:', error);
-    return undefined;
-  }
-}
-
-/** Pictures with no thumbnail to make (small ones, or ones that failed), so a list does not ask again this session. */
-const pictureWithoutThumbnail = new Set<string>();
-/**
- * Backfilled thumbnails are made one at a time: each one decodes a picture at full size, and a grid of forty photos
- * asking at once would put forty full decodes in memory together.
- */
-let thumbnailQueue: Promise<unknown> = Promise.resolve();
-
-async function generateVideoThumbnail(
-  storyId: string,
-  hash: string,
-  videoUri: string,
-): Promise<string | undefined> {
-  // `expo-video` throws `not supported on Web yet`, so frame extraction on desktop goes through
-  // a `<video>` element instead (see `generateWebVideoThumbnail`).
-  if (isWeb) {
-    return generateWebVideoThumbnail(storyId, hash, videoUri);
-  }
-  let player: VideoPlayer | undefined;
-  try {
-    player = createVideoPlayer(decodeFileUriOnce(videoUri));
-    const [first] = await player.generateThumbnailsAsync(VIDEO_THUMBNAIL_TIME_SECONDS, {
-      maxWidth: VIDEO_THUMBNAIL_MAX_WIDTH,
-    });
-    // iOS answers with an empty list when the player has nothing loaded yet instead of throwing.
-    if (!first) {
-      return undefined;
-    }
-    const rendered = await ImageManipulator.manipulate(first).renderAsync();
-    const saved = await rendered.saveAsync({
-      format: SaveFormat.JPEG,
-      compress: VIDEO_THUMBNAIL_JPEG_QUALITY,
-    });
-    const directory = ensureDirectory(storyMediaDirectory(storyId));
-    const destination = new File(directory, `${hash}_thumb.jpg`);
-    if (destination.exists) {
-      destination.delete();
-    }
-    await new File(saved.uri).copy(destination);
-    return destination.uri;
-  } catch (error) {
-    logger.warn('Could not generate video thumbnail:', error);
-    return undefined;
-  } finally {
-    player?.release();
   }
 }
 
@@ -341,7 +95,7 @@ export const mediaFileService = {
     hash: string,
     videoUri: string,
   ): Promise<string | undefined> {
-    return generateVideoThumbnail(storyId, hash, videoUri);
+    return generateStoredVideoThumbnail(storyId, hash, videoUri);
   },
 
   /**
@@ -355,40 +109,7 @@ export const mediaFileService = {
     localPath: string,
     mimeType: string,
   ): Promise<string | undefined> {
-    if (!isWeb || !localPath.startsWith(webMediaStore.DESKTOP_MEDIA_URI_PREFIX)) {
-      return undefined;
-    }
-    const thumbnailRelativePath = webThumbnailRelativePath(storyId, hash);
-    if (webMediaStore.existsSync(thumbnailRelativePath)) {
-      return webMediaStore.DESKTOP_MEDIA_URI_PREFIX + thumbnailRelativePath;
-    }
-    const key = `${storyId}/${hash}`;
-    if (pictureWithoutThumbnail.has(key)) {
-      return undefined;
-    }
-    const made = thumbnailQueue.then(async () => {
-      // Another request for the same picture may have finished while this one waited.
-      if (webMediaStore.existsSync(thumbnailRelativePath)) {
-        return webMediaStore.DESKTOP_MEDIA_URI_PREFIX + thumbnailRelativePath;
-      }
-      try {
-        const source = await webMediaStore.readBlob(
-          localPath.slice(webMediaStore.DESKTOP_MEDIA_URI_PREFIX.length),
-        );
-        const thumbnail = wantsImageThumbnail(mimeType, source.size)
-          ? await generateWebImageThumbnail(storyId, hash, source)
-          : undefined;
-        if (!thumbnail) {
-          pictureWithoutThumbnail.add(key);
-        }
-        return thumbnail;
-      } catch {
-        pictureWithoutThumbnail.add(key);
-        return undefined;
-      }
-    });
-    thumbnailQueue = made.catch(() => undefined);
-    return made;
+    return ensureWebImageThumbnail(storyId, hash, localPath, mimeType);
   },
 
   exists(localPath: string | null | undefined): boolean {
@@ -511,7 +232,7 @@ export const mediaFileService = {
       const localPath = webMediaStore.DESKTOP_MEDIA_URI_PREFIX + relativePath;
       let thumbnailPath: string | undefined;
       if (mediaType === 'video') {
-        thumbnailPath = await generateVideoThumbnail(storyId, hash, localPath);
+        thumbnailPath = await generateStoredVideoThumbnail(storyId, hash, localPath);
       } else if (mediaType === 'image' && wantsImageThumbnail(mimeType, chosen.size)) {
         thumbnailPath = await generateWebImageThumbnail(storyId, hash, chosen);
       }
@@ -562,7 +283,7 @@ export const mediaFileService = {
 
     const thumbnailPath =
       mediaType === 'video'
-        ? await generateVideoThumbnail(storyId, hash, destination.uri)
+        ? await generateStoredVideoThumbnail(storyId, hash, destination.uri)
         : undefined;
 
     return {

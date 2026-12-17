@@ -102,6 +102,25 @@ function fontFor(span: Pick<CompiledSpan, 'bold' | 'italic'>): PdfFont {
   return 'times';
 }
 
+/**
+ * A measurer wrapped with a per-build cache. A build lays the book out up to three times
+ * (anchor settling) and the same words recur on nearly every page, so measuring each once per
+ * build - instead of once per pass per occurrence - is most of the layout cost gone. The cache
+ * lives with the build, not the module: nothing outlives the manuscript it measured.
+ */
+export function memoizeMeasure(measure: PdfMeasure): PdfMeasure {
+  const cache = new Map<string, number>();
+  return (text, font, size) => {
+    const key = `${size}|${font}|${text}`;
+    let width = cache.get(key);
+    if (width === undefined) {
+      width = measure(text, font, size);
+      cache.set(key, width);
+    }
+    return width;
+  };
+}
+
 /** Proportional advance: every character summed from the AFM width table. */
 export function widthOfTextAtSize(text: string, font: PdfFont, size: number): number {
   let total = 0;

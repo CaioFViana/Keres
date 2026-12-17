@@ -1,6 +1,6 @@
 import type { NewsPostSummary } from '@keres/shared';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import {
   showcaseApiService,
   showcasePostMediaUrl,
@@ -19,7 +19,7 @@ export function useNewsPostCoverUrl(source: ShowcaseSource, post: NewsPostSummar
   const [nsfwCoverUrl, setNsfwCoverUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!cover || !post.isNsfw || Platform.OS !== 'web') return undefined;
+    if (!cover || !post.isNsfw || !isWebPlatform()) return undefined;
     let alive = true;
     let created: string | null = null;
     void showcaseApiService.fetchPostImageObjectUrl(source, post.id, cover.hash).then((url) => {
@@ -37,6 +37,6 @@ export function useNewsPostCoverUrl(source: ShowcaseSource, post: NewsPostSummar
   }, [source, post.id, post.isNsfw, cover]);
 
   if (!cover) return null;
-  if (post.isNsfw) return Platform.OS === 'web' ? nsfwCoverUrl : null;
+  if (post.isNsfw) return isWebPlatform() ? nsfwCoverUrl : null;
   return showcasePostMediaUrl(source, post.id, cover.hash);
 }

@@ -12,7 +12,8 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, FlatList, StyleSheet, Text, View } from 'react-native';
+import { isServerless, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useDrizzle } from '@/src/db';
 import type { StorySelectionDrawerParamList } from '@/src/navigation/stacks/StorySelectionStack';
 import { useScreenTour } from '@/src/hooks/guides/useScreenTour';
@@ -31,7 +32,6 @@ import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { getCommonContainerStyles } from '@/src/theme/commonStyles';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import GuideAnchor from '@/src/components/features/guides/GuideAnchor';
-import { isServerless } from '@/src/utils/platform/clientFlavor';
 import { logger } from '@/src/utils/logging/logger';
 import { useEntityInitialLoad } from '@/src/hooks/lists/useEntityRefreshLifecycle';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
@@ -98,7 +98,7 @@ const StorySelectionScreen = () => {
     }
     // The web build has no hardware back button; registering only logs
     // "BackHandler is not supported on web" noise.
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       return;
     }
 

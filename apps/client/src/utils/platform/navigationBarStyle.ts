@@ -1,5 +1,5 @@
 import { requireNativeModule } from 'expo';
-import { Platform } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import { logger } from '@/src/utils/logging/logger';
 
 type Style = 'light' | 'dark';
@@ -19,7 +19,7 @@ type Style = 'light' | 'dark';
  * module is looked up on the call, never at import, since it does not exist off Android.
  */
 export function applyNavigationBarStyle(style: Style): void {
-  if (Platform.OS !== 'android') return;
+  if (getPlatformOS() !== 'android') return;
   try {
     void Promise.resolve(requireNativeModule('ExpoNavigationBar').setStyle(style)).catch((error) =>
       logger.debug('Setting the navigation bar style failed.', error),

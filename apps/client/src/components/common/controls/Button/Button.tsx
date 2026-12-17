@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { getOnColorForFill } from '@keres/shared';
 import React, { useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useTheme } from '@/src/theme';
 
 /**
@@ -53,7 +54,7 @@ const Button: React.FC<ButtonProps> = ({
       borderRadius: 8,
       alignItems: 'center' as const,
       justifyContent: 'center' as const,
-      ...(Platform.OS === 'web' ? { outlineWidth: 0, outlineColor: 'transparent' } : {}),
+      ...(isWebPlatform() ? { outlineWidth: 0, outlineColor: 'transparent' } : {}),
     };
     const flattened = StyleSheet.flatten([base, style]);
     const background =

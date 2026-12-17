@@ -1,5 +1,5 @@
 import type { NewsPostPageQuery, NewsPostWriteInput, OwnNewsPost } from '@keres/shared';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { ServerSelect } from '@/src/db/schemas/servers';
 import { createKeresAxiosInstance } from './apiClient';
 import { authTokenManager } from '@/src/services/auth/AuthTokenManager';
@@ -100,7 +100,7 @@ export class NewsPostApiService {
    */
   async uploadImage(server: ServerSelect, postId: string, image: StagedNewsImage): Promise<void> {
     const form = new FormData();
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       const bytes = await mediaFileService.readBytes(image.localPath);
       form.append('file', new Blob([bytes as BlobPart], { type: image.mimeType }), image.fileName);
     } else {

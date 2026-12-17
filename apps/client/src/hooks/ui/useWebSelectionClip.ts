@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 /**
  * The DOM surface the clip reads: a real `Range` satisfies this structurally.
@@ -45,7 +45,7 @@ const containers = new Map<string, ClippableContainer>();
 const clippedByKey = new Map<string, string>();
 
 function webDocument(): Document | null {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
+  if (!isWebPlatform() || typeof document === 'undefined') return null;
   return document;
 }
 

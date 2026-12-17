@@ -1,4 +1,5 @@
-import { Modal, Platform, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
+import { getPlatformOS, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useGalleryMediaViewerStore } from '@/src/state/ui/galleryMediaViewerStore';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
 import { usePresenceMatrixViewerStore } from '@/src/state/ui/presenceMatrixViewerStore';
@@ -24,7 +25,7 @@ const NotificationPopup = () => {
   // native `Modal` (an alert, a guided tour...) lives in its own native layer above the
   // whole React tree, where no zIndex can reach - and a touch that misses every view of the
   // modal window still falls through to the app window beneath.
-  if (Platform.OS === 'ios') {
+  if (getPlatformOS() === 'ios') {
     // The layer only exists while a lane is occupied, and `box-none` lets every touch
     // outside the items fall through to the app beneath. One honest trade-off: a toast
     // already on screen stays under a Modal opened after it (it fades within seconds).
@@ -53,7 +54,7 @@ const NotificationPopup = () => {
   return (
     <View
       style={styles.container}
-      pointerEvents={Platform.OS === 'web' ? undefined : 'box-none'}
+      pointerEvents={isWebPlatform() ? undefined : 'box-none'}
       testID="notification-host"
     >
       <NotificationLanes />

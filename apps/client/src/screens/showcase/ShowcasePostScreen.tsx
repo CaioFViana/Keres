@@ -3,7 +3,8 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import Avatar from '@/src/components/common/display/Avatar/Avatar';
 import {
   ScreenError,
@@ -156,7 +157,7 @@ function PostDetailImage({
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isNsfw || Platform.OS !== 'web') return undefined;
+    if (!isNsfw || !isWebPlatform()) return undefined;
     let alive = true;
     let created: string | null = null;
     void showcaseApiService.fetchPostImageObjectUrl(source, postId, hash).then((url) => {

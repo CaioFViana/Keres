@@ -3,7 +3,8 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform } from 'react-native';
+import { Linking } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useDrizzle } from '@/src/db';
 import type { GuestServerSelect } from '@/src/db/schemas/guestServers';
 import type { ServerSelect } from '@/src/db/schemas/servers';
@@ -191,7 +192,7 @@ export function useShowcaseLink(options?: {
   /** Ctrl+V anywhere on the screen but in the field itself (which takes the text as typed). */
   useFocusEffect(
     useCallback(() => {
-      if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+      if (!isWebPlatform() || typeof document === 'undefined') return undefined;
       const onPaste = (event: ClipboardEvent) => {
         const target = event.target as HTMLElement | null;
         if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;

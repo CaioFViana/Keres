@@ -1,7 +1,8 @@
 import Button from '@/src/components/common/controls/Button/Button';
 import EntityFormContainer from '@/src/components/common/forms/EntityFormContainer/EntityFormContainer';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import { useTheme } from '@/src/theme';
 
 interface ServerRecoveryCodesPanelProps {
@@ -42,7 +43,7 @@ const styles = StyleSheet.create({
   },
   code: {
     fontSize: 16,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: getPlatformOS() === 'ios' ? 'Menlo' : 'monospace',
     marginBottom: 8,
   },
 });

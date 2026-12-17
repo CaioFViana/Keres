@@ -2,7 +2,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { readCopiedPassage } from '@/src/utils/io/copiedPassage';
 import { useWebSelectionClip } from '@/src/hooks/ui/useWebSelectionClip';
 import { useSceneBodyComments } from '@/src/hooks/scene/useSceneBodyComments';
@@ -54,7 +55,7 @@ export default function ManuscriptExplorer({
   const [threadOpen, setThreadOpen] = useState(false);
   const [passage, setPassage] = useState<string | null>(null);
   const openThread = useCallback(async () => {
-    if (Platform.OS !== 'web') setPassage(await readCopiedPassage(scene?.body));
+    if (!isWebPlatform()) setPassage(await readCopiedPassage(scene?.body));
     setThreadOpen(true);
   }, [scene]);
   const closeThread = useCallback(() => {

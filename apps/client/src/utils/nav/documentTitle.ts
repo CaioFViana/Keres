@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 /**
  * Sets `document.title` directly - a no-op on native (Android/iOS), where `document` doesn't
@@ -14,7 +14,7 @@ import { Platform } from 'react-native';
  * after `setOptions`, guarantees `document.title` matches what's actually shown.
  */
 export function setDocumentTitle(title: string) {
-  if (Platform.OS !== 'web') return;
+  if (!isWebPlatform()) return;
   document.title = title ? `Keres: ${title}` : 'Keres';
 }
 

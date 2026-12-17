@@ -109,7 +109,8 @@ const ShowcaseBrowseScreen = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<Route>();
-  const { tab: initialTab } = route.params;
+  // The drawer opens this root with no params at all: the tab is optional, the object is not there.
+  const initialTab = route.params?.tab;
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const { servers, guestServers } = useShowcaseSources();

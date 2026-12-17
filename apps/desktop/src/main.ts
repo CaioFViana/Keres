@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   net,
@@ -276,6 +277,23 @@ async function createWindow() {
       logger.error('[sqlite-web-smoke] failed:', error);
       app.exit(1);
     }
+  }
+}
+
+/**
+ * Opens the main window and surfaces a startup failure instead of dropping it: a missing client
+ * export or a failed first load used to become an unhandled rejection with no window and no
+ * message. The capture run keeps its exit-code contract (no dialog to block automation on).
+ */
+async function launchWindow() {
+  try {
+    await createWindow();
+  } catch (error) {
+    logger.error('[desktop] failed to start:', error);
+    if (!CAPTURE_PLAN_PATH) {
+      dialog.showErrorBox(APP_NAME, error instanceof Error ? error.message : String(error));
+    }
+    app.quit();
   }
 }
 
@@ -784,10 +802,12 @@ app.whenReady().then(async () => {
   if (process.platform === 'darwin') {
     app.dock?.setIcon(APP_ICON);
   }
-  createWindow();
+  await launchWindow();
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) {
+      void launchWindow();
+    }
   });
 });
 

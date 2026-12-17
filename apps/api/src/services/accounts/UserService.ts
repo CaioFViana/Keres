@@ -10,7 +10,7 @@ import { ACCOUNT_DELETION_GRACE_DAYS, deriveUserTag, normalizeUserTag } from '@k
 import { randomUUID } from 'node:crypto';
 import { and, eq, lt, notLike, sql } from 'drizzle-orm';
 import { comparePassword, hashPassword } from '@/config/bcrypt';
-import { db } from '@/db';
+import { db, type CompatibleDb } from '@/db';
 import { users, type UserVerificationStatus } from '@/db/schema/tables/users';
 import { isUniqueViolation, postgresErrorConstraint } from '@/utils/errors';
 import { auditService } from '@/services/compliance/AuditService';
@@ -112,8 +112,9 @@ export class UserService {
    */
   async verificationStanding(
     userId: string,
+    database: CompatibleDb = db,
   ): Promise<{ verificationStatus: UserVerificationStatus; isDeleted: boolean } | undefined> {
-    return db.query.users.findFirst({
+    return database.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { verificationStatus: true, isDeleted: true },
     });
@@ -123,17 +124,9 @@ export class UserService {
    * Whether a session issued to this account now carries the `pending` claim: it is not active. A missing account
    * counts as pending, so a session is never issued to what cannot be found.
    */
-  async isPendingVerification(userId: string): Promise<boolean> {
-    const standing = await this.verificationStanding(userId);
+  async isPendingVerification(userId: string, database: CompatibleDb = db): Promise<boolean> {
+    const standing = await this.verificationStanding(userId, database);
     return standing?.verificationStatus !== 'active';
-  }
-
-  /**
-   * Removes an account that was inserted a moment ago by the same request, when the rest of that request failed (the
-   * verification service's sending could not be recorded). Nothing else refers to it yet.
-   */
-  async discardNewAccount(userId: string): Promise<void> {
-    await db.delete(users).where(eq(users.id, userId));
   }
 
   /**
@@ -143,13 +136,16 @@ export class UserService {
    * `verificationStatus` is set only where registration waits for the service (`required` mode); otherwise the
    * account is active from the start.
    */
-  async createAccount(input: {
-    id: string;
-    username: string;
-    hashedPassword: string;
-    defaultTierId: string | null;
-    verificationStatus?: UserVerificationStatus;
-  }): Promise<{ id: string; username: string; tag: string } | 'taken'> {
+  async createAccount(
+    input: {
+      id: string;
+      username: string;
+      hashedPassword: string;
+      defaultTierId: string | null;
+      verificationStatus?: UserVerificationStatus;
+    },
+    database: CompatibleDb = db,
+  ): Promise<{ id: string; username: string; tag: string } | 'taken'> {
     const values = {
       id: input.id,
       username: input.username,
@@ -157,25 +153,25 @@ export class UserService {
       tierId: input.defaultTierId,
       ...(input.verificationStatus ? { verificationStatus: input.verificationStatus } : {}),
     };
+    // Each attempt runs in its own transaction/savepoint on `database`: alone that is a plain
+    // transaction, inside a caller's transaction a savepoint - so a refused attempt (a tag taken
+    // by someone else) rolls back only itself and the suffixed retry, or the caller's later
+    // steps failing, cannot leave a half-made account behind.
+    const insertWithTag = async (tag: string) =>
+      database.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(users)
+          .values({ ...values, tag })
+          .returning({ id: users.id, username: users.username, tag: users.tag });
+        if (!created) throw new Error('Failed to create user');
+        return created;
+      });
     try {
-      const [created] = await db
-        .insert(users)
-        .values({ ...values, tag: deriveUserTag(input.username, input.id) })
-        .returning({ id: users.id, username: users.username, tag: users.tag });
-      if (!created) throw new Error('Failed to create user');
-      return created;
+      return await insertWithTag(deriveUserTag(input.username, input.id));
     } catch (error) {
       if (isUniqueViolation(error) && postgresErrorConstraint(error) === 'users_tag_lower_idx') {
         try {
-          const [created] = await db
-            .insert(users)
-            .values({
-              ...values,
-              tag: deriveUserTag(input.username, input.id, { suffixed: true }),
-            })
-            .returning({ id: users.id, username: users.username, tag: users.tag });
-          if (!created) throw new Error('Failed to create user');
-          return created;
+          return await insertWithTag(deriveUserTag(input.username, input.id, { suffixed: true }));
         } catch (retryError) {
           if (isUniqueViolation(retryError)) return 'taken';
           throw retryError;

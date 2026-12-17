@@ -82,7 +82,7 @@ client e `bun run knip` limpo.
 - [x] 10. `apps/api/src/services/entity-sync-handlers/CharacterSyncHandler.ts:31`
   (e cerca de 30 handlers) — duplicidade lança `Error` puro em vez de
   `SyncConflictError`; vira 500 e derruba o lote. Lançar o erro tipado.
-- [ ] 11. `apps/api/src/modules/auth/auth.route.ts:291` — rota orquestra
+- [x] 11. `apps/api/src/modules/auth/auth.route.ts:291` — rota orquestra
   conta, códigos de recuperação, termos e token sem transação única.
   Mover para um serviço transacional.
 - [ ] 12. `apps/client/src/services/storymanagement/notes-tags-comments/FavoriteService.ts:267` —
@@ -300,5 +300,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 7 | `659ccb97` | 2026-12-17 |
 | 8 | `dd8e44bb` | 2026-12-17 |
 | 9 | `3e7d9414` | 2026-12-17 |
-| 10 | _(este commit)_ | 2026-12-17 |
+| 10 | `838bab78` | 2026-12-17 |
+| 11 | _(este commit)_ | 2026-12-17 |
 

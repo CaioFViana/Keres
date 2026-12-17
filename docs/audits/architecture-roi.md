@@ -52,7 +52,7 @@ client e `bun run knip` limpo.
 
 ## Quick wins (ranks 1–8)
 
-- [ ] 1. `apps/api/src/services/payments/CheckoutService.ts:151` (e :319) —
+- [x] 1. `apps/api/src/services/payments/CheckoutService.ts:151` (e :319) —
   `.catch(() => [])` em `listMethods` esconde queda do conector atrás de
   "método indisponível". Logar a falha antes do 400.
 - [ ] 2. `apps/api/src/services/publication/StoryPublicationService.ts:164` —

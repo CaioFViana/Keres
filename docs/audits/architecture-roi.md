@@ -98,7 +98,7 @@ client e `bun run knip` limpo.
   Extrair módulos por responsabilidade.
 - [x] 14. `packages/shared/graphs/timeline/storyTimelineLayout.ts:1` —
   724 linhas num módulo só. Separar constantes e geometria.
-- [ ] 15. `packages/shared/manuscript/compile/export/manuscriptCompiler.ts:1` —
+- [x] 15. `packages/shared/manuscript/compile/export/manuscriptCompiler.ts:1` —
   675 linhas: modelo de blocos junto dos compiladores linear/gamebook.
   Separar os dois.
 - [ ] 16. `packages/shared/manuscript/reader/readerApp.ts:1` — 667
@@ -304,5 +304,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 11 | `7ea6a944` | 2026-12-17 |
 | 12 | `b2c17489` | 2026-12-17 |
 | 13 | `e27461c5` | 2026-12-17 |
-| 14 | _(este commit)_ | 2026-12-17 |
+| 14 | `59063f65` | 2026-12-17 |
+| 15 | _(este commit)_ | 2026-12-17 |
 

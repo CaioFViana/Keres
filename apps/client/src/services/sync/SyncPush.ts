@@ -1,4 +1,9 @@
-import { SyncPush as GenericSyncPush, type LocalOperationRow } from '@keres/charon/client';
+import {
+  SyncPush as GenericSyncPush,
+  tryBuildSyncOperation,
+  type BuiltOperation,
+  type LocalOperationRow,
+} from '@keres/charon/client';
 import type { OperationLogSelect } from '@/src/db/schema';
 import type { SyncContext } from './SyncContext';
 import {
@@ -47,13 +52,18 @@ export class SyncPush extends GenericSyncPush {
     return super.applyPushResult(result, aliasScopeRows(pushedOperations), options);
   }
 
-  /** Legacy name kept for callers/tests that reach the builder through the old spelling. */
-  public tryBuildStoryUpdateFromLocalOp(op: OperationLogRow): unknown {
-    return (
-      this as unknown as {
-        tryBuildSyncOperationFromLocalOp: (value: OperationLogRow) => unknown;
-      }
-    ).tryBuildSyncOperationFromLocalOp(op);
+  /**
+   * Legacy name kept for callers/tests that reach the builder through the old spelling. The
+   * builder itself is the generic push's own (`tryBuildSyncOperation`), fed the same options
+   * this subclass binds and the context's logger - the method it names no longer exists on
+   * the generic class, so it is called as the function it became.
+   */
+  public tryBuildStoryUpdateFromLocalOp(op: OperationLogRow): BuiltOperation {
+    return tryBuildSyncOperation(
+      aliasScopeRows([op])[0],
+      { scopeColumnName: 'storyId', validateOperation: validateKeresOperation },
+      this.context.logger,
+    );
   }
 }
 

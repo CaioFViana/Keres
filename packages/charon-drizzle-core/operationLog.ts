@@ -13,6 +13,15 @@ import type { OperationLogConfig, ScopeConfig } from './config';
 import type { DrizzleDialectHooks, SyncDatabaseLike } from './dialect';
 import { columnKey, parsePayload, type RawJournalRow, type TransactionRunner } from './internal';
 
+/** A corrupt stored payload read as absent, for batch listings (see `toLocal`). */
+function parsePayloadOrNull(raw: unknown): Row | null {
+  try {
+    return parsePayload(raw);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The journal port over the host's table. Reads project the row into `LocalOperation`; writes
  * update only the columns the port names, so host-only columns are left alone.
@@ -63,7 +72,14 @@ export function createOperationLog<Db>(
     payload: columnKey(table, columns.payload),
     createdAt: columnKey(table, columns.createdAt),
   };
-  const toLocal = (raw: RawJournalRow): LocalOperation => ({
+  /**
+   * Batch listings isolate a corrupt payload per row (`payload: null`): the push quarantines
+   * such an operation and the pull skips it, so one bad row cannot abort the whole batch. A
+   * single-row read (`readById`) keeps `parsePayload`'s throw instead - the caller asked for
+   * that operation and must learn it is corrupt, never read it as an empty payload. An absent
+   * payload (null column) is `null` either way.
+   */
+  const toLocal = (raw: RawJournalRow, isolateCorruptPayload: boolean): LocalOperation => ({
     id: String(raw[journalKeys.id]),
     scopeId: String(raw[journalKeys.scopeId]),
     userId: String(raw[journalKeys.userId]),
@@ -71,7 +87,9 @@ export function createOperationLog<Db>(
     operationType: raw[journalKeys.operationType] as LocalOperation['operationType'],
     entityType: String(raw[journalKeys.entityType]),
     entityId: String(raw[journalKeys.entityId]),
-    payload: parsePayload(raw[journalKeys.payload]),
+    payload: isolateCorruptPayload
+      ? parsePayloadOrNull(raw[journalKeys.payload])
+      : parsePayload(raw[journalKeys.payload]),
     createdAt: new Date(raw[journalKeys.createdAt] as string | number),
     isSynced: hooks.isTrueValue(raw[columnKey(table, clientColumns().isSynced)]),
     serverOperationVersion:
@@ -86,7 +104,11 @@ export function createOperationLog<Db>(
   const runnerOf = (uow?: UnitOfWork): SyncDatabaseLike =>
     (uow as unknown as SyncDatabaseLike | undefined) ?? db;
 
-  const select = async (where: unknown, order?: unknown[]): Promise<LocalOperation[]> => {
+  const select = async (
+    where: unknown,
+    order?: unknown[],
+    isolateCorruptPayload = false,
+  ): Promise<LocalOperation[]> => {
     const query = db
       .select()
       .from(table)
@@ -94,7 +116,7 @@ export function createOperationLog<Db>(
     const rows = (await (order
       ? query.orderBy(...(order as never[]))
       : query)) as unknown as RawJournalRow[];
-    return rows.map(toLocal);
+    return rows.map((row) => toLocal(row, isolateCorruptPayload));
   };
 
   const nextVersion = async (scopeId: ScopeId, uow?: UnitOfWork): Promise<number> => {
@@ -123,6 +145,7 @@ export function createOperationLog<Db>(
           isNull(clientColumns().conflictState),
         ),
         [asc(columns.operationVersion), asc(columns.id)],
+        true,
       ),
 
     readPendingForEntity: (scopeId, entity, entityId) =>
@@ -134,6 +157,7 @@ export function createOperationLog<Db>(
           eq(clientColumns().isSynced, false),
         ),
         [asc(columns.operationVersion), asc(columns.id)],
+        true,
       ),
 
     async readById(id) {
@@ -150,6 +174,8 @@ export function createOperationLog<Db>(
           eq(columns.entityType, entity),
           eq(columns.entityId, entityId),
         ),
+        undefined,
+        true,
       );
       return rows.length > 0;
     },
@@ -162,6 +188,8 @@ export function createOperationLog<Db>(
           isNull(clientColumns().conflictState),
           sql`${clientColumns().serverOperationVersion} > ${afterServerVersion}`,
         ),
+        undefined,
+        true,
       ),
 
     async maxServerVersionForEntity(scopeId, entity, entityId) {

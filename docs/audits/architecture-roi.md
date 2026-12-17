@@ -128,7 +128,7 @@ client e `bun run knip` limpo.
 - [x] 24. `apps/client/src/components/features/gallery/GalleryManager/GalleryMediaViewerOverlay.tsx:3`
   — componente importa valor de tela (idem
   `ShippedPacksInstallerOverlay`). Mover o conteúdo para `components/`.
-- [ ] 25. `apps/client/src/screens/narrative-elements/choices/ChoiceViewScreen.tsx:27`
+- [x] 25. `apps/client/src/screens/narrative-elements/choices/ChoiceViewScreen.tsx:27`
   e `apps/client/src/screens/enter-stack/servers/ServerDetailScreen.tsx:43`
   — telas instanciam services e abrem Drizzle direto, furando hooks.
   Extrair hooks co-localizados e estender o teste de camadas além das
@@ -314,7 +314,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 21 | `69d7dab4` | 2026-12-17 |
 | 22 | `435a432e` | 2026-12-17 |
 | 23 | `9ceae102` | 2026-12-17 |
-| 24 | `_(este commit)_` | 2026-12-17 |
+| 24 | `ff9a1298` | 2026-12-17 |
+| 25 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

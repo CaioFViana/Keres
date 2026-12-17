@@ -378,6 +378,34 @@ describe('extracted simple form responsibilities', () => {
   );
 });
 
+describe('story map screen responsibilities', () => {
+  it('keeps graph data loading outside the screen', () => {
+    const screen = readFileSync(
+      resolve(SOURCE_ROOT, 'screens/narrative-elements/choices/ChoiceViewScreen.tsx'),
+      'utf8',
+    );
+
+    expect(screen).toContain('useChoiceGraphData');
+    expect(screen).not.toMatch(/useDrizzle/);
+    expect(screen).not.toMatch(
+      /createSceneService|createChoiceService|createChapterService|createChoiceCheckGroupService|createChoiceCheckService|createEffectService|createItemService|createPlotService|createPlotSceneService/,
+    );
+  });
+});
+
+describe('server detail screen responsibilities', () => {
+  it('keeps service setup outside the screen', () => {
+    const screen = readFileSync(
+      resolve(SOURCE_ROOT, 'screens/enter-stack/servers/ServerDetailScreen.tsx'),
+      'utf8',
+    );
+
+    expect(screen).toContain('useServerService');
+    expect(screen).not.toMatch(/useDrizzle/);
+    expect(screen).not.toMatch(/createServerService/);
+  });
+});
+
 /**
  * A per-file size ceiling.
  *

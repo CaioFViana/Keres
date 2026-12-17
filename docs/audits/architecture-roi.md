@@ -105,7 +105,7 @@ client e `bun run knip` limpo.
   linhas de engine em string sem tipos, com o teto de 600 sem
   fiscalização fora de client/charon/scripts. Extrair fonte tipada e
   impor o teto no CI para o shared.
-- [ ] 51. `packages/charon/client/Push.ts:91` — 782 linhas; irmãos
+- [x] 51. `packages/charon/client/Push.ts:91` — 782 linhas; irmãos
   `PushService`, `ClientSyncEngine`, `Pull` e `ConflictCoordinator`
   também acima do teto. Separar envelope, quarentena, lotes e rebase.
 - [ ] 53. `apps/api/src/services/entity-sync-handlers/BaseSyncEntityHandler.ts:1` —
@@ -342,7 +342,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 47 | `797f7117` | 2026-12-17 |
 | 48 | `09220ba9` | 2026-12-17 |
 | 49 | `477f11b9` | 2026-12-17 |
-| 50 | `_(este commit)_` | 2026-12-17 |
+| 50 | `9f276d50` | 2026-12-17 |
+| 51 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

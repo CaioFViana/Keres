@@ -1,9 +1,7 @@
 import { detailOf, throwIfSyncAborted } from '../core/operationLog';
-import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
 import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
 import type { ConflictRecorderPort } from '../ports/ConflictRecorderPort';
 import type { SyncOperation } from '../protocol/SyncOperation';
-import type { SyncConflict } from '../protocol/SyncResults';
 import {
   silentClientSyncLogger,
   type ClientSyncContext,
@@ -13,13 +11,16 @@ import { SyncPull } from './Pull';
 import { SyncPullApply } from './PullApply';
 import { SyncPush, type PushOutcomeReport } from './Push';
 import { SyncScheduler, type SyncCycleOutcome } from './Scheduler';
+import { createErrorClassifier, type SyncErrorClassifier } from './SyncErrorClassification';
+
+export { heldScopeSaveReport } from './heldScopeSaveReport';
 import type {
   ClientSyncEngineOptions,
   SyncEngineLifecycle,
   SyncEngineSession,
-  SyncErrorCategory,
   SyncScopeTarget,
 } from './ClientSyncEngineTypes';
+import { heldScopeSaveReport } from './heldScopeSaveReport';
 
 export type {
   ClientSyncEngineLifecycle,
@@ -31,32 +32,6 @@ export type {
   SyncMediaHook,
   SyncScopeTarget,
 } from './ClientSyncEngineTypes';
-
-/**
- * What a save of the scope's own record reports when the server did not get it because the
- * save waits in a pending conflict: the conflict held it instead of pushing it, so a silent
- * success would lie. Only the scope record itself is asked about.
- */
-export async function heldScopeSaveReport(
-  database: ClientDatabasePort,
-  scopeId: string,
-  scopeEntityName: string,
-): Promise<PushOutcomeReport> {
-  const pending = await database.readPendingConflicts(scopeId, scopeEntityName, scopeId);
-  const refusals: SyncConflict[] = pending
-    .filter((conflict) => !(conflict.reason === 'validation' && !conflict.serverValues))
-    .map((conflict) => ({
-      entity: conflict.entityType,
-      entityId: conflict.entityId,
-      type: conflict.localOperationType as SyncConflict['type'],
-      reason: conflict.reason as SyncConflict['reason'],
-      message: conflict.message ?? conflict.reason,
-    }));
-  return { conflicts: refusals.length, refusals };
-}
-
-const defaultClassifyError = (error: unknown): SyncErrorCategory =>
-  error instanceof Error && error.name === 'AbortError' ? 'abort' : 'other';
 
 export class ClientSyncEngine<
   TExtras = unknown,
@@ -79,6 +54,7 @@ export class ClientSyncEngine<
   private _conflictRecorder: ConflictRecorderPort | null = null;
   private entityHandlers: Map<string, ClientEntityHandler>;
   private pullApply: SyncPullApply;
+  private readonly errorClassifier: SyncErrorClassifier;
   private contextTransition: Promise<void> = Promise.resolve();
   private pendingContextTransitions = 0;
   /** What the server refused in the last push cycle; read only by a save made by hand (`syncScopeNow`). */
@@ -99,35 +75,8 @@ export class ClientSyncEngine<
     return this.deps.logger ?? silentClientSyncLogger;
   }
 
-  private classifySyncError(error: unknown): SyncErrorCategory {
-    return this.deps.classifyError?.(error) ?? defaultClassifyError(error);
-  }
-
-  private isAbortError(error: unknown): boolean {
-    return this.classifySyncError(error) === 'abort';
-  }
-
-  private isOfflineError(error: unknown): boolean {
-    return this.classifySyncError(error) === 'offline';
-  }
-
-  private isNotFoundError(error: unknown): boolean {
-    return this.classifySyncError(error) === 'not_found';
-  }
-
-  private isProtocolMismatchError(error: unknown): boolean {
-    return this.classifySyncError(error) === 'protocol_mismatch';
-  }
-
-  private isPolicyHoldError(error: unknown): boolean {
-    return this.classifySyncError(error) === 'policy_hold';
-  }
-
-  private isTransientServerError(error: unknown): boolean {
-    return this.classifySyncError(error) === 'transient';
-  }
-
   public constructor(private readonly deps: ClientSyncEngineOptions<TExtras, TTarget, TPreview>) {
+    this.errorClassifier = createErrorClassifier(deps.classifyError);
     this.session = deps.createSession();
     this.scheduler = new SyncScheduler({
       readiness: () => ({
@@ -139,7 +88,7 @@ export class ClientSyncEngine<
       isRealtimeLive: () =>
         Boolean(this.activeTarget && this.realtimeProbe?.(this.activeTarget.id)),
       classifyError: (error) => {
-        const category = this.classifySyncError(error);
+        const category = this.errorClassifier.categoryOf(error);
         return category === 'abort' ? 'aborted' : category === 'offline' ? 'offline' : 'failed';
       },
       logger: this.logger,
@@ -541,14 +490,14 @@ export class ClientSyncEngine<
           events: this.deps.events,
         });
       } catch (pullError) {
-        if (this.isAbortError(pullError)) throw pullError;
-        if (this.isOfflineError(pullError)) {
+        if (this.errorClassifier.isAbortError(pullError)) throw pullError;
+        if (this.errorClassifier.isOfflineError(pullError)) {
           // Offline-first: an unreachable server is expected, not a failure worth
           // interrupting the user for. Retried on a shorter delay, without pushing.
           this.logger.debug(`Sync skipped for scope ${scopeId}: server unreachable.`);
           return 'offline';
         }
-        if (this.isNotFoundError(pullError)) {
+        if (this.errorClassifier.isNotFoundError(pullError)) {
           // The scope is gone server-side: pushing cannot succeed either, and retrying
           // next cycle changes nothing. Tell the user once and deactivate instead of
           // hammering a settled fact forever.
@@ -557,17 +506,17 @@ export class ClientSyncEngine<
           this.deactivateScopeFromActiveCycle(scopeId);
           return 'failed';
         }
-        if (this.isProtocolMismatchError(pullError)) {
+        if (this.errorClassifier.isProtocolMismatchError(pullError)) {
           this.logger.debug(
             `Sync refused for scope ${scopeId}: the server needs a newer sync protocol.`,
           );
           this.deps.notifier.protocolMismatch?.();
-        } else if (this.isPolicyHoldError(pullError)) {
+        } else if (this.errorClassifier.isPolicyHoldError(pullError)) {
           // A policy hold is not a sync failure to report; the host acts on the classified outcome.
           this.logger.debug(
             `Pull held for scope ${scopeId}: the classifier reported a policy hold.`,
           );
-        } else if (this.isTransientServerError(pullError)) {
+        } else if (this.errorClassifier.isTransientServerError(pullError)) {
           // Rate limited or restarting: the backoff retries, and there is nothing to tell the user.
           this.logger.debug(
             `Pull deferred for scope ${scopeId}: ${detailOf(pullError) ?? pullError}`,
@@ -586,14 +535,14 @@ export class ClientSyncEngine<
         await this.push.pushPendingOperations();
         this.lastPushReport = this.push.lastOutcome;
       } catch (pushError) {
-        if (this.isAbortError(pushError)) throw pushError;
-        if (this.isOfflineError(pushError)) {
+        if (this.errorClassifier.isAbortError(pushError)) throw pushError;
+        if (this.errorClassifier.isOfflineError(pushError)) {
           // The pull already applied above; its progress must not be lost to the re-fetch.
           await persistPullProgress();
           this.logger.debug(`Push skipped for scope ${scopeId}: server unreachable.`);
           return 'offline';
         }
-        if (this.isNotFoundError(pushError)) {
+        if (this.errorClassifier.isNotFoundError(pushError)) {
           // Deleted between the pull and the push: keep what the pull applied, then stop
           // hammering the gone scope like the pull phase does.
           await persistPullProgress();
@@ -603,16 +552,16 @@ export class ClientSyncEngine<
           return 'failed';
         }
         pushFailed = true;
-        if (this.isProtocolMismatchError(pushError)) {
+        if (this.errorClassifier.isProtocolMismatchError(pushError)) {
           this.logger.debug(
             `Push refused for scope ${scopeId}: the server needs a newer sync protocol.`,
           );
           this.deps.notifier.protocolMismatch?.();
-        } else if (this.isPolicyHoldError(pushError)) {
+        } else if (this.errorClassifier.isPolicyHoldError(pushError)) {
           this.logger.debug(
             `Push held for scope ${scopeId}: the classifier reported a policy hold.`,
           );
-        } else if (this.isTransientServerError(pushError)) {
+        } else if (this.errorClassifier.isTransientServerError(pushError)) {
           // Rate limited or restarting: the operations stay queued and the backoff retries them.
           this.logger.debug(
             `Push deferred for scope ${scopeId}: ${detailOf(pushError) ?? pushError}`,
@@ -651,24 +600,24 @@ export class ClientSyncEngine<
       if (mediaOffline) return 'offline';
       return pullFailed || pushFailed ? 'failed' : 'ok';
     } catch (error) {
-      if (this.isAbortError(error)) {
+      if (this.errorClassifier.isAbortError(error)) {
         this.logger.debug(`Sync cycle for scope ${scopeId} aborted.`);
         return 'ok';
       }
-      if (this.isOfflineError(error)) {
+      if (this.errorClassifier.isOfflineError(error)) {
         // Offline-first: an unreachable server is expected, not a failure worth
         // interrupting the user for. Retried on a shorter delay.
         this.logger.debug(`Sync skipped for scope ${scopeId}: server unreachable.`);
         return 'offline';
       }
-      if (this.isProtocolMismatchError(error)) {
+      if (this.errorClassifier.isProtocolMismatchError(error)) {
         this.logger.debug(
           `Sync refused for scope ${scopeId}: the server needs a newer sync protocol.`,
         );
         this.deps.notifier.protocolMismatch?.();
         return 'failed';
       }
-      if (this.isPolicyHoldError(error)) {
+      if (this.errorClassifier.isPolicyHoldError(error)) {
         this.logger.debug(`Sync held for scope ${scopeId}: the classifier reported a policy hold.`);
         return 'failed';
       }

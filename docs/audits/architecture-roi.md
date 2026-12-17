@@ -213,7 +213,7 @@ client e `bun run knip` limpo.
 - [x] 31. `apps/site/src/api/landing.ts:122` — DTOs espelhados à mão
   com casts de JSON sem validação. Validar com schemas Zod na
   fronteira.
-- [ ] 34. `packages/shared/schemas/narrative/CharacterSchemas.ts:28` —
+- [x] 34. `packages/shared/schemas/narrative/CharacterSchemas.ts:28` —
   campos Zod duplicados à mão onde Gallery/Tier usam `.omit`.
   Derivar o schema de criação por omit/objeto compartilhado.
 - [ ] 35. `packages/shared/manuscript/compile/export/timesWidths.ts:4` —
@@ -324,7 +324,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 31 | `64b0ebbd` | 2026-12-17 |
 | 32 | `309aa7ab` | 2026-12-17 |
 | — | `e9bf0fb5` | 2026-12-17 |
-| 33 | `_(este commit)_` | 2026-12-17 |
+| 33 | `2ec8ce76` | 2026-12-17 |
+| 34 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

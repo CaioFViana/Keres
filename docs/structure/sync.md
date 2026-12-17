@@ -663,7 +663,7 @@ prints every seed's history, passing or not, to see what a run exercised. The de
 
 The same fuzz runs against the real API (Postgres, the real routes) with
 `bun run test:charon-fuzz-api` (the test containers up): `scripts/charon-fuzz-api.ts`
-starts `apps/api/test/charonFuzz/server.ts` - the application plus test-only
+starts `apps/api/test/charon-fuzz/server.ts` - the application plus test-only
 controls (reset, rows, compaction) - and points the harness at it over HTTP. It
 is what caught the dropped protocol field (item 48) and the bare refusals
 (item 43), which the reference model had answered more generously than the API.

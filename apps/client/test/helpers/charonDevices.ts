@@ -244,7 +244,7 @@ export type TracedOperation = [
 
 /**
  * Where the devices sync: the in-memory reference model of the protocol, or the real API over
- * HTTP (`apps/api/test/charonFuzz/server.ts`, started by `scripts/charon-fuzz-api.ts`).
+ * HTTP (`apps/api/test/charon-fuzz/server.ts`, started by `scripts/charon-fuzz-api.ts`).
  */
 export interface SyncBackend {
   /**

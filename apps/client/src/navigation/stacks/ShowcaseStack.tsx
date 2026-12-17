@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import ShowcaseAuthorScreen from '@/src/screens/showcase/ShowcaseAuthorScreen';
 import ShowcaseBrowseScreen from '@/src/screens/showcase/ShowcaseBrowseScreen';
 import ShowcasePostScreen from '@/src/screens/showcase/ShowcasePostScreen';
-import ShowcaseHomeScreen from '@/src/screens/showcase/ShowcaseHomeScreen';
 import ShowcasePackScreen from '@/src/screens/showcase/ShowcasePackScreen';
 import ShowcaseStoryScreen from '@/src/screens/showcase/ShowcaseStoryScreen';
 import ShowcaseDocumentReaderScreen from '@/src/screens/showcase/ShowcaseDocumentReaderScreen';
@@ -12,15 +11,15 @@ import ShowcaseDocumentReaderScreen from '@/src/screens/showcase/ShowcaseDocumen
 export type ShowcaseSourceParams = { serverId?: string; guestOrigin?: string };
 
 /**
- * The showcase stack: the public sites of servers, read from inside the app. Stories open *from* the home (where
- * a link is pasted) and belong behind it, for the same reason as the packs' screens.
+ * The showcase stack: the public sites of servers, read from inside the app. The browse is the
+ * root - one aggregated catalogue over every readable server - and stories, authors and packs
+ * open over it, each still tied to the server it came from.
  */
 export type ShowcaseTab = 'stories' | 'authors' | 'packs';
 
 export type ShowcaseStackParamList = {
-  ShowcaseHome: undefined;
-  /** The lists of one server's public site: its stories, its authors and its packs. */
-  ShowcaseBrowse: ShowcaseSourceParams & { tab?: ShowcaseTab };
+  /** The aggregated lists of every readable server's public site: its stories, its authors and its packs. */
+  ShowcaseBrowse: { tab?: ShowcaseTab };
   ShowcaseStory: ShowcaseSourceParams & { storyId: string };
   ShowcaseDocumentReader: ShowcaseSourceParams & {
     storyId: string;
@@ -46,11 +45,6 @@ export const ShowcaseStackNavigator = () => {
         headerShown: false, // Header is managed by the Drawer Navigator
       }}
     >
-      <ShowcaseStack.Screen
-        name="ShowcaseHome"
-        component={ShowcaseHomeScreen}
-        options={{ headerTitle: t('showcase_title') }}
-      />
       <ShowcaseStack.Screen
         name="ShowcaseBrowse"
         component={ShowcaseBrowseScreen}

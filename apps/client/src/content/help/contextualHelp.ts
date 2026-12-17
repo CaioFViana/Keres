@@ -20,7 +20,6 @@ export const screenHelpPage: Record<string, HelpPageId> = {
   StoryShareIndex: 'import-export',
   StoryPublish: 'publish-story',
   ShowcaseDrawer: 'browse-showcase',
-  ShowcaseHome: 'browse-showcase',
   ShowcaseBrowse: 'browse-showcase',
   ShowcaseStory: 'browse-showcase',
   ShowcaseAuthor: 'browse-showcase',

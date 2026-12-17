@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { logger } from '@/src/utils/logging/logger';
 
 const STORAGE_KEY = '@keres/news-seen';
 
@@ -77,7 +78,9 @@ export const useUnseenNewsStore = create<UnseenNewsState>((set, get) => ({
   reset: () => {
     hydration = null;
     set({ seenAt: null, latestAt: null, baselined: false });
-    AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
+    AsyncStorage.removeItem(STORAGE_KEY).catch((error) =>
+      logger.debug('Clearing the unseen news failed.', error),
+    );
   },
 }));
 

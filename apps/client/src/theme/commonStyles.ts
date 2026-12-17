@@ -1,4 +1,5 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { webOnlyStyle } from './webStyle';
 import type { ThemeColors } from '@keres/shared';
 import { saturateColor } from '@/src/utils/format/colorMath';
@@ -62,7 +63,7 @@ export const getCommonInputStyles = (colors: ThemeColors) =>
       // React Native Web otherwise adds a browser outline on focus, which looks
       // like a second border on inputs and controls. Focus is still represented
       // by the component's own themed border/state.
-      ...(Platform.OS === 'web'
+      ...(isWebPlatform()
         ? webOnlyStyle({ outlineColor: 'transparent', outlineStyle: 'none', outlineWidth: 0 })
         : {}),
     },

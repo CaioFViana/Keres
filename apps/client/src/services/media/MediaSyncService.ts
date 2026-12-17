@@ -1,6 +1,6 @@
 import { galleryHasFile, type MediaBlobStatusResponseType } from '@keres/shared';
 import { File } from 'expo-file-system';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { AppDrizzleClient } from '@/src/db';
 import type { GallerySelect, ServerSelect } from '@/src/db/schema';
 import type { KeresAxiosInstance } from '@/src/services/api/apiClient';
@@ -186,7 +186,7 @@ export class MediaSyncService {
 
       try {
         const form = new FormData();
-        if (Platform.OS === 'web') {
+        if (isWebPlatform()) {
           // There is no web equivalent for React Native's `{uri, name, type}` "file" -
           // FormData on the web only accepts a genuine Blob.
           const bytes = await mediaFileService.readBytes(media.localPath as string);
@@ -275,7 +275,7 @@ export class MediaSyncService {
         }
 
         let downloadedUri: string;
-        if (Platform.OS === 'web') {
+        if (isWebPlatform()) {
           // There is no `File.downloadFileAsync` on the web (native only) - it goes through axios and writes to
           // OPFS via mediaFileService. A whole video passes through the JS memory here, but
           // there is no streaming-to-disk alternative available in the browser.

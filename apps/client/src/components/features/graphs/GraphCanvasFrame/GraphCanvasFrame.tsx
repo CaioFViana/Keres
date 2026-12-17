@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, View } from 'react-native';
+import { getPlatformOS, isWebPlatform, type PlatformOS } from '@/src/utils/platform/clientFlavor';
 import type { useCanvasViewport } from '@/src/hooks/canvas/useCanvasViewport';
 import { useTheme } from '@/src/theme';
 
@@ -69,7 +70,7 @@ export const graphCanvasPlaneStyle = {
  */
 export function suppressNativeDragOnContainer(
   containerRef: { current: unknown },
-  platformOS: typeof Platform.OS,
+  platformOS: PlatformOS,
 ): (() => void) | undefined {
   if (platformOS !== 'web') return undefined;
   const node = containerRef.current as unknown as {
@@ -107,7 +108,7 @@ const GraphCanvasFrame: React.FC<GraphCanvasFrameProps> = ({
         flex: 1 as const,
         overflow: 'hidden' as const,
         backgroundColor: colors.background,
-        ...(Platform.OS === 'web'
+        ...(isWebPlatform()
           ? ({ userSelect: 'none', cursor: 'grab', outlineStyle: 'none' } as Record<string, string>)
           : {}),
       },
@@ -119,7 +120,7 @@ const GraphCanvasFrame: React.FC<GraphCanvasFrameProps> = ({
   // Native HTML5 drag would hijack image gestures (a ghost follows the cursor while the
   // responder system starves), and react-native-web drops the `onDragStart` prop, so the
   // suppression is a real DOM listener: `dragstart` bubbles here from any descendant image.
-  useEffect(() => suppressNativeDragOnContainer(containerRef, Platform.OS), [containerRef]);
+  useEffect(() => suppressNativeDragOnContainer(containerRef, getPlatformOS()), [containerRef]);
 
   return (
     <View
@@ -128,7 +129,7 @@ const GraphCanvasFrame: React.FC<GraphCanvasFrameProps> = ({
       onLayout={handleLayout}
       role={label ? 'region' : undefined}
       accessibilityLabel={label}
-      tabIndex={Platform.OS === 'web' ? 0 : undefined}
+      tabIndex={isWebPlatform() ? 0 : undefined}
       {...panHandlers}
     >
       {underlay}

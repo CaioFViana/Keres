@@ -3,7 +3,8 @@ import type { DrawerNavigationProp } from '@react-navigation/drawer';
 import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Platform } from 'react-native';
+import { BackHandler } from 'react-native';
+import { isServerless, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 import { useDrizzle } from '@/src/db';
 import { useScreenTour } from '@/src/hooks/guides/useScreenTour';
@@ -18,7 +19,6 @@ import { useNotificationStore } from '@/src/state/ui/notificationStore';
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { useSyncConflictStore } from '@/src/state/sync/syncConflictStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
-import { isServerless } from '@/src/utils/platform/clientFlavor';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { shouldCompleteFirstStory } from '@/src/utils/ui/tutorialProgress';
 import { useNavigateAcrossStacks } from '@/src/hooks/nav/useNavigateAcrossStacks';
@@ -70,7 +70,7 @@ const MainDashboardScreen = () => {
   useEffect(() => {
     // The web build has no hardware back button; registering only logs
     // "BackHandler is not supported on web" noise.
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       return;
     }
 

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useTheme } from '@/src/theme';
 
 /** Applies the active Keres theme to browser scrollbars without affecting native platforms. */
@@ -7,7 +7,7 @@ const WebScrollbarTheme = () => {
   const { colors } = useTheme();
 
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (!isWebPlatform()) return;
 
     const styleId = 'keres-web-scrollbar-theme';
     let styleElement = document.getElementById(styleId) as HTMLStyleElement | null;

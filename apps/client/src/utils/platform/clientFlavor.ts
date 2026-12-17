@@ -25,6 +25,25 @@ function isServerlessBuild(): boolean {
   return process.env.EXPO_PUBLIC_SERVERLESS === '1';
 }
 
+/**
+ * The operating system under the JS runtime, for the rare check the flavor cannot answer
+ * (Android against iOS). This module is the only file allowed to import `Platform`: every
+ * "which build/OS am I running on" decision goes through here, so flavor stays unified.
+ */
+export type PlatformOS = Platform['OS'];
+
+export function getPlatformOS(): PlatformOS {
+  return Platform.OS as PlatformOS;
+}
+
+/**
+ * Whether this build runs on web technology (browser or Electron shell), as opposed to a mobile
+ * app: the plain OS question, answered without consulting the flavor's build flags.
+ */
+export function isWebPlatform(): boolean {
+  return getPlatformOS() === 'web';
+}
+
 export function getClientFlavor(): ClientFlavor {
   if (isServerlessBuild()) return 'serverless-web';
   if (Platform.OS !== 'web') return 'native';

@@ -15,7 +15,7 @@ import * as LegacyFileSystem from 'expo-file-system/legacy';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { createVideoPlayer, type VideoPlayer } from 'expo-video';
 import SparkMD5 from 'spark-md5';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { decodeFileUriOnce } from '@/src/utils/platform/fileUri';
 import * as webMediaStore from '@/src/services/platform-web/webMediaStore';
 import {
@@ -25,7 +25,7 @@ import {
 import { captureVideoThumbnail } from '@/src/services/platform-web/webVideoThumbnail';
 import { logger } from '@/src/utils/logging/logger';
 
-const isWeb = Platform.OS === 'web';
+const isWeb = isWebPlatform();
 
 /** The on-disk path (without the `desktop-media:` prefix) where this medium lives, in webMediaStore's convention. */
 function webMediaRelativePath(storyId: string, hash: string, mimeType: string): string {

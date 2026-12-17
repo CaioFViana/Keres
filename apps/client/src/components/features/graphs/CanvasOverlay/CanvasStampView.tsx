@@ -1,6 +1,7 @@
 import { CANVAS_OVERLAY_STAMP_DEFAULT_SIZE, type CanvasOverlayType } from '@keres/shared';
 import React, { useMemo } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import MapIcon from '@/src/components/common/display/MapIcon/MapIcon';
 import { useTheme } from '@/src/theme';
 
@@ -25,7 +26,7 @@ const CanvasStampView: React.FC<{ stamp: StampOverlay }> = ({ stamp }) => {
           width: size,
           alignItems: 'center',
           zIndex: stamp.zIndex ?? 0,
-          ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as Record<string, string>) : {}),
+          ...(isWebPlatform() ? ({ userSelect: 'none' } as Record<string, string>) : {}),
         },
         circle: {
           width: size,
@@ -38,7 +39,7 @@ const CanvasStampView: React.FC<{ stamp: StampOverlay }> = ({ stamp }) => {
           borderColor: stamp.color ?? colors.primary,
         },
         label: {
-          fontSize: Platform.OS === 'web' ? 10 : 12,
+          fontSize: isWebPlatform() ? 10 : 12,
           fontWeight: '600',
           color: colors.text,
           textAlign: 'center',

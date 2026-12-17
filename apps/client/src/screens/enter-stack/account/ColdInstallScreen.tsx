@@ -9,15 +9,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  BackHandler,
-  Linking,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { BackHandler, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { getClientFlavor, isHostedByApi, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import TermsModal from '@/src/components/features/servers/TermsModal/TermsModal';
 import {
   CLIENT_TERMS_UPDATED_AT,
@@ -51,7 +44,6 @@ import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { getCommonInputStyles } from '@/src/theme/commonStyles';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import { getClientFlavor, isHostedByApi } from '@/src/utils/platform/clientFlavor';
 import { useDocumentTitle } from '@/src/utils/nav/documentTitle';
 import i18n, { getLanguageOptions } from '@/src/utils/format/i18n';
 import { normalizeLocalUsername } from '@/src/utils/auth/localUsername';
@@ -184,7 +176,7 @@ const ColdInstallScreen = () => {
   useEffect(() => {
     // The web build has no hardware back button; registering only logs
     // "BackHandler is not supported on web" noise.
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       return;
     }
 

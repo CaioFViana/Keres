@@ -1,7 +1,7 @@
 import type { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 import { SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION } from '@keres/shared';
 import { AxiosError, create as createAxios, isAxiosError } from 'axios';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { ServerSelect } from '@/src/db/schema'; // Import ServerSelect
 import { useConnectivityStore } from '@/src/state/sync/connectivityStore';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
@@ -526,7 +526,7 @@ applyInterceptors(apiClient); // Apply interceptors (and setActiveServer / setTo
 // Method to dynamically set the base URL for the global instance
 apiClient.setBaseUrl = (url: string) => {
   apiClient.defaults.baseURL = apiBaseUrl(url);
-  if (Platform.OS === 'web') {
+  if (isWebPlatform()) {
     logger.debug(`API Client Base URL set to: ${url}`);
   }
 };

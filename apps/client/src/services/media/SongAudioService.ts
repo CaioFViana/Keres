@@ -8,7 +8,7 @@ import {
   type VoiceTimbre,
 } from '@keres/shared';
 import { Directory, File, Paths } from 'expo-file-system';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { logger } from '@/src/utils/logging/logger';
 
 export { PREVIEW_MAX_SECONDS } from '@/src/utils/music/songPlayback';
@@ -126,7 +126,7 @@ function memoryStore(): SongAudioStore {
 }
 
 export const defaultSongAudioStore = (): SongAudioStore =>
-  Platform.OS === 'web' ? memoryStore() : nativeStore();
+  isWebPlatform() ? memoryStore() : nativeStore();
 
 export interface RenderedSong {
   uri: string;

@@ -1,10 +1,10 @@
 import React from 'react';
 import type { KeyboardEvent, ScrollViewInstance, StyleProp, ViewStyle } from 'react-native';
+import { getPlatformOS, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import {
   Dimensions,
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   TextInput as RNTextInput,
@@ -49,10 +49,10 @@ const KeyboardAwareScreen: React.FC<KeyboardAwareScreenProps> = ({
   const focusScrollTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = React.useRef(true);
   const behavior =
-    Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined;
+    getPlatformOS() === 'ios' ? 'padding' : getPlatformOS() === 'android' ? 'height' : undefined;
 
   const scrollToFocusedInput = React.useCallback(() => {
-    if (Platform.OS === 'web') return;
+    if (isWebPlatform()) return;
 
     if (focusScrollTimer.current) {
       clearTimeout(focusScrollTimer.current);
@@ -81,7 +81,7 @@ const KeyboardAwareScreen: React.FC<KeyboardAwareScreenProps> = ({
           }
         });
       },
-      Platform.OS === 'android' ? 120 : 60,
+      getPlatformOS() === 'android' ? 120 : 60,
     );
   }, [bottomPadding]);
 
@@ -98,7 +98,7 @@ const KeyboardAwareScreen: React.FC<KeyboardAwareScreenProps> = ({
       keyboardTop.current = null;
     };
 
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const showEvent = getPlatformOS() === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const showSubscription = Keyboard.addListener(showEvent, handleKeyboardShow);
     const hideSubscription = Keyboard.addListener('keyboardDidHide', handleKeyboardHide);
 
@@ -116,7 +116,7 @@ const KeyboardAwareScreen: React.FC<KeyboardAwareScreenProps> = ({
         style={styles.flex}
         enabled={!keyboardHandledAbove}
         behavior={behavior}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? keyboardVerticalOffset : 0}
+        keyboardVerticalOffset={getPlatformOS() === 'ios' ? keyboardVerticalOffset : 0}
       >
         <ScrollView
           ref={scrollRef}
@@ -131,7 +131,7 @@ const KeyboardAwareScreen: React.FC<KeyboardAwareScreenProps> = ({
             },
           ]}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          keyboardDismissMode={getPlatformOS() === 'ios' ? 'interactive' : 'on-drag'}
           onScroll={(event) => {
             scrollOffset.current = event.nativeEvent.contentOffset.y;
           }}

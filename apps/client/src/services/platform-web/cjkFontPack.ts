@@ -37,8 +37,8 @@ export const CJK_PACK_SIZE_LABEL = `${Math.round(CJK_PACK.bytes / 1048576)} MB`;
 /**
  * Native keeps the pack in the app-private fonts dir; every other flavor
  * goes through webMediaStore - a real file behind the Electron bridge on
- * desktop, OPFS in a hosted browser - exactly like saved media. `Platform.OS`
- * would lump desktop in with the browser and throw that persistence away.
+ * desktop, OPFS in a hosted browser - exactly like saved media. A plain
+ * web check would lump desktop in with the browser and throw that persistence away.
  */
 function isNative(): boolean {
   return getClientFlavor() === 'native';

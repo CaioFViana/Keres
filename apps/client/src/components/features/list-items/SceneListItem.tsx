@@ -1,9 +1,7 @@
 import React from 'react';
-import { OperationLogEntityType, summarizeEntityPreview } from '@keres/shared';
 import { Text, View } from 'react-native';
-import type { SceneSelect, TagSelect } from '@/src/db/schema';
+import type { SceneListItemData } from '@/src/utils/scene/sceneListItemData';
 import { useTheme } from '@/src/theme';
-import { truncate } from '@/src/utils/format/stringUtils';
 
 import GenericExpandedListItemWithActions from '@/src/components/common/lists/GenericExpandedListItemWithActions/GenericExpandedListItemWithActions';
 import ListItemTitle from '@/src/components/features/list-items/ListItemTitle';
@@ -11,14 +9,13 @@ import TagList from '@/src/components/common/display/TagList/TagList';
 import { createReferenceListItemStyles } from '@/src/components/features/list-items/styles/sharedListItemStyles';
 
 interface SceneListItemProps {
-  scene: SceneSelect;
+  scene: SceneListItemData;
   storyType: 'linear' | 'branching' | undefined;
   onToggleFavorite: (sceneId: string, isFavorite: boolean) => void;
   onViewDetails: (sceneId: string) => void;
   density?: 'default' | 'nested';
   isExpanded?: boolean;
   onExpandedChange?: (isExpanded: boolean) => void;
-  tags?: TagSelect[];
 }
 
 const SceneListItem: React.FC<SceneListItemProps> = ({
@@ -29,17 +26,12 @@ const SceneListItem: React.FC<SceneListItemProps> = ({
   density,
   isExpanded,
   onExpandedChange,
-  tags = [],
 }) => {
   const { colors } = useTheme();
 
-  const preview = summarizeEntityPreview(OperationLogEntityType.Scene, scene);
-  const summaryText = truncate(preview?.primaryDetail, 150);
-  const notesText = truncate(preview?.secondaryDetail, 150);
-
   const styles = createReferenceListItemStyles(colors);
 
-  const renderHeaderContent = (scn: SceneSelect) => (
+  const renderHeaderContent = (scn: SceneListItemData) => (
     <ListItemTitle
       // The scene's index is already the human count: 1..N within the chapter, the same convention
       // as the chapters (see `StoryIndexService`).
@@ -51,9 +43,9 @@ const SceneListItem: React.FC<SceneListItemProps> = ({
 
   const renderExpandedContent = () => (
     <View>
-      {summaryText && <Text style={styles.summaryText}>{summaryText}</Text>}
-      {notesText && <Text style={styles.notesText}>{notesText}</Text>}
-      {tags.length > 0 && <TagList tags={tags} />}
+      {scene.summaryText && <Text style={styles.summaryText}>{scene.summaryText}</Text>}
+      {scene.notesText && <Text style={styles.notesText}>{scene.notesText}</Text>}
+      {scene.tags.length > 0 && <TagList tags={scene.tags} />}
     </View>
   );
 

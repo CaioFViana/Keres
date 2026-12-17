@@ -1,0 +1,292 @@
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.75rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+}
+
+section {
+  margin-bottom: 2.5rem;
+}
+
+.toolbar {
+  display: flex;
+  /* Labels stack caption above the control; align to the bottom so Search
+     sits on the same baseline as the inputs/selects, not the captions. */
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.toolbar .checkbox-label {
+  /* Match roughly the vertical padding of adjacent inputs. */
+  min-height: 2.15rem;
+}
+
+/* A switch keeps its row layout inside a toolbar instead of stacking like other labels. */
+.toolbar .checkbox-label.switch {
+  flex-direction: row;
+  padding-bottom: 0.2rem;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+input,
+select,
+textarea,
+button,
+a.button {
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+button,
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.9rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  cursor: pointer;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+button:hover,
+a.button:hover {
+  background: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+
+button:disabled,
+a.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.button-secondary,
+a.button-secondary {
+  background: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+}
+
+button.button-secondary:hover,
+a.button-secondary:hover {
+  background: var(--color-row-hover);
+  color: var(--color-primary);
+}
+
+button.button-danger {
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+button.button-danger:hover {
+  filter: brightness(1.08);
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-card);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.data-table th {
+  background: var(--color-table-head);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.data-table a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.data-table a:hover {
+  text-decoration: underline;
+}
+
+.row-deleted {
+  opacity: 0.7;
+}
+
+.row-unread {
+  font-weight: 600;
+}
+
+.row-deleted .status-badge {
+  opacity: 1;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.status-badge.deleted {
+  background: color-mix(in srgb, var(--color-error) 20%, transparent);
+  color: var(--color-error);
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.clickable-row:hover,
+.clickable-row:focus-visible {
+  background: var(--color-row-hover);
+}
+
+.clickable-row.is-selected {
+  background: var(--color-row-hover);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.form-card {
+  background: var(--color-card);
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 480px;
+  margin-bottom: 1.5rem;
+}
+
+/* Sub-sections inside a card, e.g. showcase branding below its toggles. */
+.form-card > h3:not(:first-child) {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.form-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.storage-input {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.storage-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.form-card label.checkbox-label {
+  flex-direction: row;
+  align-items: center;
+  font-weight: 400;
+}
+
+.form-actions,
+.table-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.error-text {
+  color: var(--color-error);
+  font-size: 0.9rem;
+}
+
+.success-text {
+  color: var(--color-success);
+  font-size: 0.9rem;
+}
+
+.hint {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.mono-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.1em;
+}

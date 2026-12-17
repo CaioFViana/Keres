@@ -108,7 +108,7 @@ client e `bun run knip` limpo.
 - [x] 51. `packages/charon/client/Push.ts:91` — 782 linhas; irmãos
   `PushService`, `ClientSyncEngine`, `Pull` e `ConflictCoordinator`
   também acima do teto. Separar envelope, quarentena, lotes e rebase.
-- [ ] 53. `apps/api/src/services/entity-sync-handlers/BaseSyncEntityHandler.ts:1` —
+- [x] 53. `apps/api/src/services/entity-sync-handlers/BaseSyncEntityHandler.ts:1` —
   751 linhas misturando mecânica, OCC, sanitização e tabelas
   hardcoded que furam o registry. Separar e rotear tudo pelo registry.
 - [ ] 57. `apps/client/src/services/media/MediaFileService.ts:1` — 762
@@ -225,7 +225,7 @@ client e `bun run knip` limpo.
 - [x] 48. `apps/payments/src/providers/mock.ts:1` — provedor importa
   `STORE_CSS` e monta HTML de apresentação. Injetar CSS/página pela
   camada de rotas.
-- [ ] 52. `packages/charon-drizzle-sqlite/index.ts:556` — só o sqlite
+- [x] 52. `packages/charon-drizzle-sqlite/index.ts:556` — só o sqlite
   entrega ClientDatabase e ConflictStore; postgres/mysql deixam o
   host implementar à mão. Portar para os outros dialetos ou
   documentar a assimetria. **Decisão pendente: confirmar intenção.**
@@ -344,7 +344,9 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 49 | `477f11b9` | 2026-12-17 |
 | 50 | `9f276d50` | 2026-12-17 |
 | 51 | `eb7c49b1` | 2026-12-17 |
-| 52 | `_(este commit)_` | 2026-12-17 |
+| 52 | `30cd956c` | 2026-12-17 |
+| 53 | `_(este commit)_` | 2026-12-17 |
+| — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

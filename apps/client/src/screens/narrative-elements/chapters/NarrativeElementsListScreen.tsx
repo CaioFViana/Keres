@@ -1,9 +1,6 @@
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
-import type { DrawerNavigationProp } from '@react-navigation/drawer';
-import type { CompositeNavigationProp } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -26,10 +23,7 @@ import { chapterBelongsToArc } from '@/src/utils/search/storyArcFilter';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useEntityListScreen } from '@/src/hooks/lists/useEntityListScreen';
 import { useStoryRole } from '@/src/hooks/story/useStoryRole';
-import type {
-  NarrativeElementsStackParamList,
-  MainSystemDrawerParamList,
-} from '@/src/navigation/drawer/MainSystemDrawer';
+import type { NarrativeElementsScreenNavigationProp } from '@/src/navigation/navigationProps';
 import { useChapterStore } from '@/src/state/story/chapterStore';
 import { useSceneStore } from '@/src/state/story/sceneStore';
 import { useStoryStore } from '@/src/state/story/storyStore';
@@ -64,11 +58,6 @@ const NO_OUTLINE: Outline = { chapters: [], scenes: [], choices: [] };
 const NO_TAGS: OutlineTags = { allTags: [], tagsByChapterId: new Map(), tagsBySceneId: new Map() };
 const OUTLINE_EVENTS = ['scene_changed', 'chapter_changed', 'choice_changed'] as const;
 const TAG_EVENTS = ['tag_changed', 'tag_relation_changed'] as const;
-
-export type NarrativeElementsScreenNavigationProp = CompositeNavigationProp<
-  DrawerNavigationProp<MainSystemDrawerParamList, 'NarrativeElementsStack'>,
-  NativeStackNavigationProp<NarrativeElementsStackParamList, 'ChapterDetail'>
->;
 
 const NarrativeElementsListScreen = () => {
   useBackButtonHandler();

@@ -5,16 +5,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
-import { useDrizzle } from '@/src/db';
-import type { GuestServerSelect } from '@/src/db/schemas/guestServers';
 import type { ServerSelect } from '@/src/db/schemas/servers';
 import type {
   ShowcaseSourceParams,
   ShowcaseStackParamList,
 } from '@/src/navigation/stacks/ShowcaseStack';
 import { showcaseApiService } from '@/src/services/api/ShowcaseApiService';
-import { createGuestServerService } from '@/src/services/servers/GuestServerService';
-import { createServerService } from '@/src/services/servers/ServerService';
+import { useShowcaseSources } from './useShowcaseSources';
 import {
   type ResolvedShowcaseLink,
   type ShowcaseLinkProblem,
@@ -22,8 +19,7 @@ import {
 } from '@/src/utils/format/showcaseLinks';
 import { logger } from '@/src/utils/logging/logger';
 import type { ShowcaseLinkTone } from '@/src/components/features/showcase/ShowcaseLinkField';
-import { isDefaultServerUrl, serverDisplayName } from '@/src/utils/auth/defaultServer';
-import { normalizeServerUrl } from '@/src/utils/auth/serverUrl';
+import { serverDisplayName } from '@/src/utils/auth/defaultServer';
 
 type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseHome'>;
 
@@ -54,42 +50,12 @@ export function useShowcaseLink(options?: {
   onOpenSource?: (source: ShowcaseSourceParams) => void;
 }) {
   const { t } = useTranslation();
-  const db = useDrizzle();
   const navigation = useNavigation<Navigation>();
-  const [servers, setServers] = useState<ServerSelect[]>([]);
-  const [visited, setVisited] = useState<GuestServerSelect[]>([]);
+  const { servers, guestServers } = useShowcaseSources();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   /** Something the server answered that the text itself did not show: it is down, or has no public site. */
   const [refusal, setRefusal] = useState<string | null>(null);
-
-  // The servers are read again whenever the screen comes back: one may have been registered meanwhile.
-  useFocusEffect(
-    useCallback(() => {
-      createServerService(db)
-        .getAllServers()
-        .then(setServers)
-        .catch((error) => logger.error('useShowcaseLink: failed to load the servers.', error));
-      createGuestServerService(db)
-        .getAllGuestServers()
-        .then(setVisited)
-        .catch((error) =>
-          logger.error('useShowcaseLink: failed to load the visited servers.', error),
-        );
-    }, [db]),
-  );
-
-  const guestServers = useMemo(
-    () =>
-      visited.filter(
-        (guest) =>
-          !isDefaultServerUrl(guest.url) &&
-          !servers.some(
-            (server) => normalizeServerUrl(server.url) === normalizeServerUrl(guest.url),
-          ),
-      ),
-    [visited, servers],
-  );
 
   const resolved = useMemo(() => resolveShowcaseLink(text, servers), [text, servers]);
 

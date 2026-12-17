@@ -11,6 +11,8 @@ interface NewsPostRowProps {
   coverUrl: string | null;
   /** Whether this viewer may react (a signed-in account on a registered server). */
   canReact: boolean;
+  /** The server this post came from, in the byline, when the feed mixes servers. */
+  serverName?: string;
   onPress: () => void;
   onReact?: (reaction: PostReaction) => void;
 }
@@ -38,6 +40,7 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   post,
   coverUrl,
   canReact,
+  serverName,
   onPress,
   onReact,
 }) => {
@@ -66,7 +69,7 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
           </Text>
         ) : null}
         <Text style={[styles.bylineText, { color: colors.textSecondary }]} numberOfLines={1}>
-          {`${post.author.username}#${post.author.tag} · ${date}`}
+          {`${post.author.username}#${post.author.tag} · ${date}${serverName ? ` · ${serverName}` : ''}`}
         </Text>
         {post.isEdited ? (
           <Text style={[styles.bylineText, { color: colors.textSecondary }]}>

@@ -1,0 +1,181 @@
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
+import ShowcaseNewsBrowseScreen from '@/src/screens/showcase/ShowcaseNewsBrowseScreen';
+
+const mockNavigate = jest.fn();
+const mockListTimeline = jest.fn();
+const mockListNews = jest.fn();
+const mockMarkSeen = jest.fn();
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+}));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: (...args: unknown[]) => mockNavigate(...args) }),
+}));
+jest.mock('@/src/theme', () => {
+  const actual = jest.requireActual('@/src/theme');
+  const mockColors = {
+    primary: '#0000ff',
+    onPrimary: '#ffffff',
+    text: '#111111',
+    textSecondary: '#555555',
+    background: '#ffffff',
+    surface: '#f5f5f5',
+    border: '#cccccc',
+    error: '#ff0000',
+  };
+  return {
+    ...actual,
+    useTheme: () => ({ isDarkMode: false, setTheme: jest.fn(), colors: mockColors }),
+  };
+});
+jest.mock('@/src/hooks/nav/useScreenHeader', () => ({ useScreenHeader: () => {} }));
+jest.mock('@/src/hooks/nav/useBackButtonHandler', () => ({ useBackButtonHandler: () => {} }));
+jest.mock('@/src/hooks/ui/useDebouncedValue', () => ({
+  useDebouncedValue: (value: unknown) => value,
+}));
+jest.mock('@/src/hooks/news/useUnseenNewsProbe', () => ({ useUnseenNewsProbe: () => {} }));
+jest.mock('@/src/state/ui/unseenNewsStore', () => ({
+  useUnseenNewsStore: (selector: (state: { markSeen: typeof mockMarkSeen }) => unknown) =>
+    selector({ markSeen: mockMarkSeen }),
+  useHasUnseenNews: () => false,
+}));
+jest.mock('@/src/services/api/apiClient', () => ({
+  getServerAccessToken: () => null,
+  isOfflineError: () => false,
+}));
+jest.mock('@/src/screens/showcase/useNewsPostCoverUrl', () => ({
+  useNewsPostCoverUrl: () => null,
+}));
+
+const serverA = { id: 'srv-1', name: 'Main', url: 'https://a.example' };
+const serverB = { id: 'srv-2', name: 'Backup', url: 'https://b.example' };
+
+jest.mock('@/src/screens/showcase/useShowcaseSources', () => ({
+  useShowcaseSources: () => ({ servers: [serverA, serverB], guestServers: [] }),
+  showcaseSourceKey: (source: { kind: string; server?: { id: string }; origin?: string }) =>
+    source.kind === 'server' ? `server:${source.server!.id}` : `guest:${source.origin}`,
+  showcaseSourcesOf: () => [
+    { kind: 'server', server: serverA },
+    { kind: 'server', server: serverB },
+    { kind: 'guest', origin: 'https://keres.me' },
+  ],
+}));
+
+jest.mock('@/src/services/api/ShowcaseApiService', () => ({
+  showcaseApiService: {
+    listTimeline: (...args: unknown[]) => mockListTimeline(...args),
+    listNews: (...args: unknown[]) => mockListNews(...args),
+    reactToPost: jest.fn(),
+  },
+}));
+
+const post = (id: string, username: string, publishedAt: string, kind = 'user') => ({
+  id,
+  kind,
+  title: `Post ${id}`,
+  excerpt: 'Excerpt.',
+  isNsfw: false,
+  publishedAt,
+  updatedAt: publishedAt,
+  isEdited: false,
+  author: { username, tag: username, avatarColor: null, avatarIcon: null, isAdmin: false },
+  cover: null,
+  attachmentCount: 0,
+  referencedStory: null,
+  reactions: {
+    counts: { like: 0, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+    total: 0,
+    mine: null,
+  },
+});
+
+const page = (items: ReturnType<typeof post>[]) => ({ items, total: items.length });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockListTimeline.mockImplementation(
+    (source: { kind: string; origin?: string; server?: { url: string } }) => {
+      const url = source.kind === 'server' ? source.server!.url : source.origin;
+      if (url === 'https://a.example') {
+        return Promise.resolve(page([post('p-a', 'ana', '2026-12-01T10:00:00Z')]));
+      }
+      if (url === 'https://b.example') {
+        return Promise.resolve(page([post('p-b', 'bob', '2026-12-02T10:00:00Z')]));
+      }
+      return Promise.resolve(page([]));
+    },
+  );
+  mockListNews.mockResolvedValue(page([]));
+});
+
+afterEach(() => cleanup());
+
+describe('ShowcaseNewsBrowseScreen', () => {
+  it('merges every server’s timeline newest first, each post naming its server', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-b');
+    await view.findByTestId('news-post-p-a');
+
+    const rows = view.getAllByTestId(/news-post-/).map((row) => row.props.testID);
+    expect(rows).toEqual(['news-post-p-b', 'news-post-p-a']);
+    expect(view.getByText(/Backup/)).toBeTruthy();
+    expect(view.getByText(/Main/)).toBeTruthy();
+    // Timeline is the first tab; News is behind its own.
+    expect(view.getByTestId('showcase-tab-timeline').props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(mockMarkSeen).toHaveBeenCalled();
+  });
+
+  it('opens a post on the server it came from', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await fireEvent.press(await view.findByTestId('news-post-p-a'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('ShowcasePostDetail', {
+      serverId: 'srv-1',
+      kind: 'user',
+      postId: 'p-a',
+    });
+  });
+
+  it('filters by who posted, and by server', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    await fireEvent.changeText(view.getByTestId('news-author-filter'), 'bob');
+    await waitFor(() => expect(view.queryByTestId('news-post-p-a')).toBeNull());
+    expect(view.getByTestId('news-post-p-b')).toBeTruthy();
+
+    await fireEvent.changeText(view.getByTestId('news-author-filter'), '');
+    await waitFor(() => expect(view.getByTestId('news-post-p-a')).toBeTruthy());
+    await fireEvent.press(view.getByTestId('news-filters-button'));
+    await fireEvent.press(view.getByTestId('news-server-filter-server:srv-1'));
+
+    await waitFor(() => expect(view.queryByTestId('news-post-p-a')).toBeNull());
+    expect(view.getByTestId('news-post-p-b')).toBeTruthy();
+  });
+
+  it('reads the official News on its own tab', async () => {
+    mockListNews.mockImplementation(
+      (source: { kind: string; origin?: string; server?: { url: string } }) => {
+        const url = source.kind === 'server' ? source.server!.url : source.origin;
+        return Promise.resolve(
+          page(
+            url === 'https://a.example'
+              ? [post('n-a', 'root', '2026-12-03T10:00:00Z', 'official')]
+              : [],
+          ),
+        );
+      },
+    );
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    await fireEvent.press(view.getByTestId('showcase-tab-news'));
+
+    expect(await view.findByTestId('news-post-n-a')).toBeTruthy();
+    expect(mockListNews).toHaveBeenCalled();
+  });
+});

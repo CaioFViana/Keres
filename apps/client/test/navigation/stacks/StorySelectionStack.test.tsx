@@ -109,9 +109,8 @@ jest.mock('@/src/screens/showcase/ShowcaseDocumentReaderScreen', () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock('@/src/screens/showcase/ShowcaseNewsHomeScreen', () => ({
-  __esModule: true,
-  default: () => null,
+jest.mock('@/src/hooks/news/useUnseenNewsProbe', () => ({
+  useUnseenNewsProbe: () => {},
 }));
 jest.mock('@/src/screens/showcase/ShowcaseNewsBrowseScreen', () => ({
   __esModule: true,

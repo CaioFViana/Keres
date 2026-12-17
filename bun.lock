@@ -242,6 +242,18 @@
         "zod",
       ],
     },
+    "packages/charon-drizzle-core": {
+      "name": "@keres/charon-drizzle-core",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/node": "^22.20.8",
+        "typescript": "5.9.3",
+      },
+      "peerDependencies": {
+        "@keres/charon": "0.1.0",
+        "drizzle-orm": ">=0.44.7 <0.46.0",
+      },
+    },
     "packages/charon-drizzle-mysql": {
       "name": "@keres/charon-drizzle-mysql",
       "version": "0.1.0",
@@ -254,6 +266,7 @@
       },
       "peerDependencies": {
         "@keres/charon": "0.1.0",
+        "@keres/charon-drizzle-core": "0.1.0",
         "drizzle-orm": ">=0.44.7 <0.46.0",
       },
     },
@@ -270,6 +283,7 @@
       },
       "peerDependencies": {
         "@keres/charon": "0.1.0",
+        "@keres/charon-drizzle-core": "0.1.0",
         "drizzle-orm": ">=0.44.7 <0.46.0",
       },
     },
@@ -286,6 +300,7 @@
       },
       "peerDependencies": {
         "@keres/charon": "0.1.0",
+        "@keres/charon-drizzle-core": "0.1.0",
         "drizzle-orm": ">=0.44.7 <0.46.0",
       },
     },
@@ -838,6 +853,8 @@
     "@keres/api": ["@keres/api@workspace:apps/api"],
 
     "@keres/charon": ["@keres/charon@workspace:packages/charon"],
+
+    "@keres/charon-drizzle-core": ["@keres/charon-drizzle-core@workspace:packages/charon-drizzle-core"],
 
     "@keres/charon-drizzle-mysql": ["@keres/charon-drizzle-mysql@workspace:packages/charon-drizzle-mysql"],
 

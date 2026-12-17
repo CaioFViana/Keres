@@ -36,7 +36,6 @@ import type {
 export * from './storyTimelineTypes';
 export {
   TIMELINE_EVENT_LANE_HEIGHT,
-  TIMELINE_HEADER_HEIGHT,
   TIMELINE_LABEL_PADDING,
   TIMELINE_LABEL_WIDTH,
   TIMELINE_PADDING,

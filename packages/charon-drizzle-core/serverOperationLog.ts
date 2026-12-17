@@ -8,24 +8,22 @@ import type {
   ServerOperationLogPort,
 } from '@keres/charon';
 import { and, asc, eq, inArray, max, sql } from 'drizzle-orm';
-import type { PgColumn } from 'drizzle-orm/pg-core';
-import type {
-  PostgresOperationLogConfig,
-  PostgresScopeConfig,
-  PostgresSyncDatabase,
-} from './config';
+import type { Column, Table } from 'drizzle-orm';
+import type { OperationLogConfig, ScopeConfig } from './config';
+import type { DrizzleDialectHooks, SyncDatabaseLike } from './dialect';
 import { columnKey, parsePayload, type RawJournalRow, type TransactionRunner } from './internal';
 
 /**
  * The server journal port over the same host table. Appends take the next per-scope version from
- * the scope counter (read-modify-write inside the caller's transaction, which the host serializes
- * per scope) and reject with `ScopeNotFoundError` when the scope row is absent.
+ * the scope counter (incremented through the dialect hook inside the caller's transaction, which
+ * the host serializes per scope) and reject with `ScopeNotFoundError` when the scope row is absent.
  */
-export function createServerOperationLog(
-  db: PostgresSyncDatabase,
-  config: PostgresOperationLogConfig,
-  scope: PostgresScopeConfig | undefined,
+export function createServerOperationLog<Db>(
+  db: SyncDatabaseLike,
+  config: OperationLogConfig<Table, Column>,
+  scope: ScopeConfig<Table, Column> | undefined,
   transaction: TransactionRunner,
+  hooks: DrizzleDialectHooks<Db>,
 ): ServerOperationLogPort {
   const { table, columns } = config;
 
@@ -89,16 +87,18 @@ export function createServerOperationLog(
   const requireServerColumn = <T>(column: T | undefined, name: string): T => {
     if (!column) {
       throw new Error(
-        `PostgresSyncAdapter: operationLog column '${name}' is not configured; the server journal port needs it.`,
+        `${hooks.label}: operationLog column '${name}' is not configured; the server journal port needs it.`,
       );
     }
     return column;
   };
 
+  const runnerOf = (uow?: unknown): SyncDatabaseLike => (uow as SyncDatabaseLike | undefined) ?? db;
+
   const readRows = async (
-    runner: PostgresSyncDatabase,
+    runner: SyncDatabaseLike,
     where: unknown,
-    options?: { limit?: number; columns?: Record<string, PgColumn> },
+    options?: { limit?: number; columns?: Record<string, Column> },
   ): Promise<RawJournalRow[]> => {
     const query = options?.columns
       ? runner.select(options.columns).from(table)
@@ -109,24 +109,14 @@ export function createServerOperationLog(
   };
 
   const appendIn = async (
-    runner: PostgresSyncDatabase,
+    runner: SyncDatabaseLike,
     entry: ServerLogEntry,
   ): Promise<AppliedLogEntry> => {
     let version: number;
     if (scope) {
-      // Atomic increment: safe even when the caller holds no per-scope lock.
-      const updated = (await runner
-        .update(scope.table)
-        .set({
-          [columnKey(scope.table, scope.lastOperationVersion)]:
-            sql`${scope.lastOperationVersion} + 1`,
-        } as never)
-        .where(eq(scope.id, entry.scopeId))
-        .returning({ value: scope.lastOperationVersion })) as unknown as Array<{
-        value: number;
-      }>;
-      if (!updated[0]) throw new ScopeNotFoundError(entry.scopeId);
-      version = Number(updated[0].value);
+      const next = await hooks.incrementScopeCounter(runner as unknown as Db, scope, entry.scopeId);
+      if (next === null) throw new ScopeNotFoundError(entry.scopeId);
+      version = next;
     } else {
       const rows = (await runner
         .select({ value: max(columns.operationVersion) })
@@ -168,8 +158,8 @@ export function createServerOperationLog(
 
   return {
     appendApplied(entry, uow) {
-      if (uow) return appendIn(uow as unknown as PostgresSyncDatabase, entry);
-      return transaction((unit) => appendIn(unit as unknown as PostgresSyncDatabase, entry));
+      if (uow) return appendIn(uow as unknown as SyncDatabaseLike, entry);
+      return transaction((unit) => appendIn(unit as unknown as SyncDatabaseLike, entry));
     },
 
     async findIdempotent(scopeId, clientOperationId, uow) {
@@ -177,7 +167,7 @@ export function createServerOperationLog(
         columns.clientOperationId,
         'clientOperationId',
       );
-      const runner = (uow as PostgresSyncDatabase | undefined) ?? db;
+      const runner = runnerOf(uow);
       const rows = await readRows(
         runner,
         and(eq(columns.scopeId, scopeId), eq(clientOperationIdColumn, clientOperationId)),
@@ -187,7 +177,7 @@ export function createServerOperationLog(
     },
 
     async readPage(input, uow) {
-      const runner = (uow as PostgresSyncDatabase | undefined) ?? db;
+      const runner = runnerOf(uow);
       const conditions = [
         eq(columns.scopeId, input.scopeId),
         sql`${columns.operationVersion} > ${input.afterVersion}`,
@@ -218,7 +208,7 @@ export function createServerOperationLog(
     },
 
     async maxVersion(scopeId, uow) {
-      const runner = (uow as PostgresSyncDatabase | undefined) ?? db;
+      const runner = runnerOf(uow);
       const rows = (await runner
         .select({ value: max(columns.operationVersion) })
         .from(table)
@@ -227,7 +217,7 @@ export function createServerOperationLog(
     },
 
     async findFirstOperation(scopeId, entityType, entityId, operationType, uow) {
-      const runner = (uow as PostgresSyncDatabase | undefined) ?? db;
+      const runner = runnerOf(uow);
       const rows = (await runner
         .select()
         .from(table)
@@ -245,7 +235,7 @@ export function createServerOperationLog(
     },
 
     async listForEntity(scopeId, entityType, entityId, uow) {
-      const runner = (uow as PostgresSyncDatabase | undefined) ?? db;
+      const runner = runnerOf(uow);
       const rows = (await runner
         .select()
         .from(table)
@@ -261,7 +251,7 @@ export function createServerOperationLog(
     },
 
     async maxVersionForEntity(scopeId, entityType, entityId, uow) {
-      const runner = (uow as PostgresSyncDatabase | undefined) ?? db;
+      const runner = runnerOf(uow);
       const rows = (await runner
         .select({ value: max(columns.operationVersion) })
         .from(table)
@@ -276,7 +266,7 @@ export function createServerOperationLog(
     },
 
     async listForCompaction(scopeId, uow) {
-      const runner = (uow as PostgresSyncDatabase | undefined) ?? db;
+      const runner = runnerOf(uow);
       const rows = (await runner
         .select({
           id: columns.id,
@@ -302,7 +292,7 @@ export function createServerOperationLog(
     },
 
     async squash(input, uow) {
-      const squashIn = async (runner: PostgresSyncDatabase): Promise<{ removed: number }> => {
+      const squashIn = async (runner: SyncDatabaseLike): Promise<{ removed: number }> => {
         let removed = 0;
         for (const run of input.runs) {
           const kept = await readRows(runner, eq(columns.id, run.keepId), { limit: 1 });
@@ -320,8 +310,8 @@ export function createServerOperationLog(
         }
         return { removed };
       };
-      if (uow) return squashIn(uow as unknown as PostgresSyncDatabase);
-      return transaction((unit) => squashIn(unit as unknown as PostgresSyncDatabase));
+      if (uow) return squashIn(uow as unknown as SyncDatabaseLike);
+      return transaction((unit) => squashIn(unit as unknown as SyncDatabaseLike));
     },
   };
 }

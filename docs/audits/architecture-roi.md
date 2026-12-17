@@ -152,7 +152,7 @@ client e `bun run knip` limpo.
 
 ### Duplicação entre cópias
 
-- [ ] 19. `packages/charon-drizzle-postgres/index.ts:64` e
+- [x] 19. `packages/charon-drizzle-postgres/index.ts:64` e
   `packages/charon-drizzle-postgres/serverOperationLog.ts:58` — 488 +
   298 linhas idênticas entre os três dialetos. Extrair núcleo
   parametrizado por dialeto.
@@ -308,5 +308,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 15 | `6e684079` | 2026-12-17 |
 | 16 | `228b492f` | 2026-12-17 |
 | 17 | `f92d7763` | 2026-12-17 |
-| 18 | _(este commit)_ | 2026-12-17 |
+| 18 | `68a821ec` | 2026-12-17 |
+| 19 | _(este commit)_ | 2026-12-17 |
 

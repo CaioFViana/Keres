@@ -25,6 +25,7 @@
   "dependencies": {},
   "peerDependencies": {
     "@keres/charon": "0.1.0",
+    "@keres/charon-drizzle-core": "0.1.0",
     "drizzle-orm": ">=0.44.7 <0.46.0"
   },
   "scripts": {

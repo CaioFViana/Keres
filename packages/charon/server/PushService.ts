@@ -13,24 +13,16 @@ import {
 } from './ConflictDetails';
 import type { HistoryCompaction } from './HistoryCompaction';
 import { findIdempotentHit } from './PushIdempotency';
-import { writtenPayload } from './PushEnvelope';
+import {
+  applyOperationInTransaction,
+  PushConflictError,
+  versionOf,
+  type PushHooks,
+} from './PushApply';
 import { ScopeAccessDeniedError } from './PullService';
 import type { ServerEntityHandlerPort, ServerEntityPolicyContext } from './ServerEntityHandler';
 
-/**
- * A refusal raised by the engine itself (ownership, stale base, duplicate id). Host handlers
- * throw their own conflict errors; `classifyError` maps those into the same shape.
- */
-export class PushConflictError extends Error {
-  constructor(
-    readonly reason: SyncConflict['reason'],
-    message: string,
-    readonly clientVersion?: number,
-    readonly serverVersion?: number,
-  ) {
-    super(message);
-  }
-}
+export { PushConflictError, type PushHooks } from './PushApply';
 
 /**
  * The batch exceeded the server's push cap, refused whole before any scope lookup or write.
@@ -60,71 +52,6 @@ export type PushHookError =
     }
   | { kind: 'limit'; message: string }
   | { kind: 'validation'; message: string };
-
-/**
- * Host policy the engine must not reinvent, called at the exact points the current protocol
- * checks them. Every hook is optional; an absent hook is a passed check.
- */
-export interface PushHooks {
-  /** Pre-transaction refusal (a host content/policy guard). Returned, becoming an `unauthorized`. */
-  beforeApply?(args: {
-    update: SyncOperation;
-    userId: string;
-    scopeId: string;
-  }): Promise<{ reason: SyncConflict['reason']; message: string } | undefined>;
-  /** A create or restore must fit the caller's plan before it writes (inside the transaction). */
-  assertCreateRoom?(args: {
-    handler: ServerEntityHandlerPort;
-    update: SyncOperation;
-    userId: string;
-    scopeId: string;
-    uow?: UnitOfWork;
-  }): Promise<void>;
-  /** Storage-style quota over the written content (create and update, inside the transaction). */
-  assertQuota?(args: {
-    update: SyncOperation;
-    currentEntity: SyncValues | undefined;
-    userId: string;
-    scopeId: string;
-  }): Promise<void>;
-  /** Refuses a row that would duplicate a live row of another id (inside the transaction). */
-  refuseTwin?(args: {
-    handler: ServerEntityHandlerPort;
-    update: SyncOperation;
-    scopeId: string;
-    candidate: SyncValues;
-    uow?: UnitOfWork;
-  }): Promise<void>;
-  /** Runs in the transaction after the write, before the log append (for example renumbering). */
-  afterWrite?(args: { update: SyncOperation; scopeId: string; uow?: UnitOfWork }): Promise<void>;
-  /** Runs after the operation committed (for example collecting replaced media bytes). */
-  afterCommit?(args: {
-    update: SyncOperation;
-    currentEntity: SyncValues | undefined;
-    scopeId: string;
-    userId: string;
-  }): Promise<void>;
-  /** The batch wrote something: notify the world (for example a realtime broadcast). */
-  onAppliedBatch?(args: {
-    scopeId: string;
-    userId: string;
-    appliedCount: number;
-    maxOperationVersion: number;
-  }): void;
-  /** After the batch, with the updates that actually wrote (for example derived-row repairs). */
-  afterBatch?(args: {
-    scopeId: string;
-    userId: string;
-    writtenUpdates: SyncOperation[];
-  }): Promise<void>;
-  /** A plan limit refused an operation; the host may audit it (throttled by the host). */
-  onLimitExceeded?(args: {
-    userId: string;
-    scopeId: string;
-    entity: string;
-    message: string;
-  }): void;
-}
 
 export interface PushServiceDeps {
   readonly policy: PolicyPort;
@@ -171,9 +98,6 @@ export interface PushServiceDeps {
   readonly compaction?: HistoryCompaction;
   readonly logger?: LoggerPort;
 }
-
-const versionOf = (row: SyncValues | undefined): number | undefined =>
-  typeof row?.version === 'number' ? (row.version as number) : undefined;
 
 /**
  * Write side of the sync protocol. For each pushed element, in order: validate it on its own,
@@ -332,18 +256,18 @@ export class PushService {
         continue;
       }
 
-      let currentEntity: SyncValues | undefined;
+      const holder: { currentEntity: SyncValues | undefined } = { currentEntity: undefined };
 
       /** Context the conflict screen uses to build the side-by-side comparison. */
       const conflictContext = (): Partial<SyncConflict> => ({
-        serverEntity: currentEntity ? serializeSyncEntity(currentEntity) : null,
+        serverEntity: holder.currentEntity ? serializeSyncEntity(holder.currentEntity) : null,
         attemptedChanges:
           update.type === 'create'
             ? update.data
             : update.type === 'update'
               ? update.changes
               : undefined,
-        serverVersion: versionOf(currentEntity),
+        serverVersion: versionOf(holder.currentEntity),
         clientVersion:
           update.type === 'update'
             ? typeof update.changes?.version === 'number'
@@ -371,168 +295,26 @@ export class PushService {
         // that, a failure between the two steps (say, the process dying) left the entity changed but
         // invisible to other clients, and a resend of the same operation by the very client that originated
         // it hit a false `version_conflict` against its own work. Handlers receive this `tx` explicitly.
-        await this.deps.transactions.run(async (tx) => {
-          // One operation of a scope at a time: a no-op write takes the scope row's lock, so two
-          // pushes cannot both find no live twin and then both insert one - the second waits
-          // and is refused as a duplicate.
-          await this.deps.lockScope?.(scopeId, tx);
-
-          // A read inside the transaction: the create-vs-alreadyApplied / not_found decision has to see the
-          // same row the write is going to touch.
-          currentEntity = await handler.findById(entityId, tx);
-
-          if (currentEntity && typeof handler.belongsToScope !== 'function') {
-            // Fail closed: a handler that cannot prove which scope its rows belong to is
-            // refused, never trusted. Forgotten before refusing, like the refusal below, so
-            // the conflict response cannot echo a row the caller may not read.
-            currentEntity = undefined;
-            throw new PushConflictError(
-              'unauthorized',
-              `Sync handler for ${update.entity} declares no belongsToScope check; refusing to touch its rows.`,
-            );
-          }
-
-          if (
-            currentEntity &&
-            handler.belongsToScope &&
-            !handler.belongsToScope(currentEntity, scopeId)
-          ) {
-            // Forgotten before refusing: the conflict response carries `serverEntity`, and a row
-            // of a scope the caller may not read must never leave through it.
-            currentEntity = undefined;
-            throw new PushConflictError(
-              'unauthorized',
-              `Entity ${entityId} does not belong to scope ${scopeId}.`,
-            );
-          }
-
-          if (currentEntity) {
-            handler.assertEntityMutationAllowed?.({ ...policyContext, currentEntity });
-          }
-
-          if (update.type === 'create') {
-            if (currentEntity) {
-              const createData = update.data ?? {};
-              // The entity may have changed since its creation, so its current row is not always
-              // the correct reference for a retried create. The server's operation log preserves
-              // the original accepted create payload and is the authoritative idempotency record.
-              const recordedCreate = await this.deps.operationLog.findFirstOperation(
-                scopeId,
-                update.entity,
-                entityId,
-                'create',
-                tx,
-              );
-              const matchesCurrent =
-                handler.createPayloadMatches?.(currentEntity, createData) ?? false;
-              const matchesRecordedCreate =
-                !!recordedCreate &&
-                (handler.createPayloadMatches?.(
-                  (recordedCreate.payload ?? {}) as SyncValues,
-                  createData,
-                ) ??
-                  false);
-              if (!matchesCurrent && !matchesRecordedCreate) {
-                throw new PushConflictError(
-                  'validation',
-                  `An entity with ID ${entityId} already exists with different data.`,
-                );
-              }
-              // The recorded row's own version: the echo check on the client keys on it, and a
-              // fresher number would mask whatever operation actually sits there. Zero when no
-              // recorded row exists (the row came from outside sync): no pull ever carries 0.
-              alreadyAppliedVersion = recordedCreate?.operationVersion ?? 0;
-            } else {
-              await hooks.assertCreateRoom?.({ handler, update, userId, scopeId, uow: tx });
-              await hooks.assertQuota?.({ update, currentEntity, userId, scopeId });
-              await hooks.refuseTwin?.({
-                handler,
-                update,
-                scopeId,
-                candidate: { ...(update.data ?? {}), id: entityId },
-                uow: tx,
-              });
-              await handler.create(update, { userId, scopeId, database: tx });
-            }
-          } else if (update.type === 'update') {
-            if (!currentEntity) {
-              throw new PushConflictError(
-                'not_found',
-                `${update.entity} with ID ${entityId} does not exist on the server.`,
-              );
-            }
-            const changes = (update.changes ?? {}) as Record<string, unknown>;
-            // A restore brings a row back into every count a create is held to; skipping the
-            // check let delete, create new, restore the old go past any plan ceiling.
-            const restoring = handler.isDeletedRow(currentEntity) && changes.isDeleted === false;
-            if (restoring) {
-              await hooks.assertCreateRoom?.({ handler, update, userId, scopeId, uow: tx });
-            }
-            // Restored, or re-keyed, a row may become what a live row of another id already is.
-            const stillDeleted = handler.isDeletedRow(currentEntity) && !restoring;
-            if (
-              !stillDeleted &&
-              (restoring || (handler.naturalKey ?? []).some((field) => field in changes))
-            ) {
-              await hooks.refuseTwin?.({
-                handler,
-                update,
-                scopeId,
-                candidate: { ...serializeSyncEntity(currentEntity), ...changes, id: entityId },
-                uow: tx,
-              });
-            }
-            await hooks.assertQuota?.({ update, currentEntity, userId, scopeId });
-            await handler.update(update, currentEntity, {
-              userId,
-              scopeId,
-              database: tx,
-            });
-          } else if (update.type === 'delete') {
-            if (!currentEntity || handler.isDeletedRow(currentEntity)) {
-              // Deleting something the server does not have - or already tombstoned - is the
-              // desired outcome, not an error, and logging it again would only churn versions.
-              alreadyAppliedVersion = 0;
-            } else {
-              const deleteUpdate =
-                handler.prepareDelete?.({ ...policyContext, currentEntity }, update) ?? update;
-              await handler.delete(deleteUpdate, currentEntity, {
-                userId,
-                scopeId,
-                database: tx,
-              });
-            }
-          }
-
-          if (alreadyAppliedVersion !== null) return;
-
-          // Positions follow ranks: a row that arrived, left, moved or was re-ranked renumbers
-          // its container here, in the same transaction, without touching any row's version.
-          await hooks.afterWrite?.({ update, scopeId, uow: tx });
-
-          // The entity's version *after* the operation, read back so the client knows which base its next
-          // edits rest on.
-          const entityAfter = await handler.findById(entityId, tx).catch(() => undefined);
-          const logged = await this.deps.appendOperationLog(
+        const outcome = await this.deps.transactions.run(async (tx) =>
+          applyOperationInTransaction(
             {
-              scopeId,
-              userId,
+              deps: this.deps,
+              handler,
+              hooks,
+              policyContext,
               update,
               entityId,
-              entityVersion: versionOf(entityAfter),
-              payload: writtenPayload(
-                handler,
-                update,
-                currentEntity,
-                entityAfter,
-                userId,
-                this.deps.scopeColumnName,
-              ),
+              scopeId,
+              userId,
+              holder,
             },
             tx,
-          );
-          writeResult = { logged, entityAfter };
-        });
+          ),
+        );
+        alreadyAppliedVersion = outcome.alreadyAppliedVersion;
+        if (outcome.alreadyAppliedVersion === null) {
+          writeResult = { logged: outcome.logged!, entityAfter: outcome.entityAfter };
+        }
       } catch (error) {
         const classified = this.classify(error);
         if (classified?.kind === 'limit') {
@@ -573,7 +355,7 @@ export class PushService {
           const changedFields =
             classified.reason === 'version_conflict' &&
             update.type === 'update' &&
-            currentEntity &&
+            holder.currentEntity &&
             typeof clientVersion === 'number'
               ? await getChangedFieldsSinceVersion(
                   this.deps.operationLog,
@@ -587,7 +369,7 @@ export class PushService {
           const entityOperationVersion =
             classified.reason === 'version_conflict' &&
             (update.type === 'update' || update.type === 'delete') &&
-            currentEntity
+            holder.currentEntity
               ? await getEntityLastOperationVersion(
                   this.deps.operationLog,
                   scopeId,
@@ -602,7 +384,9 @@ export class PushService {
             ...(classified.existing
               ? {
                   serverEntity: serializeSyncEntity(classified.existing),
-                  ...(currentEntity ? { ownEntity: serializeSyncEntity(currentEntity) } : {}),
+                  ...(holder.currentEntity
+                    ? { ownEntity: serializeSyncEntity(holder.currentEntity) }
+                    : {}),
                 }
               : {}),
             clientVersion,
@@ -653,7 +437,7 @@ export class PushService {
         applied.push({
           clientOperationId: update.clientOperationId,
           operationVersion: alreadyAppliedVersion,
-          entityVersion: versionOf(currentEntity),
+          entityVersion: versionOf(holder.currentEntity),
           entity: update.entity,
           entityId,
         });
@@ -663,8 +447,8 @@ export class PushService {
       const { logged, entityAfter } = writeResult!;
       // Only now that the operation committed: collecting inside the transaction both reads stale
       // state and risks deleting bytes a rollback would resurrect the reference of. `currentEntity`
-      // is still the pre-operation row here.
-      await hooks.afterCommit?.({ update, currentEntity, scopeId, userId });
+      // is still the pre-operation row here (the holder's).
+      await hooks.afterCommit?.({ update, currentEntity: holder.currentEntity, scopeId, userId });
       lastOperationVersion = logged.operationVersion;
       applied.push({
         clientOperationId: update.clientOperationId,

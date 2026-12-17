@@ -4,19 +4,10 @@ import {
   withoutDerivedPosition as stripDerivedPositionValue,
   type ArrangedMap,
 } from '../core/arranged';
-import {
-  findContestedFields,
-  isFoldableDuplicate,
-  mergeLocalOperationPayloads,
-} from '../core/conflict';
-import { deriveBaseVersion, detailOf, syncEntityKey } from '../core/operationLog';
+import { isFoldableDuplicate } from '../core/conflict';
+import { detailOf, syncEntityKey } from '../core/operationLog';
 import type { ClientDatabasePort, LocalOperationRow } from '../ports/ClientDatabasePort';
-import type {
-  SyncCreateOperation,
-  SyncDeleteOperation,
-  SyncOperation,
-  SyncUpdateOperation,
-} from '../protocol/SyncOperation';
+import type { SyncOperation } from '../protocol/SyncOperation';
 import { MAX_SYNC_BATCH_SIZE } from '../protocol/limits';
 import type { SyncConflict } from '../protocol/SyncResults';
 import type { PushResponse } from '../protocol/Transport';
@@ -28,6 +19,10 @@ import {
   onlyMissingReference,
   waitingOperationIds,
 } from './PushRefusals';
+import { tryBuildSyncOperation } from './PushEnvelope';
+import { quarantineUnpushableOperation } from './PushQuarantine';
+import { rebasePendingOperations } from './PushRebase';
+import { settleRefusedEntity } from './PushRefusalSettlement';
 
 /** Host hooks for the refusals whose mechanics are entity-specific. */
 export interface SyncPushOptions {
@@ -140,7 +135,7 @@ export class SyncPush {
       const pending = await this.getPushableOperations();
       const mapped: { op: LocalOperationRow; update: SyncOperation }[] = [];
       for (const op of pending) {
-        const built = this.tryBuildSyncOperationFromLocalOp(op);
+        const built = tryBuildSyncOperation(op, this.options, this.context.logger);
         if (built.update) {
           mapped.push({ op, update: built.update });
         } else {
@@ -148,7 +143,7 @@ export class SyncPush {
           // can discard, instead of sitting unsynced forever in silence. Leaving the queue counts
           // as progress, so the loop below keeps draining the remaining valid ops.
           try {
-            await this.quarantineUnpushableOperation(op, built.reason);
+            await quarantineUnpushableOperation(this.context, op, built.reason);
           } catch (quarantineError) {
             // The conflicted mark may already have committed while the conflict row did not: the
             // op would sit out of every future queue with no conflict to resolve it, so release
@@ -235,163 +230,6 @@ export class SyncPush {
   }
 
   /**
-   * Builds the envelope, or explains why the op can never go to the server. The reason feeds the
-   * visible quarantine in `pushPendingOperations`; this never throws, so one corrupted row cannot
-   * abort the push of every other pending op.
-   *
-   * The built envelope is checked against the same shared schema the server applies. A server that
-   * validates the batch as a whole answers one malformed operation with a 422 for ALL of them - on
-   * every retry - so an envelope it would refuse is quarantined here instead of sent.
-   */
-  private tryBuildSyncOperationFromLocalOp(
-    op: LocalOperationRow,
-  ): { update: SyncOperation; reason: null } | { update: null; reason: string } {
-    const built = this.buildSyncOperationFromLocalOp(op);
-    if (!built.update) return built;
-    const reason = this.options.validateOperation?.(built.update) ?? null;
-    if (!reason) return built;
-    this.context.logger.warn(reason);
-    return { update: null, reason };
-  }
-
-  private buildSyncOperationFromLocalOp(
-    op: LocalOperationRow,
-  ): { update: SyncOperation; reason: null } | { update: null; reason: string } {
-    let payloadData: Record<string, unknown> | null = null;
-    try {
-      const parsed: unknown = JSON.parse(op.payload);
-      if (parsed && typeof parsed === 'object') payloadData = parsed as Record<string, unknown>;
-    } catch {
-      payloadData = null;
-    }
-    if (!payloadData) {
-      const reason =
-        `Local ${op.operationType} of ${op.entityType} ${op.entityId} has a corrupted payload ` +
-        `that cannot be parsed, so it can never be pushed.`;
-      this.context.logger.warn(reason);
-      return { update: null, reason };
-    }
-    const baseVersion = deriveBaseVersion(payloadData);
-
-    if (
-      (op.operationType === 'update' || op.operationType === 'delete') &&
-      typeof baseVersion !== 'number'
-    ) {
-      const reason =
-        `Local ${op.operationType} of ${op.entityType} ${op.entityId} has no version in its ` +
-        `payload, so the server would reject it as invalid.`;
-      this.context.logger.warn(reason);
-      return { update: null, reason };
-    }
-    if (op.operationType === 'create' && !op.entityId) {
-      const reason = `Local create of ${op.entityType} has no entity id, so the server could never accept it.`;
-      this.context.logger.warn(reason);
-      return { update: null, reason };
-    }
-
-    const baseUpdate: Omit<SyncOperation, 'type'> = {
-      entity: op.entityType,
-      id: op.entityId,
-      version: baseVersion,
-      operationTime: op.createdAt.toISOString(),
-      clientOperationId: op.id,
-    };
-
-    const filteredPayloadData: Record<string, unknown> = { ...payloadData };
-    delete filteredPayloadData.createdAt;
-    delete filteredPayloadData.updatedAt;
-    delete filteredPayloadData.deletedAt;
-    delete filteredPayloadData.scopeId;
-    if (this.options.scopeColumnName && this.options.scopeColumnName !== 'scopeId') {
-      delete filteredPayloadData[this.options.scopeColumnName];
-    }
-
-    switch (op.operationType) {
-      case 'create':
-        return {
-          update: {
-            ...baseUpdate,
-            type: 'create',
-            data: filteredPayloadData,
-          } as SyncCreateOperation,
-          reason: null,
-        };
-      case 'update':
-        return {
-          update: {
-            ...baseUpdate,
-            type: 'update',
-            changes: {
-              ...filteredPayloadData,
-              version: baseVersion,
-            },
-          } as SyncUpdateOperation,
-          reason: null,
-        };
-      case 'delete':
-        return {
-          update: {
-            ...baseUpdate,
-            type: 'delete',
-          } as SyncDeleteOperation,
-          reason: null,
-        };
-      default: {
-        const reason = `Local operation ${op.id} has an unknown type '${op.operationType}' this client cannot push.`;
-        this.context.logger.warn(reason);
-        return { update: null, reason };
-      }
-    }
-  }
-
-  /**
-   * Parks an op that can never be pushed as a visible `validation` conflict. The direct update takes
-   * it out of the push queue even if the conflict service is stubbed; `recordConflict` marks it too
-   * and surfaces it on the review sheet, where keep-server/dismiss abandons the op - so this is never
-   * a silent loss, only a decision handed to the user.
-   */
-  private async quarantineUnpushableOperation(
-    op: LocalOperationRow,
-    reason: string,
-  ): Promise<void> {
-    let localValues: Record<string, unknown> = {};
-    let unparseable = false;
-    try {
-      const parsed: unknown = JSON.parse(op.payload);
-      if (parsed && typeof parsed === 'object') {
-        localValues = { ...(parsed as Record<string, unknown>) };
-      } else {
-        unparseable = true;
-      }
-    } catch {
-      unparseable = true;
-    }
-    // A row can carry an operation type this build does not know; the conflict still needs one of
-    // the valid kinds, and `update` is the neutral fallback.
-    const localOperationType =
-      op.operationType === 'create' ||
-      op.operationType === 'update' ||
-      op.operationType === 'delete'
-        ? op.operationType
-        : 'update';
-
-    await this.database.setConflictState(op.id, 'conflicted');
-    await this.context.conflictService().recordConflict({
-      scopeId: this.context.scopeId()!,
-      entityType: op.entityType,
-      entityId: op.entityId,
-      reason: 'validation',
-      localOperationType,
-      localOperationIds: [op.id],
-      localValues,
-      serverValues: null,
-      clientVersion: deriveBaseVersion(localValues) ?? null,
-      serverVersion: null,
-      message: unparseable ? `${reason} The stored payload could not be parsed.` : reason,
-    });
-  }
-
-  /**
    * Local operations that can go to the server: not yet synchronized and with no pending conflict.
    * Excluding the conflicted ones is what stops the cycle from resending forever an operation the server
    * has already refused.
@@ -412,57 +250,11 @@ export class SyncPush {
     return this.database.readPendingForEntity(this.context.scopeId()!, entityType, entityId);
   }
 
-  /**
-   * Rewrites the base of the pending local operations to the version the entity holds now, chaining them
-   * (the first rests on the new version, the second on the following one, and so on) so the server accepts
-   * them in sequence.
-   */
   public async rebasePendingOperations(
     pendingLocalOps: LocalOperationRow[],
     newEntityVersion?: number,
   ): Promise<void> {
-    if (typeof newEntityVersion !== 'number') {
-      return;
-    }
-
-    let base = newEntityVersion;
-    let rebased = 0;
-    for (const op of pendingLocalOps) {
-      let payload: Record<string, unknown> | null = null;
-      try {
-        const parsed: unknown = JSON.parse(op.payload);
-        if (parsed && typeof parsed === 'object') payload = parsed as Record<string, unknown>;
-      } catch {
-        payload = null;
-      }
-      if (!payload) {
-        // A corrupted op cannot be rebased; the push quarantines it visibly instead. Skipping it
-        // here - without advancing the chain, since it will never push - keeps one bad row from
-        // aborting the rebase of every other op on the entity.
-        this.context.logger.warn(
-          `Skipping rebase of local operation ${op.id}: payload cannot be parsed.`,
-        );
-        continue;
-      }
-      // The engine derives the base as `payload.version - 1`, so we write base + 1.
-      payload.version = base + 1;
-      await this.database.setPayload(op.id, payload);
-      base += 1;
-      rebased += 1;
-    }
-
-    // Restore the optimistic invariant (row version = last base + 1): the merge wrote the
-    // server's version into the row, but the rebased operations will advance the server past
-    // it on push. Without this the next edit bases itself on the stale version and conflicts
-    // spuriously. All operations here belong to one entity, so the row follows the chain's
-    // end (skipped ops excluded - they will never push); an entity this build does not store
-    // has no row to advance.
-    const first = pendingLocalOps[0];
-    if (first) {
-      await this.database.writeEntityFields(first.entityType, first.entityId, {
-        version: newEntityVersion + rebased,
-      });
-    }
+    await rebasePendingOperations(this.context, pendingLocalOps, newEntityVersion);
   }
 
   /**
@@ -634,149 +426,24 @@ export class SyncPush {
 
   /**
    * Turns the server's refusals of one entity into a silent merge (returns true) or a pending
-   * conflict. Runs under the op-log lock (see `applyPushResult`).
+   * conflict. Runs under the op-log lock (see `applyPushResult`). The settlement itself lives
+   * in `PushRefusalSettlement.ts`.
    */
   private async settleRefusedEntity(
     entityType: string,
     entityId: string,
     group: SyncConflict[],
   ): Promise<boolean> {
-    const first = group[0]!;
-    // Refused only because an earlier operation on the entity in the same batch was (the server
-    // sends no snapshot then): nothing about the entity was judged, so there is nothing to decide.
-    // The operations stay queued and go again once the earlier one settles. Recorded as a conflict,
-    // the missing snapshot would read as "the server does not have it" and delete the entity here.
-    if (group.every((conflict) => isBatchSkip(conflict))) return true;
-    // Every *unaccepted* local operation for that entity goes into the decision, not only the one the
-    // server cited: following ones rested on the refused base. Accepted operations were already marked
-    // synchronized, so they never come back into a conflict (a row synced and conflicted at once would
-    // leave the local log internally contradictory).
-    const relatedOps = (await this.getUnsyncedOperationsForEntity(entityType, entityId)).filter(
-      (op) => op.conflictState === null,
-    );
-    const localOperationType = relatedOps.some((op) => op.operationType === 'delete')
-      ? 'delete'
-      : relatedOps.some((op) => op.operationType === 'create')
-        ? 'create'
-        : 'update';
-    const localValues =
-      relatedOps.length > 0
-        ? mergeLocalOperationPayloads(relatedOps)
-        : first.attemptedChanges || {};
-
-    // Only a move of a row the server deleted: the deletion loses nothing of it, so it is accepted
-    // as it stands - asking where to put something gone decides nothing.
-    if (
-      first.reason === 'deleted_on_server' &&
-      localOperationType === 'update' &&
-      relatedOps.length > 0 &&
-      this.isMoveOnly(entityType, localValues)
-    ) {
-      await this.database.markAbandoned(relatedOps.map((op) => op.id));
-      const tombstone = this.database.entityColumns(
-        entityType,
-        this.withoutDerivedPosition(entityType, first.serverEntity ?? {}),
-      );
-      await this.database.writeEntityFields(entityType, entityId, {
-        ...tombstone,
-        isDeleted: true,
-        ...(typeof first.serverVersion === 'number' ? { version: first.serverVersion } : {}),
-      });
-      return true;
-    }
-
-    // `version_conflict` only says the base that was read went stale, not that both sides changed the same
-    // fields - `checkVersionConflict` on the server compares only the version number (see
-    // `BaseSyncEntityHandler.ts`). If no field is genuinely disputed, merging silently and rebasing the
-    // pending operation is the same thing `reconcileRemoteUpdate` already does on the pull path; without
-    // this, editing different fields of the same record in two places always became a decision for the
-    // user, with nothing to decide. Restricted to an `update` with the entity still alive on the server - a
-    // deleted entity arrives with `reason: 'deleted_on_server'`, never `'version_conflict'` (checked
-    // earlier, in `BaseSyncEntityHandler.update()` itself), so this never merges over a deletion.
-    //
-    // Important: `contestedFields` here must NOT come from `findContestedFields(localValues,
-    // first.serverEntity)` as on the pull path. There, `remoteValues` is only the delta of ONE specific
-    // remote operation, so comparing against `localValues` correctly answers "did the server change this
-    // field too?". Here `first.serverEntity` is the whole current row - the value of a field the client
-    // itself is editing always "looks" different from the new value, whether the server touched it or not,
-    // which would make every edited field look disputed. `first.changedFields` (populated by the server
-    // from its own operation history - see `SyncService.getChangedFieldsSinceVersion`) is the real delta:
-    // the fields that changed *since the version the client read*. Without it (an old server, a response
-    // without that field), there is no way to prove there is no real dispute - the safe move is not to
-    // merge, and to leave it as a conflict as usual.
-    //
-    // Before any of that: a client already holding the operation that last wrote the entity has seen
-    // every change to its fields - the base is behind only in version bookkeeping (see
-    // `entityOperationVersion`), so nothing is contested and a deletion rebases just the same.
-    const seenEveryChange =
-      first.reason === 'version_conflict' &&
-      typeof first.entityOperationVersion === 'number' &&
-      localOperationType !== 'create' &&
-      (await this.lastServerOperationOf(entityType, entityId)) >= first.entityOperationVersion;
-    if (
-      first.reason === 'version_conflict' &&
-      first.serverEntity &&
-      (seenEveryChange || (localOperationType === 'update' && first.changedFields))
-    ) {
-      // A field is only genuinely disputed if (a) somebody else touched it since the client's base AND (b)
-      // the value the client wants to write really does differ from what is there now - the second part is
-      // what was missing: taking "changedFields" alone reconflicts whenever the final value coincides by
-      // chance (both sides renaming to the same text, say), even with nothing actually to decide.
-      // `findContestedFields` already does the tolerant value comparison the rest of the system uses.
-      // A place is never disputed: this device's rank lands after the other and the last move pushed
-      // is the row's place everywhere.
-      const contestedFields = seenEveryChange
-        ? []
-        : findContestedFields(localValues, first.serverEntity).filter(
-            (field) => field !== 'rank' && first.changedFields!.includes(field),
-          );
-      if (contestedFields.length === 0) {
-        // Every field merges: the local edits are overlaid on the server's row. Writing the bare
-        // server row would clobber them in the local copy (the server's stale values winning
-        // visually) while the pending operation still carries them to the server, leaving the
-        // row and the server diverged after the push succeeds. The derived position is never
-        // written - it follows the rank.
-        const columns = this.database.entityColumns(
-          entityType,
-          this.withoutDerivedPosition(entityType, { ...first.serverEntity, ...localValues }),
-        );
-        if (Object.keys(columns).length > 0) {
-          await this.database.writeEntityFields(entityType, entityId, columns);
-        }
-        await this.rebasePendingOperations(relatedOps, first.serverVersion);
-        return true;
-      }
-    }
-
-    await this.context.conflictService().recordConflict({
-      scopeId: this.context.scopeId()!,
+    return settleRefusedEntity(
+      {
+        context: this.context,
+        isMoveOnly: (type, values) => this.isMoveOnly(type, values),
+        withoutDerivedPosition: (type, values) => this.withoutDerivedPosition(type, values),
+        getUnsyncedOperationsForEntity: (type, id) => this.getUnsyncedOperationsForEntity(type, id),
+      },
       entityType,
       entityId,
-      reason: first.reason,
-      localOperationType,
-      localOperationIds: relatedOps.map((op) => op.id),
-      localValues,
-      serverValues: first.serverEntity
-        ? this.withoutDerivedPosition(entityType, first.serverEntity)
-        : null,
-      clientVersion: first.clientVersion ?? null,
-      serverVersion: first.serverVersion ?? null,
-      message: group.map((conflict) => conflict.message).join(' | '),
-    });
-    return false;
+      group,
+    );
   }
-
-  /** The latest server operation on the entity this device holds - pulled, or its own acked. */
-  private async lastServerOperationOf(entityType: string, entityId: string): Promise<number> {
-    return this.database.maxServerVersionForEntity(this.context.scopeId()!, entityType, entityId);
-  }
-}
-
-/** A refusal passing no judgement on the entity: skipped behind an earlier refusal in the batch. */
-function isBatchSkip(conflict: SyncConflict): boolean {
-  return (
-    conflict.reason === 'version_conflict' &&
-    !conflict.serverEntity &&
-    typeof conflict.serverVersion !== 'number'
-  );
 }

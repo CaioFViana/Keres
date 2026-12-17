@@ -139,7 +139,7 @@ client e `bun run knip` limpo.
 - [x] 27. `apps/client/src/screens/enter-stack/account/AppSettingsScreen.tsx:254` —
   tela orquestra sequência de persistência sensível à ordem. Mover
   para um método de service.
-- [ ] 29. `apps/verification/src/pages/upload/uploadRoute.ts:121` — rota
+- [x] 29. `apps/verification/src/pages/upload/uploadRoute.ts:121` — rota
   orquestra gravar blob, marcar enviado e queimar token, e lê o store
   direto em outros pontos. Mover a sequência para o service da
   verification.
@@ -207,7 +207,7 @@ client e `bun run knip` limpo.
   pesado (`pako`/`fontkit`) via `manuscriptPdf`. Exilar atrás de
   subpath como docx/jszip e estender o teste de fronteiras.
   **Confiança menor: custo medido só pelo grafo de imports.**
-- [ ] 28. `apps/payments/src/routes.ts:373` — `POST /v1/subscriptions/due`
+- [x] 28. `apps/payments/src/routes.ts:373` — `POST /v1/subscriptions/due`
   devolve `{}` ignorando o corpo, e a capacidade nunca é anunciada.
   Implementar o devido ou remover endpoint e capacidade.
 - [ ] 31. `apps/site/src/api/landing.ts:122` — DTOs espelhados à mão
@@ -318,7 +318,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 25 | `cf1587ab` | 2026-12-17 |
 | 26 | `b9ceac8a` | 2026-12-17 |
 | 27 | `dfb68c3d` | 2026-12-17 |
-| 28 | `_(este commit)_` | 2026-12-17 |
+| 28 | `e4338ec6` | 2026-12-17 |
+| 29 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

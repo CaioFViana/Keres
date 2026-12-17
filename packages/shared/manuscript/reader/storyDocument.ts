@@ -23,8 +23,6 @@ export const StoryDocumentSpanSchema = z.object({
   italic: z.boolean().optional(),
   underline: z.boolean().optional(),
   strikethrough: z.boolean().optional(),
-  wavy: z.boolean().optional(),
-  shaky: z.boolean().optional(),
 });
 export type StoryDocumentSpan = z.infer<typeof StoryDocumentSpanSchema>;
 

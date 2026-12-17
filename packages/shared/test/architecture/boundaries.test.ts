@@ -95,4 +95,5 @@ describe('shared package boundaries', () => {
     expect(reached.size).toBeGreaterThan(100);
     expect(offenders(/^(docx|jszip)$/, [...reached])).toEqual([]);
   });
+
 });

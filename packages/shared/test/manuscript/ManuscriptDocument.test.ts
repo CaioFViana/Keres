@@ -174,25 +174,21 @@ describe('parseMarkdownToDocument', () => {
     ]);
   });
 
-  it('parses wavy and shaky marks', () => {
+  it('leaves caret and percent pairs as literal prose', () => {
     expect(parseMarkdownToDocument('A ^^wave^^ and %%shake%%.').blocks).toEqual([
+      paragraph('A ^^wave^^ and %%shake%%.'),
+    ]);
+    expect(parseMarkdownToDocument('^^**both**^^').blocks).toEqual([
       {
         kind: 'paragraph',
         spans: [
-          { text: 'A ', marks: [] },
-          { text: 'wave', marks: ['wavy'] },
-          { text: ' and ', marks: [] },
-          { text: 'shake', marks: ['shaky'] },
-          { text: '.', marks: [] },
+          { text: '^^', marks: [] },
+          { text: 'both', marks: ['bold'] },
+          { text: '^^', marks: [] },
         ],
       },
     ]);
-    expect(parseMarkdownToDocument('^^**both**^^').blocks).toEqual([
-      paragraph('both', ['bold', 'wavy']),
-    ]);
-    expect(parseMarkdownToDocument('^^unclosed').blocks).toEqual([paragraph('^^unclosed')]);
-    expect(parseMarkdownToDocument('\\^^literal\\^\\^').blocks).toEqual([paragraph('^^literal^^')]);
-    expect(stripMarkdownText('A ^^wave^^ %%shake%% end')).toBe('A wave shake end');
+    expect(stripMarkdownText('A ^^wave^^ %%shake%% end')).toBe('A ^^wave^^ %%shake%% end');
   });
 
   it('nests distinct markers', () => {

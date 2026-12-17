@@ -24,7 +24,7 @@
  * save round-trip and count in the text like the final output counts them.
  */
 
-export type ManuscriptMark = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'wavy' | 'shaky';
+export type ManuscriptMark = 'bold' | 'italic' | 'underline' | 'strikethrough';
 
 export type ManuscriptSpan = {
   text: string;
@@ -40,36 +40,23 @@ export type ManuscriptBlock =
 export type ManuscriptDocument = { blocks: ManuscriptBlock[] };
 
 /** Canonical mark order: sorting spans and (reversed) serialization nesting. */
-const MARK_ORDER: readonly ManuscriptMark[] = [
-  'bold',
-  'italic',
-  'underline',
-  'strikethrough',
-  'wavy',
-  'shaky',
-];
+const MARK_ORDER: readonly ManuscriptMark[] = ['bold', 'italic', 'underline', 'strikethrough'];
 
 const MARKER: Record<ManuscriptMark, string> = {
   bold: '**',
   italic: '*',
   underline: '__',
   strikethrough: '~~',
-  wavy: '^^',
-  shaky: '%%',
 };
 
 /** The marks written as a doubled character pair, keyed by that character. */
 const PAIR_MARK_BY_CHAR: Record<string, ManuscriptMark> = {
   _: 'underline',
   '~': 'strikethrough',
-  '^': 'wavy',
-  '%': 'shaky',
 };
 
 /** Serialization wraps outside-in in this order, so output is deterministic. */
 const SERIALIZE_OUTER_FIRST: readonly ManuscriptMark[] = [
-  'wavy',
-  'shaky',
   'strikethrough',
   'underline',
   'bold',
@@ -77,7 +64,7 @@ const SERIALIZE_OUTER_FIRST: readonly ManuscriptMark[] = [
 ];
 const SERIALIZE_INNER_FIRST: readonly ManuscriptMark[] = [...SERIALIZE_OUTER_FIRST].reverse();
 
-const ESCAPABLE = new Set(['\\', '*', '_', '~', '#', '^', '%']);
+const ESCAPABLE = new Set(['\\', '*', '_', '~', '#']);
 
 function sortMarks(marks: ManuscriptMark[]): ManuscriptMark[] {
   return [...new Set(marks)].sort((a, b) => MARK_ORDER.indexOf(a) - MARK_ORDER.indexOf(b));

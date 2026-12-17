@@ -62,10 +62,7 @@ describe('compileStoryDocument', () => {
     expect(hall.choices).toContainEqual({ i: 'c-key', text: 'Fetch the key', to: 'b' });
     expect(hall.blocks[0]).toMatchObject({
       kind: 'paragraph',
-      spans: expect.arrayContaining([
-        { text: 'hall', wavy: true },
-        { text: 'cold', shaky: true },
-      ]),
+      spans: [{ text: 'You stand in the ^^hall^^, %%cold%%.' }],
     });
     expect(document.choiceEffects['c-key']).toEqual([
       { effectType: 'itemGrant', itemId: 'key', triggerName: null },

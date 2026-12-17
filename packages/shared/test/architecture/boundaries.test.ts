@@ -68,8 +68,10 @@ describe('shared package boundaries', () => {
    * What `import { x } from '@keres/shared'` costs. A bundler that cannot prove a module is free of
    * side effects keeps everything the barrel re-exports, so a heavy library reachable from
    * `index.ts` is in every bundle that touches the package - the admin panel carried a word-processor
-   * writer (`docx`, `jszip`) for a user form. The modules that need them are imported by path
-   * instead: `manuscript/export` and `utils/storyZip`.
+   * writer (`docx`, `jszip`) for a user form, and the PDF writers dragged the font parser
+   * (`@pdf-lib/fontkit`) along the same way. The modules that need them are imported by path
+   * instead: `manuscript/export` and `utils/storyZip`. (`pako` itself still arrives through the
+   * sketch codec, which is core sketch persistence rather than a document writer.)
    */
   it('keeps the heavy libraries out of what the barrel reaches', () => {
     const resolveImport = (from: string, specifier: string): string | null => {
@@ -93,7 +95,7 @@ describe('shared package boundaries', () => {
     }
 
     expect(reached.size).toBeGreaterThan(100);
-    expect(offenders(/^(docx|jszip)$/, [...reached])).toEqual([]);
+    expect(offenders(/^(docx|jszip|@pdf-lib\/fontkit)$/, [...reached])).toEqual([]);
   });
 
   /**

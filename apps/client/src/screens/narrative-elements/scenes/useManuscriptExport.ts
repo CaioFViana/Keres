@@ -2,9 +2,7 @@ import {
   compileGamebookManuscript,
   compileLinearManuscript,
   countSongsPrintedWhole,
-  estimateManuscriptPages,
   isLooseScene,
-  type ManuscriptPageEstimate,
   type ManuscriptScene,
   type ManuscriptSizeAssessment,
   manuscriptSizeAssessment,
@@ -18,6 +16,10 @@ import {
 } from '@keres/shared';
 // From the module that holds it, not from `manuscript/export`: that one brings `docx` and `jszip` along.
 import { containsCjk } from '@keres/shared/manuscript/compile/export/manuscriptPdfFonts';
+import {
+  estimateManuscriptPages,
+  type ManuscriptPageEstimate,
+} from '@keres/shared/manuscript/compile/export/manuscriptPdf';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppAlert } from '@/src/state/ui/AppAlert';

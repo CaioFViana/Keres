@@ -111,9 +111,11 @@ client e `bun run knip` limpo.
 - [x] 53. `apps/api/src/services/entity-sync-handlers/BaseSyncEntityHandler.ts:1` —
   751 linhas misturando mecânica, OCC, sanitização e tabelas
   hardcoded que furam o registry. Separar e rotear tudo pelo registry.
-- [ ] 57. `apps/client/src/services/media/MediaFileService.ts:1` — 762
+- [x] 57. `apps/client/src/services/media/MediaFileService.ts:1` — 762
   linhas brutas que só passam pela métrica de linhas de código.
   Separar o arquivo ou contar linhas brutas no gate.
+  Feito: separado em `mediaStoragePaths`, `mediaMimeSniffing` e
+  `mediaThumbnails`; o service delega e mantém a API pública.
 - [ ] 58. `apps/client/src/navigation/stacks/StorySelectionStack.tsx:1` —
   668 linhas brutas perto do teto pelo mesmo caminho. Separar por
   subfluxo.
@@ -351,7 +353,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 53 | `9273f7d2` | 2026-12-17 |
 | 54 | `c0661380` | 2026-12-17 |
 | 55 | `6ddea335` | 2026-12-17 |
-| 56 | `_(este commit)_` | 2026-12-17 |
+| 56 | `4f295a41` | 2026-12-17 |
+| 57 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

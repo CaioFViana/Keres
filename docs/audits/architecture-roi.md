@@ -156,7 +156,7 @@ client e `bun run knip` limpo.
   `packages/charon-drizzle-postgres/serverOperationLog.ts:58` — 488 +
   298 linhas idênticas entre os três dialetos. Extrair núcleo
   parametrizado por dialeto.
-- [ ] 23. `apps/api/src/services/payments/connector/signedClient.ts:49` —
+- [x] 23. `apps/api/src/services/payments/connector/signedClient.ts:49` —
   cliente assinado duplicado na verification, com deriva real.
   Extrair pacote/helper compartilhado de assinatura.
 - [ ] 30. `apps/payments/src/protocol/signing.ts:116` — cópias de
@@ -314,5 +314,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 21 | `69d7dab4` | 2026-12-17 |
 | 22 | `435a432e` | 2026-12-17 |
 | 23 | _(este commit)_ | 2026-12-17 |
+| — | _(mesmo commit)_ | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

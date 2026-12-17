@@ -2,9 +2,10 @@
  * Times standard-14 glyph widths in 1/1000 em, indexed by WinAnsi byte.
  *
  * Generated from `@pdf-lib/standard-fonts` 1.0.0 (Adobe AFM data) by
- * C:/tmp/gen-widths.ts — the repo keeps no new dependency, just this data.
- * Unmapped bytes (controls, undefined 0x81/0x8D/0x8F/0x90/0x9D) carry the
- * `?` width: layout never feeds them anything else (see `winAnsiByte`).
+ * `scripts/generate-times-widths.ts` - regenerate with `bun scripts/generate-times-widths.ts`,
+ * and `--check` fails when this table is stale. Unmapped bytes (controls, undefined
+ * 0x81/0x8D/0x8F/0x90/0x9D) carry the `?` width: layout never feeds them anything else
+ * (see `winAnsiByte`).
  */
 const TIMES_ROMAN_WIDTHS: readonly number[] = [
   444, 444, 444, 444, 444, 444, 444, 444, // 0x00-0x07

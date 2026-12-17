@@ -37,6 +37,28 @@ describe('SyncScheduler', () => {
     vi.restoreAllMocks();
   });
 
+  it('announces the platform-global timers when none are injected, and stays quiet when they are', () => {
+    const debug = vi.fn();
+    const logger = { debug, error: () => {} };
+    const readiness = () => ready;
+    const run = performSync as (signal: AbortSignal) => Promise<SyncCycleOutcome>;
+
+    new SyncScheduler({ readiness, performSync: run, logger });
+    expect(debug).toHaveBeenCalledWith(expect.stringContaining('no timers injected'));
+
+    debug.mockClear();
+    new SyncScheduler({
+      readiness,
+      performSync: run,
+      logger,
+      timers: {
+        setTimeout: (fn, ms) => setTimeout(fn, ms),
+        clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+      },
+    });
+    expect(debug).not.toHaveBeenCalledWith(expect.stringContaining('no timers injected'));
+  });
+
   it.each([
     ['scope', { scopeId: null, hasServer: true, hasDatabase: true }],
     ['server', { scopeId: 'scope-1', hasServer: false, hasDatabase: true }],

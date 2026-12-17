@@ -53,7 +53,12 @@ export interface SyncSchedulerOptions {
   classifyError?: (error: unknown) => SyncErrorKind;
   /** Diagnostics sink. Default: silent. */
   logger?: SchedulerLogger;
-  /** Timer adapter. Default: the platform's global timers, looked up at call time. */
+  /**
+   * Timer adapter. Default: the platform's global timers, looked up at call time - announced once
+   * through the logger at construction, because a host that replaces the globals (or a test that
+   * fakes them) is then scheduling through machinery the engine does not control. Inject a port
+   * for deterministic scheduling.
+   */
   timers?: TimerPort;
   /** Clock adapter for due-time arithmetic. Default: `Date.now`. */
   now?: () => number;
@@ -92,7 +97,14 @@ export class SyncScheduler {
   private consecutiveFailures = 0;
   private cycleAbort: AbortController | null = null;
 
-  public constructor(private readonly options: SyncSchedulerOptions) {}
+  public constructor(private readonly options: SyncSchedulerOptions) {
+    if (!options.timers) {
+      this.logger.debug(
+        'SyncScheduler: no timers injected; using the platform global timers. ' +
+          'Inject a TimerPort for deterministic scheduling.',
+      );
+    }
+  }
 
   private get logger(): SchedulerLogger {
     return this.options.logger ?? silentLogger;

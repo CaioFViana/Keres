@@ -3,8 +3,8 @@ import type { ScopeRole } from './PolicyPort';
 
 /**
  * Trivial, injectable runtime services: ids, timers, logging and notifications. The engine does
- * not generate an id or schedule a timer directly, so tests are deterministic and hosts can
- * supply their platform.
+ * not generate an id directly, and scheduling goes through `TimerPort` - the scheduler's
+ * platform-global default is announced at construction, never used silently.
  */
 
 export interface IdPort {

@@ -182,7 +182,7 @@ client e `bun run knip` limpo.
   `apps/client/test/screens/enter-stack/social/FriendshipFormScreen.test.tsx:245`) —
   sleeps de relógio real de 50 a 2.100 ms. Trocar por timers falsos,
   esperas por asserção ou retrodatação de timestamps.
-- [ ] 20. `packages/charon/test/architecture.test.ts:15` — a varredura
+- [x] 20. `packages/charon/test/architecture.test.ts:15` — a varredura
   exclui `adapters/` e `registry/`, só olha especificadores `from` e
   não procura vocabulário de host nem `import()` dinâmico. Varrer
   tudo, com vocabulário e imports dinâmicos.
@@ -309,6 +309,7 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 16 | `228b492f` | 2026-12-17 |
 | 17 | `f92d7763` | 2026-12-17 |
 | 18 | `68a821ec` | 2026-12-17 |
-| 19 | _(commit do rank 19)_ | 2026-12-17 |
+| 19 | `2c88efd8` | 2026-12-17 |
 | 20 | _(este commit)_ | 2026-12-17 |
+| — | `5519f39e` | 2026-12-17 |
 

@@ -92,6 +92,7 @@ const ShowcaseNewsBrowseScreen = () => {
           />
         ) : null}
         <ShowcaseTabs
+          variant="underline"
           tabs={[
             { key: 'news', label: t('news_tab_news') },
             { key: 'timeline', label: t('news_tab_timeline') },

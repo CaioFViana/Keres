@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { NewsPostSummary, PostReaction } from '@keres/shared';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +7,7 @@ import ReactionBar from './ReactionBar';
 
 interface NewsPostRowProps {
   post: NewsPostSummary;
-  /** The cover's address, resolved by the screen (`useNewsPostCoverUrl`); null draws a placeholder. */
+  /** The cover's address, resolved by the screen (`useNewsPostCoverUrl`); null draws no banner. */
   coverUrl: string | null;
   /** Whether this viewer may react (a signed-in account on a registered server). */
   canReact: boolean;
@@ -29,8 +28,11 @@ function usePostDate(isoDate: string): string {
 }
 
 /**
- * A post of the public site in a list: its cover, title, excerpt, who wrote it and when, the story
- * it marks, and its reactions. An official post carries the Admin badge beside its admin author.
+ * A post as an article in a feed, not a catalogue entry: the byline first (who wrote it and
+ * when, with the Admin badge on an official post), then the title, the excerpt, the cover as a
+ * wide banner when there is one, and the reactions. Articles are separated by a rule - no card,
+ * no thumbnail, no chevron - so a server's News reads as something to read, where the showcase
+ * lists stories as works to pick up.
  */
 const NewsPostRow: React.FC<NewsPostRowProps> = ({
   post,
@@ -43,6 +45,7 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   const { t } = useTranslation();
   const [coverFailed, setCoverFailed] = useState(false);
   const date = usePostDate(post.publishedAt);
+  const showCover = !!coverUrl && !coverFailed;
 
   return (
     <Pressable
@@ -52,42 +55,22 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        { borderColor: colors.border, backgroundColor: colors.surface },
+        { borderBottomColor: colors.border },
         pressed && styles.pressed,
       ]}
     >
-      <View
-        style={[styles.cover, { backgroundColor: colors.background, borderColor: colors.border }]}
-      >
-        {coverUrl && !coverFailed ? (
-          <Image
-            source={{ uri: coverUrl }}
-            style={styles.coverImage}
-            resizeMode="cover"
-            onError={() => setCoverFailed(true)}
-            testID={`news-cover-${post.id}`}
-          />
-        ) : (
-          <Ionicons
-            name={post.kind === 'official' ? 'megaphone-outline' : 'create-outline'}
-            size={26}
-            color={colors.textSecondary}
-          />
-        )}
-      </View>
-      <View style={styles.texts}>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
-          {post.title}
-        </Text>
-        <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={2}>
-          {post.excerpt}
-        </Text>
-        <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={1}>
-          {`${post.author.username}#${post.author.tag} · ${date}`}
-        </Text>
+      <View style={styles.byline}>
         {post.kind === 'official' ? (
           <Text style={[styles.badge, { color: colors.primary, borderColor: colors.primary }]}>
             {t('news_admin_badge')}
+          </Text>
+        ) : null}
+        <Text style={[styles.bylineText, { color: colors.textSecondary }]} numberOfLines={1}>
+          {`${post.author.username}#${post.author.tag} · ${date}`}
+        </Text>
+        {post.isEdited ? (
+          <Text style={[styles.bylineText, { color: colors.textSecondary }]}>
+            {t('news_edited')}
           </Text>
         ) : null}
         {post.isNsfw ? (
@@ -95,57 +78,56 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
             {t('showcase_adults_only')}
           </Text>
         ) : null}
-        {post.isEdited ? (
-          <Text style={[styles.detail, { color: colors.textSecondary }]}>{t('news_edited')}</Text>
-        ) : null}
-        {post.referencedStory ? (
-          <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={1}>
-            {`${t('news_story')}: ${post.referencedStory.title}`}
-          </Text>
-        ) : null}
-        <ReactionBar
-          summary={post.reactions}
-          canReact={canReact}
-          onReact={(reaction) => onReact?.(reaction)}
-        />
       </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+      <Text style={[styles.title, { color: colors.text }]} numberOfLines={3}>
+        {post.title}
+      </Text>
+      <Text style={[styles.excerpt, { color: colors.textSecondary }]} numberOfLines={3}>
+        {post.excerpt}
+      </Text>
+      {showCover ? (
+        <Image
+          source={{ uri: coverUrl }}
+          style={[styles.cover, { backgroundColor: colors.surface }]}
+          resizeMode="cover"
+          onError={() => setCoverFailed(true)}
+          testID={`news-cover-${post.id}`}
+        />
+      ) : null}
+      {post.referencedStory ? (
+        <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={1}>
+          {`${t('news_story')}: ${post.referencedStory.title}`}
+        </Text>
+      ) : null}
+      <ReactionBar
+        summary={post.reactions}
+        canReact={canReact}
+        onReact={(reaction) => onReact?.(reaction)}
+      />
     </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 8,
+    paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 6,
   },
   pressed: { opacity: 0.7 },
-  cover: {
-    width: 64,
-    height: 64,
-    borderRadius: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  coverImage: { width: '100%', height: '100%' },
-  texts: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontSize: 16, fontWeight: '600' },
+  byline: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  bylineText: { fontSize: 13 },
+  title: { fontSize: 20, fontWeight: 'bold', lineHeight: 26 },
+  excerpt: { fontSize: 14, lineHeight: 20 },
+  cover: { width: '100%', height: 150, borderRadius: 8, marginTop: 6 },
   detail: { fontSize: 13 },
   badge: {
-    alignSelf: 'flex-start',
     fontSize: 11,
     fontWeight: '600',
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 6,
-    marginTop: 2,
+    paddingVertical: 1,
   },
 });
 

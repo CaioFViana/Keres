@@ -23,7 +23,9 @@ import { useShowcaseLink } from './useShowcaseLink';
 /**
  * The public sites of servers, from inside the app: the person's own servers first, then the ones they
  * only visit - and, behind a collapsed card at the top, the field where a story, an author or a pack
- * somebody linked to is pasted and opened, whether the server is one of theirs or not.
+ * somebody linked to is pasted and opened, whether the server is one of theirs or not. This is the
+ * catalogue door (works to browse and pick up, card by card) - the News home is the reading door, and
+ * the two are kept unlike on purpose.
  */
 const ShowcaseHomeScreen = () => {
   const { t } = useTranslation();

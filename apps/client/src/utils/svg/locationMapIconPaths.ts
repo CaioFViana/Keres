@@ -1,7 +1,7 @@
 /**
  * SVG paths of the map icons (from the ionicons package, viewBox 0 0 512 512), keyed by the
- * names in `MAP_ICON_OPTIONS`. The exported map draws each point's icon as these paths; an
- * empty string means the icon has no path and the point renders as a coloured circle only.
+ * names in `MAP_ICON_OPTIONS`. The exported map draws each point's icon as these paths; a
+ * name with no entry renders as a coloured circle only.
  * Regenerate with: bun scripts/generate-map-icon-paths.ts
  */
 export const LOCATION_MAP_ICON_PATHS: Record<string, string> = {

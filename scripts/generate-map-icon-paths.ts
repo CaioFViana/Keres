@@ -9,6 +9,7 @@ const names = JSON.parse(
 
 const svgDir = join(process.cwd(), 'node_modules/ionicons/dist/svg');
 const entries: string[] = [];
+const failures: string[] = [];
 for (const name of names) {
   try {
     const svg = readFileSync(join(svgDir, `${name}.svg`), 'utf8');
@@ -24,15 +25,21 @@ for (const name of names) {
       )
       .join('');
     entries.push(`  '${name}': '${shapes.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',`);
-  } catch {
-    entries.push(`  '${name}': '',`);
+  } catch (error) {
+    // A missing or unreadable icon must fail the generation, not ship as an empty path that
+    // silently renders as a plain coloured circle (same contract as generate-keres-icon-paths).
+    failures.push(`${name}: ${(error as Error).message}`);
   }
+}
+if (failures.length > 0) {
+  console.error(failures.join('\n'));
+  process.exit(1);
 }
 
 const out = `/**
  * SVG paths of the map icons (from the ionicons package, viewBox 0 0 512 512), keyed by the
- * names in \`MAP_ICON_OPTIONS\`. The exported map draws each point's icon as these paths; an
- * empty string means the icon has no path and the point renders as a coloured circle only.
+ * names in \`MAP_ICON_OPTIONS\`. The exported map draws each point's icon as these paths; a
+ * name with no entry renders as a coloured circle only.
  * Regenerate with: bun scripts/generate-map-icon-paths.ts
  */
 export const LOCATION_MAP_ICON_PATHS: Record<string, string> = {

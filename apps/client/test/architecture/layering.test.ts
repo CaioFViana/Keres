@@ -416,11 +416,10 @@ describe('server detail screen responsibilities', () => {
  *
  * The ceiling covers the client sources and, since the sync engine moved into `packages/charon`,
  * the Charon packages and the repository scripts too - the same non-test files `code:lines`
- * reports on. `scripts/age-verification-local.ts` is archived, unused code kept for reference:
- * it is exempt until it is deleted or revived, and the entry leaves the list with it.
+ * reports on.
  */
 const LINE_LIMIT = 600;
-const FILES_OVER_THE_LIMIT: string[] = ['scripts/age-verification-local.ts'];
+const FILES_OVER_THE_LIMIT: string[] = [];
 
 /** Counts only meaningful source lines, leaving comments and visual spacing out of the ceiling. */
 function codeLineCount(content: string): number {

@@ -186,7 +186,7 @@ client e `bun run knip` limpo.
   exclui `adapters/` e `registry/`, só olha especificadores `from` e
   não procura vocabulário de host nem `import()` dinâmico. Varrer
   tudo, com vocabulário e imports dinâmicos.
-- [ ] 33. `apps/client/test/architecture/layering.test.ts:391` —
+- [x] 33. `apps/client/test/architecture/layering.test.ts:391` —
   isenção velha mascara o `age-verification-local.ts` vivo de 677
   linhas de código como arquivado. Dividir o arquivo ou corrigir a
   premissa da isenção.
@@ -322,7 +322,9 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 29 | `d4de9d5b` | 2026-12-17 |
 | 30 | `129a1126` | 2026-12-17 |
 | 31 | `64b0ebbd` | 2026-12-17 |
-| 32 | `_(este commit)_` | 2026-12-17 |
+| 32 | `309aa7ab` | 2026-12-17 |
+| — | `e9bf0fb5` | 2026-12-17 |
+| 33 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

@@ -159,7 +159,7 @@ client e `bun run knip` limpo.
 - [x] 23. `apps/api/src/services/payments/connector/signedClient.ts:49` —
   cliente assinado duplicado na verification, com deriva real.
   Extrair pacote/helper compartilhado de assinatura.
-- [ ] 30. `apps/payments/src/protocol/signing.ts:116` — cópias de
+- [x] 30. `apps/payments/src/protocol/signing.ts:116` — cópias de
   assinatura/nonce já divergiram (verification tem `verifyCanonical`,
   payments não). Compartilhar o helper ou prender as duas cópias com
   teste de conformidade.
@@ -319,7 +319,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 26 | `b9ceac8a` | 2026-12-17 |
 | 27 | `dfb68c3d` | 2026-12-17 |
 | 28 | `e4338ec6` | 2026-12-17 |
-| 29 | `_(este commit)_` | 2026-12-17 |
+| 29 | `d4de9d5b` | 2026-12-17 |
+| 30 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

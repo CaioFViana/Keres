@@ -37,8 +37,6 @@ function toDocumentSpans(spans: CompiledSpan[]): StoryDocumentSpan[] {
     if (span.italic) out.italic = true;
     if (span.underline) out.underline = true;
     if (span.strikethrough) out.strikethrough = true;
-    if (span.wavy) out.wavy = true;
-    if (span.shaky) out.shaky = true;
     return out;
   });
 }

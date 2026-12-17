@@ -338,16 +338,7 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 button { font: inherit; color: inherit; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [id] { scroll-margin-top: 4.5rem; }
-.k-wavy { text-decoration: underline wavy; text-underline-offset: 0.18em; }
-.k-shaky { display: inline-block; animation: kShaky 0.35s linear infinite; }
-@keyframes kShaky {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  25% { transform: translate(0.6px, -0.6px) rotate(0.4deg); }
-  50% { transform: translate(-0.6px, 0.6px) rotate(-0.4deg); }
-  75% { transform: translate(0.6px, 0.6px) rotate(0.3deg); }
-  100% { transform: translate(0, 0) rotate(0deg); }
-}
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .k-shaky { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 #bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.55rem max(1rem, calc((100% - 42rem) / 2 + 1.25rem)); background: var(--bg); background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); font-family: system-ui, sans-serif; font-size: 0.85rem; line-height: 1.4; }
 #bar .spacer { flex: 1; }

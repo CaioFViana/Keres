@@ -94,9 +94,8 @@ export type PdfFont = TimesFontKey;
  */
 export type PdfMeasure = (text: string, font: PdfFont, size: number) => number;
 
-function fontFor(span: Pick<CompiledSpan, 'bold' | 'italic' | 'wavy' | 'shaky'>): PdfFont {
-  // Reader-only effects fall back to italic in print: no drawn wave or shake on paper.
-  const italic = span.italic || span.wavy || span.shaky;
+function fontFor(span: Pick<CompiledSpan, 'bold' | 'italic'>): PdfFont {
+  const italic = span.italic;
   if (span.bold && italic) return 'times-bolditalic';
   if (span.bold) return 'times-bold';
   if (italic) return 'times-italic';

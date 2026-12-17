@@ -6,8 +6,6 @@ export type ManuscriptInline = {
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
-  wavy?: boolean;
-  shaky?: boolean;
 };
 
 export type ManuscriptBlock =
@@ -22,8 +20,6 @@ function toInline(span: ManuscriptSpan): ManuscriptInline {
   if (span.marks.includes('italic')) inline.italic = true;
   if (span.marks.includes('underline')) inline.underline = true;
   if (span.marks.includes('strikethrough')) inline.strikethrough = true;
-  if (span.marks.includes('wavy')) inline.wavy = true;
-  if (span.marks.includes('shaky')) inline.shaky = true;
   return inline;
 }
 
@@ -32,9 +28,7 @@ function sameFlags(left: ManuscriptInline, right: ManuscriptInline): boolean {
     (left.bold ?? false) === (right.bold ?? false) &&
     (left.italic ?? false) === (right.italic ?? false) &&
     (left.underline ?? false) === (right.underline ?? false) &&
-    (left.strikethrough ?? false) === (right.strikethrough ?? false) &&
-    (left.wavy ?? false) === (right.wavy ?? false) &&
-    (left.shaky ?? false) === (right.shaky ?? false)
+    (left.strikethrough ?? false) === (right.strikethrough ?? false)
   );
 }
 
@@ -62,8 +56,6 @@ const ESCAPED_TO_STANDIN: Record<string, string> = {
   '~': '\uE002',
   '#': '\uE003',
   '\\': '\uE004',
-  '^': '\uE005',
-  '%': '\uE006',
 };
 const STANDIN_TO_ESCAPED: Record<string, string> = {
   '\uE000': '*',
@@ -71,13 +63,11 @@ const STANDIN_TO_ESCAPED: Record<string, string> = {
   '\uE002': '~',
   '\uE003': '#',
   '\uE004': '\\',
-  '\uE005': '^',
-  '\uE006': '%',
 };
-const STANDIN_RANGE = /[\uE000-\uE006]/g;
+const STANDIN_RANGE = /[\uE000-\uE004]/g;
 
 function protectEscapes(text: string): string {
-  return text.replace(/\\([\\*_~#^%])/g, (_match, char: string) => ESCAPED_TO_STANDIN[char]);
+  return text.replace(/\\([\\*_~#])/g, (_match, char: string) => ESCAPED_TO_STANDIN[char]);
 }
 
 function restoreEscapes(text: string): string {
@@ -180,7 +170,7 @@ function parseInlineLines(lines: string[]): ManuscriptInline[] {
 
 /**
  * Minimal manuscript markdown: `**bold**`, `*italic*`, `__underline__`,
- * `~~strikethrough~~`, `^^wavy^^`, `%%shaky%%`, `- `/`1. ` list items, backslash escapes, blank-line
+ * `~~strikethrough~~`, `- `/`1. ` list items, backslash escapes, blank-line
  * separated blocks. Single newlines inside a block survive as their own
  * inlines (dialogue lines), unmatched markers stay literal, legacy `# `
  * prefixes degrade to plain paragraphs. Deliberately dependency-free: prose

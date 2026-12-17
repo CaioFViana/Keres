@@ -1,0 +1,86 @@
+/* Sidebar grouping and a clearer active item. */
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-bottom: 0.75rem;
+}
+
+.nav-group:last-child {
+  padding-bottom: 0;
+}
+
+.nav-group-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  /* Full text colour, not the muted mix: at this size the mix fails contrast on
+     saturated sidebar backgrounds such as Sea Of Stars' yellow. */
+  color: var(--color-sidebar-text);
+  padding: 0.5rem 0.75rem 0.15rem;
+}
+
+.sidebar a.active {
+  background: var(--color-sidebar-hover);
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 var(--color-sidebar-text);
+}
+
+.sidebar-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Compact square buttons for icon-only actions such as theme and sign-out. */
+.icon-button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.icon-button svg {
+  display: block;
+}
+
+/* Separates the nav groups the way the footer is separated from the links. */
+.nav-group + .nav-group {
+  border-top: 1px solid var(--color-sidebar-hover);
+  padding-top: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.sidebar-footer-row .sidebar-user {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Subtle motion: state changes ease instead of snapping. */
+button,
+a.button,
+.sidebar a,
+.clickable-row,
+.nav-badge,
+.file-picker-button {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.detail-panel {
+  animation: detail-in 180ms ease;
+}
+
+@keyframes detail-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,54 @@
+/* --- Shared polish: compact tables, switches, segmented control, motion --- */
+
+/* Denser tables for wide, mostly-numeric listings such as tiers. */
+.data-table--compact th,
+.data-table--compact td {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.data-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.data-table .muted {
+  color: var(--color-text-secondary);
+}
+
+/* Group super-headers, e.g. tiers' Limites / Armazenamento / Preços. */
+.data-table .group-head th {
+  background: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Keeps the row label visible while a wide table scrolls sideways. */
+.table-scroll--sticky-first .data-table th:first-child,
+.table-scroll--sticky-first .data-table td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--color-card);
+  z-index: 1;
+}
+
+.table-scroll--sticky-first .data-table thead th:first-child {
+  background: var(--color-table-head);
+  z-index: 2;
+}
+
+/* Settings: one tabbed section at a time. */
+.settings-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 56rem;
+}
+
+.settings-sections .form-card {
+  max-width: none;
+  margin-bottom: 0;
+}

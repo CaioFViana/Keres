@@ -1,0 +1,126 @@
+.log-layout {
+  display: flex;
+  gap: 1.5rem;
+  align-items: stretch;
+  width: 100%;
+}
+
+.log-layout .table-scroll {
+  flex: 1 1 50%;
+  min-width: 0;
+}
+
+.detail-panel {
+  flex: 1 1 50%;
+  min-width: min(28rem, 100%);
+  width: auto;
+  max-width: none;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 1rem;
+  font-size: 0.85rem;
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.detail-header h3 {
+  margin: 0;
+}
+
+.detail-panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.detail-panel dt {
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.detail-panel pre {
+  background: var(--color-pre-bg);
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  width: 100%;
+  max-height: min(70vh, 48rem);
+  box-sizing: border-box;
+}
+
+.level-error {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.level-warn {
+  color: var(--color-warn);
+  font-weight: 600;
+}
+
+.level-info {
+  color: var(--color-text-secondary);
+}
+
+.message-cell {
+  max-width: 360px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 800px) {
+  .app-shell {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    padding: 1rem;
+    overflow: visible;
+  }
+
+  .sidebar-links {
+    flex: none;
+    overflow: visible;
+  }
+
+  .sidebar.collapsed .sidebar-links,
+  .sidebar.collapsed .sidebar-footer {
+    display: none;
+  }
+
+  .mobile-nav-toggle {
+    display: inline-flex;
+    margin-bottom: 0.5rem;
+    align-self: flex-start;
+  }
+
+  .content {
+    padding: 1rem;
+  }
+
+  .log-layout {
+    flex-direction: column;
+  }
+
+  .detail-panel {
+    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}

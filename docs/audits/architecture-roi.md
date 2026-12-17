@@ -123,8 +123,13 @@ client e `bun run knip` limpo.
   `FriendshipStack`, `PacksStack`, `ShowcaseStack`, `NewsStack`,
   `SettingsStack`, `StorySelectionMainStack`); o arquivo original fica só
   com o drawer, e as telas importam os tipos do stack do seu subfluxo.
-- [ ] 62. `apps/web/src/styles.css:1` — 1.521 linhas de CSS global do
+- [x] 62. `apps/web/src/styles.css:1` — 1.521 linhas de CSS global do
   admin. Separar por página/componente com tokens compartilhados.
+  Feito: 14 arquivos em `apps/web/src/styles/` (tokens primeiro, depois
+  base/login/layout/forms/log-detail/messages/activity/payments, os
+  polishes que os sobrescrevem, tiers e dialogs) importados na ordem
+  original pelo `styles.css` — reconstrução verificada idêntica à
+  anterior, cascata inalterada.
 
 ### Camadas: rotas, telas, hooks e services
 
@@ -373,7 +378,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 58 | `674bed65` | 2026-12-17 |
 | 59 | `1e85b6f5` | 2026-12-17 |
 | 60 | `bd600e83` | 2026-12-17 |
-| 61 | `_(este commit)_` | 2026-12-17 |
+| 61 | `c60cc020` | 2026-12-17 |
+| 62 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

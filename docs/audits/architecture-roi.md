@@ -260,7 +260,7 @@ client e `bun run knip` limpo.
 - [x] 42. `apps/api/src/services/compliance/AccessRecordService.ts:55` —
   `console.error` fora do logger (idem fallback do `ApiLogService`).
   Rotear pelo logger/ApiLogService.
-- [ ] 43. `apps/api/src/services/sync/publicFavoriteRepair.ts:92` —
+- [x] 43. `apps/api/src/services/sync/publicFavoriteRepair.ts:92` —
   inserts linha a linha dentro de transação com até 8 retries.
   Um insert em lote.
 - [ ] 45. `apps/client/src/hooks/social/useUserProfileResolver.ts:85` —
@@ -333,7 +333,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 39 | `765bfdb2` | 2026-12-17 |
 | 40 | `34f11b7d` | 2026-12-17 |
 | 41 | `9b9a6a8f` | 2026-12-17 |
-| 42 | `_(este commit)_` | 2026-12-17 |
+| 42 | `33c121ec` | 2026-12-17 |
+| 43 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

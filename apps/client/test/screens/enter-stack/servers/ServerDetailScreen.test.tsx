@@ -304,7 +304,7 @@ describe('ServerDetailScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('ServerRegistration', { serverId: 'srv-1' });
   });
 
-  it("opens the server's showcase from its row, under the showcase's home", async () => {
+  it('opens the showcase from its row, at the aggregated lists', async () => {
     const view = await render(<ServerDetailScreen />);
     await view.findByText('Main');
 
@@ -312,7 +312,7 @@ describe('ServerDetailScreen', () => {
 
     expect(mockParentNavigate).toHaveBeenCalledWith('ShowcaseDrawer', {
       screen: 'ShowcaseBrowse',
-      params: { serverId: 'srv-1' },
+      params: { tab: 'stories' },
       initial: false,
     });
   });

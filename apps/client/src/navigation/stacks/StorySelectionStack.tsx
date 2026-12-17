@@ -67,7 +67,7 @@ const storySelectionStackRootScreens = new Set([
   'ServerManagement',
   'FriendshipList',
   'PackList',
-  'ShowcaseHome',
+  'ShowcaseBrowse',
   'NewsBrowse',
   // The same reason as the story's drawer: the root of a stack opened from the menu shows no arrow.
   'HelpIndex',
@@ -168,7 +168,7 @@ const StorySelectionNavigator = () => {
                 drawerLabel: t('showcase_title'),
                 drawerIcon: drawerIcon('storefront-outline'),
               }}
-              listeners={drawerItemListeners('ShowcaseDrawer', 'ShowcaseHome')}
+              listeners={drawerItemListeners('ShowcaseDrawer', 'ShowcaseBrowse')}
             />
             <Drawer.Screen
               name="NewsDrawer"

@@ -144,25 +144,3 @@ export function parseShowcaseLink(text: string): ParsedShowcaseLink {
   if (!target) return { ok: false, problem: 'not_showcase', url: parsed.href };
   return { ok: true, origin: normalizeServerUrl(parsed.origin), target, url: parsed.href };
 }
-
-export type ResolvedShowcaseLink<S extends { url: string }> =
-  | { kind: 'invalid'; problem: ShowcaseLinkProblem; url?: string }
-  | { kind: 'registered'; server: S; target: ShowcaseLinkTarget; url: string }
-  | { kind: 'guest'; origin: string; target: ShowcaseLinkTarget; url: string };
-
-/**
- * Decides whose a pasted link is: one of the registered servers (compared the way server addresses are
- * everywhere, so a trailing slash or a default port does not make a stranger of it), or a server the person
- * has not registered, which can still be browsed as a guest.
- */
-export function resolveShowcaseLink<S extends { url: string }>(
-  text: string,
-  servers: readonly S[],
-): ResolvedShowcaseLink<S> {
-  const parsed = parseShowcaseLink(text);
-  if (!parsed.ok) return { kind: 'invalid', problem: parsed.problem, url: parsed.url };
-  const server = servers.find((entry) => normalizeServerUrl(entry.url) === parsed.origin);
-  return server
-    ? { kind: 'registered', server, target: parsed.target, url: parsed.url }
-    : { kind: 'guest', origin: parsed.origin, target: parsed.target, url: parsed.url };
-}

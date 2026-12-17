@@ -3,8 +3,12 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import ServerActionRow from './ServerActionRow';
 
-/** The way from a server's page to what is published on it: its showcase, read inside the app. */
-const ServerShowcaseAction: React.FC<{ serverId: string }> = ({ serverId }) => {
+/**
+ * The way from a server's page to what is published: the showcase, read inside the app. The
+ * catalogue aggregates every readable server now, so the server is not passed along - this
+ * server's works are in it, under its own name with the rest.
+ */
+const ServerShowcaseAction: React.FC<{ serverId: string }> = () => {
   const { t } = useTranslation();
   const navigation = useNavigation();
 
@@ -14,10 +18,10 @@ const ServerShowcaseAction: React.FC<{ serverId: string }> = ({ serverId }) => {
       title={t('server_action_showcase')}
       description={t('server_action_showcase_hint')}
       onPress={() =>
-        // Under the showcase's own home, so back from the lists goes there and not out of the section.
+        // To the showcase's own lists (its root), so back from a work goes there, not out of the section.
         navigation.getParent()?.navigate('ShowcaseDrawer', {
           screen: 'ShowcaseBrowse',
-          params: { serverId },
+          params: { tab: 'stories' },
           initial: false,
         })
       }

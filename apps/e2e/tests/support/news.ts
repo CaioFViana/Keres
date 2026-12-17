@@ -159,11 +159,9 @@ export async function listPublic(
   return { items, total: Number(response.headers()['x-total-count'] ?? items.length) };
 }
 
-/** Opens the News drawer entry and picks the default server: the feed of the server serving the app. */
+/** Opens the News drawer entry: every readable server's Timeline, aggregated, is its root. */
 export async function openNewsFeed(page: Page) {
   await page.getByTestId('drawer-item-NewsDrawer').click();
-  await dismissTour(page);
-  await page.getByTestId('news-default-server').click();
   await dismissTour(page);
 }
 

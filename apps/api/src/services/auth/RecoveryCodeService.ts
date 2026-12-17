@@ -1,7 +1,7 @@
 import { normalizeRecoveryCode } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { comparePassword, hashPassword } from '@/config/bcrypt';
-import { db } from '@/db';
+import { db, type CompatibleDb } from '@/db';
 import { users, userRecoveryCodes } from '@/db/schema';
 import { createPersistentAttemptLimiter } from './AttemptLimitService';
 
@@ -54,9 +54,18 @@ function generatePlainCode(): string {
  * With no table indexable by hash (bcrypt salts each one differently), verification compares the code
  * against every unused code of the user - acceptable for a batch of 8.
  */
+/** A generated batch: the plain codes to show once, and the rows to store (hashes only). */
+export interface PreparedRecoveryCodes {
+  plainCodes: string[];
+  rows: { userId: string; codeHash: string }[];
+}
+
 export class RecoveryCodeService {
-  /** Generates a new batch, discarding any previous code (used or not). */
-  async generateCodes(userId: string): Promise<string[]> {
+  /**
+   * Generates a batch and hashes it - the slow half (bcrypt per code), kept apart from the write
+   * so a caller holding a transaction (registration) does not hold it across the hashing.
+   */
+  async prepareCodes(userId: string): Promise<PreparedRecoveryCodes> {
     const plainCodes = Array.from({ length: CODES_PER_USER }, generatePlainCode);
     const rows = await Promise.all(
       plainCodes.map(async (code) => ({
@@ -64,12 +73,28 @@ export class RecoveryCodeService {
         codeHash: await hashPassword(code),
       })),
     );
+    return { plainCodes, rows };
+  }
 
-    await db.transaction(async (tx) => {
+  /** Stores a prepared batch, discarding any previous code (used or not). */
+  async storeCodes(
+    userId: string,
+    rows: PreparedRecoveryCodes['rows'],
+    database: CompatibleDb = db,
+  ): Promise<void> {
+    await database.transaction(async (tx) => {
       await tx.delete(userRecoveryCodes).where(eq(userRecoveryCodes.userId, userId));
       await tx.insert(userRecoveryCodes).values(rows);
     });
+  }
 
+  /**
+   * Generates and stores a new batch. On a caller-supplied transaction the delete+insert is a
+   * savepoint of it, so a registration that fails later leaves no codes behind (and vice versa).
+   */
+  async generateCodes(userId: string, database: CompatibleDb = db): Promise<string[]> {
+    const { plainCodes, rows } = await this.prepareCodes(userId);
+    await this.storeCodes(userId, rows, database);
     return plainCodes;
   }
 

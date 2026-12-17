@@ -11,7 +11,7 @@ import type { ServerSelect } from '@/src/db/schemas/servers';
 import type {
   ShowcaseSourceParams,
   ShowcaseStackParamList,
-} from '@/src/navigation/stacks/StorySelectionStack';
+} from '@/src/navigation/stacks/ShowcaseStack';
 import { showcaseApiService } from '@/src/services/api/ShowcaseApiService';
 import { createGuestServerService } from '@/src/services/servers/GuestServerService';
 import { createServerService } from '@/src/services/servers/ServerService';

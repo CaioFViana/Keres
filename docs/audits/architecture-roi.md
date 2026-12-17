@@ -116,9 +116,13 @@ client e `bun run knip` limpo.
   Separar o arquivo ou contar linhas brutas no gate.
   Feito: separado em `mediaStoragePaths`, `mediaMimeSniffing` e
   `mediaThumbnails`; o service delega e mantém a API pública.
-- [ ] 58. `apps/client/src/navigation/stacks/StorySelectionStack.tsx:1` —
+- [x] 58. `apps/client/src/navigation/stacks/StorySelectionStack.tsx:1` —
   668 linhas brutas perto do teto pelo mesmo caminho. Separar por
   subfluxo.
+  Feito: cada subfluxo virou seu módulo (`ServerManagementStack`,
+  `FriendshipStack`, `PacksStack`, `ShowcaseStack`, `NewsStack`,
+  `SettingsStack`, `StorySelectionMainStack`); o arquivo original fica só
+  com o drawer, e as telas importam os tipos do stack do seu subfluxo.
 - [ ] 62. `apps/web/src/styles.css:1` — 1.521 linhas de CSS global do
   admin. Separar por página/componente com tokens compartilhados.
 
@@ -354,7 +358,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 54 | `c0661380` | 2026-12-17 |
 | 55 | `6ddea335` | 2026-12-17 |
 | 56 | `4f295a41` | 2026-12-17 |
-| 57 | `_(este commit)_` | 2026-12-17 |
+| 57 | `131d7a20` | 2026-12-17 |
+| 58 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

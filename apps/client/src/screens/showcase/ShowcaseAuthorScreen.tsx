@@ -17,7 +17,7 @@ import ShowcaseGuestBanner from '@/src/components/features/showcase/ShowcaseGues
 import ShowcaseStoryRow from '@/src/components/features/showcase/ShowcaseStoryRow';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { ShowcaseStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ShowcaseStackParamList } from '@/src/navigation/stacks/ShowcaseStack';
 import { getServerAccessToken } from '@/src/services/api/apiClient';
 import {
   showcaseApiService,

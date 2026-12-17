@@ -11,7 +11,7 @@ import type {
 } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ServerReLoginStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerReLoginStackParamList } from '@/src/navigation/stacks/ServerReLoginStack';
 
 /**
  * The re-login of one chosen server, outside any story. Its own screen (not the registration

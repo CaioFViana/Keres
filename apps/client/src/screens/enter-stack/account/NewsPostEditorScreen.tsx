@@ -26,7 +26,7 @@ import { stories, type StorySelect } from '@/src/db/schemas/stories';
 import type { ServerSelect } from '@/src/db/schemas/servers';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { newsPostApiService, type StagedNewsImage } from '@/src/services/api/NewsPostApiService';
 import { showcasePostMediaUrl } from '@/src/services/api/ShowcaseApiService';
 import { UnsupportedMediaError, mediaFileService } from '@/src/services/media/MediaFileService';

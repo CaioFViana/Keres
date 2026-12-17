@@ -13,10 +13,8 @@ import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schemas/servers';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useFriendshipActionHandler } from '@/src/screens/enter-stack/social/useFriendshipActionHandler';
-import type {
-  FriendshipStackParamList,
-  StorySelectionDrawerParamList,
-} from '@/src/navigation/stacks/StorySelectionStack';
+import type { FriendshipStackParamList } from '@/src/navigation/stacks/FriendshipStack';
+import type { StorySelectionDrawerParamList } from '@/src/navigation/stacks/StorySelectionStack';
 import type { FriendshipWithServer } from '@/src/services/social/FriendshipService';
 import { createFriendshipService } from '@/src/services/social/FriendshipService';
 import { createServerService } from '@/src/services/servers/ServerService';

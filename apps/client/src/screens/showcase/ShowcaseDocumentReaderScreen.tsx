@@ -21,7 +21,7 @@ import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import type {
   ShowcaseStackParamList,
   ShowcaseSourceParams,
-} from '@/src/navigation/stacks/StorySelectionStack';
+} from '@/src/navigation/stacks/ShowcaseStack';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { space, typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';

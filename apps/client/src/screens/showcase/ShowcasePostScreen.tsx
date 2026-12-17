@@ -13,7 +13,7 @@ import {
 import ReactionBar from '@/src/components/features/showcase/ReactionBar';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { ShowcaseStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ShowcaseStackParamList } from '@/src/navigation/stacks/ShowcaseStack';
 import { getServerAccessToken } from '@/src/services/api/apiClient';
 import { showcaseApiService, showcasePostMediaUrl } from '@/src/services/api/ShowcaseApiService';
 import { useTheme, type ThemeColors } from '@/src/theme';

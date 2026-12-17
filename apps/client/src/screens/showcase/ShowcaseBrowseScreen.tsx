@@ -19,10 +19,7 @@ import ShowcaseTabs from '@/src/components/features/showcase/ShowcaseTabs';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import { useDebouncedValue } from '@/src/hooks/ui/useDebouncedValue';
-import type {
-  ShowcaseStackParamList,
-  ShowcaseTab,
-} from '@/src/navigation/stacks/StorySelectionStack';
+import type { ShowcaseStackParamList, ShowcaseTab } from '@/src/navigation/stacks/ShowcaseStack';
 import {
   showcaseApiService,
   showcaseCoverUrl,

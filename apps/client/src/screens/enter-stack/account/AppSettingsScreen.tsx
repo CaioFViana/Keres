@@ -31,7 +31,7 @@ import { APP_RELEASE } from '@keres/shared';
 import type { GregorianDateDisplayFormat } from '@keres/shared';
 import type { MapExportFormat } from '@keres/shared/entities/accounts/ClientSettings';
 import { useDrizzle } from '@/src/db';
-import type { SettingsStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { SettingsStackParamList } from '@/src/navigation/stacks/SettingsStack';
 import {
   CJK_PACK_SIZE_LABEL,
   cjkPackState,

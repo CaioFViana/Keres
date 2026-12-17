@@ -25,7 +25,7 @@ import type { ServerSelect } from '@/src/db/schema';
 import { useFormScrollBottomPadding } from '@/src/hooks/forms/useFormScrollBottomPadding';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { isOfflineError } from '@/src/services/api/apiClient';
 import { publicationApiService } from '@/src/services/api/PublicationApiService';
 import { userApiService } from '@/src/services/api/UserApiService';

@@ -78,9 +78,11 @@ Run these on the touched scope, fix every finding, and only then commit:
    engine, cross-workspace changes). Suites are long; that trade-off is
    deliberate.
 
-Before pushing, run the full gate set from
-[CONTRIBUTING.md](CONTRIBUTING.md): `typecheck`, `lint`, `check`, `knip`,
-`test:report`.
+Never push to a remote. Pushing — and any publishing that follows from it —
+is always manual and stays with the user: finish the work committed and
+verified locally, then stop and report. Before handing off for that manual
+push, run the full gate set from [CONTRIBUTING.md](CONTRIBUTING.md):
+`typecheck`, `lint`, `check`, `knip`, `test:report`.
 
 ## Hard rules
 
@@ -123,3 +125,5 @@ Before pushing, run the full gate set from
   exist (`bun run docs:audit`).
 - Leave the working tree clean of changes you did not make. Stage named
   files; never commit unrelated untracked files.
+- Never push to a remote, however the task is phrased ("finish it", "ship
+  it") - commits stay local and the push is always the user's manual step.

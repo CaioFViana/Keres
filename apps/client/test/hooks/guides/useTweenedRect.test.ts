@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 import { useTweenedRect } from '@/src/hooks/guides/useTweenedRect';
 
 const a = { x: 0, y: 100, width: 100, height: 40 };
@@ -26,21 +26,34 @@ describe('useTweenedRect', () => {
   });
 
   it('slides from one target to the next and ends exactly on it', async () => {
-    const { result, rerender } = await renderHook(
-      ({ target }: { target: typeof a }) => useTweenedRect(target, 120),
-      { initialProps: { target: a } },
-    );
+    // A fake clock drives both Date.now and requestAnimationFrame: the slide's length is then
+    // measured in frames, not in however long the machine takes to get to them.
+    jest.useFakeTimers();
+    try {
+      const { result, rerender } = await renderHook(
+        ({ target }: { target: typeof a }) => useTweenedRect(target, 120),
+        { initialProps: { target: a } },
+      );
 
-    await act(async () => rerender({ target: b }));
-    const frames = new Set<number>();
-    const watch = setInterval(() => {
-      if (result.current) frames.add(result.current.y);
-    }, 5);
-    await waitFor(() => expect(result.current).toEqual(b));
-    clearInterval(watch);
+      await act(async () => rerender({ target: b }));
 
-    // It went through places between the two, not straight to the end.
-    expect([...frames].some((y) => y > a.y && y < b.y)).toBe(true);
+      const frames = new Set<number>();
+      for (let elapsed = 0; elapsed < 120; elapsed += 20) {
+        await act(async () => {
+          jest.advanceTimersByTime(20);
+        });
+        if (result.current) frames.add(result.current.y);
+      }
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+      });
+
+      // It went through places between the two, not straight to the end.
+      expect([...frames].some((y) => y > a.y && y < b.y)).toBe(true);
+      expect(result.current).toEqual(b);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('does not restart for a target with the same numbers in a new object', async () => {

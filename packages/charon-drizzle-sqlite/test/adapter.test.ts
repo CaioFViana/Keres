@@ -361,7 +361,7 @@ describe('operation log', () => {
     expect(await adapter.operationLog.nextLocalVersion('story-1')).toBe(3);
   });
 
-  it('keeps an invalid stored payload as null instead of throwing', async () => {
+  it('throws on a corrupt stored payload instead of reading it as empty', async () => {
     await db.insert(operationLogs).values([
       {
         id: 'op-bad',
@@ -401,9 +401,12 @@ describe('operation log', () => {
       },
     ]);
 
-    expect((await adapter.operationLog.readById('op-bad'))?.payload).toBeNull();
+    // An absent payload is still null; a corrupt one must surface, never become an empty payload.
     expect((await adapter.operationLog.readById('op-null'))?.payload).toBeNull();
-    expect((await adapter.operationLog.readById('op-primitive'))?.payload).toBeNull();
+    await expect(adapter.operationLog.readById('op-bad')).rejects.toThrow(/not valid JSON/);
+    await expect(adapter.operationLog.readById('op-primitive')).rejects.toThrow(
+      /not a JSON object/,
+    );
   });
 
   it('reads pushable rows and pending rows of one entity', async () => {

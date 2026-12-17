@@ -61,7 +61,7 @@ client e `bun run knip` limpo.
 - [x] 3. `apps/api/src/services/stories/StoryPermissionService.ts:152` —
   `Error` puro onde o método já usa `AppError` 400/403/409. Lançar
   `AppError` com o status certo em vez de 500.
-- [ ] 4. `apps/client/src/screens/narrative-elements/scenes/SceneDetailScreen.tsx:30` —
+- [x] 4. `apps/client/src/screens/narrative-elements/scenes/SceneDetailScreen.tsx:30` —
   tela importa tipo de outra tela. Mover o `ParamList` para a navegação.
 - [ ] 5. `apps/desktop/src/main.ts:321` — `console` direto e mensagens
   em português. Rotear pelo logger do workspace, em inglês.
@@ -293,4 +293,5 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 |---|---|---|
 | 1 | `54cf564d` | 2026-12-17 |
 | 2 | `3e24d41e` | 2026-12-17 |
+| 3 | `717600e8` | 2026-12-17 |
 

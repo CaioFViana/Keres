@@ -1,5 +1,5 @@
 import type { SyncConflict as SharedSyncConflict } from '@keres/shared';
-import { syncConflictValuesDiffer, ARRANGED } from '@keres/shared';
+import { ARRANGED } from '@keres/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import * as schema from '@/src/db/schema';
 import type { OperationLogSelect } from '@/src/db/schema';
@@ -8,6 +8,7 @@ import { columnsOf, getEntityTable, toEntityColumns } from '@/src/db/entityTable
 import {
   mergeLocalOperationPayloads,
   SNAPSHOT_BOOKKEEPING,
+  syncConflictValuesDiffer,
   withoutDerivedPosition as stripDerivedPosition,
 } from '@keres/charon/client';
 import { deriveBaseVersion } from '@keres/charon';

@@ -229,7 +229,6 @@ export * from './utils/storySimulation';
 export * from './utils/routeTraversal';
 export * from './rules/rank';
 export * from './rules/reorderIndices';
-export * from './rules/syncConflict';
 export * from './rules/storyExportIntegrity';
 export * from './rules/storyOwnerFields';
 // Manuscript document model: the client editor and (later) the API publisher

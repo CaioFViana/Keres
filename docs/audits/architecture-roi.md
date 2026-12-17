@@ -79,7 +79,7 @@ client e `bun run knip` limpo.
   na tabela de histórias fora do serviço de sync dono, sem operation
   log, fora de transação. Escrever via handler de sync dono, em
   transação com versão e log. **Decisão pendente: confirmar intenção.**
-- [ ] 10. `apps/api/src/services/entity-sync-handlers/CharacterSyncHandler.ts:31`
+- [x] 10. `apps/api/src/services/entity-sync-handlers/CharacterSyncHandler.ts:31`
   (e cerca de 30 handlers) — duplicidade lança `Error` puro em vez de
   `SyncConflictError`; vira 500 e derruba o lote. Lançar o erro tipado.
 - [ ] 11. `apps/api/src/modules/auth/auth.route.ts:291` — rota orquestra
@@ -299,5 +299,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 6 | `c456be1b` | 2026-12-17 |
 | 7 | `659ccb97` | 2026-12-17 |
 | 8 | `dd8e44bb` | 2026-12-17 |
-| 9 | _(este commit)_ | 2026-12-17 |
+| 9 | `3e7d9414` | 2026-12-17 |
+| 10 | _(este commit)_ | 2026-12-17 |
 

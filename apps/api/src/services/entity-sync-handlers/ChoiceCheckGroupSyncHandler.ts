@@ -1,4 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
+import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type {
   ChoiceCheckGroupType,
   CreateStoryUpdate,
@@ -9,7 +10,6 @@ import { CreateChoiceCheckGroupDataSchema, PartialChoiceCheckGroupSchema } from 
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { choiceCheckGroups, choices } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class ChoiceCheckGroupSyncHandler extends BaseSyncEntityHandler<
   typeof CreateChoiceCheckGroupDataSchema,
@@ -53,7 +53,10 @@ export class ChoiceCheckGroupSyncHandler extends BaseSyncEntityHandler<
 
     const currentGroup = await this.findById(update.id!, database);
     if (currentGroup) {
-      throw new Error(`Conflict: ChoiceCheckGroup with ID ${update.id} already exists.`);
+      throw duplicateOf(
+        currentGroup,
+        `Conflict: ChoiceCheckGroup with ID ${update.id} already exists.`,
+      );
     }
 
     await database.insert(choiceCheckGroups).values({

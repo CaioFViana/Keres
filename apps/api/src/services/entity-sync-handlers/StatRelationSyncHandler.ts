@@ -1,4 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
+import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type {
   CreateStatRelationDataType,
   CreateStoryUpdate,
@@ -8,7 +9,6 @@ import { CreateStatRelationDataSchema, PartialStatRelationSchema } from '@keres/
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { characters, modes, statRelations, stats } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class StatRelationSyncHandler extends BaseSyncEntityHandler<
   typeof CreateStatRelationDataSchema,
@@ -109,7 +109,7 @@ export class StatRelationSyncHandler extends BaseSyncEntityHandler<
 
     const existing = await this.findById(update.id!, database);
     if (existing) {
-      throw new Error(`Conflict: StatRelation with ID ${update.id} already exists.`);
+      throw duplicateOf(existing, `Conflict: StatRelation with ID ${update.id} already exists.`);
     }
 
     await this.validateReferences(

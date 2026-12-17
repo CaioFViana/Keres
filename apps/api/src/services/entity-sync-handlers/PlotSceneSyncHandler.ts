@@ -71,8 +71,9 @@ export class PlotSceneSyncHandler extends BaseSyncEntityHandler<
     });
     if (duplicate)
       throw duplicateOf(duplicate, 'Conflict: this scene is already part of the plot.');
-    if (await this.findById(update.id!, database)) {
-      throw new Error(`Conflict: PlotScene with ID ${update.id} already exists.`);
+    const existing = await this.findById(update.id!, database);
+    if (existing) {
+      throw duplicateOf(existing, `Conflict: PlotScene with ID ${update.id} already exists.`);
     }
     await database.insert(plotScenes).values({
       id: update.id!,

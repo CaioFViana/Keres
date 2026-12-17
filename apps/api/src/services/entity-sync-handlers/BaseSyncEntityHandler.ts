@@ -13,7 +13,7 @@ import {
 } from '@keres/shared';
 import { StaleVersionError, type EntityStore, type UnitOfWork } from '@keres/charon';
 import { createEntityMechanics, type EntityMechanics } from '@keres/charon/server';
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { db, type CompatibleDb } from '@/db';
 import { createSyncAdapter } from '@/db/chooseDB';
@@ -178,6 +178,12 @@ export interface SyncEntityHandler {
   isDeletedRow(entity: SyncEntityRow): boolean;
   /** Counts non-deleted rows of this entity in the given stories. Used by TierEnforcementService. */
   countForStoryIds(storyIds: string[], database?: CompatibleDb): Promise<number>;
+  /**
+   * This entity's live-row count over the given stories as one `SELECT COUNT(*) AS c` fragment,
+   * for the tier service to UNION into a single grouped count; `null` when the entity has no
+   * story column to count by.
+   */
+  countEntitiesFragment(storyIds: string[]): SQL | null;
   allowsReaderWrite(context: SyncOperationPolicyContext): boolean;
   assertOperationAllowed(context: SyncOperationPolicyContext): void;
   assertEntityMutationAllowed(context: SyncEntityMutationPolicyContext): void;
@@ -320,6 +326,17 @@ export abstract class BaseSyncEntityHandler<
       throw new Error(`${this.entityName} ${id} not found.`);
     }
     return entity;
+  }
+
+  countEntitiesFragment(storyIds: string[]): SQL | null {
+    if (!this.storyIdColumnName || storyIds.length === 0) {
+      return null;
+    }
+    const storyColumn = this.column(this.storyIdColumnName);
+    const where = this.isDeletedColumnName
+      ? and(inArray(storyColumn, storyIds), eq(this.column(this.isDeletedColumnName), false))
+      : inArray(storyColumn, storyIds);
+    return sql`SELECT COUNT(*) AS c FROM ${this.table} WHERE ${where}`;
   }
 
   async countForStoryIds(storyIds: string[], database: CompatibleDb = db): Promise<number> {

@@ -233,9 +233,17 @@ export function createApiPushService(
         const refusal = await storyNsfwRefusal(update as StoryUpdate, userId);
         return refusal ? { reason: 'unauthorized', message: refusal } : undefined;
       },
-      assertCreateRoom: async ({ update, userId, scopeId }) => {
+      assertCreateRoom: async ({ update, userId, scopeId, uow }) => {
         const handler = entityHandlers.get(update.entity);
-        if (handler) await assertPlanRoomFor(handler, update.entity, userId, scopeId);
+        if (handler) {
+          await assertPlanRoomFor(
+            handler,
+            update.entity,
+            userId,
+            scopeId,
+            uow as unknown as CompatibleDb | undefined,
+          );
+        }
       },
       assertQuota: async ({ update, currentEntity, userId, scopeId }) => {
         await assertGalleryStorageQuota(

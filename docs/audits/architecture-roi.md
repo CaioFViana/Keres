@@ -67,7 +67,7 @@ client e `bun run knip` limpo.
   em português. Rotear pelo logger do workspace, em inglês.
 - [x] 6. `apps/desktop/src/main.ts:786` — `createWindow()` flutuante sem
   catch. Aguardar/tratar e mostrar a mensagem de build que já existe.
-- [ ] 7. `scripts/move-files.ts:12` — importa `typescript` sem declarar.
+- [x] 7. `scripts/move-files.ts:12` — importa `typescript` sem declarar.
   Declarar a devDependency no workspace raiz.
 - [ ] 8. `scripts/generate-map-icon-paths.ts:27` — ícone falho vira
   branco em silêncio. Coletar falhas e sair com código 1, como o
@@ -297,4 +297,5 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 4 | `d8359665` | 2026-12-17 |
 | 5 | `e298eaee` | 2026-12-17 |
 | 6 | `c456be1b` | 2026-12-17 |
+| 7 | _(este commit)_ | 2026-12-17 |
 

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import coverageThresholds from '../../scripts/coverage-thresholds.json';
+import coverageThresholds from '../../scripts/coverage-thresholds.json' with { type: 'json' };
 
 export default defineConfig({
   test: {

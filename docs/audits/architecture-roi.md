@@ -85,7 +85,7 @@ client e `bun run knip` limpo.
 - [x] 11. `apps/api/src/modules/auth/auth.route.ts:291` — rota orquestra
   conta, códigos de recuperação, termos e token sem transação única.
   Mover para um serviço transacional.
-- [ ] 12. `apps/client/src/services/storymanagement/notes-tags-comments/FavoriteService.ts:267` —
+- [x] 12. `apps/client/src/services/storymanagement/notes-tags-comments/FavoriteService.ts:267` —
   hard-delete/update sem `recordLocalOperation`. Tombstone via helper
   de soft-delete que registra a operação.
 
@@ -301,5 +301,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 8 | `dd8e44bb` | 2026-12-17 |
 | 9 | `3e7d9414` | 2026-12-17 |
 | 10 | `838bab78` | 2026-12-17 |
-| 11 | _(este commit)_ | 2026-12-17 |
+| 11 | `7ea6a944` | 2026-12-17 |
+| 12 | _(este commit)_ | 2026-12-17 |
 

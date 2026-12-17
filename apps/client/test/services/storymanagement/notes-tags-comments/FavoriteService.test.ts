@@ -134,14 +134,40 @@ describe('FavoriteService', () => {
         userId: 'new-user',
         ...entityBase,
       },
+      // No target row at all: the source row itself is re-keyed to the new identity.
+      {
+        id: 'fav-source-move',
+        storyId: TEST_STORY_ID,
+        entityId: 'char-3',
+        entityType: 'Character',
+        userId: 'old-user',
+        ...entityBase,
+      },
     ]);
 
     await service.migrateUserIdentity(TEST_STORY_ID, 'old-user', 'new-user');
 
     const rows = await database.db.select().from(schema.favorites).all();
-    expect(rows.map((row) => [row.id, row.userId, row.isDeleted]).sort()).toEqual([
-      ['fav-target', 'new-user', false],
-      ['fav-target-live', 'new-user', false],
+    expect(rows.map((row) => [row.id, row.userId, row.isDeleted, row.version]).sort()).toEqual([
+      ['fav-source', 'old-user', true, 2],
+      ['fav-source-dead', 'old-user', true, 2],
+      ['fav-source-move', 'new-user', false, 2],
+      ['fav-target', 'new-user', false, 2],
+      ['fav-target-live', 'new-user', false, 1],
+    ]);
+
+    // Every change is recorded for sync, like setFavorite's: the revived target and the moved
+    // row as updates, the dropped sources as deletes - nothing hard-deleted into silence.
+    const operations = await database.db.select().from(schema.operationLogs).all();
+    expect(
+      operations
+        .map((op) => [op.operationType, op.entityType, op.entityId])
+        .sort((a, b) => String(a[2]).localeCompare(String(b[2]))),
+    ).toEqual([
+      ['delete', 'Favorite', 'fav-source'],
+      ['delete', 'Favorite', 'fav-source-dead'],
+      ['update', 'Favorite', 'fav-source-move'],
+      ['update', 'Favorite', 'fav-target'],
     ]);
   });
 });

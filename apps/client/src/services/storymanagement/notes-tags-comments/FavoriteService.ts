@@ -240,35 +240,85 @@ export const createFavoriteService = (db: AppDrizzleClient): FavoriteService => 
 
     async migrateUserIdentity(storyId, fromUserId, toUserId) {
       if (fromUserId === toUserId) return;
-      const sourceRows = await db.query.favorites.findMany({
-        where: and(eq(favorites.storyId, storyId), eq(favorites.userId, fromUserId)),
-      });
-      for (const source of sourceRows) {
-        const target = await db.query.favorites.findFirst({
-          where: and(
-            eq(favorites.storyId, storyId),
-            eq(favorites.entityId, source.entityId),
-            eq(favorites.entityType, source.entityType),
-            eq(favorites.userId, toUserId),
-          ),
-        });
-        if (!target) {
-          await db
+      // One unit, like setFavorite: every row moved, revived or tombstoned in the same atomic
+      // write as the operation that records it. The hard deletes this used to do left the server
+      // holding rows this device had forgotten, to be pulled back as duplicates of the migrated
+      // ones; a tombstone + 'delete' operation is what every other favorite removal already does.
+      await runLocalWrite(db, storyId, () => {
+        const tombstoneSource = (sourceId: string) => {
+          const removed = db
             .update(favorites)
-            .set({ userId: toUserId })
-            .where(eq(favorites.id, source.id))
-            .run();
-        } else if (!source.isDeleted && target.isDeleted) {
-          await db
-            .update(favorites)
-            .set({ isDeleted: false, deletedAt: null, updatedAt: new Date() })
-            .where(eq(favorites.id, target.id))
-            .run();
-          await db.delete(favorites).where(eq(favorites.id, source.id)).run();
-        } else {
-          await db.delete(favorites).where(eq(favorites.id, source.id)).run();
+            .set({
+              isDeleted: true,
+              deletedAt: new Date(),
+              updatedAt: new Date(),
+              version: sql`${favorites.version} + 1`,
+            })
+            .where(eq(favorites.id, sourceId))
+            .returning({ version: favorites.version })
+            .get();
+          recordLocalOperationSync(db, storyId, toUserId, 'delete', 'Favorite', sourceId, {
+            id: sourceId,
+            version: removed?.version,
+          });
+        };
+
+        const sourceRows = db
+          .select()
+          .from(favorites)
+          .where(and(eq(favorites.storyId, storyId), eq(favorites.userId, fromUserId)))
+          .all();
+        for (const source of sourceRows) {
+          const target = db
+            .select()
+            .from(favorites)
+            .where(
+              and(
+                eq(favorites.storyId, storyId),
+                eq(favorites.entityId, source.entityId),
+                eq(favorites.entityType, source.entityType),
+                eq(favorites.userId, toUserId),
+              ),
+            )
+            .get();
+          if (!target) {
+            const moved = db
+              .update(favorites)
+              .set({
+                userId: toUserId,
+                updatedAt: new Date(),
+                version: sql`${favorites.version} + 1`,
+              })
+              .where(eq(favorites.id, source.id))
+              .returning({ version: favorites.version })
+              .get();
+            recordLocalOperationSync(db, storyId, toUserId, 'update', 'Favorite', source.id, {
+              userId: toUserId,
+              version: moved?.version,
+            });
+          } else if (!source.isDeleted && target.isDeleted) {
+            const restored = db
+              .update(favorites)
+              .set({
+                isDeleted: false,
+                deletedAt: null,
+                updatedAt: new Date(),
+                version: sql`${favorites.version} + 1`,
+              })
+              .where(eq(favorites.id, target.id))
+              .returning({ version: favorites.version })
+              .get();
+            recordLocalOperationSync(db, storyId, toUserId, 'update', 'Favorite', target.id, {
+              isDeleted: false,
+              deletedAt: null,
+              version: restored?.version,
+            });
+            tombstoneSource(source.id);
+          } else {
+            tombstoneSource(source.id);
+          }
         }
-      }
+      });
     },
   };
 };

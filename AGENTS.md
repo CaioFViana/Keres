@@ -97,7 +97,7 @@ Before pushing, run the full gate set from
   a question, not an order — grep before deleting, some entry points are
   loaded by name or path and listed with reasons in `knip.json`.
 - Folders are `kebab-case` (the folder-per-component layout under
-  `apps/client/src/components/` carries the component's PascalCase name instead); imports use aliases (`@/src/...`), never `../`;
+  `apps/client/src/components/` carries the component's PascalCase name instead); imports use aliases (`@/src/...`), never `../` - except inside the library packages `packages/shared` and `packages/charon`, whose internal imports stay relative (they are consumed as source, so an alias there would not resolve for the apps);
   a file stays under 600 lines. Architecture tests enforce these — read a
   failing architecture test as a message about what you forgot, and never
   weaken a test or lower a coverage floor to make it pass.

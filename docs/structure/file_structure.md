@@ -23,7 +23,7 @@ These rules decide where a file goes and what it is called. Most are enforced by
 
 ### Imports
 
-Across folders, import by alias; use `./` only for a file in the same folder or below; never climb with `../`. An alias import does not change when the importer moves, and a `./` import survives moving the folder around it, which is what keeps reorganizing folders a mechanical change.
+In the applications, across folders import by alias; use `./` only for a file in the same folder or below; never climb with `../`. An alias import does not change when the importer moves, and a `./` import survives moving the folder around it, which is what keeps reorganizing folders a mechanical change. The library packages are the exception: `packages/shared` and `packages/charon` (with its database adapters) are consumed as source by every app, so an alias inside them would have to resolve in each consumer's bundler, test runner and typecheck separately - their internal imports stay relative, `./` and `../` alike.
 
 | Package | Aliases | Enforced by |
 | --- | --- | --- |
@@ -31,6 +31,7 @@ Across folders, import by alias; use `./` only for a file in the same folder or 
 | `apps/api` | `@/` (src), `@test/`, `@scripts/` | `test/architecture/importStyle.test.ts` |
 | `apps/web` | `@/` (src), `@test/`, `@root/` (build configuration beside `src`) | `test/architecture/importStyle.test.ts` |
 | `packages/shared` | none: it is consumed as source by the apps, and an alias inside it would not resolve for them | - |
+| `packages/charon` (+ adapters) | none, for the same reason: relative imports inside the package | - |
 
 The apps import the shared package as `@keres/shared` (the barrel) or by deep path (`@keres/shared/schemas/story/StorySchemas`). `apps/site`, `apps/payments`, `apps/verification` and `apps/desktop` keep relative imports for now.
 

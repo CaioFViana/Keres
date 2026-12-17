@@ -196,7 +196,7 @@ client e `bun run knip` limpo.
 
 ### Desempenho e concorrência na API
 
-- [ ] 22. `apps/api/src/services/tiers/TierEnforcementService.ts:188` —
+- [x] 22. `apps/api/src/services/tiers/TierEnforcementService.ts:188` —
   fan-out de COUNT por tipo de entidade, chamado duas vezes por
   criação, sem trava: o teto do plano é furável sob concorrência.
   Uma consulta agrupada, em transação.
@@ -311,6 +311,7 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 18 | `68a821ec` | 2026-12-17 |
 | 19 | `2c88efd8` | 2026-12-17 |
 | 20 | `e550e9d1` | 2026-12-17 |
-| 21 | _(este commit)_ | 2026-12-17 |
+| 21 | `69d7dab4` | 2026-12-17 |
+| 22 | _(este commit)_ | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

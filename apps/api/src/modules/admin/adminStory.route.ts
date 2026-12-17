@@ -60,12 +60,12 @@ export const adminStoryRoutes = new Elysia()
   .patch(
     '/:id',
     async ({ params, body, user }) => {
-      await requireAdmin(user);
+      const adminUserId = await requireAdmin(user);
       if (typeof body.isNsfw !== 'boolean') {
         throw new AppError(400, 'Invalid change');
       }
       // AdminStoryService throws AppError with the right status already.
-      return adminStoryService.setNsfw(params.id, body.isNsfw);
+      return adminStoryService.setNsfw(params.id, body.isNsfw, adminUserId);
     },
     {
       params: t.Object({ id: t.String() }),

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { adminAliases } from './vite.alias';
 import { keresAvatarIcons, keresLogo } from './vite.keresIcon';
-import coverageThresholds from '../../scripts/coverage-thresholds.json';
+import coverageThresholds from '../../scripts/coverage-thresholds.json' with { type: 'json' };
 
 export default defineConfig({
   resolve: { alias: adminAliases },

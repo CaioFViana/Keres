@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { keresLogo } from './vite.keresIcon';
-import coverageThresholds from '../../scripts/coverage-thresholds.json';
+import coverageThresholds from '../../scripts/coverage-thresholds.json' with { type: 'json' };
 
 export default defineConfig({
   // The wordmark is a virtual module generated at build time. Without the plugin, any test that

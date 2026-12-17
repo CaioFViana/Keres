@@ -1,6 +1,6 @@
 import { apiAliases } from './vitest.alias';
 import { configDefaults, defineConfig } from 'vitest/config';
-import coverageThresholds from '../../scripts/coverage-thresholds.json';
+import coverageThresholds from '../../scripts/coverage-thresholds.json' with { type: 'json' };
 
 /**
  * The unit project of the single API run (see `vitest.config.ts`): everything that needs no

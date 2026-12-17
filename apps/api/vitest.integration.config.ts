@@ -1,6 +1,6 @@
 import { apiAliases } from './vitest.alias';
 import { defineConfig } from 'vitest/config';
-import coverageThresholds from '../../scripts/coverage-thresholds.json';
+import coverageThresholds from '../../scripts/coverage-thresholds.json' with { type: 'json' };
 
 /**
  * The Postgres integration project of the API run (see `vitest.config.ts`). Its own coverage

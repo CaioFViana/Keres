@@ -309,5 +309,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 16 | `228b492f` | 2026-12-17 |
 | 17 | `f92d7763` | 2026-12-17 |
 | 18 | `68a821ec` | 2026-12-17 |
-| 19 | _(este commit)_ | 2026-12-17 |
+| 19 | _(commit do rank 19)_ | 2026-12-17 |
+| 20 | _(este commit)_ | 2026-12-17 |
 

@@ -96,4 +96,61 @@ describe('shared package boundaries', () => {
     expect(offenders(/^(docx|jszip)$/, [...reached])).toEqual([]);
   });
 
+  /**
+   * The same 600-code-line ceiling the client architecture test enforces on its sources, Charon
+   * and the repo scripts - this package was the gap (the reader page strings lived 667 lines in
+   * one file). The list is today's debt and can only shrink: `toEqual` refuses both a new file
+   * over the ceiling and a name that stays listed after having been broken up.
+   */
+  it('keeps every source file at or under the 600-code-line ceiling', () => {
+    const FILES_OVER_THE_LIMIT: string[] = [];
+    const over = sourceFiles
+      .map((path) => ({ path: relativeOf(path), lines: codeLineCount(readFileSync(path, 'utf8')) }))
+      .filter((entry) => entry.lines > 600)
+      .map((entry) => entry.path)
+      .sort();
+    expect(over).toEqual(FILES_OVER_THE_LIMIT);
+  });
 });
+
+/** Counts only meaningful source lines, leaving comments and visual spacing out of the ceiling. */
+function codeLineCount(content: string): number {
+  let inBlockComment = false;
+  let inString: string | null = null;
+  let lines = 0;
+
+  for (const line of content.split(/\r?\n/)) {
+    let hasCode = false;
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index];
+      const next = line[index + 1];
+      if (inBlockComment) {
+        if (character === '*' && next === '/') {
+          inBlockComment = false;
+          index += 1;
+        }
+        continue;
+      }
+      if (inString) {
+        hasCode = true;
+        if (character === '\\') index += 1;
+        else if (character === inString) inString = null;
+        continue;
+      }
+      if (character === '/' && next === '/') break;
+      if (character === '/' && next === '*') {
+        inBlockComment = true;
+        index += 1;
+        continue;
+      }
+      if (character === "'" || character === '"' || character === '`') {
+        inString = character;
+        hasCode = true;
+        continue;
+      }
+      if (!/\s/.test(character)) hasCode = true;
+    }
+    if (hasCode) lines += 1;
+  }
+  return lines;
+}

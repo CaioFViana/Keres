@@ -1,6 +1,6 @@
-import { hashUploadToken, newUploadToken } from '../../crypto/token';
 import type { PageRoute, ServiceState } from '../../routes';
-import { BlobRefused, storeBlob } from '../../store/blobs';
+import { BlobRefused } from '../../store/blobs';
+import { openSubmissionFor, receiveUpload } from '../../uploads';
 import type { SubmissionRow } from '../../store/submissions';
 import {
   bareResponse,
@@ -26,15 +26,6 @@ import { donePage, invalidPage, rateLimitedPage, uploadPage } from './uploadView
 
 const VIEW_PATH = /^\/v\/([^/]+)$/;
 const UPLOAD_PATH = /^\/v\/([^/]+)\/upload$/;
-const MAX_TOKEN_LENGTH = 200;
-
-/** The sending a link opens, or undefined: the link must name a pending sending that has not run out. */
-export function openSubmissionFor(state: ServiceState, token: string): SubmissionRow | undefined {
-  if (token.length === 0 || token.length > MAX_TOKEN_LENGTH) return undefined;
-  const row = state.stores.submissions.byUploadTokenHash(hashUploadToken(token));
-  if (!row || row.status !== 'pending' || row.expiresAt <= state.clock()) return undefined;
-  return row;
-}
 
 export const uploadRoute: PageRoute = async (request, url, state) => {
   const view = VIEW_PATH.exec(url.pathname);
@@ -118,21 +109,11 @@ async function receive(request: Request, state: ServiceState, token: string): Pr
   const row = openSubmissionFor(state, token);
   if (!row) return invalidAnswer(exchange, undefined);
   try {
-    for (const image of reading.images) {
-      storeBlob(state.stores, row.id, {
-        role: image.role,
-        plain: image.bytes,
-        contentType: image.contentType,
-        maxBytes: state.config.maxUploadBytes,
-      });
-    }
+    receiveUpload(state, row, reading.images, now);
   } catch (error) {
     if (!(error instanceof BlobRefused)) throw error;
     return refusal(exchange, row, 'unexpected', 500);
   }
-  state.stores.submissions.markUploaded(row.id, now);
-  // Burn the link: its token hash is replaced by the hash of a token nobody was ever given.
-  state.stores.submissions.setUploadTokenHash(row.id, newUploadToken().hash);
 
   if (exchange.json) return jsonAnswer({ ok: true }, 200);
   return htmlResponse(200, donePage(languageOf(request, row), exchange.nonce), exchange.nonce);

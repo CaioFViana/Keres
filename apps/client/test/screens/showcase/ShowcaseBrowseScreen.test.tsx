@@ -17,7 +17,8 @@ jest.mock('@react-navigation/native', () => ({
     goBack: jest.fn(),
     getParent: () => ({ navigate: jest.fn() }),
   }),
-  useRoute: () => ({ params: {} }),
+  // The drawer opens the browse root with no params: they are genuinely absent, not empty.
+  useRoute: () => ({}),
 }));
 jest.mock('@/src/theme', () => {
   const actual = jest.requireActual('@/src/theme');
@@ -140,7 +141,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('ShowcaseBrowseScreen', () => {
-  it('merges every server’s stories newest first, under underlined tabs', async () => {
+  it('opens with no route params (the drawer’s way in) and merges every server’s stories newest first', async () => {
     const view = await render(<ShowcaseBrowseScreen />);
     await view.findByTestId('showcase-story-S2');
     await view.findByTestId('showcase-story-S1');

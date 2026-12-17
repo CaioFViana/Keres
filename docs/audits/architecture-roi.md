@@ -55,7 +55,7 @@ client e `bun run knip` limpo.
 - [x] 1. `apps/api/src/services/payments/CheckoutService.ts:151` (e :319) —
   `.catch(() => [])` em `listMethods` esconde queda do conector atrás de
   "método indisponível". Logar a falha antes do 400.
-- [ ] 2. `apps/api/src/services/publication/StoryPublicationService.ts:164` —
+- [x] 2. `apps/api/src/services/publication/StoryPublicationService.ts:164` —
   deleções de blob com `.catch(() => undefined)` e limpeza do rollback
   engolida. Logar e expor contagem de órfãos.
 - [ ] 3. `apps/api/src/services/stories/StoryPermissionService.ts:152` —

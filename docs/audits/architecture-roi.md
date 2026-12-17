@@ -65,7 +65,7 @@ client e `bun run knip` limpo.
   tela importa tipo de outra tela. Mover o `ParamList` para a navegação.
 - [x] 5. `apps/desktop/src/main.ts:321` — `console` direto e mensagens
   em português. Rotear pelo logger do workspace, em inglês.
-- [ ] 6. `apps/desktop/src/main.ts:786` — `createWindow()` flutuante sem
+- [x] 6. `apps/desktop/src/main.ts:786` — `createWindow()` flutuante sem
   catch. Aguardar/tratar e mostrar a mensagem de build que já existe.
 - [ ] 7. `scripts/move-files.ts:12` — importa `typescript` sem declarar.
   Declarar a devDependency no workspace raiz.
@@ -294,4 +294,7 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 1 | `54cf564d` | 2026-12-17 |
 | 2 | `3e24d41e` | 2026-12-17 |
 | 3 | `717600e8` | 2026-12-17 |
+| 4 | `d8359665` | 2026-12-17 |
+| 5 | `e298eaee` | 2026-12-17 |
+| 6 | `c456be1b` | 2026-12-17 |
 

@@ -1,15 +1,8 @@
 import type { StoryDocumentBlock, StoryDocumentSpan } from '@keres/shared';
-import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Image, StyleSheet, Text, type TextStyle, View } from 'react-native';
+import { useMemo } from 'react';
+import { Image, StyleSheet, Text, type TextStyle, View } from 'react-native';
 import { manuscriptTextMetrics } from '@/src/components/features/manuscript/manuscriptTextMetrics';
 import { type ThemeColors, useTheme } from '@/src/theme';
-
-const SHAKY_FRAMES = [
-  { x: 0, y: 0, r: '0deg' },
-  { x: 0.6, y: -0.6, r: '0.4deg' },
-  { x: -0.6, y: 0.6, r: '-0.4deg' },
-  { x: 0.6, y: 0.6, r: '0.3deg' },
-];
 
 /** The text a reveal counts over: text blocks joined by one separator each. */
 export function sceneRevealText(blocks: readonly StoryDocumentBlock[]): string {
@@ -22,7 +15,7 @@ export function sceneRevealText(blocks: readonly StoryDocumentBlock[]): string {
 }
 
 function spanStyle(span: StoryDocumentSpan, colors: ThemeColors): TextStyle {
-  const underline = span.underline === true || span.wavy === true;
+  const underline = span.underline === true;
   const strike = span.strikethrough === true;
   return {
     color: colors.text,
@@ -42,31 +35,7 @@ function spanStyle(span: StoryDocumentSpan, colors: ThemeColors): TextStyle {
 }
 
 function DocumentSpan({ span, colors }: { span: StoryDocumentSpan; colors: ThemeColors }) {
-  const animateShaky = span.shaky === true;
-  const [reduceMotion, setReduceMotion] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (alive) setReduceMotion(value);
-      })
-      .catch(() => setReduceMotion(false));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  const [frame, setFrame] = useState(0);
-  useEffect(() => {
-    if (!animateShaky || reduceMotion) return;
-    const id = setInterval(() => setFrame((value) => (value + 1) % SHAKY_FRAMES.length), 140);
-    return () => clearInterval(id);
-  }, [animateShaky, reduceMotion]);
-  const offset = SHAKY_FRAMES[frame];
-  const transform =
-    animateShaky && !reduceMotion
-      ? [{ translateX: offset.x }, { translateY: offset.y }, { rotate: offset.r }]
-      : undefined;
-  return <Text style={{ ...spanStyle(span, colors), transform }}>{span.text}</Text>;
+  return <Text style={spanStyle(span, colors)}>{span.text}</Text>;
 }
 
 function sliceSpans(

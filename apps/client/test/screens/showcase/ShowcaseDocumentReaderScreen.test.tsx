@@ -168,7 +168,7 @@ describe('ShowcaseDocumentReaderScreen', () => {
     await fireEvent.press(view.getByText(labels.newGame));
 
     await waitFor(() => expect(view.getByText('Hall')).toBeTruthy());
-    expect(view.getByText('hall')).toBeTruthy();
+    expect(view.getByText('You stand in the ^^hall^^, %%cold%%.')).toBeTruthy();
     expect(view.getByText('Fetch the key')).toBeTruthy();
 
     // Nothing carried yet.

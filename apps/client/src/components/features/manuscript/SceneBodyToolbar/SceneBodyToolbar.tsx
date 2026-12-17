@@ -13,15 +13,6 @@ const MARK_ACTIONS: { kind: ManuscriptMark; glyph: string; labelKey: string }[] 
   { kind: 'strikethrough', glyph: 'S', labelKey: 'manuscript_format_strikethrough' },
 ];
 
-/**
- * Reader-only effects. Their buttons exist only where the selection can be
- * wrapped safely (desktop web); on native the markers are typed raw.
- */
-const EFFECT_ACTIONS: { kind: ManuscriptMark; glyph: string; labelKey: string }[] = [
-  { kind: 'wavy', glyph: '~', labelKey: 'manuscript_format_wavy' },
-  { kind: 'shaky', glyph: '!', labelKey: 'manuscript_format_shaky' },
-];
-
 const LIST_ACTIONS: { kind: ManuscriptBlockAction; glyph: string; labelKey: string }[] = [
   { kind: 'bullet', glyph: '•', labelKey: 'manuscript_format_bullet' },
   { kind: 'ordered', glyph: '1.', labelKey: 'manuscript_format_ordered' },
@@ -38,14 +29,11 @@ export function SceneBodyToolbar({
   disabled = false,
   active = {},
   testID,
-  showEffects = false,
 }: {
   onAction(kind: ManuscriptMark | ManuscriptBlockAction): void;
   disabled?: boolean;
   active?: Partial<Record<ManuscriptMark, boolean>>;
   testID?: string;
-  /** Show the wavy/shaky buttons (desktop web only; see EFFECT_ACTIONS). */
-  showEffects?: boolean;
 }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -69,7 +57,6 @@ export function SceneBodyToolbar({
         glyphItalic: { fontStyle: 'italic' },
         glyphUnderline: { textDecorationLine: 'underline' },
         glyphStrikethrough: { textDecorationLine: 'line-through' },
-        glyphWavy: { textDecorationLine: 'underline' },
         glyphActive: { color: colors.primary },
         disabled: { opacity: 0.4 },
       }),
@@ -77,7 +64,7 @@ export function SceneBodyToolbar({
   );
   return (
     <View style={styles.row} testID={testID}>
-      {[...MARK_ACTIONS, ...(showEffects ? EFFECT_ACTIONS : [])].map((action) => {
+      {MARK_ACTIONS.map((action) => {
         const isActive = active[action.kind] ?? false;
         return (
           <TouchableOpacity
@@ -100,7 +87,6 @@ export function SceneBodyToolbar({
                 action.kind === 'italic' && styles.glyphItalic,
                 action.kind === 'underline' && styles.glyphUnderline,
                 action.kind === 'strikethrough' && styles.glyphStrikethrough,
-                action.kind === 'wavy' && styles.glyphWavy,
                 isActive && styles.glyphActive,
               ]}
             >

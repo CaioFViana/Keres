@@ -370,10 +370,10 @@ export function createApp(state: ServiceState): { fetch: (request: Request) => P
           return failure(state, nonce, 400, 'Cancellation is not supported for this subscription.');
         }
 
-        if (request.method === 'POST' && url.pathname === '/v1/subscriptions/due') {
-          return signedJson(state, nonce, 200, {});
-        }
-
+        // No `/v1/subscriptions/due` here: none of this connector's providers needs nudging when a
+        // period lapses (their renewals and retries are their own), so the `due` capability is
+        // never announced in `/v1/info` and the server never calls it. A connector that does
+        // implement the capability serves the endpoint itself.
         return failure(state, nonce, 404, 'Not found.');
       } catch (error) {
         warn('A Keres call failed at the provider', error);

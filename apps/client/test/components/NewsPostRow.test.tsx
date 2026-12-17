@@ -59,6 +59,7 @@ describe('NewsPostRow', () => {
     );
 
     expect(view.getByText('Version 1.11 is out')).toBeTruthy();
+    expect(view.getByText('A short announcement.')).toBeTruthy();
     expect(view.getByText('news_admin_badge')).toBeTruthy();
     expect(view.getByText('news_edited')).toBeTruthy();
     expect(view.getByText('news_story: The Valley')).toBeTruthy();

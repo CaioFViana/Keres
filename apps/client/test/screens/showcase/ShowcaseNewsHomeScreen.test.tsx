@@ -119,6 +119,10 @@ describe('ShowcaseNewsHomeScreen', () => {
     expect(view.getByText('news_link_note')).toBeTruthy();
     await waitFor(() => expect(view.getByTestId('news-server-srv-1')).toBeTruthy());
     expect(view.getByTestId('news-default-server')).toBeTruthy();
+    // The default server's feed is featured first, with its badge and hint - not one row among many.
+    expect(view.getByText('default_server_title')).toBeTruthy();
+    expect(view.getByText('default_server_badge')).toBeTruthy();
+    expect(view.getByText('news_default_server_hint')).toBeTruthy();
   });
 
   it('opens a registered server’s News from its link', async () => {

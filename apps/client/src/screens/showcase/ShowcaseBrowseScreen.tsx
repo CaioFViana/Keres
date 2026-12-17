@@ -44,9 +44,10 @@ type Route = RouteProp<ShowcaseStackParamList, 'ShowcaseBrowse'>;
 type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseBrowse'>;
 
 /**
- * The stories and the authors of one server's public site, as the website lists them: a search, the filters
- * the server offers (with how many stories carry each value) and pages that grow on request. A server the person
- * registered is read as theirs; one they only have a link to, as a guest.
+ * The catalogue of one server's public site - its stories, authors and packs, as the website lists
+ * them: a search, the filters the server offers (with how many stories carry each value) and pages
+ * that grow on request. A server the person registered is read as theirs; one they only have a
+ * link to, as a guest. Works stay portrait-covered entries here; posts are articles in News.
  */
 const ShowcaseBrowseScreen = () => {
   useBackButtonHandler({ showWebBackButton: true });

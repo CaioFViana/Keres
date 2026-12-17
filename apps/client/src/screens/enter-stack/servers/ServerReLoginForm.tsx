@@ -27,7 +27,8 @@ import { AppAlert } from '@/src/state/ui/AppAlert';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme } from '@/src/theme';
 import { getCommonInputStyles } from '@/src/theme/commonStyles';
-import { serverDisplayName } from '@/src/utils/auth/defaultServer';
+import { isDefaultServerUrl, serverDisplayName } from '@/src/utils/auth/defaultServer';
+import { isHostedByApi } from '@/src/utils/platform/clientFlavor';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import { logger } from '@/src/utils/logging/logger';
 
@@ -289,6 +290,9 @@ const ServerReLoginForm = ({
     >
       <ThemedText tone="secondary" style={styles.serverLine}>
         {`${serverDisplayName(server, t)} · ${server.url}`}
+        {isDefaultServerUrl(server.url)
+          ? ` · ${t(isHostedByApi() ? 'default_server_title_hosted' : 'default_server_title')}`
+          : ''}
       </ThemedText>
 
       <FormField label={t('username')}>

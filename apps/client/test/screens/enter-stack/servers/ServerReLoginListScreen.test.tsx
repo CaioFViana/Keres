@@ -6,8 +6,10 @@ const mockT = (key: string, params?: Record<string, string>) =>
   params ? `${key}:${params.name ?? ''}` : key;
 const mockI18n = { t: mockT, i18n: { language: 'en' } };
 const mockNavigate = jest.fn();
+const mockParentNavigate = jest.fn();
 const mockNavigation = {
   navigate: (...args: unknown[]) => mockNavigate(...args),
+  getParent: () => ({ navigate: (...args: unknown[]) => mockParentNavigate(...args) }),
 };
 const mockDrizzle = {};
 const mockGetAllServers = jest.fn();
@@ -104,6 +106,45 @@ describe('ServerReLoginListScreen', () => {
 
     await fireEvent.press(view.getByTestId('server-relogin-row-srv-2'));
     expect(mockNavigate).toHaveBeenCalledWith('ServerReLogin', { serverId: 'srv-2' });
+  });
+
+  it('puts the default server first, with its section and badge, like server management', async () => {
+    mockGetAllServers.mockResolvedValue([
+      servers[1],
+      {
+        id: 'srv-0',
+        url: 'https://keres.me/',
+        userName: 'alice',
+        name: 'https://keres.me',
+        tag: 'alice',
+      },
+    ]);
+    const view = await render(<ServerReLoginListScreen />);
+    await view.findByTestId('server-relogin-row-srv-0');
+
+    expect(view.getByText('default_server_title')).toBeTruthy();
+    expect(view.getByText('default_server_badge')).toBeTruthy();
+    expect(view.getByText('other_servers_title')).toBeTruthy();
+    expect(view.queryByTestId('default-server-card')).toBeNull();
+    const rows = view.getAllByTestId(/server-relogin-row-/).map((row) => row.props.testID);
+    expect(rows).toEqual(['server-relogin-row-srv-0', 'server-relogin-row-srv-2']);
+
+    await fireEvent.press(view.getByTestId('server-relogin-row-srv-0'));
+    expect(mockNavigate).toHaveBeenCalledWith('ServerReLogin', { serverId: 'srv-0' });
+  });
+
+  it('invites registering on the default server when no account is there, like server management', async () => {
+    const view = await render(<ServerReLoginListScreen />);
+    await view.findByTestId('server-relogin-row-srv-1');
+
+    expect(view.getByTestId('default-server-card')).toBeTruthy();
+    expect(view.getByText('https://keres.me')).toBeTruthy();
+
+    await fireEvent.press(view.getByTestId('default-server-cta'));
+    expect(mockParentNavigate).toHaveBeenCalledWith('ServerManagementDrawer', {
+      screen: 'ServerRegistration',
+      params: { address: 'https://keres.me' },
+    });
   });
 
   it('says there is nothing to renew when no server is registered', async () => {

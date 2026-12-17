@@ -79,8 +79,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      # `--only` runs the script in one package (see scripts/run-all.ts), skipping cleanly
-      # when the package does not declare it.
+      # `--only` runs the script in one package (see scripts/run-all.ts); naming a package that
+      # does not declare the script fails loudly instead of skipping a green job.
       - run: bun scripts/run-all.ts typecheck --only ${{ matrix.name }}
       # Lint here is ESLint, in the client and the web app only: Biome's packages are checked once, for
       # all of them, by the `static` job below. The web app's cache is restored first, keyed by file

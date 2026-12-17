@@ -31,12 +31,21 @@ export async function dismissTour(page: Page) {
     .catch(() => {});
 }
 
-/** Reading the terms and the privacy notice is required before the name can be sent: scroll, wait, accept. */
-async function acceptDocument(page: Page, which: 'terms' | 'privacy') {
-  await page.getByTestId(`welcome-${which}-button`).click();
-  const scroll = page.getByTestId(`welcome-${which}-modal-scroll`);
+/**
+ * Reading the terms and the privacy notice is required before continuing: scroll, wait, accept.
+ * The welcome flow opens each document with its own button (`openFirst`); the server flow's modal
+ * is already open. One helper, parametrized by test-id prefix, so the two flows cannot drift.
+ */
+export async function acceptLegalDocument(
+  page: Page,
+  prefix: 'welcome' | 'server',
+  which: 'terms' | 'privacy',
+  openFirst = false,
+) {
+  if (openFirst) await page.getByTestId(`${prefix}-${which}-button`).click();
+  const scroll = page.getByTestId(`${prefix}-${which}-modal-scroll`);
   await scroll.waitFor();
-  const accept = page.getByTestId(`welcome-${which}-modal-accept`);
+  const accept = page.getByTestId(`${prefix}-${which}-modal-accept`);
   // The accept button stays disabled until the text was scrolled to its end and a reading time has passed.
   await expect(async () => {
     await scroll.evaluate((node) => {
@@ -47,6 +56,9 @@ async function acceptDocument(page: Page, which: 'terms' | 'privacy') {
   await accept.click();
   await scroll.waitFor({ state: 'detached' });
 }
+
+const acceptDocument = (page: Page, which: 'terms' | 'privacy') =>
+  acceptLegalDocument(page, 'welcome', which, true);
 
 /** Opens the client, walks the welcome and lands on the first screen, ready for a first story. */
 export async function enterFirstTime(page: Page, name = 'Ana') {

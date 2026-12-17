@@ -166,7 +166,7 @@ client e `bun run knip` limpo.
 - [x] 44. `apps/client/src/hooks/social/useAuthorProfiles.ts:39` —
   lookup história→servidor duplicado em `useFavoriters.ts:30`.
   Extrair hook/serviço comum.
-- [ ] 47. `apps/e2e/tests/support/app.ts:35` — `acceptDocument`
+- [x] 47. `apps/e2e/tests/support/app.ts:35` — `acceptDocument`
   duplicado em `online.ts:20`. Extrair helper parametrizado.
 - [ ] 56. `packages/shared/manuscript/reader/readerEngine.ts:29` —
   lógica de simulação copiada como string da versão tipada. Gerar ou
@@ -338,6 +338,7 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 44 | `07e06a2d` | 2026-12-17 |
 | 45 | `8c3900bd` | 2026-12-17 |
 | 46 | `283edea0` | 2026-12-17 |
+| — | `b9016c7b` | 2026-12-17 |
 | 47 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

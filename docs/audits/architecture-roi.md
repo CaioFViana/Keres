@@ -133,7 +133,7 @@ client e `bun run knip` limpo.
   — telas instanciam services e abrem Drizzle direto, furando hooks.
   Extrair hooks co-localizados e estender o teste de camadas além das
   telas de formulário.
-- [ ] 26. `apps/client/src/hooks/social/useUserProfileResolver.ts:47` —
+- [x] 26. `apps/client/src/hooks/social/useUserProfileResolver.ts:47` —
   hook consulta o banco direto (idem `useAuthorProfiles`). Mover as
   consultas para services chamados pelos hooks.
 - [ ] 27. `apps/client/src/screens/enter-stack/account/AppSettingsScreen.tsx:254` —
@@ -315,7 +315,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 22 | `435a432e` | 2026-12-17 |
 | 23 | `9ceae102` | 2026-12-17 |
 | 24 | `ff9a1298` | 2026-12-17 |
-| 25 | `_(este commit)_` | 2026-12-17 |
+| 25 | `cf1587ab` | 2026-12-17 |
+| 26 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

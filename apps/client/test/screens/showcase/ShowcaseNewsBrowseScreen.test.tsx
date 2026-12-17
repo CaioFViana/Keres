@@ -36,6 +36,37 @@ jest.mock('@/src/hooks/ui/useDebouncedValue', () => ({
   useDebouncedValue: (value: unknown) => value,
 }));
 jest.mock('@/src/hooks/news/useUnseenNewsProbe', () => ({ useUnseenNewsProbe: () => {} }));
+jest.mock('@/src/components/layout/ResponsiveModal/ResponsiveModal', () => ({
+  __esModule: true,
+  default: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
+    visible ? children : null,
+}));
+jest.mock('@/src/components/common/inputs/MultiSelectPill/MultiSelectPill', () => {
+  const { Text } = require('react-native');
+  return {
+    __esModule: true,
+    default: (props: {
+      options: { label: string; value: string }[];
+      selectedValues: string[];
+      onSelectionChange: (values: string[]) => void;
+    }) =>
+      props.options.map((option) => (
+        <Text
+          key={option.value}
+          testID={`news-server-option-${option.value}`}
+          onPress={() =>
+            props.onSelectionChange(
+              props.selectedValues.includes(option.value)
+                ? props.selectedValues.filter((value) => value !== option.value)
+                : [...props.selectedValues, option.value],
+            )
+          }
+        >
+          {option.label}
+        </Text>
+      )),
+  };
+});
 jest.mock('@/src/state/ui/unseenNewsStore', () => ({
   useUnseenNewsStore: (selector: (state: { markSeen: typeof mockMarkSeen }) => unknown) =>
     selector({ markSeen: mockMarkSeen }),
@@ -150,11 +181,20 @@ describe('ShowcaseNewsBrowseScreen', () => {
 
     await fireEvent.changeText(view.getByTestId('news-author-filter'), '');
     await waitFor(() => expect(view.getByTestId('news-post-p-a')).toBeTruthy());
-    await fireEvent.press(view.getByTestId('news-filters-button'));
-    await fireEvent.press(view.getByTestId('news-server-filter-server:srv-1'));
+
+    // The filters live behind the lists' Filters button, in the showcase filters' own modal.
+    await fireEvent.press(view.getByTestId('list-filters-button'));
+    await fireEvent.press(view.getByTestId('news-server-option-server:srv-1'));
+    await fireEvent.press(view.getByTestId('news-filters-done'));
 
     await waitFor(() => expect(view.queryByTestId('news-post-p-a')).toBeNull());
     expect(view.getByTestId('news-post-p-b')).toBeTruthy();
+    expect(view.getByTestId('list-filters-count')).toBeTruthy();
+
+    // The included server stays as a chip under the search; pressing it leaves nothing.
+    await fireEvent.press(view.getByTestId('news-active-server-filter-server:srv-2'));
+    await waitFor(() => expect(view.queryByTestId('news-post-p-b')).toBeNull());
+    expect(view.getByTestId('news-empty')).toBeTruthy();
   });
 
   it('reads the official News on its own tab', async () => {

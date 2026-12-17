@@ -1,6 +1,6 @@
 import React from 'react';
 import ThemedFullscreenModal from '@/src/components/layout/ThemedFullscreenModal/ThemedFullscreenModal';
-import GalleryDetailContent from '@/src/screens/gallery/GalleryDetailContent';
+import GalleryDetailContent from '@/src/components/features/gallery/GalleryDetailContent';
 import { useGalleryMediaViewerStore } from '@/src/state/ui/galleryMediaViewerStore';
 
 /**

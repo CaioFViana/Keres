@@ -125,7 +125,7 @@ client e `bun run knip` limpo.
 - [x] 21. `apps/api/src/services/payments/CheckoutService.ts:208` —
   sequência expira/insere/chama provedor/atualiza sem transação.
   Transação com compensação ou outbox para a chamada ao provedor.
-- [ ] 24. `apps/client/src/components/features/gallery/GalleryManager/GalleryMediaViewerOverlay.tsx:3`
+- [x] 24. `apps/client/src/components/features/gallery/GalleryManager/GalleryMediaViewerOverlay.tsx:3`
   — componente importa valor de tela (idem
   `ShippedPacksInstallerOverlay`). Mover o conteúdo para `components/`.
 - [ ] 25. `apps/client/src/screens/narrative-elements/choices/ChoiceViewScreen.tsx:27`
@@ -314,6 +314,7 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 21 | `69d7dab4` | 2026-12-17 |
 | 22 | `435a432e` | 2026-12-17 |
 | 23 | `9ceae102` | 2026-12-17 |
+| 24 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

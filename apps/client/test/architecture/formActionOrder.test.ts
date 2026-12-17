@@ -28,7 +28,7 @@ const SAVE_DELETE_FORMS: FormFooterCheck[] = [
   ...[
     'screens/enter-stack/servers/ServerRegistrationForm.tsx',
     'screens/enter-stack/story-entry/StoryFormScreen.tsx',
-    'screens/gallery/GalleryDetailContent.tsx',
+    'components/features/gallery/GalleryDetailContent.tsx',
     'screens/item-journeys/ItemJourneyFormScreen.tsx',
     'screens/plots/PlotFormScreen.tsx',
     'screens/routes/RouteFormScreen.tsx',

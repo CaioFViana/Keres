@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import ShippedPacksContent from '@/src/screens/packs/ShippedPacksContent';
+import ShippedPacksContent from '@/src/components/features/packs/ShippedPacksContent';
 import ShippedPacksScreen from '@/src/screens/packs/ShippedPacksScreen';
 
 const mockNotify = jest.fn();

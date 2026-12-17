@@ -75,8 +75,10 @@ export function TiersPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  // The one system currency prices are expressed in; falls back to BRL until it loads.
-  const [currency, setCurrency] = useState('BRL');
+  // The one system currency prices are expressed in. Unknown until the settings load: no price
+  // is ever labelled with a guessed currency, and a failed load says so above the prices.
+  const [currency, setCurrency] = useState<string | null>(null);
+  const [currencyError, setCurrencyError] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -85,8 +87,15 @@ export function TiersPage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
     RegistrationSettingsApiService.get()
-      .then((settings) => setCurrency(settings.currency ?? 'BRL'))
-      .catch(() => {});
+      .then((settings) => {
+        if (settings.currency) {
+          setCurrency(settings.currency);
+          setCurrencyError(false);
+        } else {
+          setCurrencyError(true);
+        }
+      })
+      .catch(() => setCurrencyError(true));
   };
   useEffect(load, []);
 
@@ -198,7 +207,8 @@ export function TiersPage() {
 
   const priceInput = (label: string, key: 'priceMonthlyCents' | 'priceYearlyCents') => (
     <label>
-      {label} ({currency}) <span className="hint">{t('tiers.priceHint')}</span>
+      {label}
+      {currency ? ` (${currency})` : ''} <span className="hint">{t('tiers.priceHint')}</span>
       <input
         type="number"
         min="0"
@@ -227,6 +237,9 @@ export function TiersPage() {
   const formatPrice = (cents: number | null | undefined): string => {
     if (cents === null || cents === undefined) return t('common.none');
     if (cents === 0) return t('tiers.free');
+    // No currency known (still loading, or the load failed and said so above): the bare amount,
+    // never a guessed label.
+    if (!currency) return (cents / 100).toFixed(2);
     try {
       return new Intl.NumberFormat(i18n.language, {
         style: 'currency',
@@ -254,6 +267,7 @@ export function TiersPage() {
       </div>
 
       {error && <p className="error-text">{error}</p>}
+      {currencyError && <p className="error-text">{t('tiers.currencyLoadFailed')}</p>}
 
       {editingId && (
         <Modal

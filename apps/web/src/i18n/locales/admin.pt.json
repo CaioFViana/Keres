@@ -777,7 +777,8 @@
     "confirmDelete": "Excluir o plano \"{{name}}\"?",
     "freePlanNote": "Mantenha sempre um plano gratuito, mesmo que todos os tetos dele sejam 0, e marque-o como padrão: é o que as pessoas têm quando não pagaram - contas novas e quem teve o período pago encerrado. Sem plano padrão, elas ficam sem limite nenhum.",
     "paidOnlyNote": "Um teto em branco é ilimitado; 0 não permite nada. Um plano gratuito com todos os tetos em 0 torna o servidor pago na prática: as pessoas podem se cadastrar, entrar e escrever aos administradores, mas não conseguem criar histórias, adicionar entidades, enviar mídia, publicar nem mandar mensagens a outros usuários até assinarem ou ganharem um plano. Os limites contam contra o dono da história, então elas ainda colaboram nas histórias de quem tem plano.",
-    "defaultNote": "Marque no seu plano gratuito. É o plano das contas novas e de quem não tem plano atribuído, inclusive quando um período pago termina - a mesma configuração do plano padrão em Configurações."
+    "defaultNote": "Marque no seu plano gratuito. É o plano das contas novas e de quem não tem plano atribuído, inclusive quando um período pago termina - a mesma configuração do plano padrão em Configurações.",
+    "currencyLoadFailed": "Não foi possível carregar a moeda do servidor: os preços abaixo são mostrados sem rótulo de moeda. Recarregue a página para tentar novamente."
   },
   "userForm": {
     "newTitle": "Novo usuário",

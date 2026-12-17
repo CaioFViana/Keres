@@ -266,7 +266,7 @@ client e `bun run knip` limpo.
 - [x] 45. `apps/client/src/hooks/social/useUserProfileResolver.ts:85` —
   catch retorna undefined em silêncio e a tela mostra o userId cru.
   Logar antes do fallback.
-- [ ] 46. `apps/web/src/pages/tiers/TiersPage.tsx:89` — `.catch(() => {})`
+- [x] 46. `apps/web/src/pages/tiers/TiersPage.tsx:89` — `.catch(() => {})`
   mantém a moeda BRL padrão e rotula todos os preços errado. Mostrar
   estado de erro.
 - [ ] 49. `scripts/lib/version.ts:10` — lista versionada omite a
@@ -336,7 +336,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 42 | `33c121ec` | 2026-12-17 |
 | 43 | `1b06fb26` | 2026-12-17 |
 | 44 | `07e06a2d` | 2026-12-17 |
-| 45 | `_(este commit)_` | 2026-12-17 |
+| 45 | `8c3900bd` | 2026-12-17 |
+| 46 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

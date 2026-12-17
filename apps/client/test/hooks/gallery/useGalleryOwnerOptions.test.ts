@@ -5,7 +5,7 @@ import {
   decodeOwnerValue,
   encodeOwnerValue,
   useGalleryOwnerOptions,
-} from '@/src/screens/gallery/useGalleryOwnerOptions';
+} from '@/src/hooks/gallery/useGalleryOwnerOptions';
 
 jest.mock('@/src/db', () => ({ __esModule: true, useDrizzle: jest.fn() }));
 jest.mock('react-i18next', () => {

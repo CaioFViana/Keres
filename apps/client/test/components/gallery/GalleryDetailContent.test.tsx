@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { withSilencedConsole } from '@/test/helpers/silenceConsole';
 
-import GalleryDetailContent from '@/src/screens/gallery/GalleryDetailContent';
+import GalleryDetailContent from '@/src/components/features/gallery/GalleryDetailContent';
 
 const mockGetById = jest.fn();
 const mockUpdateGallery = jest.fn();
@@ -85,8 +85,8 @@ jest.mock('@/src/components/common/inputs/MultiSelectPill/MultiSelectPill', () =
   };
 });
 jest.mock('@/src/db', () => ({ __esModule: true, useDrizzle: () => mockDb }));
-jest.mock('@/src/screens/gallery/useGalleryOwnerOptions', () => {
-  const actual = jest.requireActual('@/src/screens/gallery/useGalleryOwnerOptions');
+jest.mock('@/src/hooks/gallery/useGalleryOwnerOptions', () => {
+  const actual = jest.requireActual('@/src/hooks/gallery/useGalleryOwnerOptions');
   return {
     ...actual,
     useGalleryOwnerOptions: () => ({ groupedOptions: mockOwnerOptions.current }),

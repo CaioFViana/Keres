@@ -83,7 +83,7 @@ jest.mock('@/src/components/layout/ThemedFullscreenModal/ThemedFullscreenModal',
 });
 
 const mockGalleryDetailContent = jest.fn();
-jest.mock('@/src/screens/gallery/GalleryDetailContent', () => ({
+jest.mock('@/src/components/features/gallery/GalleryDetailContent', () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
     mockGalleryDetailContent(props);

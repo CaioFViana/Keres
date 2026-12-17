@@ -153,7 +153,7 @@ client e `bun run knip` limpo.
 ### Duplicação entre cópias
 
 - [x] 19. `packages/charon-drizzle-postgres/index.ts:64` e
-  `packages/charon-drizzle-postgres/serverOperationLog.ts:58` — 488 +
+  `packages/charon-drizzle-core/serverOperationLog.ts:58` — 488 +
   298 linhas idênticas entre os três dialetos. Extrair núcleo
   parametrizado por dialeto.
 - [x] 23. `apps/api/src/services/payments/connector/signedClient.ts:49` —
@@ -219,7 +219,7 @@ client e `bun run knip` limpo.
 - [x] 35. `packages/shared/manuscript/compile/export/timesWidths.ts:4` —
   arquivo gerado por script fora do repo. Commitar o gerador em
   `scripts/` e adicionar checagem de regeneração.
-- [ ] 36. `packages/shared/rules/syncConflict.ts:7` — pacote de
+- [x] 36. `packages/charon/core/conflict.ts:7` — pacote de
   contrato depende do charon via shim no barrel. Mover o shim para o
   charon ou exilar do barrel.
 - [ ] 48. `apps/payments/src/providers/mock.ts:1` — provedor importa
@@ -239,7 +239,7 @@ client e `bun run knip` limpo.
 - [ ] 38. `packages/charon/ports/RuntimePorts.ts:9` — Clock, Event e
   Media ports exportados sem consumidor no engine. Remover ou marcar
   experimental até o engine consumi-los.
-- [ ] 39. `packages/charon-drizzle-postgres/internal.ts:22` —
+- [ ] 39. `packages/charon-drizzle-core/internal.ts:22` —
   `parsePayload` com catch retorna null e vira `{}`: corrupção vira
   payload vazio silencioso. Logar ou lançar.
 - [ ] 40. `packages/charon/client/Scheduler.ts:72` — timers padrão
@@ -326,7 +326,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | — | `e9bf0fb5` | 2026-12-17 |
 | 33 | `2ec8ce76` | 2026-12-17 |
 | 34 | `198190be` | 2026-12-17 |
-| 35 | `_(este commit)_` | 2026-12-17 |
+| 35 | `d74d3855` | 2026-12-17 |
+| 36 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

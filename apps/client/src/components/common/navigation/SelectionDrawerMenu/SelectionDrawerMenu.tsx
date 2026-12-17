@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import type { GuideDrawerId } from '@/src/guides/types';
 import type { MenuBadges } from '@/src/navigation/drawer/drawerMenuModel';
 import { buildStorySelectionMenu } from '@/src/navigation/drawer/storySelectionMenu';
+import { useUnseenNewsProbe } from '@/src/hooks/news/useUnseenNewsProbe';
 import {
   useHasUnseenAdminMessages,
   useHasUnseenMessages,
 } from '@/src/state/ui/unseenMessagesStore';
+import { useHasUnseenNews } from '@/src/state/ui/unseenNewsStore';
 import { isServerless } from '@/src/utils/platform/clientFlavor';
 import GroupedDrawerMenu from '@/src/components/common/navigation/GroupedDrawerMenu/GroupedDrawerMenu';
 
@@ -30,6 +32,8 @@ const SelectionDrawerMenu: React.FC<SelectionDrawerMenuProps> = ({
   const serverless = isServerless();
   const unseenAdmin = useHasUnseenAdminMessages();
   const unseenMessages = useHasUnseenMessages();
+  const unseenNews = useHasUnseenNews();
+  useUnseenNewsProbe();
 
   const menu = useMemo(
     () => buildStorySelectionMenu({ t: (key) => t(key), serverless }),
@@ -39,8 +43,9 @@ const SelectionDrawerMenu: React.FC<SelectionDrawerMenuProps> = ({
     () => ({
       ServerManagementDrawer: unseenAdmin ? { kind: 'dot' } : undefined,
       FriendshipDrawer: unseenMessages ? { kind: 'dot' } : undefined,
+      NewsDrawer: unseenNews ? { kind: 'dot' } : undefined,
     }),
-    [unseenAdmin, unseenMessages],
+    [unseenAdmin, unseenMessages, unseenNews],
   );
 
   return (

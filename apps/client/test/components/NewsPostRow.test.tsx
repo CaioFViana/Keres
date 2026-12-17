@@ -99,6 +99,17 @@ describe('NewsPostRow', () => {
     expect(onReact).toHaveBeenCalledWith('fire');
   });
 
+  it('insets its text like a showcase card does, divider included', async () => {
+    const { StyleSheet } = require('react-native');
+    const view = await render(
+      <NewsPostRow post={post} coverUrl={null} canReact={false} onPress={() => {}} />,
+    );
+    const row = view.getByTestId('news-post-post-1');
+    const style =
+      typeof row.props.style === 'function' ? row.props.style({ pressed: false }) : row.props.style;
+    expect(StyleSheet.flatten(style).paddingHorizontal).toBe(10);
+  });
+
   it('opens the post when the row is pressed', async () => {
     const onPress = jest.fn();
     const view = await render(

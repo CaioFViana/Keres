@@ -56,11 +56,7 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
       accessibilityRole="button"
       accessibilityLabel={post.title}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        { borderBottomColor: colors.border },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.byline}>
         {post.kind === 'official' ? (
@@ -107,16 +103,21 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
         canReact={canReact}
         onReact={(reaction) => onReact?.(reaction)}
       />
+      <View style={[styles.divider, { backgroundColor: colors.border }]} />
     </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
+  // The showcase cards carry 10 of padding inside the screens' 20-wide container margin, so
+  // their text sits 30 from the edge; articles take the same 10 here instead of sitting flush
+  // at the container's, divider included.
   row: {
-    paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingTop: 16,
+    paddingHorizontal: 10,
     gap: 6,
   },
+  divider: { height: StyleSheet.hairlineWidth, marginTop: 10 },
   pressed: { opacity: 0.7 },
   byline: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   bylineText: { fontSize: 13 },

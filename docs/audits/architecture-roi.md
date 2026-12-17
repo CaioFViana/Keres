@@ -146,7 +146,7 @@ client e `bun run knip` limpo.
 - [ ] 55. `apps/payments/src/routes.ts:163` — handler de 372 linhas com
   seleção de provedor, mock e verify inline, sem camada de serviço.
   Extrair service espelhando a estrutura da verification.
-- [ ] 54. `apps/client/src/components/features/list-items/SceneListItem.tsx:14` —
+- [x] 54. `apps/client/src/components/features/list-items/SceneListItem.tsx:14` —
   tipos Drizzle vazam para a apresentação, sem DTO. Mapear linhas
   para DTOs na fronteira service/hook.
 
@@ -345,7 +345,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 50 | `9f276d50` | 2026-12-17 |
 | 51 | `eb7c49b1` | 2026-12-17 |
 | 52 | `30cd956c` | 2026-12-17 |
-| 53 | `_(este commit)_` | 2026-12-17 |
+| 53 | `9273f7d2` | 2026-12-17 |
+| 54 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

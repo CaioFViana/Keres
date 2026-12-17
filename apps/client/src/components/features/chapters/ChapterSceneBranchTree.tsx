@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ChoiceSelect, SceneSelect, TagSelect } from '@/src/db/schema';
+import { toSceneListItemData } from '@/src/utils/scene/sceneListItemData';
 import { useTheme } from '@/src/theme';
 import SceneListItem from '@/src/components/features/list-items/SceneListItem';
 
@@ -77,14 +78,13 @@ const ChapterSceneBranchTree: React.FC<Props> = ({
               {layer.scenes.map((scene) => (
                 <View key={scene.id} style={styles.sceneCard}>
                   <SceneListItem
-                    scene={scene}
+                    scene={toSceneListItemData(scene, tagsBySceneId?.get(scene.id))}
                     storyType="branching"
                     density="nested"
                     onViewDetails={onOpenScene}
                     onToggleFavorite={onToggleFavorite}
                     isExpanded={expandedSceneIds.has(scene.id)}
                     onExpandedChange={(isExpanded) => onSceneExpandedChange(scene.id, isExpanded)}
-                    tags={tagsBySceneId?.get(scene.id)}
                   />
                 </View>
               ))}

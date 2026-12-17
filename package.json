@@ -71,6 +71,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.8",
     "dotenv": "18.0.10",
-    "knip": "6.42.1"
+    "knip": "6.42.1",
+    "typescript": "5.9.3"
   }
 }

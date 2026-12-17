@@ -122,7 +122,7 @@ client e `bun run knip` limpo.
 
 ### Camadas: rotas, telas, hooks e services
 
-- [ ] 21. `apps/api/src/services/payments/CheckoutService.ts:208` —
+- [x] 21. `apps/api/src/services/payments/CheckoutService.ts:208` —
   sequência expira/insere/chama provedor/atualiza sem transação.
   Transação com compensação ou outbox para a chamada ao provedor.
 - [ ] 24. `apps/client/src/components/features/gallery/GalleryManager/GalleryMediaViewerOverlay.tsx:3`
@@ -310,6 +310,7 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 17 | `f92d7763` | 2026-12-17 |
 | 18 | `68a821ec` | 2026-12-17 |
 | 19 | `2c88efd8` | 2026-12-17 |
-| 20 | _(este commit)_ | 2026-12-17 |
+| 20 | `e550e9d1` | 2026-12-17 |
+| 21 | _(este commit)_ | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

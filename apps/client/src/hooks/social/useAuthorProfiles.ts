@@ -1,7 +1,6 @@
-import { eq } from 'drizzle-orm';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDrizzle } from '@/src/db';
-import { servers, stories } from '@/src/db/schema';
+import { createUserProfileService } from '@/src/services/social/UserProfileService';
 import type { ResolvedUserProfile } from './useUserProfileResolver';
 import { useUserProfileResolver } from './useUserProfileResolver';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
@@ -13,6 +12,7 @@ export function useAuthorProfiles(
   enabled = true,
 ): Record<string, ResolvedUserProfile> {
   const db = useDrizzle();
+  const userProfileService = useMemo(() => createUserProfileService(db), [db]);
   const resolveProfile = useUserProfileResolver();
   const [profiles, setProfiles] = useState<Record<string, ResolvedUserProfile>>({});
   const idsKey = [...userIds].sort().join(',');
@@ -36,13 +36,7 @@ export function useAuthorProfiles(
     let cancelled = false;
     fireAndLog(
       (async () => {
-        const story = await db.query.stories.findFirst({
-          where: eq(stories.id, storyId),
-          columns: { serverId: true },
-        });
-        const storyServer = story?.serverId
-          ? await db.query.servers.findFirst({ where: eq(servers.id, story.serverId) })
-          : undefined;
+        const storyServer = await userProfileService.getServerForStory(storyId);
         const uniqueIds = idsKey ? idsKey.split(',') : [];
         const resolved = await Promise.all(
           uniqueIds.map((userId) => resolveProfile(userId, storyServer)),
@@ -56,7 +50,7 @@ export function useAuthorProfiles(
     return () => {
       cancelled = true;
     };
-  }, [db, enabled, idsKey, resolveProfile, storyId]);
+  }, [enabled, idsKey, resolveProfile, storyId, userProfileService]);
 
   return profiles;
 }

@@ -1,10 +1,9 @@
-import { eq } from 'drizzle-orm';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
-import { users } from '@/src/db/schema';
 import { friendshipApiService } from '@/src/services/api/FriendshipApiService';
+import { createUserProfileService } from '@/src/services/social/UserProfileService';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 
@@ -34,6 +33,7 @@ const remoteProfileCache = new Map<string, Promise<ResolvedUserProfile | undefin
  */
 export function useUserProfileResolver() {
   const db = useDrizzle();
+  const userProfileService = useMemo(() => createUserProfileService(db), [db]);
   const { t } = useTranslation();
   const { userId: localUserId, username: localUsername } = useUserSettingsStore();
 
@@ -44,10 +44,7 @@ export function useUserProfileResolver() {
       // Friendship sync keeps this local user row enriched with the friend's current name,
       // icon and color. Prefer it over the network cache so a realtime refresh is immediately
       // reflected by every consumer already mounted.
-      const localProfile = await db.query.users.findFirst({
-        where: eq(users.idUser, userId),
-        columns: { displayName: true, avatarColor: true, avatarIcon: true },
-      });
+      const localProfile = await userProfileService.getLocalProfile(userId);
       if (localProfile) {
         return {
           id: userId,
@@ -94,7 +91,7 @@ export function useUserProfileResolver() {
 
       return { id: userId, name: userId, isCurrentUser };
     },
-    [db, localUserId, localUsername, t],
+    [userProfileService, localUserId, localUsername, t],
   );
 
   // It only invalidates the shared cache - whoever wants to re-fetch profiles already displayed needs

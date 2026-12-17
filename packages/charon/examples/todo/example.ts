@@ -29,7 +29,7 @@ import {
   readPushEnvelope,
   type ServerEntityHandlerPort,
 } from '@keres/charon/server';
-import { StaleVersionError, type SyncOperation } from '@keres/charon';
+import { StaleVersionError, type LoggerPort, type SyncOperation } from '@keres/charon';
 
 const SCOPE = 'todos';
 const USER = 'user-1';
@@ -147,6 +147,17 @@ const transport: TransportPort = {
 // --- A device: the client engines over a memory database. ---
 const silent = { debug: () => {}, warn: () => {}, error: () => {} };
 
+/**
+ * The demonstration's own voice, through the same `LoggerPort` a host wires: this example's
+ * stdout is the output a reader runs it to see. The one place `console` appears in this file.
+ */
+const stdout: LoggerPort = {
+  debug: (...args) => console.log(...args),
+  info: (...args) => console.log(...args),
+  warn: (...args) => console.warn(...args),
+  error: (...args) => console.error(...args),
+};
+
 function createDevice(name: string) {
   const database = new MemoryClientDatabase({ entities: ['Todo'] });
   database.seedScope({ id: SCOPE, userId: USER });
@@ -241,6 +252,6 @@ await bob.renameTodo('todo-1', 'Buy oat milk');
 await bob.sync();
 await alice.sync();
 
-console.log('alice:', alice.todos().join(' | '));
-console.log('bob:  ', bob.todos().join(' | '));
-console.log('match:', JSON.stringify(alice.todos()) === JSON.stringify(bob.todos()) ? 'yes' : 'NO');
+stdout.info('alice:', alice.todos().join(' | '));
+stdout.info('bob:  ', bob.todos().join(' | '));
+stdout.info('match:', JSON.stringify(alice.todos()) === JSON.stringify(bob.todos()) ? 'yes' : 'NO');

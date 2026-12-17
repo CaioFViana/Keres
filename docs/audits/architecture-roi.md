@@ -245,7 +245,7 @@ client e `bun run knip` limpo.
 - [x] 40. `packages/charon/client/Scheduler.ts:72` — timers padrão
   furam o `TimerPort` via `setTimeout` global, apesar de o módulo
   afirmar o contrário. Exigir injeção ou avisar ao usar o padrão.
-- [ ] 41. `packages/charon/examples/todo/example.ts:244` — `console.log`
+- [x] 41. `packages/charon/examples/todo/example.ts:244` — `console.log`
   no exemplo que os hosts copiam. Usar o port de logger ou marcar
   como exceção de demonstração.
 - [ ] 61. `packages/shared/utils/storySimulation.ts:1` e
@@ -331,7 +331,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 37 | `dc634e48` | 2026-12-17 |
 | 38 | `1a0e1776` | 2026-12-17 |
 | 39 | `765bfdb2` | 2026-12-17 |
-| 40 | `_(este commit)_` | 2026-12-17 |
+| 40 | `34f11b7d` | 2026-12-17 |
+| 41 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

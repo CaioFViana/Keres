@@ -52,6 +52,23 @@ export function assertSafePathSegment(value: string, label = 'id'): string {
   return value;
 }
 
+/**
+ * A refused request: the server's message for the log, plus its status and reason `code` when it
+ * sent one, so a screen can show a localized failure with the code attached instead of the raw
+ * (English) server sentence.
+ */
+export class ApiRequestError extends Error {
+  readonly status?: number;
+  readonly code?: string;
+
+  constructor(message: string, status?: number, code?: string) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
 function notifySessionCleared(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(SESSION_CLEARED_EVENT));
@@ -84,7 +101,10 @@ apiClient.interceptors.response.use(
       clearLocalSession();
       notifySessionCleared();
     }
-    const message = error.response?.data?.message || error.message || 'Unexpected error.';
-    return Promise.reject(new Error(message));
+    const data = error.response?.data as { message?: unknown; code?: unknown } | undefined;
+    const message =
+      (typeof data?.message === 'string' && data.message) || error.message || 'Unexpected error.';
+    const code = typeof data?.code === 'string' && data.code ? data.code : undefined;
+    return Promise.reject(new ApiRequestError(message, error.response?.status, code));
   },
 );

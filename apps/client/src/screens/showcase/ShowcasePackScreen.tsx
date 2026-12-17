@@ -13,7 +13,7 @@ import ShowcaseGuestBanner from '@/src/components/features/showcase/ShowcaseGues
 import { useDrizzle } from '@/src/db';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { ShowcaseStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ShowcaseStackParamList } from '@/src/navigation/stacks/ShowcaseStack';
 import { showcaseSourceUrl } from '@/src/services/api/ShowcaseApiService';
 import { createPackService } from '@/src/services/storymanagement/packs/PackService';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';

@@ -8,10 +8,8 @@ import CollapsibleLinkSection from '@/src/components/features/showcase/Collapsib
 import ShowcaseLinkField from '@/src/components/features/showcase/ShowcaseLinkField';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type {
-  NewsStackParamList,
-  ShowcaseSourceParams,
-} from '@/src/navigation/stacks/StorySelectionStack';
+import type { NewsStackParamList } from '@/src/navigation/stacks/NewsStack';
+import type { ShowcaseSourceParams } from '@/src/navigation/stacks/ShowcaseStack';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { typography } from '@/src/theme/tokens';

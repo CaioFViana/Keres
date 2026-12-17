@@ -20,7 +20,7 @@ import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
 import { useFormScrollBottomPadding } from '@/src/hooks/forms/useFormScrollBottomPadding';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { isOfflineError } from '@/src/services/api/apiClient';
 import { redeemRecoveryCode } from '@/src/services/api/AuthApiService';
 import { authTokenManager } from '@/src/services/auth/AuthTokenManager';

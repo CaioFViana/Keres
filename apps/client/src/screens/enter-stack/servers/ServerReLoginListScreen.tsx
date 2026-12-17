@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
-import type { ServerReLoginStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerReLoginStackParamList } from '@/src/navigation/stacks/ServerReLoginStack';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { useTheme } from '@/src/theme';
 import { getCommonContainerStyles } from '@/src/theme/commonStyles';

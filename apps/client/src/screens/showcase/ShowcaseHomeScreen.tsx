@@ -13,7 +13,7 @@ import {
 import { isHostedByApi } from '@/src/utils/platform/clientFlavor';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { ShowcaseStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ShowcaseStackParamList } from '@/src/navigation/stacks/ShowcaseStack';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { typography } from '@/src/theme/tokens';

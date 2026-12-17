@@ -21,7 +21,7 @@ import {
 } from '@/src/utils/auth/defaultServer';
 import { adminConversationKey } from '@/src/utils/entity/conversationKey';
 import { isHostedByApi } from '@/src/utils/platform/clientFlavor';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { useTheme } from '@/src/theme';
 import { getCommonContainerStyles } from '@/src/theme/commonStyles';
 import ThemedText from '@/src/components/common/display/ThemedText/ThemedText';

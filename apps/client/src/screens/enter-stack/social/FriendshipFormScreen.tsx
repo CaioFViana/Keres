@@ -13,10 +13,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
-import type {
-  FriendshipStackParamList,
-  StorySelectionDrawerParamList,
-} from '@/src/navigation/stacks/StorySelectionStack';
+import type { FriendshipStackParamList } from '@/src/navigation/stacks/FriendshipStack';
+import type { StorySelectionDrawerParamList } from '@/src/navigation/stacks/StorySelectionStack';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme } from '@/src/theme';
 import { getCommonContainerStyles, getCommonInputStyles } from '@/src/theme/commonStyles';

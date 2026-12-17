@@ -15,7 +15,7 @@ import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schemas/servers';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { newsPostApiService } from '@/src/services/api/NewsPostApiService';
 import { userApiService } from '@/src/services/api/UserApiService';
 import { createServerService } from '@/src/services/servers/ServerService';

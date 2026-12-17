@@ -14,7 +14,7 @@ import ShowcaseGuestBanner from '@/src/components/features/showcase/ShowcaseGues
 import ShowcaseTabs from '@/src/components/features/showcase/ShowcaseTabs';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { NewsStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { NewsStackParamList } from '@/src/navigation/stacks/NewsStack';
 import { getServerAccessToken } from '@/src/services/api/apiClient';
 import { showcaseApiService } from '@/src/services/api/ShowcaseApiService';
 import { type ThemeColors } from '@/src/theme';

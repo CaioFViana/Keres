@@ -18,7 +18,7 @@ import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import type {
   ShowcaseStackParamList,
   ShowcaseSourceParams,
-} from '@/src/navigation/stacks/StorySelectionStack';
+} from '@/src/navigation/stacks/ShowcaseStack';
 import { showcaseSourceUrl, type ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
 import { type ThemeColors } from '@/src/theme';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';

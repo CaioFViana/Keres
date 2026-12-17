@@ -37,7 +37,7 @@ import { useLiveServerLegalTexts } from '@/src/screens/enter-stack/servers/useLi
 import { useServerStatuses } from '@/src/screens/enter-stack/servers/useServerStatuses';
 import { useStableServer } from '@/src/screens/enter-stack/servers/useStableServer';
 import { useServerTagEditor } from '@/src/screens/enter-stack/servers/useServerTagEditor';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@keres/shared';
 import { exportAccountData } from '@/src/services/account/AccountDataExportService';
 import {

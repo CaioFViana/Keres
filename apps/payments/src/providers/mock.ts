@@ -1,4 +1,4 @@
-import { STORE_CSS } from '../storefront';
+import { STORE_CSS } from '../storefrontStyles';
 import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '../wire';
 import type { Provider, ProviderContext } from './types';
 

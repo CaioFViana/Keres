@@ -177,7 +177,7 @@ const StorySelectionScreen = () => {
     (serverId: string) => {
       navigation
         .getParent<DrawerNavigationProp<StorySelectionDrawerParamList>>()
-        ?.navigate('ServerReLoginDrawer', { screen: 'ServerReLogin', params: { serverId } });
+        ?.navigate('ServerManagementDrawer', { screen: 'ServerReLogin', params: { serverId } });
     },
     [navigation],
   );

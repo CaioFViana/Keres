@@ -210,16 +210,9 @@ jest.mock('@/src/screens/enter-stack/servers/ServerRegistrationScreen', () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock('@/src/screens/enter-stack/servers/ServerReLoginListScreen', () => ({
-  __esModule: true,
-  default: () => null,
-}));
 jest.mock('@/src/screens/enter-stack/servers/ServerReLoginScreen', () => ({
   __esModule: true,
   default: () => null,
-}));
-jest.mock('@/src/screens/enter-stack/servers/useHasRegisteredServers', () => ({
-  useHasRegisteredServers: () => true,
 }));
 jest.mock('@/src/screens/enter-stack/servers/ServerVerificationScreen', () => ({
   __esModule: true,
@@ -257,7 +250,7 @@ beforeEach(() => {
 
 async function renderDrawer() {
   await render(<StorySelectionStack />);
-  expect(mockDrawerScreens).toHaveLength(11);
+  expect(mockDrawerScreens).toHaveLength(10);
 }
 
 it('keeps the wide story-selection menu permanently open with its main routes', async () => {
@@ -270,7 +263,6 @@ it('keeps the wide story-selection menu permanently open with its main routes', 
   expect(mockDrawerScreens.map((screen) => screen.name)).toEqual([
     'StorySelectionMain',
     'ServerManagementDrawer',
-    'ServerReLoginDrawer',
     'ShowcaseDrawer',
     'NewsDrawer',
     'FriendshipDrawer',
@@ -285,7 +277,6 @@ it('keeps the wide story-selection menu permanently open with its main routes', 
 it.each([
   ['StorySelectionMain', 'StorySelectionScreen'],
   ['ServerManagementDrawer', 'ServerManagement'],
-  ['ServerReLoginDrawer', 'ServerReLoginList'],
   ['ShowcaseDrawer', 'ShowcaseHome'],
   ['FriendshipDrawer', 'FriendshipList'],
   ['PacksDrawer', 'PackList'],
@@ -509,63 +500,6 @@ describe('the settings stack', () => {
 
   it('shows an arrow on the credits screen, reached from it', async () => {
     const { queryByTestId } = await headerOn('Credits', 1);
-    expect(queryByTestId('navigation-back-button')).not.toBeNull();
-  });
-});
-
-/**
- * The re-login entry is a nested stack like the packs one: the list is its root, so it carries
- * no arrow; the form sits on top of it, so the header arrow pops back to the list - in this
- * drawer, whatever another drawer screen held before. (`ServerReLoginList` has to be in the
- * root set, or the list itself would carry an arrow pointing at nothing.)
- */
-describe('the server re-login stack', () => {
-  const focusOn = (screen: string | undefined) => {
-    (
-      jest.requireMock('@react-navigation/native').getFocusedRouteNameFromRoute as jest.Mock
-    ).mockReturnValue(screen);
-  };
-
-  async function headerOn(screen: string, index: number) {
-    focusOn(screen);
-    await renderDrawer();
-    const navigator = mockDrawerNavigatorProps.at(-1);
-    const options = navigator?.screenOptions({
-      navigation: { getState: () => ({ routes: [] }) },
-      route: {
-        key: 'relogin-key',
-        name: 'ServerReLoginDrawer',
-        state: {
-          type: 'stack',
-          key: 'relogin-stack',
-          index,
-          routes: ['ServerReLoginList', 'ServerReLogin']
-            .slice(0, index + 1)
-            .map((name) => ({ name })),
-        },
-      },
-    });
-    return render(<>{options.headerLeft()}</>);
-  }
-
-  afterEach(() => focusOn(undefined));
-
-  it('has the list, then the form, then the verification', async () => {
-    await render(<StorySelectionStack />);
-    const ReLoginStack = drawerScreen('ServerReLoginDrawer')?.component;
-    mockStackScreens.length = 0;
-    await render(<ReLoginStack />);
-
-    expect(mockStackScreens).toEqual(['ServerReLoginList', 'ServerReLogin', 'ServerVerification']);
-  });
-
-  it('shows no arrow on the list, which is the stack root', async () => {
-    const { queryByTestId } = await headerOn('ServerReLoginList', 0);
-    expect(queryByTestId('navigation-back-button')).toBeNull();
-  });
-
-  it('shows an arrow on the form, reached from the list', async () => {
-    const { queryByTestId } = await headerOn('ServerReLogin', 1);
     expect(queryByTestId('navigation-back-button')).not.toBeNull();
   });
 });

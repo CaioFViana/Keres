@@ -231,8 +231,8 @@ const SyncInitializer: React.FC<SyncInitializerProps> = ({ children }) => {
           (error as Error)?.message || error,
         );
         // An expired session is not a generic failure: only signing in again on this server fixes
-        // it, so the message names the way (the drawer's re-login entry) instead of leaving the
-        // person to hunt through server management.
+        // it, so the message names the way (the server's own row in server management, whose
+        // re-login button is showing for exactly this) instead of leaving the person to hunt.
         showNotification(
           isSessionExpiredError(error)
             ? t('failed_to_sync_with_server_relogin', { server: serverDisplayName(server, t) })

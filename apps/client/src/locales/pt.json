@@ -1082,7 +1082,7 @@
   "failed_to_save_story_settings": "Falha ao salvar as configurações da história.",
   "failed_to_save_tag": "Falha ao salvar tag.",
   "failed_to_sync_with_server": "Falha ao sincronizar com o servidor",
-  "failed_to_sync_with_server_relogin": "Falha ao sincronizar com o servidor: {{server}}. Sua sessão expirou — abra \"Entrar novamente no servidor\" no menu para entrar novamente.",
+  "failed_to_sync_with_server_relogin": "Falha ao sincronizar com o servidor: {{server}}. Sua sessão expirou — abra o Gerenciamento de servidores, encontre esse servidor e entre novamente lá.",
   "failed_to_unblacklist": "Falha ao remover usuário da lista negra.",
   "failed_to_unfriend": "Falha ao remover amigo.",
   "failed_to_update_favorite_status": "Falha ao atualizar status de favorito.",

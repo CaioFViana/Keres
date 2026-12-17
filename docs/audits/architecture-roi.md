@@ -101,7 +101,7 @@ client e `bun run knip` limpo.
 - [x] 15. `packages/shared/manuscript/compile/export/manuscriptCompiler.ts:1` —
   675 linhas: modelo de blocos junto dos compiladores linear/gamebook.
   Separar os dois.
-- [ ] 16. `packages/shared/manuscript/reader/readerApp.ts:1` — 667
+- [x] 16. `packages/shared/manuscript/reader/readerApp.ts:1` — 667
   linhas de engine em string sem tipos, com o teto de 600 sem
   fiscalização fora de client/charon/scripts. Extrair fonte tipada e
   impor o teto no CI para o shared.
@@ -305,5 +305,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 12 | `b2c17489` | 2026-12-17 |
 | 13 | `e27461c5` | 2026-12-17 |
 | 14 | `59063f65` | 2026-12-17 |
-| 15 | _(este commit)_ | 2026-12-17 |
+| 15 | `6e684079` | 2026-12-17 |
+| 16 | _(este commit)_ | 2026-12-17 |
 

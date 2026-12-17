@@ -7,6 +7,7 @@ import {
   mergeCoverage,
   parseLcov,
 } from './lib/coverage';
+import { SCOPED_COVERAGE } from './lib/coverageScopes';
 import { repoRoot } from './lib/packages';
 
 /**
@@ -48,37 +49,8 @@ const reports: Record<string, [string, string][]> = {
   site: [['apps/site', 'coverage']],
 };
 
-const scopedReports: Record<string, { reports: [string, string][]; prefixes: string[] }> = {
-  clientSyncCore: {
-    reports: reports.client,
-    prefixes: [
-      'src/services/sync/',
-      'src/services/sync/SyncEngineService.ts',
-      'src/services/sync/SyncConflictService.ts',
-      'src/services/sync/ConflictSummaryService.ts',
-    ],
-  },
-  clientSyncHandlers: {
-    reports: reports.client,
-    prefixes: ['src/services/entity-sync-handlers/'],
-  },
-  clientStoryServices: {
-    reports: reports.client,
-    prefixes: ['src/services/storymanagement/'],
-  },
-  apiSyncCore: {
-    reports: reports.api,
-    prefixes: ['src/services/sync/SyncService.ts'],
-  },
-  apiSyncHandlers: {
-    reports: reports.api,
-    prefixes: ['src/services/entity-sync-handlers/'],
-  },
-  apiExportImport: {
-    reports: reports.api,
-    prefixes: ['src/services/stories/StoryExportImportService.ts'],
-  },
-};
+/** The scopes' shapes live in `lib/coverageScopes.ts`, shared with `coverage-check.ts`. */
+const scopedReports = SCOPED_COVERAGE;
 
 const allReports: Record<string, { reports: [string, string][]; prefixes?: string[] }> = {
   ...Object.fromEntries(

@@ -180,9 +180,12 @@ client e `bun run knip` limpo.
   Feito: core único sobre o qual a string publicada é gerada
   (`readerEngineSource.ts` via `scripts/generate-reader-engine.ts`, com
   `--check` no CI) e a simulação tipada se adapta.
-- [ ] 59. `scripts/count-code-lines.ts:94` — `countLines` duplicado no
+- [x] 59. `scripts/count-code-lines.ts:94` — `countLines` duplicado no
   teste de camadas do client; prefixos de cobertura duplicados entre
   check e update. Extrair lib compartilhada.
+  Feito: `scripts/lib/codeLines.ts` (o `code:lines` e os testes de teto
+  do client e do shared contam por ela) e `scripts/lib/coverageScopes.ts`
+  (check e update leem os mesmos escopos).
 
 ### Testes e ferramenta de arquitetura
 
@@ -359,7 +362,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 55 | `6ddea335` | 2026-12-17 |
 | 56 | `4f295a41` | 2026-12-17 |
 | 57 | `131d7a20` | 2026-12-17 |
-| 58 | `_(este commit)_` | 2026-12-17 |
+| 58 | `674bed65` | 2026-12-17 |
+| 59 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

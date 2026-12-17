@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
+import { countLinesInFile } from './lib/codeLines';
 import { repoRoot } from './lib/packages';
 
 /**
@@ -91,54 +92,6 @@ interface FileLineCount {
   lines: number;
 }
 
-function countLines(filePath: string): number {
-  const content = readFileSync(filePath, 'utf8');
-  let inBlockComment = false;
-  let inString: string | null = null;
-  let lines = 0;
-
-  for (const line of content.split(/\r?\n/)) {
-    let hasCode = false;
-
-    for (let index = 0; index < line.length; index += 1) {
-      const character = line[index];
-      const next = line[index + 1];
-
-      if (inBlockComment) {
-        if (character === '*' && next === '/') {
-          inBlockComment = false;
-          index += 1;
-        }
-        continue;
-      }
-
-      if (inString) {
-        hasCode = true;
-        if (character === '\\') index += 1;
-        else if (character === inString) inString = null;
-        continue;
-      }
-
-      if (character === '/' && next === '/') break;
-      if (character === '/' && next === '*') {
-        inBlockComment = true;
-        index += 1;
-        continue;
-      }
-      if (character === "'" || character === '"' || character === '`') {
-        inString = character;
-        hasCode = true;
-        continue;
-      }
-      if (!/\s/.test(character)) hasCode = true;
-    }
-
-    if (hasCode) lines += 1;
-  }
-
-  return lines;
-}
-
 /** A single inventory supplies both the category totals and the overall size reports. */
 function sourceFileLineCounts(): FileLineCount[] {
   const files: FileLineCount[] = [];
@@ -165,7 +118,7 @@ function sourceFileLineCounts(): FileLineCount[] {
         path,
         category: test ? (owner ?? 'Tests') : (owner ?? 'Other'),
         test,
-        lines: countLines(childPath),
+        lines: countLinesInFile(childPath),
       });
     }
   };

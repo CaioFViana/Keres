@@ -216,7 +216,7 @@ client e `bun run knip` limpo.
 - [x] 34. `packages/shared/schemas/narrative/CharacterSchemas.ts:28` —
   campos Zod duplicados à mão onde Gallery/Tier usam `.omit`.
   Derivar o schema de criação por omit/objeto compartilhado.
-- [ ] 35. `packages/shared/manuscript/compile/export/timesWidths.ts:4` —
+- [x] 35. `packages/shared/manuscript/compile/export/timesWidths.ts:4` —
   arquivo gerado por script fora do repo. Commitar o gerador em
   `scripts/` e adicionar checagem de regeneração.
 - [ ] 36. `packages/shared/rules/syncConflict.ts:7` — pacote de
@@ -325,7 +325,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 32 | `309aa7ab` | 2026-12-17 |
 | — | `e9bf0fb5` | 2026-12-17 |
 | 33 | `2ec8ce76` | 2026-12-17 |
-| 34 | `_(este commit)_` | 2026-12-17 |
+| 34 | `198190be` | 2026-12-17 |
+| 35 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

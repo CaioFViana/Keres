@@ -257,7 +257,7 @@ client e `bun run knip` limpo.
 
 - [x] 32. `scripts/test-report.ts:22` — o gate preferido omite o
   workspace de verification. Adicionar à lista de projetos.
-- [ ] 42. `apps/api/src/services/compliance/AccessRecordService.ts:55` —
+- [x] 42. `apps/api/src/services/compliance/AccessRecordService.ts:55` —
   `console.error` fora do logger (idem fallback do `ApiLogService`).
   Rotear pelo logger/ApiLogService.
 - [ ] 43. `apps/api/src/services/sync/publicFavoriteRepair.ts:92` —
@@ -332,7 +332,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 38 | `1a0e1776` | 2026-12-17 |
 | 39 | `765bfdb2` | 2026-12-17 |
 | 40 | `34f11b7d` | 2026-12-17 |
-| 41 | `_(este commit)_` | 2026-12-17 |
+| 41 | `9b9a6a8f` | 2026-12-17 |
+| 42 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

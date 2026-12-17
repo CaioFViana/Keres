@@ -56,6 +56,22 @@ function write(level: LogLevel, message: string, meta?: Record<string, unknown>)
   }
 }
 
+/**
+ * The last-resort line for the log sink itself (`ApiLogService.persistApiLog`): when persisting a
+ * log entry fails, reporting that failure through `logger` would recurse into the sink that just
+ * failed. This writes the same JSON line to the console and nowhere else - the one sanctioned
+ * bypass, owned here so no other module touches `console`.
+ */
+export function consoleOnlyError(message: string, error?: unknown): void {
+  const entry = {
+    timestamp: new Date().toISOString(),
+    level: 'error',
+    message,
+    ...(error !== undefined ? { meta: { error: serializeError(error) } } : {}),
+  };
+  console.error(JSON.stringify(entry));
+}
+
 export const logger = {
   info: (message: string, meta?: Record<string, unknown>) => write('info', message, meta),
   warn: (message: string, meta?: Record<string, unknown>) => write('warn', message, meta),

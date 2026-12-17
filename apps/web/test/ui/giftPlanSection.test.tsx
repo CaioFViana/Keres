@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiRequestError } from '@/api/apiClient';
 import { GiftPlanSection } from '@/pages/users/components/GiftPlanSection';
 import { changeInput, click, flush, render } from '@test/helpers/react';
 
@@ -88,11 +89,12 @@ describe('what it says of the person’s subscription', () => {
     await view.unmount();
   });
 
-  it('reports a subscription that could not be read', async () => {
+  it('reports a subscription that could not be read, in the panel language', async () => {
     mocks.userSubscription.mockRejectedValue(new Error('server down'));
     const view = await renderSection();
 
-    expect(view.container.textContent).toContain('server down');
+    expect(view.container.textContent).toContain('Could not give the plan.');
+    expect(view.container.textContent).not.toContain('server down');
     await view.unmount();
   });
 });
@@ -143,7 +145,7 @@ describe('giving a plan', () => {
     await view.unmount();
   });
 
-  it('shows what the server refused with', async () => {
+  it('shows the localized failure, never the raw server sentence', async () => {
     mocks.giveGift.mockRejectedValue(new Error('Plan not found.'));
     const view = await renderSection();
     await changeInput(select(view), 'tier-max');
@@ -151,8 +153,21 @@ describe('giving a plan', () => {
     await click(button(view));
     await flush();
 
-    expect(view.container.textContent).toContain('Plan not found.');
+    expect(view.container.textContent).toContain('Could not give the plan.');
+    expect(view.container.textContent).not.toContain('Plan not found.');
     expect(view.container.querySelector('[data-testid="gift-done"]')).toBeNull();
+    await view.unmount();
+  });
+
+  it('attaches the server reason code to the localized failure', async () => {
+    mocks.giveGift.mockRejectedValue(new ApiRequestError('Plan not found.', 404, 'tier_not_found'));
+    const view = await renderSection();
+    await changeInput(select(view), 'tier-max');
+
+    await click(button(view));
+    await flush();
+
+    expect(view.container.textContent).toContain('Could not give the plan. (tier_not_found)');
     await view.unmount();
   });
 

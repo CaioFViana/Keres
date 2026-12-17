@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  fetchLandingNews,
+  fetchLandingNewsDetail,
   fetchLandingTiers,
   fetchLegalDocument,
   LandingApiError,
@@ -52,6 +54,23 @@ describe('fetchLandingTiers', () => {
       message: 'Request failed with status 500',
     });
   });
+
+  it('refuses an answer that is not the tiers contract, instead of casting it', async () => {
+    respond({
+      ok: true,
+      status: 200,
+      json: async () => ({ currency: 'BRL', tiers: [{ id: 'pro', name: 'Pro' }] }),
+    });
+
+    await expect(fetchLandingTiers()).rejects.toMatchObject({
+      name: 'LandingApiError',
+      status: 200,
+      message: 'The server answer was not understood.',
+    });
+
+    respond({ ok: true, status: 200, json: async () => ['not', 'an', 'object'] });
+    await expect(fetchLandingTiers()).rejects.toBeInstanceOf(LandingApiError);
+  });
 });
 
 describe('fetchLegalDocument', () => {
@@ -90,6 +109,13 @@ describe('fetchLegalDocument', () => {
 
     respond({ ok: true, status: 200, json: async () => ({ version: 2, en: [] }) });
     await expect(fetchLegalDocument('/api/keres-tos', 'en')).resolves.toEqual(null);
+
+    respond({
+      ok: true,
+      status: 200,
+      json: async () => ({ version: 2, en: [{ heading: 3, paragraphs: ['x'] }] }),
+    });
+    await expect(fetchLegalDocument('/api/keres-tos', 'en')).resolves.toBeNull();
   });
 
   it('refuses with the server message on a rejection', async () => {
@@ -123,6 +149,88 @@ describe('sendContactMessage', () => {
       name: 'LandingApiError',
       status: 429,
       message: 'Slow down.',
+    });
+  });
+
+  it('refuses an answer without a string id', async () => {
+    respond({ ok: true, status: 201, json: async () => ({ id: 42 }) });
+
+    await expect(sendContactMessage(message)).rejects.toMatchObject({
+      name: 'LandingApiError',
+      message: 'The server answer was not understood.',
+    });
+  });
+});
+
+describe('fetchLandingNews', () => {
+  const post = {
+    id: 'post-1',
+    title: 'Hello',
+    excerpt: 'Excerpt',
+    isNsfw: false,
+    publishedAt: '2026-10-12T00:00:00.000Z',
+    updatedAt: '2026-10-12T00:00:00.000Z',
+    isEdited: false,
+    author: { username: 'ana', tag: 'admin', isAdmin: true },
+    cover: null,
+    referencedStory: null,
+    reactions: { counts: { like: 2 }, total: 2 },
+  };
+
+  it('fills the reaction counts the server left out with zero', async () => {
+    respond({
+      ok: true,
+      status: 200,
+      json: async () => [post],
+      headers: new Headers({ 'x-total-count': '9' }),
+    } as Partial<Response> & { ok: boolean; status: number });
+
+    const page = await fetchLandingNews(0, 10);
+
+    expect(page.total).toBe(9);
+    expect(page.items[0]?.reactions.counts).toEqual({
+      like: 2,
+      love: 0,
+      fire: 0,
+      applause: 0,
+      wow: 0,
+      joy: 0,
+    });
+  });
+
+  it('refuses a post that is not the news contract', async () => {
+    respond({
+      ok: true,
+      status: 200,
+      json: async () => [{ ...post, isNsfw: 'no' }],
+      headers: new Headers(),
+    } as Partial<Response> & { ok: boolean; status: number });
+
+    await expect(fetchLandingNews(0, 10)).rejects.toBeInstanceOf(LandingApiError);
+  });
+});
+
+describe('fetchLandingNewsDetail', () => {
+  it('refuses a detail without its body', async () => {
+    const detail = {
+      id: 'post-1',
+      title: 'Hello',
+      excerpt: 'Excerpt',
+      isNsfw: false,
+      publishedAt: '2026-10-12T00:00:00.000Z',
+      updatedAt: '2026-10-12T00:00:00.000Z',
+      isEdited: false,
+      author: { username: 'ana', tag: 'admin', isAdmin: true },
+      cover: null,
+      referencedStory: null,
+      reactions: { counts: {}, total: 0 },
+      attachments: [],
+    };
+    respond({ ok: true, status: 200, json: async () => detail });
+
+    await expect(fetchLandingNewsDetail('post-1')).rejects.toMatchObject({
+      name: 'LandingApiError',
+      message: 'The server answer was not understood.',
     });
   });
 });

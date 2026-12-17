@@ -25,13 +25,13 @@
  *
  * Ports 3000 (the developer's own server), 3300 (the payments test stack) and 3101 (its payments service) are never used.
  *
- * The machinery lives in `lib/ageVerificationLocal`: the harness (HTTP, processes, ports) and the
+ * The machinery lives in `lib/age-verification-local`: the harness (HTTP, processes, ports) and the
  * drive (the numbered steps). This file only parses the arguments and starts everything.
  */
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runManualSteps, runSteps } from './lib/ageVerificationLocal/drive';
+import { runManualSteps, runSteps } from './lib/age-verification-local/drive';
 import {
   createProcessHost,
   createReviewer,
@@ -42,7 +42,7 @@ import {
   ROOT_USERNAME,
   secret,
   type Urls,
-} from './lib/ageVerificationLocal/harness';
+} from './lib/age-verification-local/harness';
 import { repoRoot } from './lib/packages';
 
 const drive = process.argv.includes('--drive');

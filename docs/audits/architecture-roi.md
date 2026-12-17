@@ -202,9 +202,13 @@ client e `bun run knip` limpo.
   isenção velha mascara o `age-verification-local.ts` vivo de 677
   linhas de código como arquivado. Dividir o arquivo ou corrigir a
   premissa da isenção.
-- [ ] 60. `docs/structure/file_structure.md:11` — regra de pastas
+- [x] 60. `docs/structure/file_structure.md:11` — regra de pastas
   kebab-case sem teste que a imponha. Adicionar teste de arquitetura
   de nomes de pasta.
+  Feito: teste no layering do client varrendo as árvores de fonte (com a
+  exceção documentada do `components/` PascalCase); renomeados
+  `charonFuzz`→`charon-fuzz` e `ageVerificationLocal`→`age-verification-local`;
+  AGENTS.md alinhado à exceção.
 
 ### Desempenho e concorrência na API
 
@@ -363,7 +367,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 56 | `4f295a41` | 2026-12-17 |
 | 57 | `131d7a20` | 2026-12-17 |
 | 58 | `674bed65` | 2026-12-17 |
-| 59 | `_(este commit)_` | 2026-12-17 |
+| 59 | `1e85b6f5` | 2026-12-17 |
+| 60 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

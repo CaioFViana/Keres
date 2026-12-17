@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
 /**
@@ -496,6 +496,61 @@ describe('file size', () => {
       .sort();
 
     expect(oversized).toEqual([...FILES_OVER_THE_LIMIT].sort());
+  });
+});
+
+describe('folder names', () => {
+  /**
+   * Folders are kebab-case (AGENTS.md) - one rule for every workspace, enforced here because
+   * this test already walks the repository tree for the size ceiling. Tooling conventions are
+   * exempt by name: hidden directories (`.tools`, `.expo`, ...) and the test runners'
+   * `__snapshots__`/`__tests__`. Dependency and build output is not descended into at all:
+   * its names are the tool's, not ours.
+   */
+  it('keeps every folder name kebab-case', () => {
+    const skipped = (name: string) =>
+      name === 'node_modules' ||
+      name === 'build' ||
+      name === 'out' ||
+      name === 'dist' ||
+      name.startsWith('dist-') ||
+      name.startsWith('coverage');
+    const exempt = (name: string) =>
+      name.startsWith('.') || name === '__snapshots__' || name === '__tests__';
+    const kebabCase = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+    const offenders: string[] = [];
+    const visit = (directory: string): void => {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        if (!entry.isDirectory() || skipped(entry.name)) continue;
+        const path = join(directory, entry.name);
+        const repoPath = relative(REPO_ROOT, path).replace(/\\/g, '/');
+        // The folder-per-component layout exception (`docs/structure/file_structure.md`):
+        // folders under `components/` carry their component's PascalCase name.
+        if (repoPath === 'apps/client/src/components') continue;
+        if (!exempt(entry.name) && !kebabCase.test(entry.name)) {
+          offenders.push(repoPath);
+        }
+        visit(path);
+      }
+    };
+    // Source trees only: runtime data (media storage, uploads) names its folders by content,
+    // not by convention. Apps keep sources under src/test/scripts; Charon splits client/server
+    // at its package root; shared keeps sources at its root.
+    const roots: string[] = [join(REPO_ROOT, 'scripts'), join(REPO_ROOT, 'packages/shared')];
+    for (const app of readdirSync(join(REPO_ROOT, 'apps'), { withFileTypes: true })) {
+      if (!app.isDirectory()) continue;
+      for (const sub of ['src', 'test', 'tests', 'scripts']) {
+        const root = join(REPO_ROOT, 'apps', app.name, sub);
+        if (existsSync(root)) roots.push(root);
+      }
+    }
+    for (const sub of ['client', 'server', 'test']) {
+      roots.push(join(REPO_ROOT, 'packages/charon', sub));
+    }
+    for (const root of roots) visit(root);
+
+    expect(offenders.sort()).toEqual([]);
   });
 });
 

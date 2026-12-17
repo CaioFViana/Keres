@@ -15,7 +15,7 @@
  * - `GET /__fuzz/log?storyId=` the story's operation log, for a failing seed's trace.
  *
  * Runs on the disposable test database (`docker-compose.test.yml`) - `../setup` points every
- * connection there before anything loads - and only ever under Bun: `bun test/charonFuzz/server.ts`.
+ * connection there before anything loads - and only ever under Bun: `bun test/charon-fuzz/server.ts`.
  */
 import '@test/setup';
 import { CURRENT_STORY_FORMAT_VERSION } from '@keres/shared';

@@ -8,7 +8,7 @@ import { repoRoot } from './lib/packages';
  *   bun scripts/charon-fuzz-api.ts
  *   CHARON_FUZZ_SEEDS=200 CHARON_FUZZ_STEPS=60 bun scripts/charon-fuzz-api.ts
  *
- * Starts `apps/api/test/charonFuzz/server.ts` (the application plus a few test-only controls) on the
+ * Starts `apps/api/test/charon-fuzz/server.ts` (the application plus a few test-only controls) on the
  * disposable test database - `docker compose -f apps/api/docker-compose.test.yml up -d` first -
  * then runs `CharonConvergenceFuzz.test.ts` pointed at it, with one Jest worker: every seed resets
  * the one shared database. The `CHARON_FUZZ_*` variables pass through (seeds, steps, first seed,
@@ -28,7 +28,7 @@ const serverEnv = {
 
 function startServer(): Promise<{ server: ChildProcess; origin: string }> {
   return new Promise((resolve, reject) => {
-    const server = spawn('bun', ['test/charonFuzz/server.ts'], {
+    const server = spawn('bun', ['test/charon-fuzz/server.ts'], {
       cwd: join(repoRoot, 'apps/api'),
       env: serverEnv,
       stdio: ['ignore', 'pipe', 'inherit'],

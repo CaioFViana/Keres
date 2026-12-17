@@ -5,8 +5,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
-import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
+import ListSearchField from '@/src/components/common/lists/GenericFilterSortList/ListSearchField';
+import { FiltersButton } from '@/src/components/common/lists/GenericFilterSortList/ListToolbarButtons';
 import { ScreenLoading } from '@/src/components/common/feedback/ScreenState/ScreenState';
+import NewsFiltersModal from '@/src/components/features/showcase/NewsFiltersModal';
 import NewsPostRow from '@/src/components/features/showcase/NewsPostRow';
 import ShowcaseTabs from '@/src/components/features/showcase/ShowcaseTabs';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
@@ -34,8 +36,10 @@ type Navigation = NativeStackNavigationProp<NewsStackParamList, 'NewsBrowse'>;
  * Every readable server's posts as one feed, read inside the app: the authors' Timeline first
  * (what people are making and teasing), the administrators' official News after it - kept apart,
  * because an official post is a server's and a timeline post is a person's. Each post says which
- * server it came from; the filters narrow by those servers and by who posted (`@name`, or a
- * word in the title), over what is already loaded. Opening News clears its drawer dot.
+ * server it came from; the filters - the app lists' own search field and Filters button, opening
+ * the same modal the showcase filters use - narrow by those servers and by who posted (`@name`,
+ * or a word in the title), over what is already loaded, with the included servers left as chips
+ * under the search. Opening News clears its drawer dot.
  */
 const ShowcaseNewsBrowseScreen = () => {
   const { t } = useTranslation();
@@ -97,9 +101,14 @@ const ShowcaseNewsBrowseScreen = () => {
     setSelectedSources(null);
   };
 
-  const hasFilters =
-    settledQuery.length > 0 ||
-    (selectedSources !== null && selectedSources.length < sources.length);
+  /** The modal's multi-selection, back to the feed's own terms: every server chosen is no narrowing. */
+  const applyServers = (keys: string[]) => {
+    setSelectedSources(keys.length >= sources.length ? null : keys);
+  };
+
+  const narrowed = selectedSources !== null;
+  const excludedCount = narrowed ? sources.length - selectedSources.length : 0;
+  const hasFilters = settledQuery.length > 0 || narrowed;
 
   const header = (
     <View style={styles.header}>
@@ -114,63 +123,55 @@ const ShowcaseNewsBrowseScreen = () => {
       />
       <View style={styles.filterRow}>
         <View style={styles.filterInput}>
-          <TextInput
+          <ListSearchField
             value={authorQuery}
-            onChangeText={setAuthorQuery}
             placeholder={t('news_filter_author_placeholder')}
+            onChangeText={setAuthorQuery}
+            onSubmitEditing={() => undefined}
+            onClear={() => setAuthorQuery('')}
             accessibilityLabel={t('news_filter_author_placeholder')}
             autoCapitalize="none"
-            autoCorrect={false}
             testID="news-author-filter"
-            style={{ borderColor: colors.border, marginHorizontal: 4, width: 'auto' }}
           />
         </View>
-        <Button
-          variant="secondary"
-          icon="options-outline"
-          onPress={() => setFiltersOpen((open) => !open)}
-          testID="news-filters-button"
-        >
-          {`${t('list_filters_button')}${hasFilters ? ' •' : ''}`}
-        </Button>
+        <FiltersButton count={excludedCount} onPress={() => setFiltersOpen(true)} />
       </View>
-      {filtersOpen ? (
-        <View style={styles.serverChips} testID="news-server-filters">
-          <Text style={[styles.chipsTitle, { color: colors.textSecondary }]}>
-            {t('news_filter_by_server')}
-          </Text>
-          <View style={styles.chips}>
-            {sources.map((source) => {
+      <NewsFiltersModal
+        visible={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        options={sources.map((source) => ({
+          label: sourceLabel(source),
+          value: showcaseSourceKey(source),
+        }))}
+        selected={selectedSources ?? sources.map(showcaseSourceKey)}
+        onChange={applyServers}
+        narrowed={narrowed}
+        onClear={clearFilters}
+      />
+      {narrowed ? (
+        <View style={styles.chips} testID="news-active-server-filters">
+          {sources
+            .filter((source) => selectedSources.includes(showcaseSourceKey(source)))
+            .map((source) => {
               const key = showcaseSourceKey(source);
-              const selected = selectedSources === null || selectedSources.includes(key);
               return (
                 <Pressable
                   key={key}
                   accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  testID={`news-server-filter-${key}`}
+                  accessibilityLabel={sourceLabel(source)}
+                  testID={`news-active-server-filter-${key}`}
                   onPress={() => toggleSource(key)}
                   style={[
                     styles.chip,
-                    { borderColor: selected ? colors.primary : colors.border },
-                    selected && { backgroundColor: colors.primary },
+                    { borderColor: colors.primary, backgroundColor: colors.primary },
                   ]}
                 >
-                  <Text
-                    style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}
-                    numberOfLines={1}
-                  >
-                    {sourceLabel(source)}
+                  <Text style={[styles.chipText, { color: colors.onPrimary }]} numberOfLines={1}>
+                    {`${sourceLabel(source)} ×`}
                   </Text>
                 </Pressable>
               );
             })}
-          </View>
-          {hasFilters ? (
-            <Button variant="secondary" onPress={clearFilters} testID="news-filters-clear">
-              {t('showcase_filters_clear')}
-            </Button>
-          ) : null}
         </View>
       ) : null}
       {!feed.loading && !feed.failedAll ? (
@@ -297,8 +298,6 @@ const createStyles = (colors: ThemeColors) =>
     header: { gap: 12, marginBottom: 14 },
     filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     filterInput: { flex: 1, minWidth: 0 },
-    serverChips: { gap: 8 },
-    chipsTitle: { fontSize: 13, fontWeight: '600' },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
       borderWidth: 1,

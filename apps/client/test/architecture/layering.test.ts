@@ -421,49 +421,16 @@ describe('server detail screen responsibilities', () => {
 const LINE_LIMIT = 600;
 const FILES_OVER_THE_LIMIT: string[] = [];
 
-/** Counts only meaningful source lines, leaving comments and visual spacing out of the ceiling. */
-function codeLineCount(content: string): number {
-  let inBlockComment = false;
-  let inString: string | null = null;
-  let lines = 0;
-
-  for (const line of content.split(/\r?\n/)) {
-    let hasCode = false;
-    for (let index = 0; index < line.length; index += 1) {
-      const character = line[index];
-      const next = line[index + 1];
-      if (inBlockComment) {
-        if (character === '*' && next === '/') {
-          inBlockComment = false;
-          index += 1;
-        }
-        continue;
-      }
-      if (inString) {
-        hasCode = true;
-        if (character === '\\') index += 1;
-        else if (character === inString) inString = null;
-        continue;
-      }
-      if (character === '/' && next === '/') break;
-      if (character === '/' && next === '*') {
-        inBlockComment = true;
-        index += 1;
-        continue;
-      }
-      if (character === "'" || character === '"' || character === '`') {
-        inString = character;
-        hasCode = true;
-        continue;
-      }
-      if (!/\s/.test(character)) hasCode = true;
-    }
-    if (hasCode) lines += 1;
-  }
-  return lines;
-}
-
 const REPO_ROOT = resolve(__dirname, '../../../..');
+
+/**
+ * The ceiling counter is the repository scripts' own (`scripts/lib/codeLines.ts`) - the same
+ * reading `code:lines` reports, so the two can never drift. Loaded by a path resolved from
+ * this file because the import-style rule bans `../` specifiers outright.
+ */
+const codeLineCount: (content: string) => number = require(
+  resolve(REPO_ROOT, 'scripts/lib/codeLines.ts'),
+).countLines;
 
 /** The roots the ceiling covers, as repo-relative prefixes: client sources, Charon, repo scripts. */
 const SIZED_ROOTS: { from: string; prefix: string }[] = [

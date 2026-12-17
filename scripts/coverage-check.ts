@@ -10,6 +10,7 @@ import {
   mergeCoverage,
   parseLcov,
 } from './lib/coverage';
+import { COVERAGE_SCOPES_BY_PROJECT, SCOPED_COVERAGE } from './lib/coverageScopes';
 import { repoRoot } from './lib/packages';
 
 /**
@@ -28,53 +29,19 @@ import { repoRoot } from './lib/packages';
  * floor starts with `✗` and says by how much, and a list below names each failure with how many
  * more lines/functions/branches would clear it and the files that miss the most.
  */
+/** The scopes' shapes live in `lib/coverageScopes.ts`, shared with `coverage-update.ts`. */
 interface Scope {
   threshold: string;
   reports: [string, string][];
   prefixes: string[];
 }
 
-const scopesByProject: Record<string, Scope[]> = {
-  client: [
-    {
-      threshold: 'clientSyncCore',
-      reports: [['apps/client', 'coverage']],
-      prefixes: [
-        'src/services/sync/',
-        'src/services/sync/SyncEngineService.ts',
-        'src/services/sync/SyncConflictService.ts',
-        'src/services/sync/ConflictSummaryService.ts',
-      ],
-    },
-    {
-      threshold: 'clientSyncHandlers',
-      reports: [['apps/client', 'coverage']],
-      prefixes: ['src/services/entity-sync-handlers/'],
-    },
-    {
-      threshold: 'clientStoryServices',
-      reports: [['apps/client', 'coverage']],
-      prefixes: ['src/services/storymanagement/'],
-    },
-  ],
-  api: [
-    {
-      threshold: 'apiSyncCore',
-      reports: [['apps/api', 'coverage']],
-      prefixes: ['src/services/sync/SyncService.ts'],
-    },
-    {
-      threshold: 'apiSyncHandlers',
-      reports: [['apps/api', 'coverage']],
-      prefixes: ['src/services/entity-sync-handlers/'],
-    },
-    {
-      threshold: 'apiExportImport',
-      reports: [['apps/api', 'coverage']],
-      prefixes: ['src/services/stories/StoryExportImportService.ts'],
-    },
-  ],
-};
+const scopesByProject: Record<string, Scope[]> = Object.fromEntries(
+  Object.entries(COVERAGE_SCOPES_BY_PROJECT).map(([project, thresholds]) => [
+    project,
+    thresholds.map((threshold) => ({ threshold, ...SCOPED_COVERAGE[threshold] })),
+  ]),
+);
 
 interface Cell {
   kind: CoverageKind;

@@ -10,6 +10,17 @@ ships no driver; `drizzle-orm` and `@keres/charon` are peers, pinned to the matc
 version. MySQL has no `RETURNING`, so guarded writes read the affected-row count and the
 scope counter advances inside the caller's transaction.
 
+## Dialect asymmetries (deliberate)
+
+The three dialect packages share the core store and journals; they differ where the dialects
+genuinely differ, and one asymmetry is structural:
+
+- **Only SQLite ships a client database** (`createSqliteClientDatabase` in
+  `@keres/charon-drizzle-sqlite`): clients run on-device over SQLite, while this package is
+  server-side only. There is no MySQL client-database equivalent to supply - no client runs
+  MySQL. MySQL also differs in spelling: conflict inserts try-and-swallow the duplicate-key
+  error, and booleans read back as `1`.
+
 ## Usage
 
 ```ts

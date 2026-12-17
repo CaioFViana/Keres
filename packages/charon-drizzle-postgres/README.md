@@ -40,6 +40,16 @@ const syncAdapter = createPostgresSyncAdapter({
 `.transaction` are the ports the engines consume. Client journal columns may be added to the
 same table when one host runs both sides.
 
+## Dialect asymmetries (deliberate)
+
+The three dialect packages share the core store and journals; they differ where the dialects
+genuinely differ, and one asymmetry is structural:
+
+- **Only SQLite ships a client database** (`createSqliteClientDatabase` in
+  `@keres/charon-drizzle-sqlite`): clients run on-device over SQLite, while this package is
+  server-side only. There is no Postgres client-database equivalent to supply - no client
+  runs Postgres.
+
 ## Reference DDL (Postgres)
 
 ```sql

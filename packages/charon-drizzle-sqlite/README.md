@@ -43,6 +43,19 @@ const syncAdapter = createSqliteSyncAdapter({
 `syncAdapter.entityStore(name)`, `.operationLog`, `.serverOperationLog`, `.checkpoints` and
 `.transaction` are the ports the engines consume.
 
+## Dialect asymmetries (deliberate)
+
+The three dialect packages share the core store and journals; they differ where the dialects
+genuinely differ, and one asymmetry is structural:
+
+- **Only SQLite ships a client database** (`createSqliteClientDatabase` and its config types):
+  clients run on-device over SQLite, while the Postgres and MySQL packages are server-side
+  only. There are no Postgres/MySQL client-database equivalents to supply - no client runs
+  them. A host that needs the client ports over another dialect composes them from
+  `ClientDatabasePort`/`ConflictStorePort` itself.
+- Guarded writes use `RETURNING` (as in Postgres), the counter increment is atomic, and
+  booleans read back as `true`/`false`.
+
 ## Reference DDL (SQLite)
 
 ```sql

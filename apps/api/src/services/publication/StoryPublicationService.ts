@@ -18,6 +18,7 @@ import { db } from '@/db';
 import { stories, storyPermissions, storyPublications, storyShowcaseEntries } from '@/db/schema';
 import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
+import { logger } from '@/utils/logger';
 import { publicationStorageService } from './PublicationStorageService';
 import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
 import { storyNsfwService } from '@/services/stories/StoryNsfwService';
@@ -146,7 +147,9 @@ export class StoryPublicationService {
     try {
       return await db.transaction(work);
     } catch (error) {
-      await onFailure().catch(() => undefined);
+      await onFailure().catch((cleanupError) => {
+        logger.error('Publication rollback cleanup failed', cleanupError);
+      });
       throw error;
     }
   }
@@ -161,20 +164,31 @@ export class StoryPublicationService {
       documentByteSize?: number | null;
     },
   ): Promise<void> {
-    await publicationStorageService.delete(storyId, publicationId).catch(() => undefined);
+    // A failed blob delete orphans the file, never the row: the version is already gone from
+    // listings either way, so log it loudly for the storage sweep instead of failing the request.
+    const logDeleteFailure = (kind: string) => (error: unknown) => {
+      logger.error(`Failed to delete publication ${kind} blob`, error, { storyId, publicationId });
+    };
+    await publicationStorageService
+      .delete(storyId, publicationId)
+      .catch(logDeleteFailure('package'));
     if (published.manuscriptFormat) {
       const extension =
         (FORMAT_META as Record<string, { extension: string }>)[published.manuscriptFormat]
           ?.extension ?? published.manuscriptFormat;
       await publicationStorageService
         .deleteManuscript(storyId, publicationId, extension)
-        .catch(() => undefined);
+        .catch(logDeleteFailure('manuscript'));
     }
     if (published.readerByteSize != null) {
-      await publicationStorageService.deleteReader(storyId, publicationId).catch(() => undefined);
+      await publicationStorageService
+        .deleteReader(storyId, publicationId)
+        .catch(logDeleteFailure('reader'));
     }
     if (published.documentByteSize != null) {
-      await publicationStorageService.deleteDocument(storyId, publicationId).catch(() => undefined);
+      await publicationStorageService
+        .deleteDocument(storyId, publicationId)
+        .catch(logDeleteFailure('document'));
     }
   }
 

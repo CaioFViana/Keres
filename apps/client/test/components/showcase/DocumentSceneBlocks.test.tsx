@@ -1,5 +1,4 @@
-import { act, render } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { render } from '@testing-library/react-native';
 import type { StoryDocumentBlock } from '@keres/shared';
 import {
   DocumentSceneBlocks,
@@ -25,16 +24,8 @@ jest.mock('@/src/theme', () => ({
   }),
 }));
 
-let mockReduceMotion = jest.fn<Promise<boolean>, []>(async () => false);
-
 beforeEach(() => {
   jest.clearAllMocks();
-  mockReduceMotion = jest.fn<Promise<boolean>, []>(async () => false);
-  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockImplementation(mockReduceMotion);
-});
-
-afterEach(() => {
-  jest.useRealTimers();
 });
 
 const paragraph = (text: string): StoryDocumentBlock => ({
@@ -87,7 +78,7 @@ describe('sceneRevealText', () => {
 });
 
 describe('DocumentSceneBlocks', () => {
-  it('paints marks: bold, italic, underline, strike, wavy and their mix', async () => {
+  it('paints marks: bold, italic, underline, strike and their mix', async () => {
     const screen = await render(
       <DocumentSceneBlocks
         mediaUriById={{}}
@@ -102,7 +93,6 @@ describe('DocumentSceneBlocks', () => {
               { text: 'marked', underline: true },
               { text: 'struck', strikethrough: true },
               { text: 'both', underline: true, strikethrough: true },
-              { text: 'waves', wavy: true },
             ],
           },
         ]}
@@ -117,7 +107,6 @@ describe('DocumentSceneBlocks', () => {
     expect(styleOf(screen, 'both')).toMatchObject({
       textDecorationLine: 'underline line-through',
     });
-    expect(styleOf(screen, 'waves')).toMatchObject({ textDecorationLine: 'underline' });
   });
 
   it('honours the reveal budget across spans and blocks', async () => {
@@ -228,38 +217,6 @@ describe('DocumentSceneBlocks', () => {
 
     expect(screen.getByText('abc')).toBeTruthy();
     expect(screen.queryByText('Late plate')).toBeNull();
-  });
-
-  it('shakes a shaky span over time unless reduced motion is on', async () => {
-    jest.useFakeTimers();
-    const blocks: StoryDocumentBlock[] = [
-      { kind: 'paragraph', spans: [{ text: 'trembling', shaky: true }] },
-    ];
-
-    const calm = await render(
-      <DocumentSceneBlocks blocks={blocks} mediaUriById={{}} visibleChars={null} />,
-    );
-    await act(async () => {});
-    const first = styleOf(calm, 'trembling').transform as unknown[];
-    expect(first).toBeDefined();
-
-    await act(async () => {
-      jest.advanceTimersByTime(140);
-    });
-    const second = styleOf(calm, 'trembling').transform as Record<string, unknown>[];
-    expect(second[0]).toMatchObject({ translateX: 0.6 });
-    await calm.unmount();
-
-    mockReduceMotion.mockResolvedValue(true);
-    const still = await render(
-      <DocumentSceneBlocks blocks={blocks} mediaUriById={{}} visibleChars={null} />,
-    );
-    await act(async () => {});
-    expect(styleOf(still, 'trembling').transform).toBeUndefined();
-    await act(async () => {
-      jest.advanceTimersByTime(1400);
-    });
-    expect(styleOf(still, 'trembling').transform).toBeUndefined();
   });
 
   it('renders nothing for an empty scene with a spent budget', async () => {

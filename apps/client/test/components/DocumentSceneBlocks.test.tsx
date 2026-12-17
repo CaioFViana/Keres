@@ -24,9 +24,9 @@ jest.mock('@/src/theme', () => ({
 const blocks: StoryDocumentBlock[] = [
   {
     kind: 'paragraph',
-    spans: [{ text: 'Say ' }, { text: 'brave', wavy: true }, { text: ' words now.' }],
+    spans: [{ text: 'Say ' }, { text: 'brave', bold: true }, { text: ' words now.' }],
   },
-  { kind: 'bullet', spans: [{ text: 'One item', shaky: true }] },
+  { kind: 'bullet', spans: [{ text: 'One item' }] },
 ];
 
 describe('DocumentSceneBlocks', () => {

@@ -5,30 +5,15 @@ import {
   parseMarkdownToDocument,
   sliceMatchAcrossSpans,
 } from '@keres/shared';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type React from 'react';
-import {
-  AccessibilityInfo,
-  type HostInstance,
-  StyleSheet,
-  Text,
-  type TextStyle,
-  View,
-} from 'react-native';
+import { type HostInstance, StyleSheet, Text, type TextStyle, View } from 'react-native';
 import MarkedText from '@/src/components/common/display/MarkedText/MarkedText';
 import { useTheme } from '@/src/theme';
 import { manuscriptTextMetrics } from '@/src/components/features/manuscript/manuscriptTextMetrics';
 
-const SHAKY_FRAMES = [
-  { x: 0, y: 0, r: '0deg' },
-  { x: 0.6, y: -0.6, r: '0.4deg' },
-  { x: -0.6, y: 0.6, r: '-0.4deg' },
-  { x: 0.6, y: 0.6, r: '0.3deg' },
-];
-
 function decorationLine(marks: ManuscriptMark[]): TextStyle['textDecorationLine'] {
-  // Wavy has no native underline style; the plain underline carries it until an animated wave lands.
-  const underline = marks.includes('underline') || marks.includes('wavy');
+  const underline = marks.includes('underline');
   const strike = marks.includes('strikethrough');
   if (underline && strike) return 'underline line-through';
   if (underline) return 'underline';
@@ -51,31 +36,6 @@ function InlineText({
   activeRangeIndex: number | null;
   activeTextRef?: React.Ref<HostInstance>;
 }) {
-  const animateShaky =
-    span.marks.includes('shaky') && ranges.length === 0 && commentRanges.length === 0;
-  const [reduceMotion, setReduceMotion] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (alive) setReduceMotion(value);
-      })
-      .catch(() => setReduceMotion(false));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  const [frame, setFrame] = useState(0);
-  useEffect(() => {
-    if (!animateShaky || reduceMotion) return;
-    const id = setInterval(() => setFrame((value) => (value + 1) % SHAKY_FRAMES.length), 140);
-    return () => clearInterval(id);
-  }, [animateShaky, reduceMotion]);
-  const offset = SHAKY_FRAMES[frame];
-  const shakyTransform =
-    animateShaky && !reduceMotion
-      ? [{ translateX: offset.x }, { translateY: offset.y }, { rotate: offset.r }]
-      : undefined;
   return (
     <MarkedText
       text={span.text}
@@ -93,7 +53,6 @@ function InlineText({
         fontStyle: span.marks.includes('italic') ? 'italic' : 'normal',
         textDecorationLine: decorationLine(span.marks),
         fontSize: manuscriptTextMetrics.fontSize,
-        transform: shakyTransform,
       }}
     />
   );

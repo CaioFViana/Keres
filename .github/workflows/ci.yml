@@ -132,6 +132,8 @@ jobs:
       - run: bun run deps:audit
       # The committed Times widths table must be what the generator in `scripts/` produces today.
       - run: bun scripts/generate-times-widths.ts --check
+      # The published reader's engine string must be what the generator produces from its core.
+      - run: bun scripts/generate-reader-engine.ts --check
 
   # The repository's own scripts are not a package, but they are TypeScript. `run-all.ts`
   # checks them on unfiltered local `typecheck` runs; here they get their own tiny job so the

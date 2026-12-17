@@ -20,7 +20,7 @@ import {
 import { renderOptionsOf } from '../compile/manuscriptStyle';
 import { READER_BRANCHING_SOURCE, READER_COMMON_SOURCE, READER_LINEAR_SOURCE } from './readerApp';
 import { READER_COMIC_SOURCE } from './readerComic';
-import { READER_ENGINE_SOURCE } from './readerEngine';
+import { READER_ENGINE_SOURCE } from './readerEngineSource';
 
 const labelSchema = z.string().max(120);
 

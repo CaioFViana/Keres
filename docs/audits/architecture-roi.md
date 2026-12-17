@@ -168,9 +168,12 @@ client e `bun run knip` limpo.
   Extrair hook/serviço comum.
 - [x] 47. `apps/e2e/tests/support/app.ts:35` — `acceptDocument`
   duplicado em `online.ts:20`. Extrair helper parametrizado.
-- [ ] 56. `packages/shared/manuscript/reader/readerEngine.ts:29` —
+- [x] 56. `packages/shared/manuscript/reader/readerEngineCore.ts:1` —
   lógica de simulação copiada como string da versão tipada. Gerar ou
   compartilhar a partir da fonte única, mantendo o teste de igualdade.
+  Feito: core único sobre o qual a string publicada é gerada
+  (`readerEngineSource.ts` via `scripts/generate-reader-engine.ts`, com
+  `--check` no CI) e a simulação tipada se adapta.
 - [ ] 59. `scripts/count-code-lines.ts:94` — `countLines` duplicado no
   teste de camadas do client; prefixos de cobertura duplicados entre
   check e update. Extrair lib compartilhada.
@@ -347,7 +350,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 52 | `30cd956c` | 2026-12-17 |
 | 53 | `9273f7d2` | 2026-12-17 |
 | 54 | `c0661380` | 2026-12-17 |
-| 55 | `_(este commit)_` | 2026-12-17 |
+| 55 | `6ddea335` | 2026-12-17 |
+| 56 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

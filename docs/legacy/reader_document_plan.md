@@ -52,10 +52,11 @@ This plan combines four requests into one programme:
   `packages/shared/manuscript/reader/storyReader.ts`) is one self-contained
   HTML page: a JSON block (`ReaderStoryData`: title, author, labels, start,
   scenes with pre-rendered HTML, choices, effects, `choiceRules`,
-  `choiceEffects`, `items`) plus inline script bundles. Its engine
-  (`readerEngine.ts`, 77 lines) mirrors the pure TypeScript
-  `storySimulation` in `packages/shared/utils/storySimulation.ts`, guarded
-  by a parity test. State is plain JSON: visits, inventory, triggers.
+  `choiceEffects`, `items`) plus inline script bundles. Its engine is
+  generated from `packages/shared/manuscript/reader/readerEngineCore.ts`
+  (the single source the typed `storySimulation` in
+  `packages/shared/utils/storySimulation.ts` also adapts onto), guarded by
+  a parity test. State is plain JSON: visits, inventory, triggers.
 - `readerByteSize` precedent: the stored page carries its own CSP in
   `apps/api/src/modules/public/readerCsp.ts` (`sandbox allow-scripts`,
   `default-src 'none'`, SHA-256 hashes of the three script bundles). The web

@@ -777,7 +777,8 @@
     "confirmDelete": "Delete tier \"{{name}}\"?",
     "freePlanNote": "Always keep a free plan, even one with every ceiling at 0, and mark it as the default: it is what people have when they have not paid - new accounts, and anybody whose paid period ended. With no default plan they have no limits at all.",
     "paidOnlyNote": "A ceiling left blank is unlimited; 0 allows nothing. A free plan with every ceiling at 0 makes the server paid-only in practice: people can register, sign in and write to the administrators, but cannot create stories, add entities, upload media, publish or message other users until they subscribe or are given a plan. Limits count against the owner of a story, so they can still collaborate on stories of people who have a plan.",
-    "defaultNote": "Tick this on your free plan. It is the plan of new accounts and of anybody with no plan assigned, including when a paid period ends - the same setting as the default plan in Settings."
+    "defaultNote": "Tick this on your free plan. It is the plan of new accounts and of anybody with no plan assigned, including when a paid period ends - the same setting as the default plan in Settings.",
+    "currencyLoadFailed": "Could not load the server currency: prices below are shown without a currency label. Reload the page to retry."
   },
   "userForm": {
     "newTitle": "New user",

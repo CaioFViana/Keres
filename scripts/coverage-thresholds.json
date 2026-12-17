@@ -88,6 +88,11 @@
     "functions": 80.9,
     "branches": 67.3
   },
+  "verification": {
+    "lines": 87.6,
+    "functions": 92.3,
+    "branches": 79.9
+  },
   "web": {
     "lines": 96.8,
     "functions": 96.7,

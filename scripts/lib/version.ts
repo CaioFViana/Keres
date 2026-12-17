@@ -4,8 +4,12 @@ import { repoRoot } from './packages';
 
 /**
  * The released version of Keres lives in several files, and all of them have to say the same
- * thing: every package's `package.json`, Expo's `app.json`, and the `AppRelease.ts` that client
- * and API display. This module is the only place that writes to those files.
+ * thing: every shipped package's `package.json`, Expo's `app.json`, and the `AppRelease.ts` that
+ * client and API display. This module is the only place that writes to those files.
+ *
+ * Deliberately absent: `apps/e2e` (a test harness, never shipped - its version means nothing),
+ * and the Charon family below (its own schedule). The satellite services (`payments`,
+ * `verification`) ride the application version like everything else that ships.
  */
 export const VERSIONED_JSON_FILES = [
   'package.json',
@@ -15,6 +19,7 @@ export const VERSIONED_JSON_FILES = [
   'apps/web/package.json',
   'apps/site/package.json',
   'apps/payments/package.json',
+  'apps/verification/package.json',
   'packages/shared/package.json',
 ];
 
@@ -25,6 +30,7 @@ export const VERSIONED_JSON_FILES = [
  */
 export const CHARON_VERSIONED_JSON_FILES = [
   'packages/charon/package.json',
+  'packages/charon-drizzle-core/package.json',
   'packages/charon-drizzle-mysql/package.json',
   'packages/charon-drizzle-postgres/package.json',
   'packages/charon-drizzle-sqlite/package.json',

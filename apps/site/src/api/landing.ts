@@ -174,8 +174,6 @@ const LandingNewsAttachmentSchema = z.object({
   hash: z.string(),
   caption: z.string().nullable(),
 });
-export type LandingNewsAttachment = z.infer<typeof LandingNewsAttachmentSchema>;
-
 /** Every reaction present as a key, so the row never reads a count that is not there. */
 const LandingReactionCountsSchema = z
   .partialRecord(z.enum(LANDING_REACTIONS), z.number())

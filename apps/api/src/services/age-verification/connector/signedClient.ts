@@ -1,5 +1,4 @@
 import {
-  MAX_RESPONSE_BYTES,
   SignedClientCore,
   type SignedClientOptions,
   type SignedFailure,
@@ -12,7 +11,6 @@ import {
   verifyResponse,
 } from './signing';
 
-export { MAX_RESPONSE_BYTES };
 export type { SignedClientOptions };
 
 /** What went wrong in a call to the service, in a few kinds the callers can tell apart. */

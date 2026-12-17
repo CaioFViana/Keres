@@ -79,7 +79,10 @@ const mysqlHooks: DrizzleDialectHooks<MysqlSyncDatabase> = {
       .from(scope.table as MySqlTable)
       .where(eq(scope.id as MySqlColumn, scopeId))
       .limit(1)) as unknown as Array<{ value: number }>;
-    return rows[0] ? Number(rows[0].value) : null;
+    // The UPDATE above matched this row inside this transaction (and holds its lock), so the
+    // read-back always finds it; a missing scope already returned null on affectedRows === 0.
+    const [row] = rows;
+    return Number(row.value);
   },
 
   isTrueValue: (value) => value === true || value === 1,

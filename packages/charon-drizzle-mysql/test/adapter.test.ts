@@ -360,6 +360,13 @@ describeDb('operation log', () => {
     expect((await adapter.operationLog.readById('op-primitive'))?.payload).toBeNull();
   });
 
+  it('rethrows a non-duplicate insert failure instead of swallowing it', async () => {
+    // A null scope id violates NOT NULL - not a duplicate key - so the ignore-conflict insert
+    // must surface it rather than swallow it as an already-appended operation.
+    await expect(append({ scopeId: null as unknown as string })).rejects.toThrow();
+    expect(await adapter.operationLog.readSyncedSince('story-1', 0)).toEqual([]);
+  });
+
   it('reads pushable rows and pending rows of one entity', async () => {
     await db.insert(operationLogs).values([
       {

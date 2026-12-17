@@ -42,6 +42,7 @@ const reports: Record<string, [string, string][]> = {
   apiIntegration: [['apps/api', 'coverage-postgres']],
   apiSqlite: [['apps/api', 'coverage-sqlite']],
   payments: [['apps/payments', 'coverage']],
+  verification: [['apps/verification', 'coverage']],
   web: [['apps/web', 'coverage']],
   desktop: [['apps/desktop', 'coverage']],
   site: [['apps/site', 'coverage']],

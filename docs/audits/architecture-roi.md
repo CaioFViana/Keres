@@ -143,7 +143,7 @@ client e `bun run knip` limpo.
   orquestra gravar blob, marcar enviado e queimar token, e lê o store
   direto em outros pontos. Mover a sequência para o service da
   verification.
-- [ ] 55. `apps/payments/src/routes.ts:163` — handler de 372 linhas com
+- [x] 55. `apps/payments/src/routes.ts:163` — handler de 372 linhas com
   seleção de provedor, mock e verify inline, sem camada de serviço.
   Extrair service espelhando a estrutura da verification.
 - [x] 54. `apps/client/src/components/features/list-items/SceneListItem.tsx:14` —
@@ -346,7 +346,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 51 | `eb7c49b1` | 2026-12-17 |
 | 52 | `30cd956c` | 2026-12-17 |
 | 53 | `9273f7d2` | 2026-12-17 |
-| 54 | `_(este commit)_` | 2026-12-17 |
+| 54 | `c0661380` | 2026-12-17 |
+| 55 | `_(este commit)_` | 2026-12-17 |
 | — | `14cd9252` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |

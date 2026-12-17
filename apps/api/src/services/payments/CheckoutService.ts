@@ -148,7 +148,10 @@ export class CheckoutService {
       throw new AppError(400, `That plan is not sold ${input.interval}.`);
     }
     const { currency } = await registrationSettingsService.getOrCreate();
-    const methods = await Promise.resolve(plugin.listMethods(currency)).catch(() => []);
+    const methods = await Promise.resolve(plugin.listMethods(currency)).catch((error) => {
+      logger.error('Payment plugin could not list methods', error);
+      return [];
+    });
     const method = methods.find((candidate) => candidate.id === input.methodId);
     if (!method) {
       throw new AppError(400, 'That payment method is not available.');
@@ -316,7 +319,10 @@ export class CheckoutService {
       throw new AppError(400, 'That store product does not sell this plan.');
     }
     const { currency } = await registrationSettingsService.getOrCreate();
-    const methods = await Promise.resolve(plugin.listMethods(currency)).catch(() => []);
+    const methods = await Promise.resolve(plugin.listMethods(currency)).catch((error) => {
+      logger.error('Payment plugin could not list methods', error);
+      return [];
+    });
     const method = methods.find(
       (candidate) =>
         (candidate.flow ?? 'redirect') === 'native' && (candidate.store ?? 'play') === 'play',

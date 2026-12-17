@@ -1,5 +1,5 @@
 import { JSDOM } from 'jsdom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   compileStoryReader,
   type CompileStoryReaderInput,
@@ -555,8 +555,12 @@ describe('the bridge to the showcase page', () => {
       { id: 'prefs', kind: 'prefs', theme: 'sepia', size: 120 },
     ];
     const { frame, written } = embed(html, stored);
-    await new Promise((resolve) => setTimeout(resolve, 200));
     const document = frame.contentDocument!;
+    await vi.waitFor(() =>
+      expect(document.querySelector('#view .choice.primary')?.textContent).toBe(
+        'Continue — Cellar',
+      ),
+    );
 
     // The saved run is offered, and the preferences applied.
     expect(document.documentElement.getAttribute('data-theme')).toBe('sepia');
@@ -575,7 +579,13 @@ describe('the bridge to the showcase page', () => {
       )!.disabled,
     ).toBe(false);
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.waitFor(() =>
+      expect(
+        (
+          written[written.length - 1] as { id: string; kind: string; count?: number }[] | undefined
+        )?.find((save) => save.id === 'auto'),
+      ).toMatchObject({ kind: 'auto', count: 3 }),
+    );
     const last = written[written.length - 1] as { id: string; kind: string; count?: number }[];
     expect(last.find((save) => save.id === 'auto')).toMatchObject({ kind: 'auto', count: 3 });
     expect(last.find((save) => save.kind === 'prefs')).toMatchObject({ theme: 'sepia', size: 120 });
@@ -585,8 +595,13 @@ describe('the bridge to the showcase page', () => {
     const html = decode(compileStoryReader(keyStory(), READER_OPTIONS).bytes);
     const stored = [{ id: 'prefs', kind: 'prefs', theme: '', size: 100, speed: 'slow' }];
     const { frame, host } = embed(html, stored);
-    await new Promise((resolve) => setTimeout(resolve, 200));
     const document = frame.contentDocument!;
+    // The primary choice renders before the saves answer arrives; the inline --scale is only
+    // written once the saved preferences have been read, which is also what sets the speed.
+    await vi.waitFor(() => {
+      expect(document.querySelector('#view .choice.primary')).not.toBeNull();
+      expect(document.documentElement.style.getPropertyValue('--scale')).toBe('1');
+    });
 
     document.querySelector<HTMLButtonElement>('#view .choice.primary')!.click();
     expect(document.querySelector('.scene-name')!.textContent).toBe('Hall');
@@ -603,7 +618,9 @@ describe('the bridge to the showcase page', () => {
   it("wears the site's colors while its own theme is auto, and only real colors", async () => {
     const html = decode(compileStoryReader(keyStory(), READER_OPTIONS).bytes);
     const { host, frame } = embed(html, []);
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.waitFor(() =>
+      expect(frame.contentDocument!.getElementById('act-look')).not.toBeNull(),
+    );
     const inner = frame.contentWindow as unknown as {
       MessageEvent: typeof MessageEvent;
       dispatchEvent: (event: Event) => boolean;
@@ -649,8 +666,11 @@ describe('the bridge to the showcase page', () => {
   it('lists, writes, loads and deletes manual saves', async () => {
     const html = decode(compileStoryReader(keyStory(), READER_OPTIONS).bytes);
     const { frame, written } = embed(html, []);
-    await new Promise((resolve) => setTimeout(resolve, 200));
     const document = frame.contentDocument!;
+    await vi.waitFor(() => {
+      expect(document.querySelector('#view .choice.primary')).not.toBeNull();
+      expect(document.documentElement.style.getPropertyValue('--scale')).not.toBe('');
+    });
 
     document.querySelector<HTMLButtonElement>('#view .choice.primary')!.click();
     [...document.querySelectorAll<HTMLButtonElement>('#view .choice')]
@@ -661,7 +681,13 @@ describe('the bridge to the showcase page', () => {
       'Before the vault';
     document.querySelector<HTMLButtonElement>('#sheet-body .pill.on')!.click();
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.waitFor(() =>
+      expect(
+        (written[written.length - 1] as { kind: string; name: string }[] | undefined)?.filter(
+          (save) => save.kind === 'manual',
+        ),
+      ).toEqual([expect.objectContaining({ name: 'Before the vault' })]),
+    );
     const list = written[written.length - 1] as { kind: string; name: string }[];
     expect(list.filter((save) => save.kind === 'manual').map((save) => save.name)).toEqual([
       'Before the vault',
@@ -673,16 +699,26 @@ describe('the bridge to the showcase page', () => {
     )!;
     remove.click();
     expect(document.querySelectorAll('#sheet-body .save')).toHaveLength(1);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.waitFor(() =>
+      expect(written[written.length - 1] as { kind: string }[] | undefined).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ kind: 'manual' })]),
+      ),
+    );
     const afterDelete = written[written.length - 1] as { kind: string }[];
     expect(afterDelete.some((save) => save.kind === 'manual')).toBe(false);
   });
 
   it('says progress is not kept when nothing answers', async () => {
     const { document, click } = open(decode(compileStoryReader(keyStory(), READER_OPTIONS).bytes));
-    await new Promise((resolve) => setTimeout(resolve, 1700));
     click('#act-saves');
-    expect(document.querySelector('#sheet-body .note')!.textContent).toContain('not being kept');
+    // The page asks its embedder for saves and gives up after 1.5s; only then does it say so.
+    await vi.waitFor(
+      () =>
+        expect(document.querySelector('#sheet-body .note')?.textContent).toContain(
+          'not being kept',
+        ),
+      { timeout: 3000 },
+    );
   });
 });
 

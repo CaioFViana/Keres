@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import FriendshipFormScreen from '@/src/screens/enter-stack/social/FriendshipFormScreen';
+import { FRIEND_TAG_LOOKUP_DELAY_MS } from '@/src/screens/enter-stack/social/useFriendshipFormActions';
 import { withSilencedConsole } from '@/test/helpers/silenceConsole';
 
 const mockT = (key: string) => key;
@@ -241,9 +242,16 @@ describe('FriendshipFormScreen', () => {
   it('does not look up a tag too short to exist, and says why when sending is pressed', async () => {
     const view = await render(<FriendshipFormScreen />);
     await view.findByPlaceholderText('enter_friend_id');
-    await typeTag(view, 'ab');
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(mockGetUserByTag).not.toHaveBeenCalled();
+    jest.useFakeTimers();
+    try {
+      await typeTag(view, 'ab');
+      await act(async () => {
+        jest.advanceTimersByTime(FRIEND_TAG_LOOKUP_DELAY_MS + 100);
+      });
+      expect(mockGetUserByTag).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
 
     await fireEvent.press(view.getByText('friend_send_request'));
     expect(mockAlert).toHaveBeenCalledWith('error', 'invalid_friend_id_format');
@@ -321,9 +329,16 @@ describe('FriendshipFormScreen', () => {
     expect(view.getByTestId('server-pill').props.children).toBe('select_server:null');
 
     // A tag means a different person on each server: nothing is looked up until one is chosen.
-    await typeTag(view, 'friend123');
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(mockGetUserByTag).not.toHaveBeenCalled();
+    jest.useFakeTimers();
+    try {
+      await typeTag(view, 'friend123');
+      await act(async () => {
+        jest.advanceTimersByTime(FRIEND_TAG_LOOKUP_DELAY_MS + 100);
+      });
+      expect(mockGetUserByTag).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('explains that friends need a server, and offers to register one', async () => {

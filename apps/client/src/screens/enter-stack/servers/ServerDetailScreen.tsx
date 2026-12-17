@@ -22,8 +22,8 @@ import TermsModal from '@/src/components/features/servers/TermsModal/TermsModal'
 import { serverCardStyleDefs } from '@/src/components/features/servers/serverCardStyleDefs';
 import ServerStatusPill from '@/src/components/features/servers/ServerStatusPill';
 import StoryUsageCard from '@/src/components/features/servers/StoryUsageCard';
-import { useDrizzle } from '@/src/db';
 import { useAccountPlan } from '@/src/screens/enter-stack/servers/useAccountPlan';
+import { useServerService } from '@/src/screens/enter-stack/servers/useServerService';
 import { useServerStoryUsage } from '@/src/screens/enter-stack/servers/useServerStoryUsage';
 import {
   accountAgeStatusKey,
@@ -40,7 +40,6 @@ import { useServerTagEditor } from '@/src/screens/enter-stack/servers/useServerT
 import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@keres/shared';
 import { exportAccountData } from '@/src/services/account/AccountDataExportService';
-import { createServerService } from '@/src/services/servers/ServerService';
 import {
   acceptLegal,
   fetchLegalStatus,
@@ -85,8 +84,7 @@ const ServerDetailScreen = () => {
   const { colors } = useTheme();
   const navigation = useNavigation<ServerDetailNavigationProp>();
   const { serverId } = useRoute<ServerDetailRouteProp>().params;
-  const drizzleDb = useDrizzle();
-  const [serverService] = useState(() => createServerService(drizzleDb));
+  const { drizzleDb, serverService } = useServerService();
   const { servers, loading, error, updateTag } = useServerStatuses(serverId);
   const server = servers[0];
   // What the network hooks and effects below depend on: it changes when the server does, not on every re-read.

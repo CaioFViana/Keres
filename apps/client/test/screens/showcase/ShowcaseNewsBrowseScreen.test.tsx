@@ -197,6 +197,16 @@ describe('ShowcaseNewsBrowseScreen', () => {
     expect(view.getByTestId('news-empty')).toBeTruthy();
   });
 
+  it('keeps the failed body inside the list’s padded container, header included', async () => {
+    const { StyleSheet } = require('react-native');
+    mockListTimeline.mockRejectedValue(new Error('down'));
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+
+    const failed = await view.findByTestId('news-failed-state');
+    const flat = StyleSheet.flatten(failed.props.style);
+    expect(flat.padding ?? flat.paddingHorizontal).toBe(20);
+  });
+
   it('reads the official News on its own tab', async () => {
     mockListNews.mockImplementation(
       (source: { kind: string; origin?: string; server?: { url: string } }) => {

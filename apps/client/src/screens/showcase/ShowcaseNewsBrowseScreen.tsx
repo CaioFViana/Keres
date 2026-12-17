@@ -215,8 +215,10 @@ const ShowcaseNewsBrowseScreen = () => {
   );
 
   if (feed.failedAll && sources.length > 0) {
+    // Outside the list there is no content container to inset this: the failed body wears the
+    // list's own padded content style, or the header sits flush at the screen edges.
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.content]} testID="news-failed-state">
         {header}
         {empty}
       </View>

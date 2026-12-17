@@ -112,14 +112,16 @@ describe('official News', () => {
     const published = await publishOfficial(post.id);
     const publishedAt = published.data.publishedAt!;
     // The badge has a two-second clock tolerance; an edit made in the same instant is not one.
-    await new Promise((resolve) => setTimeout(resolve, 2100));
+    // Backdate instead of sleeping it out: the edit then happens long after the publish instant.
+    const backdated = new Date(Date.parse(publishedAt) - 3000);
+    await db.update(newsPosts).set({ publishedAt: backdated }).where(eq(newsPosts.id, post.id));
 
     const edited = await request<OwnNewsPost>('PUT', `/admin/news-posts/${post.id}`, {
       token: admin.token,
       body: { title: 'Server news', body: 'Now with a correction.' },
     });
 
-    expect(edited.data.publishedAt).toBe(publishedAt);
+    expect(edited.data.publishedAt).toBe(backdated.toISOString());
     expect(edited.data.isEdited).toBe(true);
   });
 

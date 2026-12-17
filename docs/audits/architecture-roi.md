@@ -177,7 +177,7 @@ client e `bun run knip` limpo.
 
 ### Testes e ferramenta de arquitetura
 
-- [ ] 17. `packages/shared/test/manuscript/reader/storyReader.test.ts:558`
+- [x] 17. `packages/shared/test/manuscript/reader/storyReader.test.ts:558`
   (e `apps/api/test/modules/newsPosts.integration.test.ts:115`,
   `apps/client/test/screens/enter-stack/social/FriendshipFormScreen.test.tsx:245`) —
   sleeps de relógio real de 50 a 2.100 ms. Trocar por timers falsos,
@@ -306,5 +306,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 13 | `e27461c5` | 2026-12-17 |
 | 14 | `59063f65` | 2026-12-17 |
 | 15 | `6e684079` | 2026-12-17 |
-| 16 | _(este commit)_ | 2026-12-17 |
+| 16 | `228b492f` | 2026-12-17 |
+| 17 | _(este commit)_ | 2026-12-17 |
 

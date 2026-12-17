@@ -203,7 +203,7 @@ client e `bun run knip` limpo.
 
 ### Contratos e fronteiras
 
-- [ ] 18. `packages/shared/index.ts:247` — o barrel alcança o PDF
+- [x] 18. `packages/shared/index.ts:247` — o barrel alcança o PDF
   pesado (`pako`/`fontkit`) via `manuscriptPdf`. Exilar atrás de
   subpath como docx/jszip e estender o teste de fronteiras.
   **Confiança menor: custo medido só pelo grafo de imports.**
@@ -307,5 +307,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 14 | `59063f65` | 2026-12-17 |
 | 15 | `6e684079` | 2026-12-17 |
 | 16 | `228b492f` | 2026-12-17 |
-| 17 | _(este commit)_ | 2026-12-17 |
+| 17 | `f92d7763` | 2026-12-17 |
+| 18 | _(este commit)_ | 2026-12-17 |
 

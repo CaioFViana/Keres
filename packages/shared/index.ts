@@ -242,9 +242,8 @@ export * from './manuscript/choiceAnnotations';
 export * from './manuscript/compile/manuscriptSections';
 export * from './manuscript/compile/export/manuscriptCompiler';
 export * from './manuscript/compile/export/manuscriptText';
-// DOCX/EPUB and the dispatching entry points live in `@keres/shared/manuscript/export` (docx, jszip).
+// DOCX/EPUB/PDF and the dispatching entry points live in `@keres/shared/manuscript/export` (docx, jszip, fontkit).
 export * from './manuscript/compile/export/manuscriptHtml';
-export * from './manuscript/compile/export/manuscriptPdf';
 export * from './manuscript/compile/manuscriptContracts';
 export * from './manuscript/compile/manuscriptStyle';
 export * from './manuscript/compile/manuscriptSize';
@@ -265,7 +264,6 @@ export * from './manuscript/screenplay/fountain';
 export * from './manuscript/screenplay/fountainParser';
 export * from './manuscript/screenplay/fountainImport';
 export * from './manuscript/screenplay/screenplayLayout';
-export * from './manuscript/screenplay/screenplayPdf';
 export * from './manuscript/screenplay/compileScreenplay';
 export * from './manuscript/compile/presentedManuscript';
 export * from './manuscript/reader/storyReader';

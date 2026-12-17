@@ -163,7 +163,7 @@ client e `bun run knip` limpo.
   assinatura/nonce já divergiram (verification tem `verifyCanonical`,
   payments não). Compartilhar o helper ou prender as duas cópias com
   teste de conformidade.
-- [ ] 44. `apps/client/src/hooks/social/useAuthorProfiles.ts:39` —
+- [x] 44. `apps/client/src/hooks/social/useAuthorProfiles.ts:39` —
   lookup história→servidor duplicado em `useFavoriters.ts:30`.
   Extrair hook/serviço comum.
 - [ ] 47. `apps/e2e/tests/support/app.ts:35` — `acceptDocument`
@@ -334,7 +334,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 40 | `34f11b7d` | 2026-12-17 |
 | 41 | `9b9a6a8f` | 2026-12-17 |
 | 42 | `33c121ec` | 2026-12-17 |
-| 43 | `_(este commit)_` | 2026-12-17 |
+| 43 | `1b06fb26` | 2026-12-17 |
+| 44 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

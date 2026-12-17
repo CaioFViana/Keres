@@ -63,7 +63,7 @@ client e `bun run knip` limpo.
   `AppError` com o status certo em vez de 500.
 - [x] 4. `apps/client/src/screens/narrative-elements/scenes/SceneDetailScreen.tsx:30` —
   tela importa tipo de outra tela. Mover o `ParamList` para a navegação.
-- [ ] 5. `apps/desktop/src/main.ts:321` — `console` direto e mensagens
+- [x] 5. `apps/desktop/src/main.ts:321` — `console` direto e mensagens
   em português. Rotear pelo logger do workspace, em inglês.
 - [ ] 6. `apps/desktop/src/main.ts:786` — `createWindow()` flutuante sem
   catch. Aguardar/tratar e mostrar a mensagem de build que já existe.

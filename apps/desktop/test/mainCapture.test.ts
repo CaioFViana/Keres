@@ -165,7 +165,7 @@ describe('screen capture lifecycle', () => {
     goneListener({}, { reason: 'crashed' });
 
     expect(console.log).toHaveBeenCalledWith('[renderer]', 'renderer ready');
-    expect(console.log).toHaveBeenCalledWith('[renderer] morreu:', '{"reason":"crashed"}');
+    expect(console.log).toHaveBeenCalledWith('[renderer] died:', '{"reason":"crashed"}');
   });
 });
 
@@ -179,7 +179,7 @@ describe('capture safeguards', () => {
 
     expect(win.webContents.sendInputEvent).not.toHaveBeenCalled();
     expect(console.warn).toHaveBeenCalledWith(
-      '[capture] controle "Missing control" não encontrado; seguindo sem acionar.',
+      '[capture] control "Missing control" not found; continuing without activating.',
     );
   });
 
@@ -233,7 +233,7 @@ describe('capture safeguards', () => {
 
     await main.captureScreens(electronMocks.windows[0], 'C:/plans/invalid.json');
 
-    expect(console.error).toHaveBeenCalledWith('[capture] falhou:', expect.any(Error));
+    expect(console.error).toHaveBeenCalledWith('[capture] failed:', expect.any(Error));
     expect(electronMocks.exit).toHaveBeenCalledWith(1);
   });
 });

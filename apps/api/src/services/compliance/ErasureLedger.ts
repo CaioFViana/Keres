@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 import { dirname } from 'node:path';
 import { env } from '@/config/env';
+import { logger } from '@/utils/logger';
 
 /**
  * The erasure ledger: what the server must not forget when a backup is restored.
@@ -64,7 +65,7 @@ export class ErasureLedger {
       mkdirSync(dirname(path), { recursive: true });
       appendFileSync(path, `${JSON.stringify({ at: at.toISOString(), kind, userId })}\n`, 'utf8');
     } catch (error) {
-      console.error('Failed to write the erasure ledger', error);
+      logger.error('Failed to write the erasure ledger', error);
     }
   }
 

@@ -58,7 +58,7 @@ client e `bun run knip` limpo.
 - [x] 2. `apps/api/src/services/publication/StoryPublicationService.ts:164` —
   deleções de blob com `.catch(() => undefined)` e limpeza do rollback
   engolida. Logar e expor contagem de órfãos.
-- [ ] 3. `apps/api/src/services/stories/StoryPermissionService.ts:152` —
+- [x] 3. `apps/api/src/services/stories/StoryPermissionService.ts:152` —
   `Error` puro onde o método já usa `AppError` 400/403/409. Lançar
   `AppError` com o status certo em vez de 500.
 - [ ] 4. `apps/client/src/screens/narrative-elements/scenes/SceneDetailScreen.tsx:30` —
@@ -291,5 +291,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 
 | Rank | Commit | Data |
 |---|---|---|
-| — | — | — |
+| 1 | `54cf564d` | 2026-12-17 |
+| 2 | `3e24d41e` | 2026-12-17 |
 

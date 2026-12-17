@@ -149,7 +149,7 @@ export class StoryPermissionService {
       throw new AppError(403, 'Permission can only be granted to friends.');
     }
     if (!(await this.isStoryOwner(ownerUserId, storyId))) {
-      throw new Error('Unauthorized: Story not found or not owned by user.');
+      throw new AppError(403, 'Unauthorized: Story not found or not owned by user.');
     }
 
     const existingPermission = await this.getUserPermissionForStory(targetUserId, storyId);
@@ -232,7 +232,7 @@ export class StoryPermissionService {
     });
 
     if (!story) {
-      throw new Error('Unauthorized: Story not found or not owned by user.');
+      throw new AppError(403, 'Unauthorized: Story not found or not owned by user.');
     }
 
     // 2. Find the permission to delete
@@ -309,7 +309,7 @@ export class StoryPermissionService {
     });
 
     if (!story) {
-      throw new Error('Unauthorized: Story not found or not owned by user.');
+      throw new AppError(403, 'Unauthorized: Story not found or not owned by user.');
     }
 
     // 2. Fetch permissions for the story

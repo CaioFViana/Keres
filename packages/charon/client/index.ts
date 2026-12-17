@@ -22,5 +22,6 @@ export * from './PushRefusals';
 export * from './Pull';
 export * from './PullApply';
 export * from './Push';
+export { buildSyncOperation, tryBuildSyncOperation, type BuiltOperation } from './PushEnvelope';
 export * from './ConflictCoordinator';
 export * from './ClientSyncEngine';

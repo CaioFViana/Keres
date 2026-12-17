@@ -1,8 +1,13 @@
-import type { BoardContentType, LocationMapContentType, SketchContentType } from '@keres/shared';
+import type {
+  BoardContentType,
+  LocationMapContentType,
+  SketchContentType,
+  UpdateStoryUpdate,
+} from '@keres/shared';
 import { decodeSketchItems, OperationLogEntityType } from '@keres/shared';
 import { and, asc, count, desc, eq, getTableColumns, type SQL } from 'drizzle-orm';
 import type { Column } from 'drizzle-orm/column';
-import { db } from '@/db';
+import { db, withTransaction } from '@/db';
 import {
   boards,
   galleries,
@@ -20,6 +25,7 @@ import { AppError } from '@/utils/errors';
 import { API_ENTITY_TABLES } from '@/db/entityTables';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
 import { storyNsfwService } from '@/services/stories/StoryNsfwService';
+import { syncService } from '@/services/sync/SyncService';
 
 const HASH_PATTERN = /^[a-f0-9]{32}$/;
 
@@ -237,21 +243,48 @@ export class AdminStoryService {
     return { items: rows, total, page: query.page, pageSize: query.pageSize };
   }
 
-  /** Toggles the adults-only flag. Turning it on expels whoever is not age-verified, at once. */
-  async setNsfw(storyId: string, isNsfw: boolean) {
-    const story = await db.query.stories.findFirst({ where: eq(stories.id, storyId) });
-    if (!story || story.isDeleted) {
+  /**
+   * Toggles the adults-only flag through the story's own sync handler, in one transaction with
+   * its operation-log entry - the same path AdminRecoveryService uses for restores. Writing the
+   * row directly (the old way) bumped the version but recorded nothing, so collaborators
+   * pulling incrementally never saw the flag change. Turning it on expels whoever is not
+   * age-verified, at once; that runs after the commit, on the committed flag.
+   */
+  async setNsfw(storyId: string, isNsfw: boolean, adminUserId: string) {
+    const handler = syncService.getEntityHandlers().get(OperationLogEntityType.Story);
+    if (!handler) {
+      throw new AppError(500, 'Story sync handler is not registered.');
+    }
+    const current = await handler.findById(storyId);
+    if (!current || current.isDeleted) {
       throw new AppError(404, 'Story not found.');
     }
-    const [updated] = await db
-      .update(stories)
-      .set({ isNsfw, updatedAt: new Date(), version: story.version + 1 })
-      .where(eq(stories.id, storyId))
-      .returning({ id: stories.id, title: stories.title, isNsfw: stories.isNsfw });
+    const update: UpdateStoryUpdate = {
+      type: 'update',
+      entity: OperationLogEntityType.Story,
+      id: storyId,
+      changes: { isNsfw, version: current.version },
+      operationTime: new Date().toISOString(),
+    };
+    const updated = await withTransaction(async (tx) => {
+      await handler.update(update, current, { userId: adminUserId, storyId, database: tx });
+      const stored = await handler.findById(storyId, tx);
+      await syncService.appendOperationLog(
+        {
+          storyId,
+          userId: adminUserId,
+          update,
+          entityId: storyId,
+          entityVersion: stored?.version,
+        },
+        tx,
+      );
+      return stored;
+    });
     if (isNsfw) {
       await storyNsfwService.revokeUnverifiedCollaborators(storyId);
     }
-    return updated;
+    return { id: storyId, title: updated?.title, isNsfw: updated?.isNsfw };
   }
 
   /** Who collaborates on a story right now (owner excluded - they cannot be removed). */
@@ -301,20 +334,24 @@ export class AdminStoryService {
     if (!permission) {
       throw new AppError(404, 'This user does not collaborate on the story.');
     }
-    await db
-      .update(storyPermissions)
-      .set({
-        isDeleted: true,
-        deletedAt: new Date(),
-        updatedAt: new Date(),
-        version: permission.version + 1,
-      })
-      .where(eq(storyPermissions.id, permission.id));
-    await db
-      .delete(storyInvitations)
-      .where(
-        and(eq(storyInvitations.storyId, storyId), eq(storyInvitations.inviteeId, targetUserId)),
-      );
+    // Permissions and invitations are not synced entities (no operation log to record), but the
+    // tombstone and the invitation sweep are one act: both or neither.
+    await withTransaction(async (tx) => {
+      await tx
+        .update(storyPermissions)
+        .set({
+          isDeleted: true,
+          deletedAt: new Date(),
+          updatedAt: new Date(),
+          version: permission.version + 1,
+        })
+        .where(eq(storyPermissions.id, permission.id));
+      await tx
+        .delete(storyInvitations)
+        .where(
+          and(eq(storyInvitations.storyId, storyId), eq(storyInvitations.inviteeId, targetUserId)),
+        );
+    });
     emitUserEvent(targetUserId, {
       type: 'story.access-revoked',
       storyId,

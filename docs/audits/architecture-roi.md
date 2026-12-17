@@ -75,7 +75,7 @@ client e `bun run knip` limpo.
 
 ## Alto impacto, esforço médio (ranks 9–12)
 
-- [ ] 9. `apps/api/src/services/admin/AdminStoryService.ts:246` — escrita
+- [x] 9. `apps/api/src/services/admin/AdminStoryService.ts:246` — escrita
   na tabela de histórias fora do serviço de sync dono, sem operation
   log, fora de transação. Escrever via handler de sync dono, em
   transação com versão e log. **Decisão pendente: confirmar intenção.**
@@ -298,5 +298,6 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 5 | `e298eaee` | 2026-12-17 |
 | 6 | `c456be1b` | 2026-12-17 |
 | 7 | `659ccb97` | 2026-12-17 |
-| 8 | _(este commit)_ | 2026-12-17 |
+| 8 | `dd8e44bb` | 2026-12-17 |
+| 9 | _(este commit)_ | 2026-12-17 |
 

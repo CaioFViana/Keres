@@ -17,7 +17,7 @@ import {
   clientPrivacyFor,
 } from '@/src/legal/privacyPolicy';
 import { setAcceptedClientLegal } from '@/src/legal/clientTermsAcceptance';
-import { clearEverythingOutsideDatabase } from '@/src/services/account/LocalDataReset';
+import { resetApplication } from '@/src/services/account/LocalDataReset';
 import KeyboardAwareScreen from '@/src/components/layout/KeyboardAwareScreen/KeyboardAwareScreen';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useResponsiveLayout } from '@/src/hooks/ui/useResponsiveLayout';
@@ -30,22 +30,16 @@ import { Image, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } 
 import { APP_RELEASE } from '@keres/shared';
 import type { GregorianDateDisplayFormat } from '@keres/shared';
 import type { MapExportFormat } from '@keres/shared/entities/accounts/ClientSettings';
-import { resetDatabase, useDrizzle } from '@/src/db'; // Import resetDatabase
-import { servers } from '@/src/db/schema';
+import { useDrizzle } from '@/src/db';
 import type { SettingsStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
-import { authTokenManager, setAuthDb } from '@/src/services/auth/AuthTokenManager';
-import { setEditorDraftDb } from '@/src/services/drafts/EditorDraftService';
-import { mediaFileService } from '@/src/services/media/MediaFileService';
 import {
   CJK_PACK_SIZE_LABEL,
   cjkPackState,
   deleteCjkPack,
   downloadCjkPack,
 } from '@/src/services/platform-web/cjkFontPack';
-import { syncEngine } from '@/src/services/sync/appSyncEngine';
 import { useGuideStore } from '@/src/state/ui/guideStore';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
-import { resetAllClientStores } from '@/src/state/resetAllClientStores';
 import { useThemeStore } from '@/src/state/ui/themeStore';
 import { useMusicTools } from '@/src/hooks/music/useMusicTools';
 import { useMusicToolsStore } from '@/src/state/drafts/musicToolsStore';
@@ -53,7 +47,6 @@ import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme } from '@/src/theme';
 import { getCommonContainerStyles, getCommonInputStyles } from '@/src/theme/commonStyles';
 import { AppAlert } from '@/src/state/ui/AppAlert';
-import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { isHostedByApi, isServerless } from '@/src/utils/platform/clientFlavor';
 import i18n, { getLanguageOptions } from '@/src/utils/format/i18n';
 import { normalizeLocalUsername } from '@/src/utils/auth/localUsername';
@@ -239,34 +232,12 @@ const SettingsScreen = () => {
           text: t('reset'),
           onPress: async () => {
             try {
-              // Credentials live outside SQLite, so retain the server IDs before dropping
-              // any tables. The reset signal synchronously closes every realtime socket.
-              const savedServers = await drizzleClient
-                .select({ id: servers.id })
-                .from(servers)
-                .all();
-              const serverIds = savedServers.map((server) => server.id);
-              const realtimeShutdown = entityEventEmitter.emitAsync('application_resetting');
-
-              // Clearing the user first prevents SyncInitializer effects from rebuilding a
-              // WebSocket while the remaining asynchronous cleanup is still in progress.
-              resetSettings();
-              await Promise.all([realtimeShutdown, syncEngine.reset()]);
-              await authTokenManager.clearAllAuth(serverIds);
-              setAuthDb(null);
-              setEditorDraftDb(null);
-              await mediaFileService.deleteAllMedia();
-
-              await resetDatabase(db);
-              logger.debug('Database reset complete.');
-
-              // Reset every in-memory store that can retain rows from the deleted database.
-              resetAllClientStores();
-              resetTheme();
-              // Last: the stores above may write their own entries while they reset. What was accepted, the drafts and
-              // the downloaded files live outside the database too, and a full reset leaves none of them behind.
-              await clearEverythingOutsideDatabase();
-              logger.debug('Credentials, media, stores and synchronization services reset.');
+              await resetApplication({
+                drizzleClient,
+                sqliteDb: db,
+                resetSettings,
+                resetTheme,
+              });
 
               // Navigate to ColdInstallScreen and reset navigation stack
               navigation.dispatch(StackActions.replace('ColdInstall'));

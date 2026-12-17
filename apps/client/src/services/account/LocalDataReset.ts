@@ -1,6 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { resetDatabase, type AppDrizzleClient } from '@/src/db';
+import { servers } from '@/src/db/schema';
 import { deleteCjkPack } from '@/src/services/platform-web/cjkFontPack';
 import { defaultSongAudioStore } from '@/src/services/media/SongAudioService';
+import { authTokenManager, setAuthDb } from '@/src/services/auth/AuthTokenManager';
+import { setEditorDraftDb } from '@/src/services/drafts/EditorDraftService';
+import { mediaFileService } from '@/src/services/media/MediaFileService';
+import { syncEngine } from '@/src/services/sync/appSyncEngine';
+import { entityEventEmitter } from '@/src/state/events/EventEmitter';
+import { resetAllClientStores } from '@/src/state/resetAllClientStores';
 import { logger } from '@/src/utils/logging/logger';
 
 /**
@@ -45,4 +54,53 @@ export async function clearEverythingOutsideDatabase(): Promise<void> {
     logger.debug('Reset: could not clear the stored preferences.', error);
   });
   await clearDownloadedFiles();
+}
+
+export interface ApplicationResetDependencies {
+  drizzleClient: AppDrizzleClient;
+  sqliteDb: SQLiteDatabase;
+  /** Clears the signed-in user first, so sync effects cannot rebuild a socket mid-reset. */
+  resetSettings: () => void;
+  /** Re-reads the theme default once the database holding the choice is gone. */
+  resetTheme: () => void;
+}
+
+/**
+ * The full application reset, in the only order that is safe:
+ *
+ * 1. retain the server ids (credentials live outside SQLite, so they must be read before any
+ *    table is dropped) and signal `application_resetting`, which synchronously closes every
+ *    realtime socket;
+ * 2. clear the user, so `SyncInitializer` effects cannot rebuild a WebSocket while the rest is
+ *    still cleaning up, then stop the sync engine and wipe the saved logins;
+ * 3. drop the database, reset every in-memory store that could retain its rows, and only then
+ *    clear what lives outside it - the stores above may write their own entries while they
+ *    reset, so this goes last.
+ *
+ * Navigation back to the cold-install screen stays with the caller: it is the screen's own.
+ */
+export async function resetApplication({
+  drizzleClient,
+  sqliteDb,
+  resetSettings,
+  resetTheme,
+}: ApplicationResetDependencies): Promise<void> {
+  const savedServers = await drizzleClient.select({ id: servers.id }).from(servers).all();
+  const serverIds = savedServers.map((server) => server.id);
+  const realtimeShutdown = entityEventEmitter.emitAsync('application_resetting');
+
+  resetSettings();
+  await Promise.all([realtimeShutdown, syncEngine.reset()]);
+  await authTokenManager.clearAllAuth(serverIds);
+  setAuthDb(null);
+  setEditorDraftDb(null);
+  await mediaFileService.deleteAllMedia();
+
+  await resetDatabase(sqliteDb);
+  logger.debug('Database reset complete.');
+
+  resetAllClientStores();
+  resetTheme();
+  await clearEverythingOutsideDatabase();
+  logger.debug('Credentials, media, stores and synchronization services reset.');
 }

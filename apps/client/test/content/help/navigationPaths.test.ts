@@ -105,7 +105,6 @@ function mainMenuLabels(language: string): string[] {
   const menu = buildStorySelectionMenu({
     t: (key) => translations[key] ?? key,
     serverless: false,
-    hasServers: true,
   });
   return [
     ...menu.groups.map((group) => translations[group.labelKey]),

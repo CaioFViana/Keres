@@ -342,7 +342,7 @@ describe('StorySelectionScreen', () => {
       expect(view.getByTestId('server-relogin-banner-srv-1')).toBeTruthy();
       await fireEvent.press(view.getByTestId('server-relogin-banner-action-srv-1'));
 
-      expect(mockParentNavigate).toHaveBeenCalledWith('ServerReLoginDrawer', {
+      expect(mockParentNavigate).toHaveBeenCalledWith('ServerManagementDrawer', {
         screen: 'ServerReLogin',
         params: { serverId: 'srv-1' },
       });

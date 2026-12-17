@@ -30,13 +30,12 @@ jest.mock('@/src/components/common/navigation/GroupedDrawerMenu/GroupedDrawerMen
   },
 }));
 
-const renderMenu = (hasServers = true) =>
+const renderMenu = () =>
   render(
     <SelectionDrawerMenu
       state={{ routes: [], index: 0 } as never}
       navigation={{} as never}
       drawerId="story-selection"
-      hasServers={hasServers}
     />,
   );
 
@@ -76,24 +75,6 @@ describe('SelectionDrawerMenu', () => {
     expect((mockGroupedProps.groups as { id: string }[]).map((group) => group.id)).toEqual([
       'create',
     ]);
-  });
-
-  it('offers the re-login only when a server is registered', async () => {
-    await renderMenu(true);
-    const withServer = (
-      mockGroupedProps.groups as { id: string; leaves: { route: string }[] }[]
-    ).find((group) => group.id === 'server')!;
-    expect(withServer.leaves.map((leaf) => leaf.route)).toContain('ServerReLoginDrawer');
-  });
-
-  it('leaves the re-login out when no server is registered', async () => {
-    await renderMenu(false);
-    const withoutServer = (
-      mockGroupedProps.groups as { id: string; leaves: { route: string }[] }[]
-    ).find((group) => group.id === 'server')!;
-    expect(withoutServer.leaves.map((leaf) => leaf.route)).not.toContain('ServerReLoginDrawer');
-    // The rest of the server group stays: managing servers is how the first one gets registered.
-    expect(withoutServer.leaves.map((leaf) => leaf.route)).toContain('ServerManagementDrawer');
   });
 
   it('keeps its own record of the open groups', async () => {

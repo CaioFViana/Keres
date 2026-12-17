@@ -103,6 +103,11 @@ jest.mock('@/src/state/app/userSettingsStore', () => ({
 
 // The hosted web client talks to the one server that serves it; the official server is then that origin.
 const mockFlavor = { hosted: false };
+const mockNeedingReLogin: { current: { id: string }[] } = { current: [] };
+jest.mock('@/src/screens/enter-stack/servers/useServersNeedingReLogin', () => ({
+  useServersNeedingReLogin: () => mockNeedingReLogin.current,
+}));
+
 jest.mock('@/src/utils/platform/clientFlavor', () => ({
   ...jest.requireActual('@/src/utils/platform/clientFlavor'),
   isHostedByApi: () => mockFlavor.hosted,
@@ -169,6 +174,7 @@ describe('ServerManagementScreen', () => {
     mockIsFocused.value = true;
     mockUserSettings.allowCommunityServers = false;
     mockFlavor.hosted = false;
+    mockNeedingReLogin.current = [];
     mockGetAllServers.mockResolvedValue([online, offline]);
     mockApiGet.mockImplementation((url: string) =>
       String(url).startsWith('https://a.example')
@@ -190,6 +196,18 @@ describe('ServerManagementScreen', () => {
     expect(view.getByText(/server_user_label:{"name":"alice"}.*@alice/)).toBeTruthy();
     expect(view.getByText(/server_user_label:{"name":"bob"}.*no_tag_set/)).toBeTruthy();
     expect(view.getByText(/last_sync/)).toBeTruthy();
+  });
+
+  it('puts the re-login on the row whose session expired, and it opens that server’s form', async () => {
+    mockNeedingReLogin.current = [online];
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+
+    expect(view.queryByTestId('server-relogin-button-srv-2')).toBeNull();
+    await fireEvent.press(view.getByTestId('server-relogin-button-srv-1'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('ServerReLogin', { serverId: 'srv-1' });
+    expect(mockNavigate).not.toHaveBeenCalledWith('ServerDetail', { serverId: 'srv-1' });
   });
 
   it('pings each of them, and says in words which answer', async () => {

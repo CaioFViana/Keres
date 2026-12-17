@@ -5,14 +5,11 @@ import { StackActions } from '@react-navigation/native';
 import FriendshipDrawerIcon from '@/src/components/features/messages/FriendshipDrawerIcon';
 import ServerDrawerIcon from '@/src/components/features/messages/ServerDrawerIcon';
 import StorySelectionMenu from '@/src/components/common/navigation/SelectionDrawerMenu/SelectionDrawerMenu';
-import { useHasRegisteredServers } from '@/src/screens/enter-stack/servers/useHasRegisteredServers';
 import ResizableDrawerContent from '@/src/components/common/navigation/ResizableDrawerContent/ResizableDrawerContent';
 import ShippedPacksInstallerOverlay from '@/src/components/features/packs/ShippedPacksInstallerOverlay';
 import { isServerless } from '@/src/utils/platform/clientFlavor';
 import ImportStoryScreen from '@/src/screens/enter-stack/story-entry/ImportStoryScreen';
 import ExampleStoriesScreen from '@/src/screens/example-stories/ExampleStoriesScreen';
-import { ServerReLoginStackNavigator } from './ServerReLoginStack';
-import type { ServerReLoginStackParamList } from './ServerReLoginStack';
 import type { HelpStackParamList } from './HelpStack';
 import { HelpStackNavigator } from '@/src/navigation/lazyStacks';
 import {
@@ -53,7 +50,6 @@ import {
 export type StorySelectionDrawerParamList = {
   StorySelectionMain: NavigatorScreenParams<StorySelectionMainStackParamList>;
   ServerManagementDrawer: NavigatorScreenParams<ServerManagementStackParamList>;
-  ServerReLoginDrawer: NavigatorScreenParams<ServerReLoginStackParamList>;
   FriendshipDrawer: NavigatorScreenParams<FriendshipStackParamList>;
   ImportStory: undefined;
   ExampleStories: undefined;
@@ -69,7 +65,6 @@ const Drawer = createDrawerNavigator<StorySelectionDrawerParamList>();
 const storySelectionStackRootScreens = new Set([
   'StorySelectionScreen',
   'ServerManagement',
-  'ServerReLoginList',
   'FriendshipList',
   'PackList',
   'ShowcaseHome',
@@ -81,7 +76,6 @@ const storySelectionStackRootScreens = new Set([
 ]);
 
 const StorySelectionNavigator = () => {
-  const hasServers = useHasRegisteredServers();
   const chrome = useDrawerChrome();
   const { t, isCompact, isWide, drawerWidth, setDrawerWidth, maximumWidth } = chrome;
   const drawerIcon = (name: keyof typeof Ionicons.glyphMap) =>
@@ -106,7 +100,6 @@ const StorySelectionNavigator = () => {
               state={props.state}
               navigation={props.navigation}
               drawerId="story-selection"
-              hasServers={hasServers}
             />
           </ResizableDrawerContent>
         )}
@@ -166,16 +159,6 @@ const StorySelectionNavigator = () => {
                 drawerIcon: ({ color, size }) => <ServerDrawerIcon color={color} size={size} />,
               }}
               listeners={drawerItemListeners('ServerManagementDrawer', 'ServerManagement')}
-            />
-            <Drawer.Screen
-              name="ServerReLoginDrawer"
-              component={ServerReLoginStackNavigator}
-              options={{
-                title: t('server_relogin_title'),
-                drawerLabel: t('server_relogin_title'),
-                drawerIcon: drawerIcon('log-in-outline'),
-              }}
-              listeners={drawerItemListeners('ServerReLoginDrawer', 'ServerReLoginList')}
             />
             <Drawer.Screen
               name="ShowcaseDrawer"

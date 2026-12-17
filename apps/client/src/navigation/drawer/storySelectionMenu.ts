@@ -13,8 +13,6 @@ export interface StorySelectionMenuInput {
   t: (key: string) => string;
   /** A build with no server has nothing to put in the server group, so the group is not there at all. */
   serverless: boolean;
-  /** No registered server means no session to renew, so the re-login entry is not offered. */
-  hasServers: boolean;
 }
 
 /**
@@ -25,7 +23,6 @@ export interface StorySelectionMenuInput {
 export function buildStorySelectionMenu({
   t,
   serverless,
-  hasServers,
 }: StorySelectionMenuInput): StorySelectionMenuModel {
   const groups: MenuGroup<SelectionGroupId>[] = [
     {
@@ -69,16 +66,6 @@ export function buildStorySelectionMenu({
           label: t('manage_servers'),
           icon: 'server-outline',
         },
-        ...(hasServers
-          ? [
-              {
-                id: 'ServerReLoginDrawer',
-                route: 'ServerReLoginDrawer',
-                label: t('server_relogin_title'),
-                icon: 'log-in-outline',
-              } satisfies MenuLeaf,
-            ]
-          : []),
         {
           id: 'ShowcaseDrawer',
           route: 'ShowcaseDrawer',

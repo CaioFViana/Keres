@@ -1082,7 +1082,7 @@
   "failed_to_save_story_settings": "Failed to save story settings.",
   "failed_to_save_tag": "Failed to save tag",
   "failed_to_sync_with_server": "Failed to sync with server",
-  "failed_to_sync_with_server_relogin": "Failed to sync with server: {{server}}. Your session has expired — open \"Re-login on server\" in the menu to sign in again.",
+  "failed_to_sync_with_server_relogin": "Failed to sync with server: {{server}}. Your session has expired — open Server management, find that server and sign in again there.",
   "failed_to_unblacklist": "Failed to unblacklist user.",
   "failed_to_unfriend": "Failed to remove friend.",
   "failed_to_update_favorite_status": "Failed to update favorite status.",

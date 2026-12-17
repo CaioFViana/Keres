@@ -11,6 +11,7 @@ import ServerManagementScreen from '@/src/screens/enter-stack/servers/ServerMana
 import ServerPaymentHistoryScreen from '@/src/screens/enter-stack/servers/ServerPaymentHistoryScreen';
 import ServerPlanScreen from '@/src/screens/enter-stack/servers/ServerPlanScreen';
 import ServerRegistrationScreen from '@/src/screens/enter-stack/servers/ServerRegistrationScreen';
+import ServerReLoginScreen from '@/src/screens/enter-stack/servers/ServerReLoginScreen';
 import ServerVerificationScreen from '@/src/screens/enter-stack/servers/ServerVerificationScreen';
 
 export type ServerManagementStackParamList = {
@@ -23,6 +24,8 @@ export type ServerManagementStackParamList = {
   Conversation: { serverId: string; peer: string; peerName?: string };
   /** `address`: a server the person came across (a pasted link) and may want to register. */
   ServerRegistration: { serverId?: string; address?: string };
+  /** Renewing this server's saved session, from its management row or the story list's card. */
+  ServerReLogin: { serverId: string };
   /** The age check of a pending account on this server; opened by registration or login, back returns to the server list. */
   ServerVerification: { serverId: string };
   MyProfile: { serverId: string };
@@ -74,6 +77,11 @@ export const ServerManagementStackNavigator = () => {
         options={({ route }) => ({
           headerTitle: route.params?.serverId ? t('edit_server') : t('register_new_server'),
         })}
+      />
+      <ServerManagementStack.Screen
+        name="ServerReLogin"
+        component={ServerReLoginScreen}
+        options={{ headerTitle: t('server_relogin_title') }}
       />
       <ServerManagementStack.Screen
         name="ServerVerification"

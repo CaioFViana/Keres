@@ -10,6 +10,7 @@ import DefaultServerCard from '@/src/components/features/servers/DefaultServerCa
 import GuestServersSection from '@/src/components/features/servers/GuestServersSection';
 import ServerListItem from '@/src/components/features/servers/ServerListItem';
 import { useGuestServers } from '@/src/screens/enter-stack/servers/useGuestServers';
+import { useServersNeedingReLogin } from '@/src/screens/enter-stack/servers/useServersNeedingReLogin';
 import { useServerStatuses } from '@/src/screens/enter-stack/servers/useServerStatuses';
 import type { ServerWithStatus } from '@/src/services/servers/ServerStatusService';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
@@ -46,6 +47,10 @@ const ServerManagementScreen = () => {
   const navigation = useNavigation<ServerManagementScreenNavigationProp>();
   const commonContainerStyles = getCommonContainerStyles(colors);
   const { servers, loading, error } = useServerStatuses();
+  // The same local verdict the story list's card reads: whose saved session can no longer renew
+  // itself - those rows carry the way back in, the others do not.
+  const needingReLogin = useServersNeedingReLogin();
+  const needingReLoginIds = new Set(needingReLogin.map((server) => server.id));
   const { guests, addGuest, removeGuest } = useGuestServers();
   const unseen = useUnseenMessagesStore((state) => state.unseen);
   const allowCommunityServers = useUserSettingsStore((state) => state.allowCommunityServers);
@@ -100,6 +105,9 @@ const ServerManagementScreen = () => {
           ? t(hosted ? 'default_server_title_hosted' : 'default_server_badge')
           : undefined
       }
+      serverId={item.id}
+      needsReLogin={needingReLoginIds.has(item.id)}
+      onReLogin={() => navigation.navigate('ServerReLogin', { serverId: item.id })}
       onPress={() => navigation.navigate('ServerDetail', { serverId: item.id })}
     />
   );

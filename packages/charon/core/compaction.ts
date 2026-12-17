@@ -17,8 +17,8 @@
  *   entity-version ranges and the recovery narrative stay truthful.
  * - the newest K updates per entity and anything recent: granular history is what conflict review
  *   reads.
- * - across a row's partition boundary: an entity whose pulls are filtered by a field (favourites
- *   by author) names it in its rule's `partitionBy`, and a run never crosses differing values.
+ * - across a row's partition boundary: an entity whose pulls are filtered by a field (a
+ *   per-owner collection) names it in its rule's `partitionBy`, and a run never crosses differing values.
  */
 
 /** The metadata the planner needs; payloads are fetched only for runs that will squash. */
@@ -47,7 +47,7 @@ export interface EntityCompactionRule {
   keepRecentPerEntity: number;
   /**
    * Fields a run must not cross: rows whose values differ on any of these fields never squash
-   * together (favourites by `userId`). Absent means the entity's history is one run space.
+   * together (records grouped by `userId`). Absent means the entity's history is one run space.
    */
   partitionBy?: readonly string[];
 }
@@ -66,7 +66,7 @@ export const DEFAULT_SQUASH_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const CROCKFORD_BASE32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 /**
- * ULID timestamp: the first 10 characters are a 48-bit millisecond clock in Crockford base32.
+ * ULID timestamp: the first ten symbols are a 48-bit millisecond clock in Crockford base32.
  * Implemented here instead of taking a dependency, and tolerant of the lowercase form the ULID
  * spec allows. Throws for a string that is not a ULID, so callers can fall back.
  */

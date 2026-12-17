@@ -364,7 +364,7 @@ export function createConflictCoordinator(
    * A route's whole path (`sync/routePaths.ts`): this device's path already went, so keeping the
    * server's only closes the decision. Keeping mine replaces the path with this device's again,
    * after the conflict closed and outside the op-log lock (the replace takes it). A path no longer
-   * valid (a scene of it deleted meanwhile) cannot land, and the decision stays closed.
+   * valid (a record of it deleted meanwhile) cannot land, and the decision stays closed.
    */
   const resolveRoutePath = async (
     conflictId: string,

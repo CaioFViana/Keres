@@ -50,7 +50,7 @@ const isStaleVersion = (error: unknown): boolean => error instanceof StaleVersio
 /** One prepared adapter instance plus the factories its checks need. */
 export interface OperationLogConformanceSubject {
   readonly log: ServerOperationLogPort;
-  /** A scope that exists (registered row, seeded story). */
+  /** A scope that exists (registered row, seeded scope). */
   readonly scopeId: ScopeId;
   /** Builds a complete log entry with a fresh id; `over` wins field by field. */
   entry(over?: Partial<ServerLogEntry>): ServerLogEntry;
@@ -129,18 +129,18 @@ export async function checkServerOperationLogConformance(
 
   await run('readPage applies per-entity visibility', async ({ log, scopeId, entry }) => {
     const s = 'readPage applies per-entity visibility';
-    await log.appendApplied(entry({ entityType: 'Character', userId: 'owner-1' }));
-    await log.appendApplied(entry({ entityType: 'Character', userId: 'other-2' }));
-    await log.appendApplied(entry({ entityType: 'Chapter', userId: 'other-2' }));
+    await log.appendApplied(entry({ entityType: 'Task', userId: 'owner-1' }));
+    await log.appendApplied(entry({ entityType: 'Task', userId: 'other-2' }));
+    await log.appendApplied(entry({ entityType: 'Milestone', userId: 'other-2' }));
 
     const page = await log.readPage({
       scopeId,
       afterVersion: 0,
       limit: 10,
-      visibility: { entityType: 'Character', onlyUserId: 'owner-1' },
+      visibility: { entityType: 'Task', onlyUserId: 'owner-1' },
     });
     const visible = page.entries.map((e) => `${e.entityType}:${e.userId}`).join(',');
-    assertEqual(visible, 'Character:owner-1,Chapter:other-2', s, 'visible rows');
+    assertEqual(visible, 'Task:owner-1,Milestone:other-2', s, 'visible rows');
   });
 
   await run('entity history reads', async ({ log, scopeId, entry }) => {

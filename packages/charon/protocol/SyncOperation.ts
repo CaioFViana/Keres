@@ -16,7 +16,7 @@ export type SyncValues = Record<string, unknown>;
 export type SyncOperationType = 'create' | 'update' | 'delete';
 
 export interface SyncOperationBase {
-  /** Logical entity name, e.g. `Chapter`. The host registry decides what it means. */
+  /** Logical entity name, e.g. `Task`. The host registry decides what it means. */
   entity: string;
   /** Entity id. Required by every concrete operation, optional on the shared base. */
   id?: string;

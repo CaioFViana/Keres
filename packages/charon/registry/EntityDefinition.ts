@@ -4,7 +4,7 @@
  * builds its registry from these definitions and hands it to the engine.
  */
 
-/** Logical entity name, e.g. `Chapter`. The same name the wire and the operation log use. */
+/** Logical entity name, e.g. `Task`. The same name the wire and the operation log use. */
 export type EntityName = string;
 
 /** The scope an operation belongs to: the host's tenancy/ownership identifier. */

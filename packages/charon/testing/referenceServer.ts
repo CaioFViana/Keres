@@ -176,7 +176,7 @@ export interface ReferenceServerOptions {
   readonly pullPageSize?: number;
   /** Transaction runner for the push path. Default: pass-through (the memory adapter needs none). */
   readonly transactions?: TransactionPort;
-  /** Host push hooks (scene-alive guard, arranged renumbering) forwarded to the push service. */
+  /** Host push hooks (a liveness guard, a renumbering pass) forwarded to the push service. */
   readonly hooks?: PushHooks;
   /** Brings an accepted operation to the host's write protocol before it applies. */
   readonly normalizeUpdate?: (update: SyncOperation) => SyncOperation;

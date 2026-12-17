@@ -272,7 +272,7 @@ client e `bun run knip` limpo.
 - [x] 49. `scripts/lib/version.ts:10` — lista versionada omite a
   verification (1.10 contra 1.11 da raiz). Adicionar o pacote ou
   corrigir a declaração e o gate.
-- [ ] 50. `scripts/run-all.ts:47` — `--only` com script ausente loga
+- [x] 50. `scripts/run-all.ts:47` — `--only` com script ausente loga
   skip e sai 0. Sair não-zero quando o pacote nomeado não tem o script.
 
 ## Plano de commits
@@ -341,7 +341,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | — | `b9016c7b` | 2026-12-17 |
 | 47 | `797f7117` | 2026-12-17 |
 | 48 | `09220ba9` | 2026-12-17 |
-| 49 | `_(este commit)_` | 2026-12-17 |
+| 49 | `477f11b9` | 2026-12-17 |
+| 50 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

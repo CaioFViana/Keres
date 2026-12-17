@@ -236,7 +236,7 @@ client e `bun run knip` limpo.
   `packages/charon/core/compaction.ts:20` — vocabulário de host
   (story, character, favourites) em código, comentários e README do
   engine genérico. Renomear para termos genéricos de escopo.
-- [ ] 38. `packages/charon/ports/RuntimePorts.ts:9` — Clock, Event e
+- [x] 38. `packages/charon/ports/RuntimePorts.ts:9` — Clock, Event e
   Media ports exportados sem consumidor no engine. Remover ou marcar
   experimental até o engine consumi-los.
 - [ ] 39. `packages/charon-drizzle-core/internal.ts:22` —
@@ -328,7 +328,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 34 | `198190be` | 2026-12-17 |
 | 35 | `d74d3855` | 2026-12-17 |
 | 36 | `ea98ebbd` | 2026-12-17 |
-| 37 | `_(este commit)_` | 2026-12-17 |
+| 37 | `dc634e48` | 2026-12-17 |
+| 38 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

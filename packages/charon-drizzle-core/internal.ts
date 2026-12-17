@@ -15,12 +15,18 @@ export function parsePayload(raw: unknown): Row | null {
   // A `json`-mode column (and every Postgres `jsonb`) already hands back the parsed object.
   if (raw && typeof raw === 'object') return raw as Row;
   if (typeof raw !== 'string') return null;
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Row) : null;
+    parsed = JSON.parse(raw);
   } catch {
-    return null;
+    // A stored payload that is not JSON is corruption, not an empty payload: surface it instead
+    // of letting it become `{}` downstream and silently change what the operation says.
+    throw new Error(`Stored operation payload is not valid JSON (${raw.length} chars).`);
   }
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Stored operation payload is not a JSON object.');
+  }
+  return parsed as Row;
 }
 
 /**

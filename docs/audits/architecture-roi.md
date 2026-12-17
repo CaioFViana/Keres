@@ -239,7 +239,7 @@ client e `bun run knip` limpo.
 - [x] 38. `packages/charon/ports/RuntimePorts.ts:9` — Clock, Event e
   Media ports exportados sem consumidor no engine. Remover ou marcar
   experimental até o engine consumi-los.
-- [ ] 39. `packages/charon-drizzle-core/internal.ts:22` —
+- [x] 39. `packages/charon-drizzle-core/internal.ts:22` —
   `parsePayload` com catch retorna null e vira `{}`: corrupção vira
   payload vazio silencioso. Logar ou lançar.
 - [ ] 40. `packages/charon/client/Scheduler.ts:72` — timers padrão
@@ -329,7 +329,8 @@ Um commit por item, na ordem dos ranks, com a tag da área tocada:
 | 35 | `d74d3855` | 2026-12-17 |
 | 36 | `ea98ebbd` | 2026-12-17 |
 | 37 | `dc634e48` | 2026-12-17 |
-| 38 | `_(este commit)_` | 2026-12-17 |
+| 38 | `1a0e1776` | 2026-12-17 |
+| 39 | `_(este commit)_` | 2026-12-17 |
 | — | `19c70d20` | 2026-12-17 |
 | — | `5519f39e` | 2026-12-17 |
 

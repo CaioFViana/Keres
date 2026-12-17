@@ -2,14 +2,10 @@ import type { ScopeId } from '../registry/EntityDefinition';
 import type { ScopeRole } from './PolicyPort';
 
 /**
- * Trivial, injectable runtime services. The engine never reads the wall clock, generates an id or
- * schedules a timer directly, so tests are deterministic and hosts can supply their platform.
+ * Trivial, injectable runtime services: ids, timers, logging and notifications. The engine does
+ * not generate an id or schedule a timer directly, so tests are deterministic and hosts can
+ * supply their platform.
  */
-
-export interface ClockPort {
-  now(): number;
-  isoNow(): string;
-}
 
 export interface IdPort {
   next(): string;
@@ -18,10 +14,6 @@ export interface IdPort {
 export interface TimerPort {
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(handle: unknown): void;
-}
-
-export interface EventPort {
-  emit(event: string, payload?: unknown): void;
 }
 
 export interface LoggerPort {
@@ -51,9 +43,4 @@ export interface ScopeDirectoryPort<TMeta = unknown> {
   list(): Promise<Array<{ scopeId: ScopeId; meta?: TMeta }>>;
   /** The scopes one user may access (ownership included), for the preview listing. */
   listForUser?(userId: string): Promise<ScopeDirectoryEntry[]>;
-}
-
-/** A post-cycle hook, not a protocol concern. */
-export interface MediaPort {
-  reconcile(context: { scopeId: ScopeId; signal: AbortSignal }): Promise<boolean>;
 }

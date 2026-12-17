@@ -13,6 +13,7 @@ import { existsSync } from 'fs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
+import { logger } from './logger';
 import { resolveClientFile, resolveMediaPath as resolveMediaPathIn } from './paths';
 import {
   assertValidServerId,
@@ -162,7 +163,7 @@ export function focusRunningInstance(): void {
   const [window] = BrowserWindow.getAllWindows();
   if (!window) {
     void createWindow().catch((error: unknown) => {
-      console.error('[desktop] could not open a window for the second launch:', error);
+      logger.error('[desktop] could not open a window for the second launch:', error);
     });
     return;
   }
@@ -197,7 +198,7 @@ async function createWindow() {
     },
   });
   win.webContents.on('render-process-gone', (_e, details) => {
-    console.error('[desktop] renderer process gone:', details.reason);
+    logger.error('[desktop] renderer process gone:', details.reason);
   });
 
   // An outbound link (a story's public address, the documentation, a server) goes to the system
@@ -226,10 +227,10 @@ async function createWindow() {
   });
   if (SQLITE_WEB_SMOKE_TEST) {
     win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
-      console.log(`[sqlite-web-smoke][renderer:${level}] ${sourceId}:${line} ${message}`);
+      logger.info(`[sqlite-web-smoke][renderer:${level}] ${sourceId}:${line} ${message}`);
     });
     win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
-      console.error(
+      logger.error(
         `[sqlite-web-smoke] failed to load ${validatedURL}: ${errorCode} ${errorDescription}`,
       );
     });
@@ -269,10 +270,10 @@ async function createWindow() {
           poll();
         });
       `);
-      console.log('[sqlite-web-smoke] passed:', result);
+      logger.info('[sqlite-web-smoke] passed:', result);
       app.exit(0);
     } catch (error) {
-      console.error('[sqlite-web-smoke] failed:', error);
+      logger.error('[sqlite-web-smoke] failed:', error);
       app.exit(1);
     }
   }
@@ -303,10 +304,10 @@ export async function captureScreens(win: BrowserWindow, planPath: string): Prom
       if (shot.press) await pressControl(win, shot.press, shot.pressWaitMs ?? 900);
       const image = await capturePageWithRetry(win);
       if (process.env.KERES_CAPTURE_DEBUG) {
-        const texto = await win.webContents.executeJavaScript(
+        const text = await win.webContents.executeJavaScript(
           '(document.body?.innerText ?? "").slice(0, 200)',
         );
-        console.log(`[capture][debug] ${shot.name}: ${JSON.stringify(texto)}`);
+        logger.info(`[capture][debug] ${shot.name}: ${JSON.stringify(text)}`);
       }
       const target = path.join(plan.outputDirectory, `${shot.name}.png`);
       // `capturePage()` returns physical pixels, which changes with the operating system's display
@@ -314,11 +315,11 @@ export async function captureScreens(win: BrowserWindow, planPath: string): Prom
       // otherwise the page declares 1440×900 while a 125%-scaled Windows capture writes 1803×1128.
       const normalized = image.resize({ width: shot.width, height: shot.height, quality: 'best' });
       await fs.writeFile(target, normalized.toPNG());
-      console.log(`[capture] ${shot.name}.png  ${shot.width}x${shot.height}`);
+      logger.info(`[capture] ${shot.name}.png  ${shot.width}x${shot.height}`);
     }
     app.exit(0);
   } catch (error) {
-    console.error('[capture] falhou:', error);
+    logger.error('[capture] failed:', error);
     app.exit(1);
   }
 }
@@ -330,9 +331,9 @@ export async function captureScreens(win: BrowserWindow, planPath: string): Prom
  * silently - that is how the `initialRouteName` pointing at a nonexistent route showed up.
  */
 export function attachRendererLog(win: BrowserWindow): void {
-  win.webContents.on('console-message', (event) => console.log('[renderer]', event.message));
+  win.webContents.on('console-message', (event) => logger.info('[renderer]', event.message));
   win.webContents.on('render-process-gone', (_event, details) =>
-    console.log('[renderer] morreu:', JSON.stringify(details)),
+    logger.info('[renderer] died:', JSON.stringify(details)),
   );
 }
 
@@ -350,28 +351,28 @@ export async function pressControl(
 ): Promise<void> {
   const point = await win.webContents.executeJavaScript(`
     (() => {
-      const rotulo = ${JSON.stringify(label)};
-      const isVisible = (no) => {
-        const r = no.getBoundingClientRect();
+      const label = ${JSON.stringify(label)};
+      const isVisible = (node) => {
+        const r = node.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) return false;
-        const style = window.getComputedStyle(no);
+        const style = window.getComputedStyle(node);
         return style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0;
       };
       // Accessibility label first; then visible text, which is how a list item (a character, a scene)
       // is found without inventing identifiers just for the photo. Skip opacity-0 measurement
       // clones that GenericListItem keeps in the DOM for expand animation.
-      const alvo =
-        Array.from(document.querySelectorAll('[aria-label="' + rotulo + '"]')).find(isVisible) ??
+      const target =
+        Array.from(document.querySelectorAll('[aria-label="' + label + '"]')).find(isVisible) ??
         Array.from(document.querySelectorAll('div,span,a,button')).find(
-          (no) => no.textContent?.trim() === rotulo && isVisible(no),
+          (node) => node.textContent?.trim() === label && isVisible(node),
         );
-      if (!alvo) return null;
-      const r = alvo.getBoundingClientRect();
+      if (!target) return null;
+      const r = target.getBoundingClientRect();
       return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
     })()
   `);
   if (!point) {
-    console.warn(`[capture] controle "${label}" não encontrado; seguindo sem acionar.`);
+    logger.warn(`[capture] control "${label}" not found; continuing without activating.`);
     return;
   }
   win.webContents.sendInputEvent({
@@ -598,12 +599,12 @@ let signalQuitInitiated = false;
  */
 export function handleProcessSignal(signal: 'SIGINT' | 'SIGTERM'): void {
   if (signalQuitInitiated) {
-    console.log(`[desktop] received a second ${signal}, exiting immediately.`);
+    logger.info(`[desktop] received a second ${signal}, exiting immediately.`);
     app.exit(1);
     return;
   }
   signalQuitInitiated = true;
-  console.log(`[desktop] received ${signal}, quitting gracefully.`);
+  logger.info(`[desktop] received ${signal}, quitting gracefully.`);
   app.quit();
 }
 

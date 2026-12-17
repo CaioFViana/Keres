@@ -1,38 +1,15 @@
+import { z } from 'zod';
+
 /**
  * The landing build's two server calls, against the API that serves the page itself - relative
  * URLs on purpose, so the static bundle adapts to whichever server hosts it.
  *
- * These types mirror `PublicTiersResponseSchema` / `ContactCreateSchema` in `@keres/shared`
- * (this package has no dependency on it); the API integration tests assert the payloads parse
- * against those schemas.
+ * Every answer is validated here against a Zod schema, never cast: what an older or broken
+ * server sends becomes a `LandingApiError` (or, where the page can simply do without the answer,
+ * the same fallback it already had), not garbage flowing into the components. The schemas mirror
+ * `PublicTiersResponseSchema` / `ContactCreateSchema` in `@keres/shared` (this package has no
+ * dependency on it); the API integration tests assert the payloads parse against those schemas.
  */
-
-export interface LandingTier {
-  id: string;
-  name: string;
-  isDefault: boolean;
-  priceMonthlyCents: number | null;
-  priceYearlyCents: number | null;
-  maxStories: number | null;
-  maxEntitiesPerStory: number | null;
-  maxEntitiesTotal: number | null;
-  maxStorageBytesPerStory: number | null;
-  maxStorageBytesTotal: number | null;
-  maxPublicationsPerDay: number | null;
-  /** Absent from servers that predate it; null is unlimited. */
-  maxPublishedArcs?: number | null;
-  /** Absent from servers that predate it; null is unlimited, zero allows no comment. */
-  maxCommentsPerStory?: number | null;
-  /** Absent from servers that predate it; null is unlimited, zero allows no collaborator. */
-  maxContributorsPerStory?: number | null;
-}
-
-export interface LandingTiersResponse {
-  currency: string;
-  /** `info`: the plans are listed with their limits only, nothing is for sale. Absent from an older server, which sells. */
-  display?: 'sale' | 'info';
-  tiers: LandingTier[];
-}
 
 export class LandingApiError extends Error {
   readonly status: number;
@@ -42,6 +19,11 @@ export class LandingApiError extends Error {
     this.name = 'LandingApiError';
     this.status = status;
   }
+}
+
+/** An answer that arrived but is not what the contract promises. */
+function unexpectedAnswer(status: number): LandingApiError {
+  return new LandingApiError(status, 'The server answer was not understood.');
 }
 
 async function readError(response: Response): Promise<string> {
@@ -56,6 +38,52 @@ async function readError(response: Response): Promise<string> {
   return `Request failed with status ${response.status}`;
 }
 
+/** Parses an answer body, or refuses it as not understood. The status rides along for the caller. */
+function parseAnswer<T>(schema: z.ZodType<T>, body: unknown, status: number): T {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) throw unexpectedAnswer(status);
+  return parsed.data;
+}
+
+const nullableNumber = z.number().nullable();
+
+const LandingTierSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  isDefault: z.boolean(),
+  priceMonthlyCents: nullableNumber,
+  priceYearlyCents: nullableNumber,
+  maxStories: nullableNumber,
+  maxEntitiesPerStory: nullableNumber,
+  maxEntitiesTotal: nullableNumber,
+  maxStorageBytesPerStory: nullableNumber,
+  maxStorageBytesTotal: nullableNumber,
+  maxPublicationsPerDay: nullableNumber,
+  /** Absent from servers that predate it; null is unlimited. */
+  maxPublishedArcs: nullableNumber.optional(),
+  /** Absent from servers that predate it; null is unlimited, zero allows no comment. */
+  maxCommentsPerStory: nullableNumber.optional(),
+  /** Absent from servers that predate it; null is unlimited, zero allows no collaborator. */
+  maxContributorsPerStory: nullableNumber.optional(),
+});
+export type LandingTier = z.infer<typeof LandingTierSchema>;
+
+const LandingTiersResponseSchema = z.object({
+  currency: z.string(),
+  /** `info`: the plans are listed with their limits only, nothing is for sale. Absent from an older server, which sells. */
+  display: z.enum(['sale', 'info']).optional(),
+  tiers: z.array(LandingTierSchema),
+});
+export type LandingTiersResponse = z.infer<typeof LandingTiersResponseSchema>;
+
+export async function fetchLandingTiers(): Promise<LandingTiersResponse> {
+  const response = await fetch('/api/public/tiers', { headers: { accept: 'application/json' } });
+  if (!response.ok) {
+    throw new LandingApiError(response.status, await readError(response));
+  }
+  return parseAnswer(LandingTiersResponseSchema, await response.json(), response.status);
+}
+
 export interface LegalDocumentSection {
   heading: string;
   paragraphs: string[];
@@ -66,6 +94,18 @@ export interface LegalDocument {
   updatedAt: string;
   sections: LegalDocumentSection[];
 }
+
+const LegalDocumentSectionSchema = z.object({
+  heading: z.string(),
+  paragraphs: z.array(z.string()),
+});
+
+const LegalPayloadSchema = z.object({
+  version: z.number(),
+  updatedAt: z.string().optional(),
+  en: z.array(LegalDocumentSectionSchema).optional(),
+  pt: z.array(LegalDocumentSectionSchema).optional(),
+});
 
 /**
  * The server's own legal texts (`GET /api/keres-tos`, `GET /api/keres-privacy`),
@@ -82,21 +122,20 @@ export async function fetchLegalDocument(
   if (!response.ok) {
     throw new LandingApiError(response.status, await readError(response));
   }
-  const data = (await response.json()) as {
-    version?: unknown;
-    updatedAt?: unknown;
-    en?: LegalDocumentSection[];
-    pt?: LegalDocumentSection[];
-  };
-  if (typeof data.version !== 'number') return null;
+  // An unusable payload reads the same as a predated server: no text to show, never a crash.
+  const parsed = LegalPayloadSchema.safeParse(await response.json());
+  if (!parsed.success) return null;
+  const data = parsed.data;
   const sections = (language.split('-')[0] === 'pt' ? data.pt : data.en) ?? data.en ?? [];
   if (sections.length === 0) return null;
   return {
     version: data.version,
-    updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : '',
+    updatedAt: data.updatedAt ?? '',
     sections,
   };
 }
+
+const ShowcaseConfigSchema = z.object({ showcaseEnabled: z.boolean() });
 
 /**
  * Whether this server's public showcase is on (`GET /api/public/config`, the one showcase route that
@@ -107,19 +146,11 @@ export async function fetchShowcaseEnabled(): Promise<boolean> {
   try {
     const response = await fetch('/api/public/config', { headers: { accept: 'application/json' } });
     if (!response.ok) return false;
-    const data = (await response.json()) as { showcaseEnabled?: unknown };
-    return data.showcaseEnabled === true;
+    const parsed = ShowcaseConfigSchema.safeParse(await response.json());
+    return parsed.success && parsed.data.showcaseEnabled === true;
   } catch {
     return false;
   }
-}
-
-export async function fetchLandingTiers(): Promise<LandingTiersResponse> {
-  const response = await fetch('/api/public/tiers', { headers: { accept: 'application/json' } });
-  if (!response.ok) {
-    throw new LandingApiError(response.status, await readError(response));
-  }
-  return (await response.json()) as LandingTiersResponse;
 }
 
 /**
@@ -127,7 +158,8 @@ export async function fetchLandingTiers(): Promise<LandingTiersResponse> {
  * shared post contracts (this package has no dependency on it), and `counts` is keyed by the
  * shared reaction values, drawn here with the standard symbols.
  */
-export type LandingReaction = 'like' | 'love' | 'fire' | 'applause' | 'wow' | 'joy';
+export const LANDING_REACTIONS = ['like', 'love', 'fire', 'applause', 'wow', 'joy'] as const;
+export type LandingReaction = (typeof LANDING_REACTIONS)[number];
 
 export const LANDING_REACTION_SYMBOLS: Record<LandingReaction, string> = {
   like: '\u{1F44D}',
@@ -138,29 +170,46 @@ export const LANDING_REACTION_SYMBOLS: Record<LandingReaction, string> = {
   joy: '\u{1F602}',
 };
 
-export interface LandingNewsAttachment {
-  hash: string;
-  caption: string | null;
-}
+const LandingNewsAttachmentSchema = z.object({
+  hash: z.string(),
+  caption: z.string().nullable(),
+});
+export type LandingNewsAttachment = z.infer<typeof LandingNewsAttachmentSchema>;
 
-export interface LandingNewsPost {
-  id: string;
-  title: string;
-  excerpt: string;
-  isNsfw: boolean;
-  publishedAt: string;
-  updatedAt: string;
-  isEdited: boolean;
-  author: { username: string; tag: string; isAdmin: boolean };
-  cover: LandingNewsAttachment | null;
-  referencedStory: { storyId: string; title: string; linkable: boolean } | null;
-  reactions: { counts: Record<LandingReaction, number>; total: number };
-}
+/** Every reaction present as a key, so the row never reads a count that is not there. */
+const LandingReactionCountsSchema = z
+  .partialRecord(z.enum(LANDING_REACTIONS), z.number())
+  .transform((counts) => ({
+    like: counts.like ?? 0,
+    love: counts.love ?? 0,
+    fire: counts.fire ?? 0,
+    applause: counts.applause ?? 0,
+    wow: counts.wow ?? 0,
+    joy: counts.joy ?? 0,
+  }));
 
-export interface LandingNewsDetail extends LandingNewsPost {
-  body: string;
-  attachments: LandingNewsAttachment[];
-}
+const LandingNewsPostSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  excerpt: z.string(),
+  isNsfw: z.boolean(),
+  publishedAt: z.string(),
+  updatedAt: z.string(),
+  isEdited: z.boolean(),
+  author: z.object({ username: z.string(), tag: z.string(), isAdmin: z.boolean() }),
+  cover: LandingNewsAttachmentSchema.nullable(),
+  referencedStory: z
+    .object({ storyId: z.string(), title: z.string(), linkable: z.boolean() })
+    .nullable(),
+  reactions: z.object({ counts: LandingReactionCountsSchema, total: z.number() }),
+});
+export type LandingNewsPost = z.infer<typeof LandingNewsPostSchema>;
+
+const LandingNewsDetailSchema = LandingNewsPostSchema.extend({
+  body: z.string(),
+  attachments: z.array(LandingNewsAttachmentSchema),
+});
+export type LandingNewsDetail = z.infer<typeof LandingNewsDetailSchema>;
 
 /** The plain address of a post image on the server serving this page. */
 export function landingPostMediaUrl(postId: string, hash: string): string {
@@ -180,7 +229,7 @@ export async function fetchLandingNews(offset: number, limit: number): Promise<L
   if (!response.ok) {
     throw new LandingApiError(response.status, await readError(response));
   }
-  const items = (await response.json()) as LandingNewsPost[];
+  const items = parseAnswer(z.array(LandingNewsPostSchema), await response.json(), response.status);
   const total = Number(response.headers.get('x-total-count'));
   return { items, total: Number.isFinite(total) ? total : items.length };
 }
@@ -193,8 +242,10 @@ export async function fetchLandingNewsDetail(postId: string): Promise<LandingNew
   if (!response.ok) {
     throw new LandingApiError(response.status, await readError(response));
   }
-  return (await response.json()) as LandingNewsDetail;
+  return parseAnswer(LandingNewsDetailSchema, await response.json(), response.status);
 }
+
+const ContactCreatedSchema = z.object({ id: z.string() });
 
 export async function sendContactMessage(input: {
   subject: string;
@@ -209,5 +260,5 @@ export async function sendContactMessage(input: {
   if (!response.ok) {
     throw new LandingApiError(response.status, await readError(response));
   }
-  return (await response.json()) as { id: string };
+  return parseAnswer(ContactCreatedSchema, await response.json(), response.status);
 }

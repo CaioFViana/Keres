@@ -1,5 +1,3 @@
-import type { TextSpeed } from '@keres/shared';
-import { TEXT_SPEEDS } from '@keres/shared';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -28,7 +26,6 @@ import { space, typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import {
   clampDocumentFontScale,
-  DOCUMENT_FONT_SCALE_STEP,
   type DocumentPlace,
   loadDocumentFontScale,
   loadDocumentPlace,
@@ -36,6 +33,7 @@ import {
   saveDocumentPlace,
 } from '@/src/services/showcase/storyDocumentReader';
 import { LinearStoryDocument } from './LinearStoryDocument';
+import ReaderAppearanceModal from './ReaderAppearanceModal';
 import { useShowcaseSource } from './useShowcaseSource';
 import { useStoryDocumentReader } from './useStoryDocumentReader';
 
@@ -44,15 +42,7 @@ type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseDoc
 
 type Panel = 'path' | 'inventory' | 'saves' | 'appearance' | null;
 
-const SPEED_LABEL_KEYS: Record<TextSpeed, string> = {
-  instant: 'reader_speed_instant',
-  fast: 'reader_speed_fast',
-  normal: 'reader_speed_normal',
-  slow: 'reader_speed_slow',
-};
-
-{
-} /** A compiled story document being read inside the app: linear scroll or branching play. */
+/** A compiled story document being read inside the app: linear scroll or branching play. */
 const ShowcaseDocumentReaderScreen = () => {
   useBackButtonHandler({ showWebBackButton: true });
   const { t } = useTranslation();
@@ -275,45 +265,19 @@ const ShowcaseDocumentReaderScreen = () => {
       </View>
     ) : null;
 
-  const appearancePanel =
-    panel === 'appearance' ? (
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>{t('reader_text_size')}</Text>
-        <View style={styles.panelRow}>
-          <Button
-            variant="secondary"
-            icon="remove"
-            onPress={() => changeFontScale(-DOCUMENT_FONT_SCALE_STEP)}
-          >
-            {'\u2212'}
-          </Button>
-          <Text style={styles.panelLine}>{`${Math.round(fontScale * 100)}%`}</Text>
-          <Button
-            variant="secondary"
-            icon="add"
-            onPress={() => changeFontScale(DOCUMENT_FONT_SCALE_STEP)}
-          >
-            {'+'}
-          </Button>
-        </View>
-        {document.kind === 'branching' ? (
-          <>
-            <Text style={styles.panelTitle}>{t('reader_text_speed')}</Text>
-            <View style={styles.panelRow}>
-              {TEXT_SPEEDS.map((speed) => (
-                <Button
-                  key={speed}
-                  variant={reader.speed === speed ? 'primary' : 'secondary'}
-                  onPress={() => void reader.setSpeed(speed)}
-                >
-                  {t(SPEED_LABEL_KEYS[speed])}
-                </Button>
-              ))}
-            </View>
-          </>
-        ) : null}
-      </View>
-    ) : null;
+  const appearanceModal = (
+    <ReaderAppearanceModal
+      visible={panel === 'appearance'}
+      title={labels.appearance}
+      fontScale={fontScale}
+      onChangeFontScale={changeFontScale}
+      speed={document.kind === 'branching' ? reader.speed : undefined}
+      onSpeedChange={
+        document.kind === 'branching' ? (speed) => void reader.setSpeed(speed) : undefined
+      }
+      onClose={() => setPanel(null)}
+    />
+  );
 
   const pathPanel =
     panel === 'path' ? (
@@ -510,11 +474,11 @@ const ShowcaseDocumentReaderScreen = () => {
         {resumeBanner}
         {branchingBody}
         {branchingBar}
-        {appearancePanel}
         {pathPanel}
         {inventoryPanel}
         {savesPanel}
       </ScrollView>
+      {appearanceModal}
     </>
   );
 };

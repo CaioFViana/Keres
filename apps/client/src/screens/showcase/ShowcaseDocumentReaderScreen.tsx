@@ -5,7 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollViewInstance } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { ManuscriptSection } from '@keres/shared';
 import Button from '@/src/components/common/controls/Button/Button';
+import ManuscriptIndexModal from '@/src/components/features/manuscript/ManuscriptIndexModal/ManuscriptIndexModal';
 import {
   ScreenError,
   ScreenLoading,
@@ -40,7 +42,7 @@ import { useStoryDocumentReader } from './useStoryDocumentReader';
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcaseDocumentReader'>;
 type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseDocumentReader'>;
 
-type Panel = 'path' | 'inventory' | 'saves' | 'appearance' | null;
+type Panel = 'path' | 'inventory' | 'saves' | 'appearance' | 'contents' | null;
 
 /** How often the linear reading place is written while the reader stays still. */
 const PLACE_AUTOSAVE_MS = 5000;
@@ -73,6 +75,50 @@ const ShowcaseDocumentReaderScreen = () => {
   );
   const reveal = useTextReveal(currentText, reader.speed);
 
+  const showSceneNames = document?.showSceneNames !== false;
+  // The manuscript index over this document: chapters in reading order, with their scenes
+  // when the publication shows scene names, chapters alone when it does not.
+  const contentsSections = useMemo<ManuscriptSection[]>(() => {
+    if (!document) return [];
+    const chaptersById = new Map(document.chapters.map((chapter) => [chapter.id, chapter]));
+    const sections: ManuscriptSection[] = [];
+    let lastChapterId: string | null = null;
+    let chapterPosition = 0;
+    for (const scene of document.scenes) {
+      if (scene.chapterId !== lastChapterId) {
+        lastChapterId = scene.chapterId;
+        const chapter = scene.chapterId ? chaptersById.get(scene.chapterId) : undefined;
+        if (chapter) {
+          chapterPosition += 1;
+          sections.push({
+            key: `chapter-${chapter.id}`,
+            kind: 'container',
+            containerId: chapter.id,
+            name: chapter.name,
+            index: chapter.number ?? chapterPosition,
+            containerType: 'chapter',
+          });
+        }
+      }
+      if (showSceneNames) {
+        sections.push({
+          key: `scene-${scene.id}`,
+          kind: 'scene',
+          scene: {
+            id: scene.id,
+            chapterId: scene.chapterId,
+            name: scene.name,
+            index: scene.number,
+            body: null,
+            isDeleted: false,
+          },
+          position: scene.number,
+        });
+      }
+    }
+    return sections;
+  }, [document, showSceneNames]);
+
   // The header is set below, once the appearance action exists.
 
   // The linear bookmark: where this reading left off, kept on this device only.
@@ -87,6 +133,7 @@ const ShowcaseDocumentReaderScreen = () => {
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestOffsetRef = useRef(0);
   const [readingProgress, setReadingProgress] = useState(0);
+  const [currentContentsIndex, setCurrentContentsIndex] = useState<number | null>(null);
   const pendingRestoreRef = useRef<DocumentPlace | null>(null);
   const restoreTriesRef = useRef(0);
 
@@ -195,11 +242,22 @@ const ShowcaseDocumentReaderScreen = () => {
   const toggleAppearance = useCallback(() => {
     setPanel((current) => (current === 'appearance' ? null : 'appearance'));
   }, []);
+  const toggleContents = useCallback(() => {
+    setPanel((current) => (current === 'contents' ? null : 'contents'));
+  }, []);
 
   useScreenHeader({
     target: 'parent',
     title: document?.title ?? t('showcase_document_title'),
     actions: [
+      {
+        id: 'reader-contents',
+        icon: 'list-outline',
+        label: labels?.contents ?? t('manuscript_index_title'),
+        active: panel === 'contents',
+        visible: isLinear && contentsSections.length > 0,
+        onPress: toggleContents,
+      },
       {
         id: 'reader-appearance',
         icon: 'options-outline',
@@ -219,6 +277,25 @@ const ShowcaseDocumentReaderScreen = () => {
     latestOffsetRef.current = contentOffset.y;
     const span = contentSize.height - layoutMeasurement.height;
     setReadingProgress(span > 0 ? Math.min(1, Math.max(0, contentOffset.y / span)) : 0);
+    // Where the index highlight sits: the last scene passed, or its chapter when scenes stay unnamed.
+    let currentSceneId: string | null = null;
+    let currentChapterId: string | null = null;
+    for (const [id, entry] of sceneOffsetsRef.current) {
+      if (entry.y > contentOffset.y + 96) break;
+      currentSceneId = id;
+      currentChapterId = entry.chapterId;
+    }
+    const nextContentsIndex = showSceneNames
+      ? contentsSections.findIndex(
+          (section) => section.kind === 'scene' && section.scene.id === currentSceneId,
+        )
+      : contentsSections.findIndex(
+          (section) =>
+            section.kind === 'container' &&
+            currentChapterId !== null &&
+            section.containerId === currentChapterId,
+        );
+    setCurrentContentsIndex(nextContentsIndex >= 0 ? nextContentsIndex : null);
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       saveTimerRef.current = null;
@@ -277,6 +354,34 @@ const ShowcaseDocumentReaderScreen = () => {
         </Button>
       </View>
     ) : null;
+
+  const handleContentsSelect = (sectionIndex: number) => {
+    const section = contentsSections[sectionIndex];
+    if (!section) return;
+    // The picked place wins over any silent return still landing.
+    pendingRestoreRef.current = null;
+    const sceneId =
+      section.kind === 'scene'
+        ? section.scene.id
+        : section.kind === 'container'
+          ? (document.scenes.find((scene) => scene.chapterId === section.containerId)?.id ?? null)
+          : null;
+    const y = sceneId ? sceneOffsetsRef.current.get(sceneId)?.y : undefined;
+    if (y != null) scrollViewRef.current?.scrollTo({ y, animated: false });
+    setPanel(null);
+  };
+
+  const contentsModal = isLinear ? (
+    <ManuscriptIndexModal
+      visible={panel === 'contents'}
+      sections={contentsSections}
+      currentSectionIndex={currentContentsIndex}
+      looseHeadingLabel={t('export_manuscript_loose_heading')}
+      chapterOnly={!showSceneNames}
+      onSelectSection={handleContentsSelect}
+      onClose={() => setPanel(null)}
+    />
+  ) : null;
 
   const appearanceModal = (
     <ReaderAppearanceModal
@@ -466,6 +571,7 @@ const ShowcaseDocumentReaderScreen = () => {
         {inventoryPanel}
         {savesPanel}
       </ScrollView>
+      {contentsModal}
       {appearanceModal}
     </>
   );

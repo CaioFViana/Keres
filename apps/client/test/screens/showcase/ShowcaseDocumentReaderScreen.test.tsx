@@ -1,5 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, ScrollView } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native';
 import type { StoryDocument } from '@keres/shared';
 import { compileStoryDocument } from '@keres/shared/manuscript/export';
 import ShowcaseDocumentReaderScreen from '@/src/screens/showcase/ShowcaseDocumentReaderScreen';
@@ -402,9 +402,76 @@ describe('ShowcaseDocumentReaderScreen', () => {
     await waitFor(() => expect(view.getByText('reader_text_size')).toBeTruthy());
     expect(view.getByText('100%')).toBeTruthy();
 
+    // The title wears the reader's font size too, not only the body text.
+    const titleFontSize = () =>
+      (
+        StyleSheet.flatten(view.getByText('A Tale').props.style) as
+          | { fontSize?: number }
+          | undefined
+      )?.fontSize;
+    expect(titleFontSize()).toBe(18);
+
     await fireEvent.press(view.getByLabelText('reader_font_bigger'));
     await waitFor(() => expect(mockSaveFontScale).toHaveBeenCalledWith(1.1));
     await waitFor(() => expect(view.getByText('110%')).toBeTruthy());
+    expect(titleFontSize()).toBe(20);
+  });
+
+  it('jumps to the picked scene from the manuscript index in the header', async () => {
+    const scrollTo = jest
+      .spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo')
+      .mockImplementation(() => {});
+    mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
+
+    await fireEvent(view.getByTestId('document-scene-s2'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 500, width: 400, height: 300 } },
+    });
+
+    type HeaderOptions = { actions?: { id: string; onPress: () => void }[] };
+    const lastHeader = (): HeaderOptions =>
+      mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0] as HeaderOptions;
+    const contents = lastHeader().actions?.find((candidate) => candidate.id === 'reader-contents');
+    expect(contents).toBeTruthy();
+    contents?.onPress();
+
+    await waitFor(() => expect(view.getByTestId('manuscript-index-modal')).toBeTruthy());
+    expect(view.getByTestId('manuscript-index-chapter-ch1')).toBeTruthy();
+
+    await fireEvent.press(view.getByTestId('manuscript-index-scene-s2'));
+    expect(scrollTo).toHaveBeenCalledWith({ y: 500, animated: false });
+    scrollTo.mockRestore();
+  });
+
+  it('lists only chapters in the index when the publication hides scene names', async () => {
+    const scrollTo = jest
+      .spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo')
+      .mockImplementation(() => {});
+    mockLoadStoryDocument.mockResolvedValue({
+      document: { ...linear, showSceneNames: false },
+      mediaUriById: {},
+    });
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('Once upon a time.')).toBeTruthy());
+
+    await fireEvent(view.getByTestId('document-scene-s1'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 120, width: 400, height: 300 } },
+    });
+
+    type HeaderOptions = { actions?: { id: string; onPress: () => void }[] };
+    const lastHeader = (): HeaderOptions =>
+      mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0] as HeaderOptions;
+    lastHeader()
+      .actions?.find((candidate) => candidate.id === 'reader-contents')
+      ?.onPress();
+
+    await waitFor(() => expect(view.getByTestId('manuscript-index-modal')).toBeTruthy());
+    expect(view.queryByTestId('manuscript-index-scene-s1')).toBeNull();
+
+    await fireEvent.press(view.getByTestId('manuscript-index-chapter-ch1'));
+    expect(scrollTo).toHaveBeenCalledWith({ y: 120, animated: false });
+    scrollTo.mockRestore();
   });
 
   it('leaves scene names out of a linear reading when the document asks for none', async () => {

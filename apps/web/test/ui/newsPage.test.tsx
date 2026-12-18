@@ -176,7 +176,7 @@ describe('admin News and Timeline page', () => {
 
     expect(buttonIn(rows[3], 'Hide')).toBeDefined();
 
-    expect(rows[4].className).toBe('is-deleted');
+    expect(rows[4].className).toBe('row-deleted');
     expect(rows[4].textContent).toContain('Deleted');
     expect(rows[4].querySelectorAll('.row-actions button')).toHaveLength(0);
 
@@ -228,7 +228,7 @@ describe('admin News and Timeline page', () => {
     expect(mocks.list.mock.calls[calls() - 1][0]).toMatchObject({ includeDeleted: 'true' });
 
     const before = calls();
-    await submit(view.container.querySelector('form.filters')!);
+    await submit(view.container.querySelector('form.news-filters')!);
     await flush();
     expect(calls()).toBeGreaterThan(before);
     await view.unmount();

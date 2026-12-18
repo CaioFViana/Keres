@@ -3,6 +3,7 @@ import type { AppDrizzleClient } from '@/src/db';
 import type { GuestServerSelect } from '@/src/db/schema';
 import { guestServers } from '@/src/db/schema';
 import { createULID } from '@/src/utils/entity/entityUtils';
+import { isDefaultServerUrl } from '@/src/utils/auth/defaultServer';
 import { isAllowedServerUrl, normalizeServerUrl } from '@/src/utils/auth/serverUrl';
 import { createServerService, ServerUrlNotSecureError } from './ServerService';
 
@@ -26,7 +27,8 @@ export interface GuestServerService {
 /**
  * The servers the person visits without an account, saved by address so the Showcase and News lists can
  * reopen them. A visit row carries no identity and never syncs: it is created and removed here only, and
- * an address that is already one of the person's own servers is refused - that row already lists it, as theirs.
+ * an address that is already one of the person's own servers - or the official server, which is always
+ * there as a guest already - is refused: the other list already holds it, and the lists never overlap.
  */
 export const createGuestServerService = (db: AppDrizzleClient): GuestServerService => ({
   async getAllGuestServers(): Promise<GuestServerSelect[]> {
@@ -50,6 +52,9 @@ export const createGuestServerService = (db: AppDrizzleClient): GuestServerServi
       throw new GuestServerUrlAlreadySavedError(canonical);
     }
     if (await createServerService(db).getServerByUrl(canonical)) {
+      throw new GuestServerUrlAlreadySavedError(canonical);
+    }
+    if (isDefaultServerUrl(canonical)) {
       throw new GuestServerUrlAlreadySavedError(canonical);
     }
     const result = await db

@@ -9,6 +9,7 @@ import {
   ServerUrlNotSecureError,
 } from '@/src/services/servers/GuestServerService';
 import { createServerService } from '@/src/services/servers/ServerService';
+import { isDefaultServerUrl } from '@/src/utils/auth/defaultServer';
 import { parseShowcaseLink, type ShowcaseLinkProblem } from '@/src/utils/format/showcaseLinks';
 import { logger } from '@/src/utils/logging/logger';
 import type { GuestServerAddError } from '@/src/components/features/servers/GuestServersSection';
@@ -56,7 +57,8 @@ export function useGuestServers() {
       const origin = parsed.origin;
       if (
         (await guestService.getGuestServerByUrl(origin)) ||
-        (await serverService.getServerByUrl(origin))
+        (await serverService.getServerByUrl(origin)) ||
+        isDefaultServerUrl(origin)
       ) {
         return { key: 'server_url_already_registered' };
       }

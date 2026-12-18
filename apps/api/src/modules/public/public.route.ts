@@ -86,6 +86,9 @@ export const publicRoutes = new Elysia()
         // Absent on older servers: a client that finds no such field publishes the legacy way.
         // A constant, not a setting: this server always takes client-compiled bytes.
         compiledUpload: true,
+        // Absent on older servers: a client that finds no such field does not probe for news.
+        // A constant, not a setting: this server always serves News and Timeline posts.
+        newsPosts: true,
         serverVersion: APP_RELEASE.version,
         siteName: settings.siteName,
         sitePalette: settings.sitePalette,
@@ -101,6 +104,7 @@ export const publicRoutes = new Elysia()
         requireAccountOnboarding: t.Boolean(),
         landingEnabled: t.Boolean(),
         compiledUpload: t.Boolean(),
+        newsPosts: t.Boolean(),
         serverVersion: t.String(),
         siteName: t.String(),
         sitePalette: t.String(),

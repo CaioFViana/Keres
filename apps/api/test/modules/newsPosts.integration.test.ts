@@ -91,8 +91,7 @@ describe('official News', () => {
     expect(detail.data.body).toBe('The first official post.');
   });
 
-  it('answers while the showcase is off, as long as the landing is on', async () => {
-    await enableLanding();
+  it('answers with both surfaces off: News needs neither the landing nor the showcase', async () => {
     const post = await createOfficial();
     await publishOfficial(post.id);
 
@@ -102,9 +101,10 @@ describe('official News', () => {
     expect(detail.status).toBe(200);
   });
 
-  it('answers 404 with both surfaces off', async () => {
-    const { status } = await request('GET', '/public/news');
-    expect(status).toBe(404);
+  it('answers an empty feed with both surfaces off', async () => {
+    const { status, data } = await request<AdminNewsPost[]>('GET', '/public/news');
+    expect(status).toBe(200);
+    expect(data).toEqual([]);
   });
 
   it('does not bump publishedAt on edit, only marks the post edited', async () => {
@@ -145,13 +145,9 @@ describe('official News', () => {
 });
 
 describe('user Timeline', () => {
-  it('refuses publication while the showcase is off, then publishes once it is on', async () => {
+  it('publishes and is read back while the showcase is still off', async () => {
     const own = await createUserPost(ana);
 
-    const refused = await publishUser(ana, own.id);
-    expect(refused.status).toBe(409);
-
-    await enableShowcase();
     const published = await publishUser(ana, own.id);
     expect(published.status).toBe(200);
     expect(published.data.status).toBe('published');
@@ -159,6 +155,38 @@ describe('user Timeline', () => {
     const timeline = await request<NewsPostDetail[]>('GET', '/public/timeline');
     expect(timeline.data.map((post) => post.id)).toEqual([own.id]);
     expect(timeline.data[0].kind).toBe('user');
+  });
+
+  it('serves images and reactions while the showcase is off, but keeps an author page behind it', async () => {
+    const own = await createUserPost(ana, {
+      attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],
+    });
+    const form = new FormData();
+    form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+    form.append('mimeType', 'image/png');
+    const uploaded = await request('POST', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`, {
+      token: ana.token,
+      body: form,
+    });
+    expect(uploaded.status).toBe(200);
+    await publishUser(ana, own.id);
+
+    const media = await request('GET', `/public/news-posts/${own.id}/media/${PNG_HASH}`);
+    expect(media.status).toBe(200);
+
+    const reacted = await request('PUT', `/public/news-posts/${own.id}/reaction`, {
+      token: bia.token,
+      body: { reaction: 'love' },
+    });
+    expect(reacted.status).toBe(200);
+    expect(reacted.data).toMatchObject({ total: 1, mine: 'love' });
+
+    // An author's page is showcase surface, unlike News itself.
+    const authorPage = await request('GET', '/public/authors/ana/posts');
+    expect(authorPage.status).toBe(404);
+    await enableShowcase();
+    const authorOn = await request('GET', '/public/authors/ana/posts');
+    expect(authorOn.status).toBe(200);
   });
 
   it('keeps official posts out of the timeline and user posts out of News', async () => {
@@ -993,15 +1021,16 @@ describe('public surfaces and media gates', () => {
     });
   };
 
-  it('keeps the timeline off with the showcase, and refuses queries the schema rejects', async () => {
-    expect((await request('GET', '/public/timeline')).status).toBe(404);
+  it('answers the timeline with the showcase off, and refuses queries the schema rejects', async () => {
+    const timeline = await request<NewsPostDetail[]>('GET', '/public/timeline');
+    expect(timeline.status).toBe(200);
+    expect(timeline.data).toEqual([]);
 
-    await enableLanding();
     expect((await request('GET', '/public/news?limit=0')).status).toBe(400);
     expect((await request('GET', '/public/news/no-such-post')).status).toBe(404);
+    expect((await request('GET', '/public/timeline?offset=-1')).status).toBe(400);
 
     await enableShowcase();
-    expect((await request('GET', '/public/timeline?offset=-1')).status).toBe(400);
     expect((await request('GET', '/public/authors/ana/posts?limit=0')).status).toBe(400);
   });
 
@@ -1031,7 +1060,7 @@ describe('public surfaces and media gates', () => {
     );
   });
 
-  it('serves an official image on the landing surface while the showcase is off', async () => {
+  it('serves an official image while the showcase is off', async () => {
     await enableLanding();
     const official = await createOfficial({
       attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],

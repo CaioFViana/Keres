@@ -11,7 +11,7 @@ import { ulid } from 'ulid';
 import { db } from '@/db';
 import { newsPostAttachments, newsPosts, stories, users } from '@/db/schema';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
-import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
+
 import {
   tierEnforcementService,
   TierLimitExceededError,
@@ -227,9 +227,9 @@ export class NewsPostWriteService {
   }
 
   /**
-   * Draft -> published, once. The showcase is what makes a user post reachable, so with it off
-   * the server refuses the publication (the app's composer warns the same way). The daily window
-   * counts publications only; an edit consumes nothing.
+   * Draft -> published, once. News needs no showcase: a timeline post is reachable from the app's
+   * News screen whether or not the server exposes its showcase. The daily window counts
+   * publications only; an edit consumes nothing.
    */
   async publishOwn(userId: string, id: string): Promise<OwnNewsPost> {
     const existing = await db.query.newsPosts.findFirst({ where: eq(newsPosts.id, id) });
@@ -240,12 +240,6 @@ export class NewsPostWriteService {
       return this.getOwn(userId, id);
     }
     this.assertPublishable(existing.title, existing.body);
-    if (!(await showcaseSettingsService.isEnabled())) {
-      throw new AppError(
-        409,
-        'This server does not have its showcase turned on, so posts cannot be published.',
-      );
-    }
     try {
       await tierEnforcementService.assertCanPublishNewsPost(userId);
     } catch (error) {

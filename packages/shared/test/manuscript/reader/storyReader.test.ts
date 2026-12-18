@@ -422,8 +422,9 @@ describe('a linear reader', () => {
     expect(document.querySelector('h1.title')!.textContent).toBe('Long Road');
     expect(document.querySelector('nav.toc')).not.toBeNull();
     expect(document.querySelector('#act-contents')).not.toBeNull();
-    expect(document.querySelector('#act-bookmark')).not.toBeNull();
-    expect(document.getElementById('act-resume')!.hidden).toBe(true);
+    // No mark or resume buttons: the place keeps itself and a reopening returns on its own.
+    expect(document.querySelector('#act-bookmark')).toBeNull();
+    expect(document.getElementById('act-resume')).toBeNull();
     expect(html).toContain('#progress { position: absolute; left: 0; top: 0; height: 3px;');
     expect(document.body.textContent).toContain('The road ahead.');
     expect(document.querySelector('strong')!.textContent).toBe('bold');
@@ -655,7 +656,7 @@ describe('the bridge to the showcase page', () => {
     );
   });
 
-  it('offers to continue where the reader left off, and returns to the bookmarked heading on tap', async () => {
+  it('returns on its own to the bookmarked heading when the reader reopens', async () => {
     const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
     const stored = [
       {
@@ -677,14 +678,8 @@ describe('the bridge to the showcase page', () => {
       node.scrollIntoView = () => jumped.push(node.id);
     });
 
-    const resume = document.getElementById('act-resume')!;
-    await vi.waitFor(() => expect(resume.hidden).toBe(false));
-    // Nothing jumps until the reader asks to continue.
-    expect(jumped).toEqual([]);
-
-    resume.click();
+    // No button, no tap: the saved heading is simply where the reopening lands.
     await vi.waitFor(() => expect(jumped).toEqual(['scene-s2']));
-    expect(resume.hidden).toBe(true);
   });
 
   it('returns by fraction when the bookmark only names a chapter, not by its first line', async () => {
@@ -720,51 +715,43 @@ describe('the bridge to the showcase page', () => {
     const scrolled: [number, number][] = [];
     inner.scrollTo = (x: number, y: number) => scrolled.push([x, y]);
 
-    const resume = document.getElementById('act-resume')!;
-    await vi.waitFor(() => expect(resume.hidden).toBe(false));
-    resume.click();
-
     await vi.waitFor(() => expect(scrolled).toEqual([[0, 900]]));
     expect(jumped).toEqual([]);
   });
 
-  it('shows the way back right after marking, in the same visit', async () => {
+  it('does not drag the reader back when it has already moved on reopening', async () => {
     const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
-    const { frame, written } = embed(html, [{ id: 'prefs', kind: 'prefs', theme: '', size: 100 }]);
+    const stored = [
+      {
+        id: 'auto',
+        kind: 'auto',
+        name: 'Autosave',
+        at: '2026-09-28T10:00:00.000Z',
+        scene: '',
+        count: 0,
+        steps: [],
+        place: 0.9,
+        anchor: 'scene-s2',
+      },
+    ];
+    const { frame } = embed(html, stored);
     const document = frame.contentDocument!;
-    await vi.waitFor(() =>
-      expect(document.querySelectorAll('h2.chapter, h3.scene')).toHaveLength(3),
-    );
-    const tops = new Map([
-      ['1. Arrival', -400],
-      ['1. Dusk', -300],
-      ['2. Night', -100],
-    ]);
-    document.querySelectorAll('h2.chapter, h3.scene').forEach((node) => {
-      node.getBoundingClientRect = () =>
-        ({ top: tops.get(node.textContent ?? '') ?? 9999 }) as DOMRect;
+    const jumped: string[] = [];
+    document.querySelectorAll('[id]').forEach((node) => {
+      node.scrollIntoView = () => jumped.push(node.id);
     });
     const inner = frame.contentWindow as unknown as {
       Event: typeof Event;
       dispatchEvent: (event: Event) => boolean;
     };
-    // One debounced autosave lands first: afterwards the page is known to be persistent.
-    inner.dispatchEvent(new inner.Event('scroll'));
-    await vi.waitFor(() =>
-      expect(
-        (written[written.length - 1] as { id: string }[] | undefined)?.find(
-          (save) => save.id === 'auto',
-        ),
-      ).toBeTruthy(),
-    );
 
-    const resume = document.getElementById('act-resume')!;
-    expect(resume.hidden).toBe(true);
-    document.getElementById('act-bookmark')!.click();
-    expect(resume.hidden).toBe(false);
+    // The reader scrolls somewhere else before the saved place lands: it stays there.
+    inner.dispatchEvent(new inner.Event('scroll'));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(jumped).toEqual([]);
   });
 
-  it('keeps the offered place when a fresh visit leaves from the top untouched', async () => {
+  it('keeps the restored place when a fresh visit leaves right after landing back', async () => {
     const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
     const stored = [
       {
@@ -781,21 +768,35 @@ describe('the bridge to the showcase page', () => {
     ];
     const { frame, written } = embed(html, stored);
     const document = frame.contentDocument!;
-    const resume = document.getElementById('act-resume')!;
-    await vi.waitFor(() => expect(resume.hidden).toBe(false));
+    const jumped: string[] = [];
+    document.querySelectorAll('[id]').forEach((node) => {
+      node.scrollIntoView = () => jumped.push(node.id);
+    });
+    await vi.waitFor(() => expect(jumped).toEqual(['scene-s2']));
 
-    // Still at the top, nothing passed: leaving must not overwrite the offered place.
+    // Landed back on the saved heading and leaving at once: the flush writes that heading
+    // again, never a zero place over it.
+    const tops = new Map([
+      ['1. Arrival', -400],
+      ['1. Dusk', -300],
+      ['2. Night', -100],
+    ]);
     document.querySelectorAll('h2.chapter, h3.scene').forEach((node) => {
-      node.getBoundingClientRect = () => ({ top: 9999 }) as DOMRect;
+      node.getBoundingClientRect = () =>
+        ({ top: tops.get(node.textContent ?? '') ?? 9999 }) as DOMRect;
     });
     const inner = frame.contentWindow as unknown as {
       Event: typeof Event;
       dispatchEvent: (event: Event) => boolean;
     };
     inner.dispatchEvent(new inner.Event('pagehide'));
-    await new Promise((resolve) => setTimeout(resolve, 150));
-
-    expect(written).toHaveLength(0);
+    await vi.waitFor(() =>
+      expect(
+        (written[written.length - 1] as { id: string; anchor?: string }[] | undefined)?.find(
+          (save) => save.id === 'auto',
+        ),
+      ).toMatchObject({ kind: 'auto', anchor: 'scene-s2' }),
+    );
   });
 
   it('reveals scene text over time at the saved speed, and a tap completes it', async () => {

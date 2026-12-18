@@ -521,7 +521,7 @@ export function buildLinearReaderHtml(
     data: { labels },
     bar: paged
       ? `<header id="bar">${button('act-contents', labels.contents)}${button('act-prev', labels.previousPage)}<span id="counter" class="counter"></span>${button('act-next', labels.nextPage)}<span id="here" class="here"></span>${button('act-script', labels.script)}${button('act-look', labels.appearance)}</header>`
-      : `<header id="bar">${button('act-contents', labels.contents)}${button('act-bookmark', labels.bookmark ?? DEFAULT_READER_LABELS.bookmark ?? 'Mark my place')}<button id="act-resume" hidden>${escapeHtml(labels.resume ?? DEFAULT_READER_LABELS.resume ?? 'Continue where you left off')}</button><span id="here" class="here"></span>${button('act-look', labels.appearance)}<span id="progress"></span></header>`,
+      : `<header id="bar">${button('act-contents', labels.contents)}<span id="here" class="here"></span>${button('act-look', labels.appearance)}<span id="progress"></span></header>`,
     main: `<main id="view">${between('<body>\n', '\n</body>')}</main>`,
     scripts: paged ? readerScriptBundles().comic : readerScriptBundles().linear,
   });

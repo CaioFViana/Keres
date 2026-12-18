@@ -6,6 +6,10 @@ export const READER_LINEAR_SOURCE = `
   var saves = [];
   var persistent = false;
   var timer = 0;
+  var pendingResume = null;
+  var loadedResume = null;
+  var restored = false;
+  var userMoved = false;
 
   function place() {
     var height = document.documentElement.scrollHeight - window.innerHeight;
@@ -56,6 +60,8 @@ export const READER_LINEAR_SOURCE = `
     showHere();
   }
   window.addEventListener('scroll', function () {
+    // Any scroll of the reader's own before the saved place lands cancels the silent return.
+    if (!restored) userMoved = true;
     showProgress();
     clearTimeout(timer);
     timer = setTimeout(remember, 600);
@@ -90,35 +96,15 @@ export const READER_LINEAR_SOURCE = `
   } else contents.hidden = true;
   document.getElementById('act-look').addEventListener('click', function () { appearanceSheet(L, persist); });
 
-  // Back to the marked place: to the heading it had last passed, or to the saved fraction
-  // when no heading anchors it. Never silently: the bar offers the return, and only the
-  // reader's own tap takes it.
-  var resumeButton = document.getElementById('act-resume');
-  var pendingResume = null;
-  var loadedResume = null;
-  if (resumeButton) resumeButton.addEventListener('click', function () {
-    if (!pendingResume) return;
-    resumeButton.hidden = true;
-    restore(pendingResume);
-  });
-  var bookmarkButton = document.getElementById('act-bookmark');
-  var flashTimer = 0;
-  function flash(btn, text) {
-    btn.textContent = text;
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(function () { btn.textContent = btn.getAttribute('data-label'); }, 2000);
-  }
-  if (bookmarkButton) {
-    bookmarkButton.setAttribute('data-label', bookmarkButton.textContent);
-    bookmarkButton.addEventListener('click', function () {
-      if (!persistent) { flash(bookmarkButton, L.notSaving); return; }
-      remember();
-      if (resumeButton && worthResuming(pendingResume)) resumeButton.hidden = false;
-      flash(bookmarkButton, L.marked || 'Marked');
-    });
-  }
+  // Back to the saved place, on its own: the place writes itself while reading (the scroll
+  // debounce above, flushed on pagehide) and a reopening lands back on it without being asked.
+  // A scene heading pins the exact spot; a chapter heading only pins its start, so the saved
+  // fraction carries instead. If the reader has already moved by the time this lands, it stays.
   function restore(entry) {
     function go() {
+      if (restored || userMoved) return;
+      restored = true;
+      pendingResume = null;
       var target = entry.anchor ? document.getElementById(entry.anchor) : null;
       // A scene heading pins the exact spot. A chapter heading only pins its start, so
       // fall back to the saved fraction instead of reopening a long chapter at its top.
@@ -139,7 +125,7 @@ export const READER_LINEAR_SOURCE = `
       if (saved.kind === 'auto' && worthResuming(saved)) {
         pendingResume = saved;
         loadedResume = saved;
-        if (resumeButton) resumeButton.hidden = false;
+        restore(saved);
       }
     }
   });

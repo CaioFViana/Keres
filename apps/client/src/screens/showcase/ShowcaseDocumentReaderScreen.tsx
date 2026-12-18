@@ -27,8 +27,12 @@ import { type ThemeColors, useTheme } from '@/src/theme';
 import { space, typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import {
+  clampDocumentFontScale,
+  DOCUMENT_FONT_SCALE_STEP,
   type DocumentPlace,
+  loadDocumentFontScale,
   loadDocumentPlace,
+  saveDocumentFontScale,
   saveDocumentPlace,
 } from '@/src/services/showcase/storyDocumentReader';
 import { LinearStoryDocument } from './LinearStoryDocument';
@@ -38,7 +42,7 @@ import { useStoryDocumentReader } from './useStoryDocumentReader';
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcaseDocumentReader'>;
 type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseDocumentReader'>;
 
-type Panel = 'path' | 'inventory' | 'saves' | 'speed' | null;
+type Panel = 'path' | 'inventory' | 'saves' | 'appearance' | null;
 
 const SPEED_LABEL_KEYS: Record<TextSpeed, string> = {
   instant: 'reader_speed_instant',
@@ -163,6 +167,29 @@ const ShowcaseDocumentReaderScreen = () => {
     void saveDocumentPlace(storyId, publicationId, { fraction: 0, sceneId: null, chapterId: null });
   }, [storyId, publicationId]);
 
+  // The reader's own font size, kept on this device like the text speed.
+  const [fontScale, setFontScale] = useState(1);
+  useEffect(() => {
+    let cancelled = false;
+    void loadDocumentFontScale().then((scale) => {
+      if (!cancelled) setFontScale(scale);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const changeFontScale = useCallback(
+    (delta: number) => {
+      const next = clampDocumentFontScale(fontScale + delta);
+      setFontScale(next);
+      void saveDocumentFontScale(next);
+    },
+    [fontScale],
+  );
+  const toggleAppearance = useCallback(() => {
+    setPanel((current) => (current === 'appearance' ? null : 'appearance'));
+  }, []);
+
   useScreenHeader({
     target: 'parent',
     title: document?.title ?? t('showcase_document_title'),
@@ -174,6 +201,14 @@ const ShowcaseDocumentReaderScreen = () => {
         active: markedNow,
         visible: isLinear,
         onPress: markNow,
+      },
+      {
+        id: 'reader-appearance',
+        icon: 'options-outline',
+        label: t('reader_appearance'),
+        active: panel === 'appearance',
+        visible: isLinear,
+        onPress: toggleAppearance,
       },
     ],
   });
@@ -231,7 +266,7 @@ const ShowcaseDocumentReaderScreen = () => {
         <Button variant="secondary" onPress={() => togglePanel('saves')}>
           {labels.saves}
         </Button>
-        <Button variant="secondary" onPress={() => togglePanel('speed')}>
+        <Button variant="secondary" onPress={() => togglePanel('appearance')}>
           {labels.appearance}
         </Button>
         <Button variant="secondary" onPress={reader.restart}>
@@ -240,21 +275,43 @@ const ShowcaseDocumentReaderScreen = () => {
       </View>
     ) : null;
 
-  const speedPanel =
-    panel === 'speed' ? (
+  const appearancePanel =
+    panel === 'appearance' ? (
       <View style={styles.panel}>
-        <Text style={styles.panelTitle}>{t('reader_text_speed')}</Text>
+        <Text style={styles.panelTitle}>{t('reader_text_size')}</Text>
         <View style={styles.panelRow}>
-          {TEXT_SPEEDS.map((speed) => (
-            <Button
-              key={speed}
-              variant={reader.speed === speed ? 'primary' : 'secondary'}
-              onPress={() => void reader.setSpeed(speed)}
-            >
-              {t(SPEED_LABEL_KEYS[speed])}
-            </Button>
-          ))}
+          <Button
+            variant="secondary"
+            icon="remove"
+            onPress={() => changeFontScale(-DOCUMENT_FONT_SCALE_STEP)}
+          >
+            {'\u2212'}
+          </Button>
+          <Text style={styles.panelLine}>{`${Math.round(fontScale * 100)}%`}</Text>
+          <Button
+            variant="secondary"
+            icon="add"
+            onPress={() => changeFontScale(DOCUMENT_FONT_SCALE_STEP)}
+          >
+            {'+'}
+          </Button>
         </View>
+        {document.kind === 'branching' ? (
+          <>
+            <Text style={styles.panelTitle}>{t('reader_text_speed')}</Text>
+            <View style={styles.panelRow}>
+              {TEXT_SPEEDS.map((speed) => (
+                <Button
+                  key={speed}
+                  variant={reader.speed === speed ? 'primary' : 'secondary'}
+                  onPress={() => void reader.setSpeed(speed)}
+                >
+                  {t(SPEED_LABEL_KEYS[speed])}
+                </Button>
+              ))}
+            </View>
+          </>
+        ) : null}
       </View>
     ) : null;
 
@@ -360,6 +417,7 @@ const ShowcaseDocumentReaderScreen = () => {
               blocks={currentScene.blocks}
               mediaUriById={mediaUriById}
               visibleChars={reveal.visibleChars}
+              fontScale={fontScale}
             />
           </Pressable>
           {reveal.complete ? (
@@ -389,6 +447,7 @@ const ShowcaseDocumentReaderScreen = () => {
       <LinearStoryDocument
         document={document}
         mediaUriById={mediaUriById}
+        fontScale={fontScale}
         onSceneLayout={handleSceneLayout}
       />
     );
@@ -451,7 +510,7 @@ const ShowcaseDocumentReaderScreen = () => {
         {resumeBanner}
         {branchingBody}
         {branchingBar}
-        {speedPanel}
+        {appearancePanel}
         {pathPanel}
         {inventoryPanel}
         {savesPanel}

@@ -10,10 +10,12 @@ import { useThemedStyles } from '@/src/theme/useThemedStyles';
 export function LinearStoryDocument({
   document,
   mediaUriById,
+  fontScale = 1,
   onSceneLayout,
 }: {
   document: StoryDocument;
   mediaUriById: Readonly<Record<string, string>>;
+  fontScale?: number;
   onSceneLayout?: (sceneId: string, chapterId: string | null, y: number) => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -67,6 +69,7 @@ export function LinearStoryDocument({
             blocks={scene.blocks}
             mediaUriById={mediaUriById}
             visibleChars={null}
+            fontScale={fontScale}
           />
         </View>
       ))}

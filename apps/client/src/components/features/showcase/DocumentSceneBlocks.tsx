@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Image, StyleSheet, Text, type TextStyle, View } from 'react-native';
 import { manuscriptTextMetrics } from '@/src/components/features/manuscript/manuscriptTextMetrics';
 import { type ThemeColors, useTheme } from '@/src/theme';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 /** The text a reveal counts over: text blocks joined by one separator each. */
 export function sceneRevealText(blocks: readonly StoryDocumentBlock[]): string {
@@ -14,13 +15,18 @@ export function sceneRevealText(blocks: readonly StoryDocumentBlock[]): string {
   return parts.join('\n');
 }
 
-function spanStyle(span: StoryDocumentSpan, colors: ThemeColors): TextStyle {
+function spanStyle(
+  span: StoryDocumentSpan,
+  colors: ThemeColors,
+  fontSize: number,
+  lineHeight: number,
+): TextStyle {
   const underline = span.underline === true;
   const strike = span.strikethrough === true;
   return {
     color: colors.text,
-    fontSize: manuscriptTextMetrics.fontSize,
-    lineHeight: manuscriptTextMetrics.lineHeight,
+    fontSize,
+    lineHeight,
     fontWeight: span.bold ? '700' : '400',
     fontStyle: span.italic ? 'italic' : 'normal',
     textDecorationLine:
@@ -34,8 +40,18 @@ function spanStyle(span: StoryDocumentSpan, colors: ThemeColors): TextStyle {
   };
 }
 
-function DocumentSpan({ span, colors }: { span: StoryDocumentSpan; colors: ThemeColors }) {
-  return <Text style={spanStyle(span, colors)}>{span.text}</Text>;
+function DocumentSpan({
+  span,
+  colors,
+  fontSize,
+  lineHeight,
+}: {
+  span: StoryDocumentSpan;
+  colors: ThemeColors;
+  fontSize: number;
+  lineHeight: number;
+}) {
+  return <Text style={spanStyle(span, colors, fontSize, lineHeight)}>{span.text}</Text>;
 }
 
 function sliceSpans(
@@ -67,13 +83,21 @@ export function DocumentSceneBlocks({
   blocks,
   mediaUriById,
   visibleChars,
+  fontScale = 1,
 }: {
   blocks: readonly StoryDocumentBlock[];
   mediaUriById: Readonly<Record<string, string>>;
   visibleChars: number | null;
+  /** Reader font-size multiplier on this device (`1` is the manuscript metrics). */
+  fontScale?: number;
 }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const fontSize = Math.round(manuscriptTextMetrics.fontSize * fontScale);
+  const lineHeight = Math.round(manuscriptTextMetrics.lineHeight * fontScale);
+  const styles = useMemo(
+    () => createStyles(colors, fontSize, lineHeight),
+    [colors, fontSize, lineHeight],
+  );
   let remaining = visibleChars;
   let textBlockSeen = 0;
   const elements: React.ReactNode[] = [];
@@ -99,6 +123,7 @@ export function DocumentSceneBlocks({
       remaining -= 1;
       if (remaining < 0) break;
     }
+    const isFirstTextBlock = textBlockSeen === 0;
     textBlockSeen += 1;
 
     const sliced = sliceSpans(block.spans, remaining);
@@ -108,10 +133,23 @@ export function DocumentSceneBlocks({
     const prefix =
       block.kind === 'bullet' ? '\u2022 ' : block.kind === 'ordered' ? `${block.index}. ` : '';
     elements.push(
-      <Text key={`${block.kind}-${blockIndex}`} style={styles.paragraph}>
+      <Text
+        key={`${block.kind}-${blockIndex}`}
+        style={
+          block.kind === 'paragraph' && !isFirstTextBlock
+            ? styles.paragraphIndented
+            : styles.paragraph
+        }
+      >
         {prefix ? <Text style={styles.listMarker}>{prefix}</Text> : null}
         {sliced.spans.map((span, spanIndex) => (
-          <DocumentSpan key={spanIndex} span={span} colors={colors} />
+          <DocumentSpan
+            key={spanIndex}
+            span={span}
+            colors={colors}
+            fontSize={fontSize}
+            lineHeight={lineHeight}
+          />
         ))}
         {sliced.spans.length === 0 ? '\n' : null}
       </Text>,
@@ -130,22 +168,35 @@ export function DocumentSceneBlocks({
   return <View>{elements}</View>;
 }
 
-const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
-    paragraph: {
-      color: colors.text,
-      fontSize: manuscriptTextMetrics.fontSize,
-      lineHeight: manuscriptTextMetrics.lineHeight,
-      marginBottom: manuscriptTextMetrics.paragraphSpacing,
-      textAlign: 'justify',
-    },
+const createStyles = (colors: ThemeColors, fontSize: number, lineHeight: number) => {
+  // Like the compiled web reader: every paragraph but a scene's first opens with a
+  // first-line indent. RN-web honors `textIndent`; native Text has no such property
+  // in 0.88, so the indent is web-only there.
+  const paragraph: TextStyle = {
+    color: colors.text,
+    fontSize,
+    lineHeight,
+    marginBottom: manuscriptTextMetrics.paragraphSpacing,
+    textAlign: 'justify',
+  };
+  const indented: TextStyle = isWebPlatform()
+    ? ({ ...paragraph, textIndent: Math.round(fontSize * 1.5) } as TextStyle)
+    : paragraph;
+  return StyleSheet.create({
+    paragraph,
+    paragraphIndented: indented,
     listMarker: { color: colors.text },
     page: { alignItems: 'center', marginBottom: manuscriptTextMetrics.paragraphSpacing },
     pageImage: { width: '100%', height: 280 },
-    caption: { color: colors.textSecondary, fontSize: 13, marginTop: 6 },
+    caption: {
+      color: colors.textSecondary,
+      fontSize: Math.round(13 * (fontSize / manuscriptTextMetrics.fontSize)),
+      marginTop: 6,
+    },
     placeholder: {
       color: colors.textSecondary,
-      fontSize: manuscriptTextMetrics.fontSize,
+      fontSize,
       paddingVertical: 24,
     },
   });
+};

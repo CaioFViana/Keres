@@ -2,11 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bytesToBase64 } from '@keres/shared';
 import { compileStoryDocument } from '@keres/shared/manuscript/export';
 import {
+  clampDocumentFontScale,
+  loadDocumentFontScale,
   loadDocumentPlace,
   loadDocumentProgress,
   loadDocumentSaves,
   loadDocumentSpeed,
   loadStoryDocument,
+  saveDocumentFontScale,
   saveDocumentPlace,
   saveDocumentProgress,
   saveDocumentSaves,
@@ -286,5 +289,43 @@ describe('document text speed', () => {
 
     jest.spyOn(AsyncStorage, 'setItem').mockRejectedValue(new Error('full'));
     await expect(saveDocumentSpeed('normal')).resolves.toBeUndefined();
+  });
+});
+
+describe('document font scale', () => {
+  it('defaults to 1, reads a stored choice and clamps it into range and steps', async () => {
+    await expect(loadDocumentFontScale()).resolves.toBe(1);
+
+    jest.spyOn(AsyncStorage, 'getItem').mockResolvedValue('1.3');
+    await expect(loadDocumentFontScale()).resolves.toBeCloseTo(1.3);
+
+    jest.spyOn(AsyncStorage, 'getItem').mockResolvedValue('9');
+    await expect(loadDocumentFontScale()).resolves.toBe(1.6);
+
+    jest.spyOn(AsyncStorage, 'getItem').mockResolvedValue('0.1');
+    await expect(loadDocumentFontScale()).resolves.toBe(0.8);
+
+    jest.spyOn(AsyncStorage, 'getItem').mockResolvedValue('big');
+    await expect(loadDocumentFontScale()).resolves.toBe(1);
+  });
+
+  it('defaults to 1 when storage throws', async () => {
+    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValue(new Error('down'));
+    await expect(loadDocumentFontScale()).resolves.toBe(1);
+  });
+
+  it('clamps on save and survives a failing save', async () => {
+    await saveDocumentFontScale(1.25);
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith('keres:story-document-font-scale', '1.3');
+
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValue(new Error('full'));
+    await expect(saveDocumentFontScale(1.1)).resolves.toBeUndefined();
+  });
+
+  it('snaps the pure clamp to steps and rejects non-finite values', () => {
+    expect(clampDocumentFontScale(1.14)).toBeCloseTo(1.1);
+    expect(clampDocumentFontScale(1.16)).toBeCloseTo(1.2);
+    expect(clampDocumentFontScale(Number.NaN)).toBe(1);
+    expect(clampDocumentFontScale(Number.POSITIVE_INFINITY)).toBe(1);
   });
 });

@@ -243,3 +243,33 @@ export async function saveDocumentSpeed(speed: TextSpeed): Promise<void> {
     logger.debug('Story document reader: could not save the text speed.', error);
   }
 }
+
+export const DOCUMENT_FONT_SCALE_MIN = 0.8;
+export const DOCUMENT_FONT_SCALE_MAX = 1.6;
+export const DOCUMENT_FONT_SCALE_STEP = 0.1;
+const FONT_SCALE_KEY = 'keres:story-document-font-scale';
+
+/** The reader font scale snapped into its steps and range (`1` when not finite). */
+export function clampDocumentFontScale(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  const clamped = Math.min(DOCUMENT_FONT_SCALE_MAX, Math.max(DOCUMENT_FONT_SCALE_MIN, value));
+  return Math.round(clamped / DOCUMENT_FONT_SCALE_STEP) * DOCUMENT_FONT_SCALE_STEP;
+}
+
+/** The reader's chosen font scale on this device (`1` when none was chosen). */
+export async function loadDocumentFontScale(): Promise<number> {
+  try {
+    const raw = await AsyncStorage.getItem(FONT_SCALE_KEY);
+    return raw === null ? 1 : clampDocumentFontScale(Number(raw));
+  } catch {
+    return 1;
+  }
+}
+
+export async function saveDocumentFontScale(scale: number): Promise<void> {
+  try {
+    await AsyncStorage.setItem(FONT_SCALE_KEY, String(clampDocumentFontScale(scale)));
+  } catch (error) {
+    logger.debug('Story document reader: could not save the font scale.', error);
+  }
+}

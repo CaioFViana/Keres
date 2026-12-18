@@ -15,6 +15,8 @@ const mockSaveSaves = jest.fn();
 const mockSaveSpeed = jest.fn();
 const mockLoadPlace = jest.fn();
 const mockSavePlace = jest.fn();
+const mockLoadFontScale = jest.fn();
+const mockSaveFontScale = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = {
   params: {
     storyId: 'S1',
@@ -84,6 +86,11 @@ jest.mock('@/src/services/showcase/storyDocumentReader', () => ({
   saveDocumentSpeed: (...args: unknown[]) => mockSaveSpeed(...args),
   loadDocumentPlace: (...args: unknown[]) => mockLoadPlace(...args),
   saveDocumentPlace: (...args: unknown[]) => mockSavePlace(...args),
+  loadDocumentFontScale: (...args: unknown[]) => mockLoadFontScale(...args),
+  saveDocumentFontScale: (...args: unknown[]) => mockSaveFontScale(...args),
+  DOCUMENT_FONT_SCALE_STEP: 0.1,
+  clampDocumentFontScale: (value: number) =>
+    Number.isFinite(value) ? Math.min(1.6, Math.max(0.8, Math.round(value / 0.1) * 0.1)) : 1,
 }));
 
 let branching: StoryDocument;
@@ -157,6 +164,8 @@ beforeEach(() => {
   mockSaveSpeed.mockResolvedValue(undefined);
   mockLoadPlace.mockResolvedValue(null);
   mockSavePlace.mockResolvedValue(undefined);
+  mockLoadFontScale.mockResolvedValue(1);
+  mockSaveFontScale.mockResolvedValue(undefined);
   mockSourceState.source = { kind: 'guest', origin: 'https://other.example' };
   mockSourceState.missing = false;
 });
@@ -368,6 +377,28 @@ describe('ShowcaseDocumentReaderScreen', () => {
       expect(marked?.icon).toBe('bookmark');
       expect(marked?.label).toBe('reader_place_marked');
     });
+  });
+
+  it('changes the reading font size from the appearance action and keeps it', async () => {
+    mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
+
+    type HeaderOptions = { actions?: { id: string; onPress: () => void }[] };
+    const lastHeader = (): HeaderOptions =>
+      mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0] as HeaderOptions;
+    const appearance = lastHeader().actions?.find(
+      (candidate) => candidate.id === 'reader-appearance',
+    );
+    expect(appearance).toBeTruthy();
+    appearance?.onPress();
+
+    await waitFor(() => expect(view.getByText('reader_text_size')).toBeTruthy());
+    expect(view.getByText('100%')).toBeTruthy();
+
+    await fireEvent.press(view.getByText('+'));
+    await waitFor(() => expect(mockSaveFontScale).toHaveBeenCalledWith(1.1));
+    await waitFor(() => expect(view.getByText('110%')).toBeTruthy());
   });
 
   it('leaves scene names out of a linear reading when the document asks for none', async () => {

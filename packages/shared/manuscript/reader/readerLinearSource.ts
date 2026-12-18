@@ -26,10 +26,16 @@ export const READER_LINEAR_SOURCE = `
     return found;
   }
   function remember() {
+    // A reopen that has not moved yet must not overwrite the place it is being offered.
+    if (loadedResume && pendingResume === loadedResume && place() <= 0.01 && !anchor()) return loadedResume;
     var entry = { id: 'auto', kind: 'auto', name: L.autosave, at: new Date().toISOString(), place: place(), anchor: anchor() };
     saves = saves.filter(function (save) { return save.kind === 'prefs'; }).concat([entry]);
     persist();
+    pendingResume = entry;
     return entry;
+  }
+  function worthResuming(entry) {
+    return !!entry && typeof entry.place === 'number' && (entry.place > 0.01 || !!entry.anchor);
   }
   // Where the reader is: the chapter heading last passed, and the scene under it (when names are shown).
   var here = document.getElementById('here');
@@ -89,6 +95,7 @@ export const READER_LINEAR_SOURCE = `
   // reader's own tap takes it.
   var resumeButton = document.getElementById('act-resume');
   var pendingResume = null;
+  var loadedResume = null;
   if (resumeButton) resumeButton.addEventListener('click', function () {
     if (!pendingResume) return;
     resumeButton.hidden = true;
@@ -105,7 +112,8 @@ export const READER_LINEAR_SOURCE = `
     bookmarkButton.setAttribute('data-label', bookmarkButton.textContent);
     bookmarkButton.addEventListener('click', function () {
       if (!persistent) { flash(bookmarkButton, L.notSaving); return; }
-      pendingResume = remember();
+      remember();
+      if (resumeButton && worthResuming(pendingResume)) resumeButton.hidden = false;
       flash(bookmarkButton, L.marked || 'Marked');
     });
   }
@@ -126,8 +134,9 @@ export const READER_LINEAR_SOURCE = `
     readPrefs(saves);
     for (var i = 0; i < saves.length; i += 1) {
       var saved = saves[i];
-      if (saved.kind === 'auto' && typeof saved.place === 'number' && (saved.place > 0.01 || saved.anchor)) {
+      if (saved.kind === 'auto' && worthResuming(saved)) {
         pendingResume = saved;
+        loadedResume = saved;
         if (resumeButton) resumeButton.hidden = false;
       }
     }

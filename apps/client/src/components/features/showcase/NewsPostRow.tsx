@@ -18,6 +18,11 @@ interface NewsPostRowProps {
    * part of the row's own press and opens the post like the rest of the row does.
    */
   onCoverPress?: () => void;
+  /**
+   * Called when the marked story is tapped, to open it in the showcase. Only ever called when the
+   * story is linkable for this viewer (publicly published); otherwise the mark stays plain text.
+   */
+  onStoryPress?: () => void;
   onPress: () => void;
   onReact?: (reaction: PostReaction) => void;
 }
@@ -47,6 +52,7 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   canReact,
   serverName,
   onCoverPress,
+  onStoryPress,
   onPress,
   onReact,
 }) => {
@@ -116,9 +122,22 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
         coverImage
       )}
       {post.referencedStory ? (
-        <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={1}>
-          {`${t('news_story')}: ${post.referencedStory.title}`}
-        </Text>
+        post.referencedStory.linkable && onStoryPress ? (
+          <Pressable
+            onPress={onStoryPress}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('news_story')}: ${post.referencedStory.title}`}
+            testID={`news-story-press-${post.id}`}
+          >
+            <Text style={[styles.detail, { color: colors.primary }]} numberOfLines={1}>
+              {`${t('news_story')}: ${post.referencedStory.title}`}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={1}>
+            {`${t('news_story')}: ${post.referencedStory.title}`}
+          </Text>
+        )
       ) : null}
       <ReactionBar
         summary={post.reactions}

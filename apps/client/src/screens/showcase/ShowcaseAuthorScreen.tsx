@@ -188,6 +188,7 @@ const ShowcaseAuthorScreen = () => {
       ) : null}
       {authorPosts.items.map((item) => {
         const post = postReactions[item.id] ? { ...item, reactions: postReactions[item.id] } : item;
+        const referencedStoryId = post.referencedStory?.storyId;
         return (
           <AuthorNewsPostRow
             key={post.id}
@@ -208,6 +209,16 @@ const ShowcaseAuthorScreen = () => {
                 .then((fresh) => setPostReactions((current) => ({ ...current, [post.id]: fresh })))
                 .catch(() => undefined);
             }}
+            onStoryPress={
+              referencedStoryId
+                ? () =>
+                    navigation.navigate('ShowcaseStory', {
+                      serverId,
+                      guestOrigin,
+                      storyId: referencedStoryId,
+                    })
+                : undefined
+            }
           />
         );
       })}
@@ -278,12 +289,14 @@ function AuthorNewsPostRow({
   canReact,
   onPress,
   onReact,
+  onStoryPress,
 }: {
   source: ShowcaseSource;
   post: NewsPostSummary;
   canReact: boolean;
   onPress: () => void;
   onReact: (reaction: PostReaction) => void;
+  onStoryPress?: () => void;
 }) {
   const coverUrl = useNewsPostCoverUrl(source, post);
   return (
@@ -293,6 +306,7 @@ function AuthorNewsPostRow({
       canReact={canReact}
       onPress={onPress}
       onReact={onReact}
+      onStoryPress={post.referencedStory?.linkable ? onStoryPress : undefined}
     />
   );
 }

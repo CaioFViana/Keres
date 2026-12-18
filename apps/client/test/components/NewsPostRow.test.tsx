@@ -117,6 +117,40 @@ describe('NewsPostRow', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  it('offers a linkable marked story as its own press', async () => {
+    const onStoryPress = jest.fn();
+    const onPress = jest.fn();
+    const view = await render(
+      <NewsPostRow
+        post={post}
+        coverUrl={null}
+        canReact={false}
+        onPress={onPress}
+        onStoryPress={onStoryPress}
+      />,
+    );
+
+    await fireEvent.press(view.getByTestId('news-story-press-post-1'));
+    expect(onStoryPress).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('keeps a story the viewer may not open as plain text', async () => {
+    const onStoryPress = jest.fn();
+    const view = await render(
+      <NewsPostRow
+        post={{ ...post, referencedStory: { storyId: 'S1', title: 'The Valley', linkable: false } }}
+        coverUrl={null}
+        canReact={false}
+        onPress={() => {}}
+        onStoryPress={onStoryPress}
+      />,
+    );
+
+    expect(view.queryByTestId('news-story-press-post-1')).toBeNull();
+    expect(view.getByText('news_story: The Valley')).toBeTruthy();
+  });
+
   it('opens the post when the row is pressed', async () => {
     const onPress = jest.fn();
     const view = await render(

@@ -1,7 +1,7 @@
 import type { NewsPostReactionSummary, PostReaction } from '@keres/shared';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
@@ -79,6 +79,25 @@ const ShowcaseNewsBrowseScreen = () => {
   // this one ignore both nudges, so nothing refetches in the background.
   const reloadFeed = feed.reload;
   const patchReactions = feed.patchReactions;
+  // A marked story the viewer may open goes to its showcase page, on its own server - through the
+  // drawer, because the story screen lives in the showcase stack, not in this one.
+  const openStoryInShowcase = useCallback(
+    (item: AggregatedNewsItem) => {
+      if (!item.post.referencedStory?.linkable) return;
+      navigation.getParent()?.navigate('ShowcaseDrawer', {
+        screen: 'ShowcaseStory',
+        params: {
+          ...(item.source.kind === 'server'
+            ? { serverId: item.source.server.id }
+            : { guestOrigin: item.source.origin }),
+          storyId: item.post.referencedStory.storyId,
+        },
+        initial: false,
+      });
+    },
+    [navigation],
+  );
+
   const subscriptions = useMemo<EntityEventSubscription[]>(
     () => [
       {
@@ -323,6 +342,7 @@ const ShowcaseNewsBrowseScreen = () => {
             }
             onReact={(reaction) => void react(item, reaction)}
             onZoomImage={setZoomUri}
+            onOpenStory={openStoryInShowcase}
           />
         )}
       />
@@ -344,6 +364,7 @@ function NewsBrowseRow({
   onPress,
   onReact,
   onZoomImage,
+  onOpenStory,
 }: {
   item: AggregatedNewsItem;
   serverName: string;
@@ -352,6 +373,7 @@ function NewsBrowseRow({
   onPress: () => void;
   onReact: (reaction: PostReaction) => void;
   onZoomImage: (uri: string) => void;
+  onOpenStory: (item: AggregatedNewsItem) => void;
 }) {
   const coverUrl = useNewsPostCoverUrl(item.source, item.post);
   return (
@@ -363,6 +385,7 @@ function NewsBrowseRow({
       onPress={onPress}
       onReact={onReact}
       onCoverPress={coverUrl ? () => onZoomImage(coverUrl) : undefined}
+      onStoryPress={item.post.referencedStory?.linkable ? () => onOpenStory(item) : undefined}
     />
   );
 }

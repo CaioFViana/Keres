@@ -1,3 +1,4 @@
+import type { NewsPostSummary } from '@keres/shared';
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import ShowcaseNewsBrowseScreen from '@/src/screens/showcase/ShowcaseNewsBrowseScreen';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
@@ -11,8 +12,12 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
+const mockNavigateParent = jest.fn();
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: (...args: unknown[]) => mockNavigate(...args) }),
+  useNavigation: () => ({
+    navigate: (...args: unknown[]) => mockNavigate(...args),
+    getParent: () => ({ navigate: (...args: unknown[]) => mockNavigateParent(...args) }),
+  }),
 }));
 jest.mock('@/src/theme', () => {
   const actual = jest.requireActual('@/src/theme');
@@ -112,7 +117,12 @@ jest.mock('@/src/services/api/ShowcaseApiService', () => ({
   },
 }));
 
-const post = (id: string, username: string, publishedAt: string, kind = 'user') => ({
+const post = (
+  id: string,
+  username: string,
+  publishedAt: string,
+  kind: NewsPostSummary['kind'] = 'user',
+): NewsPostSummary => ({
   id,
   kind,
   title: `Post ${id}`,
@@ -291,6 +301,35 @@ describe('ShowcaseNewsBrowseScreen', () => {
     expect(viewer.props.accessibilityLabel).toBe(
       'https://a.example/api/public/news-posts/p-a/media/h1',
     );
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('opens a linkable marked story in the showcase, on the server it came from', async () => {
+    mockListTimeline.mockImplementation(
+      (source: { kind: string; origin?: string; server?: { url: string } }) =>
+        Promise.resolve(
+          page(
+            source.kind === 'server' && source.server!.url === 'https://a.example'
+              ? [
+                  {
+                    ...post('p-a', 'ana', '2026-12-01T10:00:00Z'),
+                    referencedStory: { storyId: 'story-1', title: 'The Valley', linkable: true },
+                  },
+                ]
+              : [],
+          ),
+        ),
+    );
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    await fireEvent.press(view.getByTestId('news-story-press-p-a'));
+
+    expect(mockNavigateParent).toHaveBeenCalledWith('ShowcaseDrawer', {
+      screen: 'ShowcaseStory',
+      params: { serverId: 'srv-1', storyId: 'story-1' },
+      initial: false,
+    });
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

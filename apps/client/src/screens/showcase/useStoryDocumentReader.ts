@@ -23,6 +23,7 @@ import {
   type DocumentStep,
   type LoadedStoryDocument,
 } from '@/src/services/showcase/storyDocumentReader';
+import { createULID } from '@/src/utils/entity/entityUtils';
 import { logger } from '@/src/utils/logging/logger';
 
 export type StoryDocumentLoadError = 'unsupported' | 'too_large' | 'invalid' | 'failed';
@@ -177,7 +178,7 @@ export function useStoryDocumentReader(
     (name: string) => {
       if (steps.length === 0) return;
       const save: DocumentManualSave = {
-        id: `${Date.now()}-${saves.length}`,
+        id: createULID(),
         name: name.trim() || new Date().toLocaleString(),
         at: new Date().toISOString(),
         steps,

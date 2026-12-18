@@ -250,6 +250,21 @@ describe('useStoryDocumentReader', () => {
     expect(result.current.saves.map((save) => save.name)).toEqual(['Second']);
   });
 
+  it('gives two saves made in the same millisecond distinct ids', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    try {
+      const { result } = await readyHook();
+      await invoke(() => result.current.begin('a'));
+      await invoke(() => result.current.createSave('First'));
+      await invoke(() => result.current.createSave('Second'));
+
+      expect(result.current.saves.map((save) => save.name)).toEqual(['First', 'Second']);
+      expect(result.current.saves[0]?.id).not.toBe(result.current.saves[1]?.id);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('remembers the chosen text speed', async () => {
     const { result } = await readyHook();
 

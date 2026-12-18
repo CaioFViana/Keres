@@ -687,6 +687,76 @@ describe('the bridge to the showcase page', () => {
     expect(resume.hidden).toBe(true);
   });
 
+  it('shows the way back right after marking, in the same visit', async () => {
+    const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
+    const { frame, written } = embed(html, [{ id: 'prefs', kind: 'prefs', theme: '', size: 100 }]);
+    const document = frame.contentDocument!;
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('h2.chapter, h3.scene')).toHaveLength(3),
+    );
+    const tops = new Map([
+      ['1. Arrival', -400],
+      ['1. Dusk', -300],
+      ['2. Night', -100],
+    ]);
+    document.querySelectorAll('h2.chapter, h3.scene').forEach((node) => {
+      node.getBoundingClientRect = () =>
+        ({ top: tops.get(node.textContent ?? '') ?? 9999 }) as DOMRect;
+    });
+    const inner = frame.contentWindow as unknown as {
+      Event: typeof Event;
+      dispatchEvent: (event: Event) => boolean;
+    };
+    // One debounced autosave lands first: afterwards the page is known to be persistent.
+    inner.dispatchEvent(new inner.Event('scroll'));
+    await vi.waitFor(() =>
+      expect(
+        (written[written.length - 1] as { id: string }[] | undefined)?.find(
+          (save) => save.id === 'auto',
+        ),
+      ).toBeTruthy(),
+    );
+
+    const resume = document.getElementById('act-resume')!;
+    expect(resume.hidden).toBe(true);
+    document.getElementById('act-bookmark')!.click();
+    expect(resume.hidden).toBe(false);
+  });
+
+  it('keeps the offered place when a fresh visit leaves from the top untouched', async () => {
+    const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
+    const stored = [
+      {
+        id: 'auto',
+        kind: 'auto',
+        name: 'Autosave',
+        at: '2026-09-28T10:00:00.000Z',
+        scene: '',
+        count: 0,
+        steps: [],
+        place: 0.9,
+        anchor: 'scene-s2',
+      },
+    ];
+    const { frame, written } = embed(html, stored);
+    const document = frame.contentDocument!;
+    const resume = document.getElementById('act-resume')!;
+    await vi.waitFor(() => expect(resume.hidden).toBe(false));
+
+    // Still at the top, nothing passed: leaving must not overwrite the offered place.
+    document.querySelectorAll('h2.chapter, h3.scene').forEach((node) => {
+      node.getBoundingClientRect = () => ({ top: 9999 }) as DOMRect;
+    });
+    const inner = frame.contentWindow as unknown as {
+      Event: typeof Event;
+      dispatchEvent: (event: Event) => boolean;
+    };
+    inner.dispatchEvent(new inner.Event('pagehide'));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    expect(written).toHaveLength(0);
+  });
+
   it('reveals scene text over time at the saved speed, and a tap completes it', async () => {
     const html = decode(compileStoryReader(keyStory(), READER_OPTIONS).bytes);
     const stored = [{ id: 'prefs', kind: 'prefs', theme: '', size: 100, speed: 'slow' }];

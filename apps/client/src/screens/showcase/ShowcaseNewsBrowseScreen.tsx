@@ -16,6 +16,11 @@ import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import type { NewsStackParamList } from '@/src/navigation/stacks/NewsStack';
 import { getServerAccessToken } from '@/src/services/api/apiClient';
 import { showcaseApiService, type ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
+import {
+  useEntityEventSubscriptions,
+  type EntityEventSubscription,
+} from '@/src/hooks/lists/useEntityRefreshLifecycle';
+import { NEWS_CHANGED } from '@/src/state/events/entityEvents';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
@@ -60,6 +65,30 @@ const ShowcaseNewsBrowseScreen = () => {
   const [overrides, setOverrides] = useState<Record<string, NewsPostReactionSummary>>({});
 
   const feed = useAggregatedNews(sources, tab);
+
+  const sourceServerIds = useMemo(
+    () =>
+      new Set(sources.flatMap((source) => (source.kind === 'server' ? [source.server.id] : []))),
+    [sources],
+  );
+  // A reaction (or a publication) on this server - say, from the web showcase - nudges every open
+  // socket: while this feed is on screen it re-reads, and its own optimistic overrides give way to
+  // the server's counts. Any other screen ignores the nudge, so nothing refetches in the background.
+  const reloadFeed = feed.reload;
+  const subscriptions = useMemo<EntityEventSubscription[]>(
+    () => [
+      {
+        event: NEWS_CHANGED,
+        listener: (changedServerId: string) => {
+          if (!sourceServerIds.has(changedServerId)) return;
+          setOverrides({});
+          reloadFeed();
+        },
+      },
+    ],
+    [reloadFeed, sourceServerIds],
+  );
+  useEntityEventSubscriptions(subscriptions);
 
   const markSeen = useUnseenNewsStore((state) => state.markSeen);
   useEffect(() => {

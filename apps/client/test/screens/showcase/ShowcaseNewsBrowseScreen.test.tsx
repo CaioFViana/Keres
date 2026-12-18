@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import ShowcaseNewsBrowseScreen from '@/src/screens/showcase/ShowcaseNewsBrowseScreen';
+import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 
 const mockNavigate = jest.fn();
 const mockListTimeline = jest.fn();
@@ -227,5 +228,25 @@ describe('ShowcaseNewsBrowseScreen', () => {
 
     expect(await view.findByTestId('news-post-n-a')).toBeTruthy();
     expect(mockListNews).toHaveBeenCalled();
+  });
+
+  it('re-reads the feed when its server reports news changed, and only then', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+    const settled = mockListTimeline.mock.calls.length;
+
+    // A server outside the feed: ignored, nothing refetches in the background.
+    await act(async () => {
+      entityEventEmitter.emit('news_changed', 'srv-elsewhere');
+    });
+    expect(mockListTimeline.mock.calls.length).toBe(settled);
+
+    // The server's own nudge (a reaction on the web, say) re-reads the open feed.
+    await act(async () => {
+      entityEventEmitter.emit('news_changed', 'srv-1');
+    });
+    await waitFor(() => {
+      expect(mockListTimeline.mock.calls.length).toBeGreaterThan(settled);
+    });
   });
 });

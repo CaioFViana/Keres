@@ -324,6 +324,28 @@ describe('payments.changed', () => {
   });
 });
 
+describe('news.changed', () => {
+  it('tells whoever shows the feed which server changed, without syncing', async () => {
+    const { entityEventEmitter } = jest.requireActual('@/src/state/events/EventEmitter');
+    const listener = jest.fn();
+    entityEventEmitter.on('news_changed', listener);
+    const service = new ServerRealtimeService({} as any, server, 'me', mockSyncEngine);
+    service.start('story');
+    await flush();
+    const socket = MockWebSocket.instances[0];
+    socket.onopen?.();
+    mockSyncEngine.requestSync.mockClear();
+
+    socket.onmessage?.({ data: JSON.stringify({ type: 'news.changed' }) });
+    await flush();
+
+    expect(listener).toHaveBeenCalledWith('server');
+    expect(mockSyncEngine.requestSync).not.toHaveBeenCalled();
+    entityEventEmitter.off('news_changed', listener);
+    await service.stop();
+  });
+});
+
 describe('isLive and the link notification', () => {
   const heartbeat = JSON.stringify({ type: 'server.heartbeat' });
 

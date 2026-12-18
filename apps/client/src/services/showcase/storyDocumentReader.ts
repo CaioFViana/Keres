@@ -42,6 +42,8 @@ const documentKey = (storyId: string, publicationId: string) =>
   `${DOCUMENT_KEY_PREFIX}${storyId}:${publicationId}`;
 const progressKey = (storyId: string, publicationId: string) =>
   `${DOCUMENT_KEY_PREFIX}progress:${storyId}:${publicationId}`;
+const placeKey = (storyId: string, publicationId: string) =>
+  `${DOCUMENT_KEY_PREFIX}place:${storyId}:${publicationId}`;
 const savesKey = (storyId: string, publicationId: string) =>
   `${DOCUMENT_KEY_PREFIX}saves:${storyId}:${publicationId}`;
 
@@ -138,6 +140,59 @@ export async function saveDocumentProgress(
     await AsyncStorage.setItem(progressKey(storyId, publicationId), JSON.stringify({ steps }));
   } catch (error) {
     logger.debug('Story document reader: could not save progress.', error);
+  }
+}
+
+/**
+ * Where a linear reading left off on this device: the scroll fraction and the
+ * scene last passed. The fraction alone drifts when the layout changes between
+ * sessions (text size, window width); the scene anchors the return.
+ */
+export interface DocumentPlace {
+  fraction: number;
+  sceneId: string | null;
+  chapterId: string | null;
+}
+
+/** The linear reading place saved on this device, or `null` when none was kept. */
+export async function loadDocumentPlace(
+  storyId: string,
+  publicationId: string,
+): Promise<DocumentPlace | null> {
+  try {
+    const raw = await AsyncStorage.getItem(placeKey(storyId, publicationId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      fraction?: unknown;
+      sceneId?: unknown;
+      chapterId?: unknown;
+    };
+    if (typeof parsed.fraction !== 'number' || !Number.isFinite(parsed.fraction)) return null;
+    return {
+      fraction: Math.min(1, Math.max(0, parsed.fraction)),
+      sceneId: typeof parsed.sceneId === 'string' ? parsed.sceneId : null,
+      chapterId: typeof parsed.chapterId === 'string' ? parsed.chapterId : null,
+    };
+  } catch (error) {
+    logger.debug('Story document reader: could not read the saved place.', error);
+    return null;
+  }
+}
+
+export async function saveDocumentPlace(
+  storyId: string,
+  publicationId: string,
+  place: DocumentPlace,
+): Promise<void> {
+  try {
+    const clamped: DocumentPlace = {
+      fraction: Math.min(1, Math.max(0, place.fraction)),
+      sceneId: place.sceneId,
+      chapterId: place.chapterId,
+    };
+    await AsyncStorage.setItem(placeKey(storyId, publicationId), JSON.stringify(clamped));
+  } catch (error) {
+    logger.debug('Story document reader: could not save the reading place.', error);
   }
 }
 

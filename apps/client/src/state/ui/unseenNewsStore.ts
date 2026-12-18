@@ -17,9 +17,20 @@ interface UnseenNewsState extends Persisted {
   hydrate: () => Promise<void>;
   /** What the official feeds say now: the newest post across the probed servers, if any. */
   observe: (latestAt: string | null) => Promise<void>;
-  /** The person opened News: everything observed so far is seen. */
-  markSeen: () => Promise<void>;
+  /**
+   * The person opened News: everything observed so far is seen - and, when the feed itself has
+   * loaded a newer official post than the probe has reported yet, that too (`upTo`), so the
+   * probe landing a moment later cannot resurrect the dot over news already read.
+   */
+  markSeen: (upTo?: string | null) => Promise<void>;
   reset: () => void;
+}
+
+/** The later of two ISO instants, either side possibly absent: the marks only ever move forward. */
+function laterOf(a: string | null, b: string | null): string | null {
+  if (!a) return b;
+  if (!b) return a;
+  return a > b ? a : b;
 }
 
 let hydration: Promise<void> | null = null;
@@ -60,19 +71,20 @@ export const useUnseenNewsStore = create<UnseenNewsState>((set, get) => ({
 
   observe: async (latestAt) => {
     await get().hydrate();
-    const { seenAt, baselined } = get();
-    const firstLook = !baselined;
-    const nextSeen = firstLook ? latestAt : seenAt;
-    set({ latestAt, seenAt: nextSeen, baselined: true });
-    persist({ seenAt: nextSeen, latestAt, baselined: true });
+    const { seenAt, latestAt: previousLatest, baselined } = get();
+    const mergedLatest = laterOf(previousLatest, latestAt);
+    const nextSeen = baselined ? seenAt : mergedLatest;
+    set({ latestAt: mergedLatest, seenAt: nextSeen, baselined: true });
+    persist({ seenAt: nextSeen, latestAt: mergedLatest, baselined: true });
   },
 
-  markSeen: async () => {
+  markSeen: async (upTo) => {
     await get().hydrate();
     const { seenAt, latestAt, baselined } = get();
-    if (seenAt === latestAt) return;
-    set({ seenAt: latestAt });
-    persist({ seenAt: latestAt, latestAt, baselined });
+    const nextSeen = laterOf(laterOf(seenAt, latestAt), upTo ?? null);
+    if (nextSeen === seenAt) return;
+    set({ seenAt: nextSeen });
+    persist({ seenAt: nextSeen, latestAt, baselined });
   },
 
   reset: () => {
@@ -86,4 +98,6 @@ export const useUnseenNewsStore = create<UnseenNewsState>((set, get) => ({
 
 /** Whether an official post arrived that News has not opened since. */
 export const useHasUnseenNews = (): boolean =>
-  useUnseenNewsStore((state) => state.latestAt !== null && state.latestAt !== state.seenAt);
+  useUnseenNewsStore(
+    (state) => state.latestAt !== null && (state.seenAt === null || state.latestAt > state.seenAt),
+  );

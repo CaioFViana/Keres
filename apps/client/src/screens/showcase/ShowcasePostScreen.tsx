@@ -1,7 +1,7 @@
 import type { NewsPostReactionSummary } from '@keres/shared';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
@@ -89,6 +89,16 @@ const ShowcasePostScreen = () => {
   );
   useEntityEventSubscriptions(subscriptions);
 
+  // The marked story, when this viewer may open it, goes to its showcase page on its own server.
+  const openReferencedStory = useCallback(() => {
+    if (!post?.referencedStory?.linkable) return;
+    navigation.getParent()?.navigate('ShowcaseDrawer', {
+      screen: 'ShowcaseStory',
+      params: { serverId, guestOrigin, storyId: post.referencedStory.storyId },
+      initial: false,
+    });
+  }, [guestOrigin, navigation, post?.referencedStory, serverId]);
+
   if (missing) {
     return <ScreenError message={t('server_not_found')} onGoBack={() => navigation.goBack()} />;
   }
@@ -137,9 +147,21 @@ const ShowcasePostScreen = () => {
       </View>
 
       {post.referencedStory ? (
-        <Text style={[styles.reference, { color: colors.textSecondary }]}>
-          {`${t('news_story')}: ${post.referencedStory.title}`}
-        </Text>
+        post.referencedStory.linkable ? (
+          <Pressable
+            onPress={openReferencedStory}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('news_story')}: ${post.referencedStory.title}`}
+          >
+            <Text style={[styles.reference, { color: colors.primary }]}>
+              {`${t('news_story')}: ${post.referencedStory.title}`}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={[styles.reference, { color: colors.textSecondary }]}>
+            {`${t('news_story')}: ${post.referencedStory.title}`}
+          </Text>
+        )
       ) : null}
 
       <Text style={styles.body}>{post.body}</Text>

@@ -1806,6 +1806,8 @@
   "news_editor_story_label": "Mark one of your stories",
   "news_editor_story_none": "No story",
   "news_editor_story_none_hint": "Only stories of yours, on this server, can be marked.",
+  "news_editor_story_search_empty": "No stories match that search.",
+  "news_editor_story_search_placeholder": "Search by title or @owner",
   "news_editor_title_label": "Title",
   "news_editor_title_placeholder": "A title for this post",
   "news_editor_unsupported_image": "That file is not a supported image - photos only here.",

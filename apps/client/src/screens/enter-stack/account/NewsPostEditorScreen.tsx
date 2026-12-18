@@ -35,6 +35,7 @@ import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
+import { filterStoriesByQuery, storyOwnerName } from './storyChoiceLabel';
 import { isOfflineError } from '@/src/services/api/apiClient';
 import { logger } from '@/src/utils/logging/logger';
 
@@ -75,6 +76,8 @@ const NewsPostEditorScreen = () => {
   const [body, setBody] = useState('');
   const [storyChoices, setStoryChoices] = useState<StorySelect[]>([]);
   const [storyId, setStoryId] = useState<string | null>(null);
+  const [storyQuery, setStoryQuery] = useState('');
+  const [localUsername, setLocalUsername] = useState<string | null>(null);
   const [manualNsfw, setManualNsfw] = useState(false);
   const [existing, setExisting] = useState<ExistingAttachment[]>([]);
   const [staged, setStaged] = useState<StagedNewsImage[]>([]);
@@ -114,6 +117,7 @@ const NewsPostEditorScreen = () => {
       // server under the server account's id. A collaborator's story carries neither - and the
       // server revalidates ownership on save either way.
       const localUserId = useUserSettingsStore.getState().userId;
+      if (alive) setLocalUsername(useUserSettingsStore.getState().username);
       const ownerIds = [...new Set([localUserId, fetched.idUser].filter(Boolean))] as string[];
       const base = and(eq(stories.serverId, fetched.id), eq(stories.isDeleted, false));
       const [choiceRows] = await Promise.all([
@@ -158,6 +162,23 @@ const NewsPostEditorScreen = () => {
   const selectedStory = useMemo(
     () => storyChoices.find((story) => story.id === storyId) ?? null,
     [storyChoices, storyId],
+  );
+
+  // A marked story is named by its title and its owner's @name, the way it reads everywhere else:
+  // pulled stories carry the server account's name, local ones this device's username.
+  const ownerNameFor = (story: StorySelect): string =>
+    storyOwnerName({
+      storyUserId: story.userId,
+      serverIdUser: server?.idUser ?? null,
+      serverUserName: server?.userName ?? null,
+      localUsername,
+    });
+
+  const filteredStoryChoices = useMemo(
+    () => filterStoriesByQuery(storyChoices, storyQuery, ownerNameFor),
+    // ownerNameFor reads server/localUsername, both named here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [storyChoices, storyQuery, server, localUsername],
   );
   const effectiveNsfw = selectedStory ? selectedStory.isNsfw : manualNsfw;
 
@@ -321,6 +342,21 @@ const NewsPostEditorScreen = () => {
       />
 
       <Text style={styles.label}>{t('news_editor_story_label')}</Text>
+      {storyChoices.length > 0 ? (
+        <TextInput
+          value={storyQuery}
+          onChangeText={setStoryQuery}
+          placeholder={t('news_editor_story_search_placeholder')}
+          placeholderTextColor={colors.textSecondary}
+          accessibilityLabel={t('news_editor_story_search_placeholder')}
+          accessibilityRole="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          testID="news-editor-story-search"
+          editable={!busy}
+          style={styles.input}
+        />
+      ) : null}
       <View style={styles.chips}>
         <Pressable
           accessibilityRole="button"
@@ -340,7 +376,7 @@ const NewsPostEditorScreen = () => {
             {t('news_editor_story_none')}
           </Text>
         </Pressable>
-        {storyChoices.map((story) => {
+        {filteredStoryChoices.map((story) => {
           const selected = storyId === story.id;
           return (
             <Pressable
@@ -357,7 +393,7 @@ const NewsPostEditorScreen = () => {
               ]}
             >
               <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}>
-                {story.title}
+                {ownerNameFor(story) ? `${story.title} (@${ownerNameFor(story)})` : story.title}
               </Text>
             </Pressable>
           );
@@ -365,6 +401,8 @@ const NewsPostEditorScreen = () => {
       </View>
       {storyChoices.length === 0 ? (
         <Text style={styles.hint}>{t('news_editor_story_none_hint')}</Text>
+      ) : filteredStoryChoices.length === 0 ? (
+        <Text style={styles.hint}>{t('news_editor_story_search_empty')}</Text>
       ) : null}
 
       <Text style={styles.label}>{t('news_editor_adult_label')}</Text>

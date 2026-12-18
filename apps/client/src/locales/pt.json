@@ -1806,6 +1806,8 @@
   "news_editor_story_label": "Marcar uma das suas histórias",
   "news_editor_story_none": "Nenhuma história",
   "news_editor_story_none_hint": "Só histórias suas, neste servidor, podem ser marcadas.",
+  "news_editor_story_search_empty": "Nenhuma história corresponde à busca.",
+  "news_editor_story_search_placeholder": "Pesquise pelo título ou pelo @ do dono",
   "news_editor_title_label": "Título",
   "news_editor_title_placeholder": "Um título para esta postagem",
   "news_editor_unsupported_image": "Esse arquivo não é uma imagem suportada — só fotos aqui.",

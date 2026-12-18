@@ -18,7 +18,8 @@ interface ButtonProps {
   /** Drawn before a text label, in the label's color: the icon says it at a glance, the word says it exactly. */
   icon?: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
-  children: React.ReactNode;
+  /** Optional: with an `icon` and no label the button is icon-only, so callers must pass an `accessibilityLabel`. */
+  children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
   testID?: string;
@@ -90,7 +91,11 @@ const Button: React.FC<ButtonProps> = ({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
     >
-      {typeof children !== 'string' ? (
+      {children === undefined ? (
+        icon ? (
+          <Ionicons name={icon} size={18} color={styles.textColor} />
+        ) : null
+      ) : typeof children !== 'string' ? (
         children
       ) : icon ? (
         <View style={styles.withIcon}>

@@ -46,18 +46,16 @@ export default function ReaderAppearanceModal({
           <Button
             variant="secondary"
             icon="remove"
+            accessibilityLabel={t('reader_font_smaller')}
             onPress={() => onChangeFontScale(-DOCUMENT_FONT_SCALE_STEP)}
-          >
-            {'\u2212'}
-          </Button>
+          />
           <Text style={styles.line}>{`${Math.round(fontScale * 100)}%`}</Text>
           <Button
             variant="secondary"
             icon="add"
+            accessibilityLabel={t('reader_font_bigger')}
             onPress={() => onChangeFontScale(DOCUMENT_FONT_SCALE_STEP)}
-          >
-            {'+'}
-          </Button>
+          />
         </View>
         {speed && onSpeedChange ? (
           <>

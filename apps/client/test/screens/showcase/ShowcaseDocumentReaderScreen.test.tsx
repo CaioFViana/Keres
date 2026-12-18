@@ -400,7 +400,7 @@ describe('ShowcaseDocumentReaderScreen', () => {
     await waitFor(() => expect(view.getByText('reader_text_size')).toBeTruthy());
     expect(view.getByText('100%')).toBeTruthy();
 
-    await fireEvent.press(view.getByText('+'));
+    await fireEvent.press(view.getByLabelText('reader_font_bigger'));
     await waitFor(() => expect(mockSaveFontScale).toHaveBeenCalledWith(1.1));
     await waitFor(() => expect(view.getByText('110%')).toBeTruthy());
   });

@@ -2399,6 +2399,8 @@
   "reader_speed_slow": "Lenta",
   "reader_steps_word": "passos",
   "reader_text_size": "Tamanho do texto",
+  "reader_font_smaller": "Texto menor",
+  "reader_font_bigger": "Texto maior",
   "reader_text_speed": "Velocidade do texto",
   "reader_the_end": "Fim",
   "reader_theme": "Tema",

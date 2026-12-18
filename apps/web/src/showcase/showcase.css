@@ -1223,6 +1223,43 @@ a.download-button {
 }
 
 /* News and Timeline posts: cards in the feeds, the opened post, and the reaction row. */
+/* The one header every post shares: Admin badge, author, then 18+/edited/date pushed right. */
+.post-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.post-owner {
+  gap: 7px;
+}
+
+.post-author-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+
+.post-author-tag {
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+}
+
+.post-meta-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 0.82rem;
+}
+
+.post-meta .owner:hover .post-author-name {
+  color: var(--story-primary, var(--color-primary));
+}
+
 .badge-admin {
   color: var(--color-primary);
   border-color: currentColor;

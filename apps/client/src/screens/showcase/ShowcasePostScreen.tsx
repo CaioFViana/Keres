@@ -128,22 +128,30 @@ const ShowcasePostScreen = () => {
         {post.title}
       </Text>
       <View style={styles.meta}>
+        {post.kind === 'official' ? (
+          <Text style={styles.adminBadge}>{t('news_admin_badge')}</Text>
+        ) : null}
         <Avatar
           color={post.author.avatarColor}
           icon={post.author.avatarIcon}
           seed={post.author.username}
           size={28}
         />
-        <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-          {`${post.author.username}#${post.author.tag} · ${dateText}`}
+        <Text style={[styles.authorName, { color: colors.text }]} numberOfLines={1}>
+          {post.author.username}
         </Text>
-        {post.kind === 'official' ? (
-          <Text style={styles.adminBadge}>{t('news_admin_badge')}</Text>
-        ) : null}
-        {post.isNsfw ? <Text style={styles.adultBadge}>{t('showcase_adults_only')}</Text> : null}
-        {post.isEdited ? (
-          <Text style={[styles.metaText, { color: colors.textSecondary }]}>{t('news_edited')}</Text>
-        ) : null}
+        <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+          {`#${post.author.tag}`}
+        </Text>
+        <View style={styles.metaRight}>
+          {post.isNsfw ? <Text style={styles.adultBadge}>{t('showcase_adults_only')}</Text> : null}
+          {post.isEdited ? (
+            <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+              {t('news_edited')}
+            </Text>
+          ) : null}
+          <Text style={[styles.metaText, { color: colors.textSecondary }]}>{dateText}</Text>
+        </View>
       </View>
 
       {post.referencedStory ? (
@@ -264,6 +272,14 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 14,
     },
     metaText: { fontSize: 13, color: colors.textSecondary },
+    authorName: { fontSize: 14, fontWeight: '600' },
+    metaRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginLeft: 'auto',
+    },
     adminBadge: {
       fontSize: 11,
       fontWeight: '700',

@@ -92,22 +92,24 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
         <h1 className="hero-title" data-thread-knot>
           {post.title}
         </h1>
-        <div className="entry-badges post-meta">
-          <Link to={authorPath(post.author.username)} className="owner">
-            <OwnerAvatar owner={post.author} size={26} />
-            <span className="owner-name">{post.author.username}</span>
-            <span className="owner-tag">#{post.author.tag}</span>
-          </Link>
-          <span className="muted">{formatDate(post.publishedAt, i18n.language)}</span>
+        <div className="post-meta">
           {post.kind === 'official' && (
             <span className="badge badge-admin">{t('post.adminBadge')}</span>
           )}
-          {post.isNsfw && <span className="badge badge-adult">+18</span>}
-          {post.isEdited && (
-            <span className="muted">
-              {t('post.editedOn', { date: formatDate(post.updatedAt, i18n.language) })}
-            </span>
-          )}
+          <Link to={authorPath(post.author.username)} className="owner post-owner">
+            <OwnerAvatar owner={post.author} size={26} />
+            <span className="post-author-name">{post.author.username}</span>
+            <span className="post-author-tag">#{post.author.tag}</span>
+          </Link>
+          <span className="post-meta-right">
+            {post.isNsfw && <span className="badge badge-adult">+18</span>}
+            {post.isEdited && (
+              <span className="muted">
+                {t('post.editedOn', { date: formatDate(post.updatedAt, i18n.language) })}
+              </span>
+            )}
+            <span className="muted">{formatDate(post.publishedAt, i18n.language)}</span>
+          </span>
         </div>
 
         {post.referencedStory && (

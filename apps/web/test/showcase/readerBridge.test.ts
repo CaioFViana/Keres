@@ -93,6 +93,38 @@ describe('sanitizeReaderSaves', () => {
     expect(list[2]).toEqual({ id: 'prefs', kind: 'prefs', theme: '', size: 100 });
   });
 
+  it('keeps a linear bookmark written by the reader, through store and reload', () => {
+    // The exact list the linear reader hands over when marking a place: an autosave with a
+    // fraction and an anchor (no steps, no scene, no count), plus the preferences entry.
+    const written = [
+      {
+        id: 'auto',
+        kind: 'auto',
+        name: 'Autosave',
+        at: '2026-09-28T10:00:00.000Z',
+        place: 0.42,
+        anchor: 'scene-s2',
+      },
+      { id: 'prefs', kind: 'prefs', theme: 'dark', size: 110, speed: 'normal' },
+    ];
+    const storage = new Map<string, string>();
+    const storageLike = {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => void storage.set(key, value),
+    };
+
+    const clean = sanitizeReaderSaves(written)!;
+    storeReaderSaves(storageLike, readerStorageKey('story-1', 'pub-1'), clean);
+    const reloaded = loadReaderSaves(storageLike, readerStorageKey('story-1', 'pub-1'));
+
+    expect(reloaded.find((save) => save.id === 'auto')).toMatchObject({
+      kind: 'auto',
+      place: 0.42,
+      anchor: 'scene-s2',
+    });
+    expect(reloaded.find((save) => save.kind === 'prefs')).toMatchObject({ theme: 'dark' });
+  });
+
   it('drops the entries it cannot read and keeps the rest', () => {
     const list = sanitizeReaderSaves([
       null,

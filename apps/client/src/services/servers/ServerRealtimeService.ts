@@ -1,3 +1,4 @@
+import type { NewsPostReactionSummary } from '@keres/shared';
 import type { AppDrizzleClient } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
 import { apiBaseUrl, apiUrl, createKeresAxiosInstance } from '@/src/services/api/apiClient';
@@ -7,7 +8,7 @@ import { createMessageService } from '@/src/services/social/MessageService';
 import { createPublicationService } from '@/src/services/publication/PublicationService';
 import { createStoryInvitationService } from '@/src/services/social/StoryInvitationService';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
-import { NEWS_CHANGED } from '@/src/state/events/entityEvents';
+import { NEWS_CHANGED, NEWS_REACTION_CHANGED } from '@/src/state/events/entityEvents';
 import { PAYMENTS_CHANGED } from '@/src/utils/billing/paymentEvents';
 import type { ServerStoryPreview } from '@/src/services/sync/SyncEngineService';
 import {
@@ -44,6 +45,7 @@ type ServerEvent =
   | { type: 'messages.changed' }
   | { type: 'payments.changed' }
   | { type: 'news.changed' }
+  | { type: 'news.reaction-changed'; postId: string; summary: NewsPostReactionSummary }
   | { type: 'server.heartbeat' };
 
 export interface RealtimeSyncEngine {
@@ -288,9 +290,12 @@ export class ServerRealtimeService {
       // A payment arrived, a period ran out or a subscription was cancelled: whoever shows the plan reads it again.
       entityEventEmitter.emit(PAYMENTS_CHANGED, this.server.id);
     } else if (event.type === 'news.changed') {
-      // A post was published or reacted to on this server: whoever shows the feed reads it again, and
-      // every other screen ignores the nudge - no background refetch is spent on news.
+      // A post was published on this server: whoever shows the feed reads it again, and every other
+      // screen ignores the nudge - no background refetch is spent on news.
       entityEventEmitter.emit(NEWS_CHANGED, this.server.id);
+    } else if (event.type === 'news.reaction-changed') {
+      // Somebody reacted: whoever shows the feed patches that one post's counts, no re-read.
+      entityEventEmitter.emit(NEWS_REACTION_CHANGED, this.server.id, event.postId, event.summary);
     }
   }
 

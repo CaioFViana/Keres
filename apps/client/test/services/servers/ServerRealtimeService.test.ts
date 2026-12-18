@@ -346,6 +346,35 @@ describe('news.changed', () => {
   });
 });
 
+describe('news.reaction-changed', () => {
+  it('hands the feed the post and its fresh counts, without syncing', async () => {
+    const { entityEventEmitter } = jest.requireActual('@/src/state/events/EventEmitter');
+    const listener = jest.fn();
+    entityEventEmitter.on('news_reaction_changed', listener);
+    const service = new ServerRealtimeService({} as any, server, 'me', mockSyncEngine);
+    service.start('story');
+    await flush();
+    const socket = MockWebSocket.instances[0];
+    socket.onopen?.();
+    mockSyncEngine.requestSync.mockClear();
+
+    const summary = {
+      counts: { like: 2, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+      total: 2,
+      mine: null,
+    };
+    socket.onmessage?.({
+      data: JSON.stringify({ type: 'news.reaction-changed', postId: 'post-1', summary }),
+    });
+    await flush();
+
+    expect(listener).toHaveBeenCalledWith('server', 'post-1', summary);
+    expect(mockSyncEngine.requestSync).not.toHaveBeenCalled();
+    entityEventEmitter.off('news_reaction_changed', listener);
+    await service.stop();
+  });
+});
+
 describe('isLive and the link notification', () => {
   const heartbeat = JSON.stringify({ type: 'server.heartbeat' });
 

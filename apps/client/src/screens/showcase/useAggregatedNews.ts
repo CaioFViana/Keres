@@ -1,4 +1,4 @@
-import type { NewsPostSummary } from '@keres/shared';
+import type { NewsPostReactionSummary, NewsPostSummary } from '@keres/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   showcaseApiService,
@@ -33,6 +33,12 @@ export interface AggregatedNews {
   hasMore: boolean;
   loadMore: () => void;
   reload: () => void;
+  /**
+   * Patches one post's reaction counts in the pages already read - the counts change, nothing else
+   * refetches or redraws. The incoming summary carries no `mine` (it is not this viewer's), so the
+   * post's own `mine` is kept.
+   */
+  patchReactions: (serverId: string, postId: string, summary: NewsPostReactionSummary) => void;
 }
 
 function byNewestFirst(a: AggregatedNewsItem, b: AggregatedNewsItem): number {
@@ -80,6 +86,10 @@ export function useAggregatedNews(
     () => `${tab}|${reloadTick}|${sources.map(showcaseSourceKey).sort().join('|')}`,
     [tab, reloadTick, sources],
   );
+  const signatureRef = useRef(signature);
+  useEffect(() => {
+    signatureRef.current = signature;
+  }, [signature]);
   const [read, setRead] = useState<ReadState>({ signature: '', pages: {}, loadingMore: false });
   const current = read.signature === signature ? read : null;
   const pagesByKey = useMemo(() => current?.pages ?? {}, [current]);
@@ -164,6 +174,28 @@ export function useAggregatedNews(
 
   const reload = useCallback(() => setReloadTick((tick) => tick + 1), []);
 
+  const patchReactions = useCallback(
+    (serverId: string, postId: string, summary: NewsPostReactionSummary) => {
+      const source = sourcesRef.current.find(
+        (candidate) => candidate.kind === 'server' && candidate.server.id === serverId,
+      );
+      if (!source) return;
+      const key = showcaseSourceKey(source);
+      setRead((previous) => {
+        if (previous.signature !== signatureRef.current) return previous;
+        const pages = previous.pages[key];
+        if (!pages?.items.some((post) => post.id === postId)) return previous;
+        const items = pages.items.map((post) =>
+          post.id === postId
+            ? { ...post, reactions: { ...summary, mine: summary.mine ?? post.reactions.mine } }
+            : post,
+        );
+        return { ...previous, pages: { ...previous.pages, [key]: { ...pages, items } } };
+      });
+    },
+    [],
+  );
+
   const items = useMemo<AggregatedNewsItem[]>(() => {
     const merged: AggregatedNewsItem[] = [];
     for (const source of sources) {
@@ -184,5 +216,5 @@ export function useAggregatedNews(
     return pages ? sourceHasMore(pages) : false;
   });
 
-  return { items, loading, failedAll, loadingMore, hasMore, loadMore, reload };
+  return { items, loading, failedAll, loadingMore, hasMore, loadMore, reload, patchReactions };
 }

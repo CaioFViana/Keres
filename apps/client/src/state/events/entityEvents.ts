@@ -1,4 +1,4 @@
-import type { CommentEntityType, FavoriteEntityType } from '@keres/shared';
+import type { CommentEntityType, FavoriteEntityType, NewsPostReactionSummary } from '@keres/shared';
 
 /**
  * Every event the global `entityEventEmitter` can carry, with the arguments each one is emitted with.
@@ -68,8 +68,14 @@ export interface StoryDataChange {
   source?: string;
 }
 
-/** Announced (with the server id) when a post on that server was published or reacted to. */
+/** Announced (with the server id) when a post on that server was published. */
 export const NEWS_CHANGED = 'news_changed';
+
+/**
+ * Announced (with the server id, the post id and its fresh counts - `mine` stripped, so every watcher
+ * keeps its own) when somebody reacted to a post: the feed patches that one post, never re-reads.
+ */
+export const NEWS_REACTION_CHANGED = 'news_reaction_changed';
 
 /** The events that are not `<entity>_changed`, with their arguments. */
 export interface OtherEventPayloads {
@@ -97,8 +103,10 @@ export interface OtherEventPayloads {
   messages_changed: [serverId?: string];
   /** The payment state of a server changed. */
   payments_changed: [serverId: string];
-  /** News of a server changed (a post was published or reacted to): whoever shows the feed re-reads it. */
+  /** News of a server changed (a post was published): whoever shows the feed re-reads it. */
   news_changed: [serverId: string];
+  /** Somebody reacted to a post on a server: patch that post's counts, nothing else moving. */
+  news_reaction_changed: [serverId: string, postId: string, summary: NewsPostReactionSummary];
   /** The saved payment history of a server changed. */
   payment_history_changed: [serverId: string];
   /** Story invitations were sent, answered or withdrawn. */

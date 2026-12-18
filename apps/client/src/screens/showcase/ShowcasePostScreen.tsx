@@ -19,7 +19,12 @@ import { showcaseApiService, showcasePostMediaUrl } from '@/src/services/api/Sho
 import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
+import {
+  useEntityEventSubscriptions,
+  type EntityEventSubscription,
+} from '@/src/hooks/lists/useEntityRefreshLifecycle';
 import { useLoadedResource } from '@/src/hooks/lists/useLoadedResource';
+import { NEWS_REACTION_CHANGED } from '@/src/state/events/entityEvents';
 import { useShowcaseSource } from './useShowcaseSource';
 
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcasePostDetail'>;
@@ -58,6 +63,30 @@ const ShowcasePostScreen = () => {
     summary: NewsPostReactionSummary;
   } | null>(null);
   const summary = reacted && reacted.postId === postId ? reacted.summary : post?.reactions;
+
+  // Somebody else's reaction on this post patches its counts in place; this viewer's own `mine`
+  // (kept in `reacted` from the answer to their tap) survives the patch.
+  const sourceServerId = source?.kind === 'server' ? source.server.id : null;
+  const subscriptions = useMemo<EntityEventSubscription[]>(
+    () => [
+      {
+        event: NEWS_REACTION_CHANGED,
+        listener: (
+          changedServerId: string,
+          changedPostId: string,
+          changedSummary: NewsPostReactionSummary,
+        ) => {
+          if (changedServerId !== sourceServerId || changedPostId !== postId || !summary) return;
+          setReacted({
+            postId,
+            summary: { ...changedSummary, mine: changedSummary.mine ?? summary.mine },
+          });
+        },
+      },
+    ],
+    [postId, sourceServerId, summary],
+  );
+  useEntityEventSubscriptions(subscriptions);
 
   if (missing) {
     return <ScreenError message={t('server_not_found')} onGoBack={() => navigation.goBack()} />;

@@ -84,24 +84,37 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
       ]}
     >
       <View style={styles.byline}>
-        {post.kind === 'official' ? (
-          <Text style={[styles.badge, { color: colors.primary, borderColor: colors.primary }]}>
-            {t('news_admin_badge')}
+        <View style={styles.bylineLeft}>
+          {post.kind === 'official' ? (
+            <Text style={[styles.badge, { color: colors.primary, borderColor: colors.primary }]}>
+              {t('news_admin_badge')}
+            </Text>
+          ) : null}
+          <Text style={[styles.authorName, { color: colors.text }]} numberOfLines={1}>
+            {post.author.username}
           </Text>
-        ) : null}
-        <Text style={[styles.bylineText, { color: colors.textSecondary }]} numberOfLines={1}>
-          {`${post.author.username}#${post.author.tag} · ${date}${serverName ? ` · ${serverName}` : ''}`}
-        </Text>
-        {post.isEdited ? (
-          <Text style={[styles.bylineText, { color: colors.textSecondary }]}>
-            {t('news_edited')}
+          <Text style={[styles.bylineText, { color: colors.textSecondary }]} numberOfLines={1}>
+            {`#${post.author.tag}`}
           </Text>
-        ) : null}
-        {post.isNsfw ? (
-          <Text style={[styles.badge, { color: colors.error, borderColor: colors.error }]}>
-            {t('showcase_adults_only')}
-          </Text>
-        ) : null}
+          {serverName ? (
+            <Text style={[styles.bylineText, { color: colors.textSecondary }]} numberOfLines={1}>
+              {serverName}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.bylineRight}>
+          {post.isNsfw ? (
+            <Text style={[styles.badge, { color: colors.error, borderColor: colors.error }]}>
+              {t('showcase_adults_only')}
+            </Text>
+          ) : null}
+          {post.isEdited ? (
+            <Text style={[styles.bylineText, { color: colors.textSecondary }]}>
+              {t('news_edited')}
+            </Text>
+          ) : null}
+          <Text style={[styles.bylineText, { color: colors.textSecondary }]}>{date}</Text>
+        </View>
       </View>
       <Text style={[styles.title, { color: colors.text }]} numberOfLines={3}>
         {post.title}
@@ -156,7 +169,16 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   byline: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  bylineLeft: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  bylineRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginLeft: 'auto',
+  },
   bylineText: { fontSize: 13 },
+  authorName: { fontSize: 14, fontWeight: '600' },
   title: { fontSize: 20, fontWeight: 'bold', lineHeight: 26 },
   excerpt: { fontSize: 14, lineHeight: 20 },
   cover: { width: '100%', height: 150, borderRadius: 8, marginTop: 6 },

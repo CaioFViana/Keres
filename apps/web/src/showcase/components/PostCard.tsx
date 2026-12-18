@@ -99,13 +99,23 @@ export function PostCard({
         </div>
       )}
       <div className="entry-body">
-        <h3 className="entry-title">
-          <Link to={detailPath}>{post.title}</Link>
-          {post.isNsfw && <span className="badge badge-adult">+18</span>}
+        <div className="post-meta">
           {post.kind === 'official' && (
             <span className="badge badge-admin">{t('post.adminBadge')}</span>
           )}
-          {post.isEdited && <span className="badge">{t('post.edited')}</span>}
+          <Link to={authorPath(post.author.username)} className="owner post-owner">
+            <OwnerAvatar owner={post.author} size={24} />
+            <span className="post-author-name">{post.author.username}</span>
+            <span className="post-author-tag">#{post.author.tag}</span>
+          </Link>
+          <span className="post-meta-right">
+            {post.isNsfw && <span className="badge badge-adult">+18</span>}
+            {post.isEdited && <span className="muted">{t('post.edited')}</span>}
+            <span className="muted">{date}</span>
+          </span>
+        </div>
+        <h3 className="entry-title">
+          <Link to={detailPath}>{post.title}</Link>
         </h3>
         <p className="story-card-desc">{post.excerpt}</p>
         {post.referencedStory && (
@@ -120,14 +130,6 @@ export function PostCard({
             )}
           </p>
         )}
-        <div className="entry-badges">
-          <Link to={authorPath(post.author.username)} className="owner">
-            <OwnerAvatar owner={post.author} size={24} />
-            <span className="owner-name">{post.author.username}</span>
-            <span className="owner-tag">#{post.author.tag}</span>
-          </Link>
-          <span className="muted">{date}</span>
-        </div>
         <ReactionBar postId={post.id} summary={post.reactions} onReact={onReact} />
       </div>
     </article>

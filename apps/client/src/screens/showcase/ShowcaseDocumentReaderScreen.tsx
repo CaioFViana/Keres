@@ -1,4 +1,4 @@
-import type { StoryDocument, TextSpeed } from '@keres/shared';
+import type { TextSpeed } from '@keres/shared';
 import { TEXT_SPEEDS } from '@keres/shared';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -31,6 +31,7 @@ import {
   loadDocumentPlace,
   saveDocumentPlace,
 } from '@/src/services/showcase/storyDocumentReader';
+import { LinearStoryDocument } from './LinearStoryDocument';
 import { useShowcaseSource } from './useShowcaseSource';
 import { useStoryDocumentReader } from './useStoryDocumentReader';
 
@@ -46,75 +47,8 @@ const SPEED_LABEL_KEYS: Record<TextSpeed, string> = {
   slow: 'reader_speed_slow',
 };
 
-/** Full linear reading: chapters and scenes in order, all text shown. */
-function LinearDocument({
-  document,
-  mediaUriById,
-  onSceneLayout,
-}: {
-  document: StoryDocument;
-  mediaUriById: Readonly<Record<string, string>>;
-  onSceneLayout?: (sceneId: string, chapterId: string | null, y: number) => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const sections = useMemo(() => {
-    const chaptersById = new Map(document.chapters.map((chapter) => [chapter.id, chapter]));
-    const out: {
-      scene: StoryDocument['scenes'][number];
-      chapterName: string | null;
-      chapterId: string | null;
-    }[] = [];
-    let lastChapterId: string | null = null;
-    for (const scene of document.scenes) {
-      const chapterChanged = scene.chapterId !== lastChapterId;
-      lastChapterId = scene.chapterId;
-      const chapter = scene.chapterId ? chaptersById.get(scene.chapterId) : undefined;
-      out.push({
-        scene,
-        chapterName: chapterChanged && chapter ? chapter.name : null,
-        chapterId: scene.chapterId ?? null,
-      });
-    }
-    return out;
-  }, [document]);
-  return (
-    <View>
-      <Text style={styles.title} accessibilityRole="header">
-        {document.title}
-      </Text>
-      {document.author ? <Text style={styles.byline}>{document.author}</Text> : null}
-      {sections.map(({ scene, chapterName, chapterId }, index) => (
-        <View
-          key={scene.id}
-          onLayout={
-            onSceneLayout
-              ? (event) => onSceneLayout(scene.id, chapterId, event.nativeEvent.layout.y)
-              : undefined
-          }
-        >
-          {chapterName ? (
-            <View style={[styles.chapterBreak, index === 0 ? styles.chapterBreakFirst : null]}>
-              <View style={styles.chapterRule} />
-              <Text style={styles.chapter} accessibilityRole="header">
-                {chapterName}
-              </Text>
-            </View>
-          ) : null}
-          {scene.name && document.showSceneNames !== false ? (
-            <Text style={styles.sceneName}>{scene.name}</Text>
-          ) : null}
-          <DocumentSceneBlocks
-            blocks={scene.blocks}
-            mediaUriById={mediaUriById}
-            visibleChars={null}
-          />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** A compiled story document being read inside the app: linear scroll or branching play. */
+{
+} /** A compiled story document being read inside the app: linear scroll or branching play. */
 const ShowcaseDocumentReaderScreen = () => {
   useBackButtonHandler({ showWebBackButton: true });
   const { t } = useTranslation();
@@ -142,10 +76,7 @@ const ShowcaseDocumentReaderScreen = () => {
   );
   const reveal = useTextReveal(currentText, reader.speed);
 
-  useScreenHeader({
-    target: 'parent',
-    title: document?.title ?? t('showcase_document_title'),
-  });
+  // The header is set below, once the bookmark actions exist.
 
   // The linear bookmark: where this reading left off, kept on this device only.
   // Saving tracks the scroll (debounced, flushed on the way out) and is also one tap
@@ -160,6 +91,7 @@ const ShowcaseDocumentReaderScreen = () => {
   const [savedPlace, setSavedPlace] = useState<DocumentPlace | null>(null);
   const [resumeDismissed, setResumeDismissed] = useState(false);
   const [markedNow, setMarkedNow] = useState(false);
+  const [readingProgress, setReadingProgress] = useState(0);
   const markedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const savePlaceForOffset = useCallback(
@@ -231,12 +163,29 @@ const ShowcaseDocumentReaderScreen = () => {
     void saveDocumentPlace(storyId, publicationId, { fraction: 0, sceneId: null, chapterId: null });
   }, [storyId, publicationId]);
 
+  useScreenHeader({
+    target: 'parent',
+    title: document?.title ?? t('showcase_document_title'),
+    actions: [
+      {
+        id: 'reader-mark-place',
+        icon: markedNow ? 'bookmark' : 'bookmark-outline',
+        label: markedNow ? t('reader_place_marked') : t('reader_mark_place'),
+        active: markedNow,
+        visible: isLinear,
+        onPress: markNow,
+      },
+    ],
+  });
+
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!isLinear) return;
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
     contentHeightRef.current = contentSize.height;
     viewportHeightRef.current = layoutMeasurement.height;
     latestOffsetRef.current = contentOffset.y;
+    const span = contentSize.height - layoutMeasurement.height;
+    setReadingProgress(span > 0 ? Math.min(1, Math.max(0, contentOffset.y / span)) : 0);
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       saveTimerRef.current = null;
@@ -437,7 +386,7 @@ const ShowcaseDocumentReaderScreen = () => {
         </View>
       )
     ) : (
-      <LinearDocument
+      <LinearStoryDocument
         document={document}
         mediaUriById={mediaUriById}
         onSceneLayout={handleSceneLayout}
@@ -469,45 +418,45 @@ const ShowcaseDocumentReaderScreen = () => {
       <Text style={styles.resumeTitle}>{t('reader_continue_from')}</Text>
       {savedPlaceLabel ? <Text style={styles.resumeSub}>{savedPlaceLabel}</Text> : null}
       <View style={styles.panelRow}>
-        <Button onPress={continueFromSaved}>{t('reader_continue')}</Button>
-        <Button variant="secondary" onPress={startOver}>
+        <Button icon="arrow-forward-outline" onPress={continueFromSaved}>
+          {t('reader_continue')}
+        </Button>
+        <Button variant="secondary" icon="refresh-outline" onPress={startOver}>
           {t('reader_restart')}
         </Button>
       </View>
     </View>
   ) : null;
 
-  const placeBar = isLinear ? (
-    <View style={styles.placeBar}>
-      <Button variant="secondary" onPress={markNow}>
-        {markedNow ? t('reader_place_marked') : t('reader_mark_place')}
-      </Button>
-    </View>
-  ) : null;
-
   return (
-    <ScrollView
-      ref={scrollViewRef}
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      onLayout={(event) => {
-        viewportHeightRef.current = event.nativeEvent.layout.height;
-      }}
-      onContentSizeChange={(_width, height) => {
-        contentHeightRef.current = height;
-      }}
-      onScroll={handleScroll}
-      scrollEventThrottle={250}
-    >
-      {resumeBanner}
-      {placeBar}
-      {branchingBody}
-      {branchingBar}
-      {speedPanel}
-      {pathPanel}
-      {inventoryPanel}
-      {savesPanel}
-    </ScrollView>
+    <>
+      {isLinear ? (
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${Math.round(readingProgress * 100)}%` }]} />
+        </View>
+      ) : null}
+      <ScrollView
+        ref={scrollViewRef}
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        onLayout={(event) => {
+          viewportHeightRef.current = event.nativeEvent.layout.height;
+        }}
+        onContentSizeChange={(_width, height) => {
+          contentHeightRef.current = height;
+        }}
+        onScroll={handleScroll}
+        scrollEventThrottle={250}
+      >
+        {resumeBanner}
+        {branchingBody}
+        {branchingBar}
+        {speedPanel}
+        {pathPanel}
+        {inventoryPanel}
+        {savesPanel}
+      </ScrollView>
+    </>
   );
 };
 
@@ -529,24 +478,6 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: space.lg,
     },
     prompt: { ...typography.body, color: colors.text, textAlign: 'center', marginBottom: space.lg },
-    chapterBreak: {
-      alignItems: 'center',
-      marginTop: space.xl * 2,
-      marginBottom: space.md,
-    },
-    chapterBreakFirst: { marginTop: space.lg },
-    chapterRule: {
-      width: 64,
-      height: 2,
-      backgroundColor: colors.textSecondary,
-      opacity: 0.45,
-      marginBottom: space.lg,
-    },
-    chapter: {
-      ...typography.title,
-      color: colors.text,
-      textAlign: 'center',
-    },
     sceneName: {
       ...typography.label,
       color: colors.textSecondary,
@@ -564,7 +495,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     resumeTitle: { ...typography.label, color: colors.text },
     resumeSub: { ...typography.body, color: colors.textSecondary, marginBottom: space.xs },
-    placeBar: { flexDirection: 'row', marginBottom: space.md },
+    progressTrack: { height: 3, backgroundColor: colors.border },
+    progressFill: { height: '100%', backgroundColor: colors.primary },
     choices: { gap: space.sm, marginTop: space.lg },
     theEnd: {
       ...typography.label,

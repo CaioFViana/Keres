@@ -14,9 +14,13 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   status: vi.fn(),
   upload: vi.fn(),
+  storyList: vi.fn(),
 }));
 
 vi.mock('@/api/NewsPostsApiService', () => ({ NewsPostsApiService: mocks }));
+vi.mock('@/api/AdminStoryApiService', () => ({
+  AdminStoryApiService: { list: (...args: unknown[]) => mocks.storyList(...args) },
+}));
 
 const author = (username: string, isAdmin: boolean) => ({
   username,
@@ -139,6 +143,24 @@ beforeEach(() => {
   mocks.setHidden.mockResolvedValue(post({}));
   mocks.remove.mockResolvedValue(undefined);
   mocks.upload.mockResolvedValue(undefined);
+  mocks.storyList.mockResolvedValue({
+    items: [
+      {
+        id: 'story-9',
+        title: 'Falls',
+        isNsfw: false,
+        isDeleted: false,
+        updatedAt: '2026-10-01T10:00:00.000Z',
+        ownerUserId: 'user-ana',
+        ownerUsername: 'ana',
+        ownerTag: '0042',
+        ownerDeleted: false,
+      },
+    ],
+    total: 1,
+    page: 1,
+    pageSize: 10,
+  });
   vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
 });
 
@@ -353,7 +375,25 @@ describe('admin News and Timeline page', () => {
 
     await changeInput(fieldByLabel<HTMLInputElement>(form, 'Title'), 'Release day');
     await changeInput(fieldByLabel<HTMLTextAreaElement>(form, 'Body'), 'It is out.');
-    await changeInput(fieldByLabel<HTMLInputElement>(form, 'Referenced story id'), ' story-9 ');
+    // The referenced story is picked by searching its title/@owner, never by pasting an id.
+    const searchInput = form.querySelector<HTMLInputElement>(
+      'input[placeholder="Search by title or @owner"]',
+    )!;
+    await changeInput(searchInput, 'fal');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await flush();
+    expect(mocks.storyList).toHaveBeenCalledWith(
+      expect.objectContaining({ search: 'fal', page: 1 }),
+    );
+    const option = buttonByText(form, 'Falls (@ana#0042)')!;
+    expect(option).not.toBeNull();
+    await act(async () => {
+      option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    await flush();
+    expect(form.textContent).toContain('Falls (@ana#0042)');
     await click(fieldByLabel<HTMLInputElement>(form, 'Adults only'));
 
     await submit(form);
@@ -442,7 +482,8 @@ describe('admin News and Timeline page', () => {
     const form = view.container.querySelector<HTMLFormElement>('.modal form')!;
     expect(view.container.querySelector('.modal h3')?.textContent).toBe('Edit official post');
     expect(fieldByLabel<HTMLInputElement>(form, 'Title').value).toBe('Launch notes');
-    expect(fieldByLabel<HTMLInputElement>(form, 'Referenced story id').value).toBe('story-1');
+    // The already-referenced story shows by its title, its id nowhere in the field.
+    expect(form.textContent).toContain('My story');
     expect(form.textContent).toContain('image/png');
 
     const captions = form.querySelectorAll<HTMLInputElement>('input[placeholder="Caption"]');
@@ -474,14 +515,14 @@ describe('admin News and Timeline page', () => {
     await view.unmount();
   });
 
-  it('clears a marked story back to no reference when its field is emptied', async () => {
+  it('clears a marked story back to no reference with its clear button', async () => {
     const view = await render(<NewsPage />);
     await flush();
 
     await click(buttonIn(rowsOf(view.container)[0], 'Edit')!);
     await flush();
     const form = view.container.querySelector<HTMLFormElement>('.modal form')!;
-    await changeInput(fieldByLabel<HTMLInputElement>(form, 'Referenced story id'), '');
+    await click(form.querySelector<HTMLButtonElement>('button[aria-label="No referenced story"]')!);
 
     await submit(form);
     await flush();

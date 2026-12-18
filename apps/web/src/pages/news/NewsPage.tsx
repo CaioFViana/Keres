@@ -8,6 +8,7 @@ import type {
   NewsPostStatus,
   NewsPostWriteInput,
 } from '@keres/shared';
+import { StorySearchSelect } from './StorySearchSelect';
 import { NewsPostsApiService } from '@/api/NewsPostsApiService';
 import { Modal } from '@/components/Modal';
 import { Pagination } from '@/components/Pagination';
@@ -69,6 +70,8 @@ export function NewsPage() {
   // `new` opens an empty official draft; any other value is the post being edited.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  // The referenced story's title as loaded for editing, until a fresh pick replaces it.
+  const [referencedLabel, setReferencedLabel] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState<AdminNewsPost | null>(null);
 
   const filters = useMemo(
@@ -98,12 +101,14 @@ export function NewsPage() {
   const startNew = () => {
     setError(null);
     setEditingId('new');
+    setReferencedLabel(null);
     setForm(emptyForm());
   };
 
   const startEdit = (post: AdminNewsPost) => {
     setError(null);
     setEditingId(post.id);
+    setReferencedLabel(post.referencedStoryTitle);
     setForm({
       title: post.title,
       body: post.body,
@@ -116,6 +121,7 @@ export function NewsPage() {
 
   const cancel = () => {
     setEditingId(null);
+    setReferencedLabel(null);
     setForm(emptyForm());
   };
 
@@ -408,14 +414,12 @@ export function NewsPage() {
             </label>
             <label>
               {t('news.fieldStory')} <span className="hint">{t('news.fieldStoryHint')}</span>
-              <input
-                value={form.referencedStoryId ?? ''}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    referencedStoryId:
-                      event.target.value.trim() === '' ? null : event.target.value.trim(),
-                  }))
+              <StorySearchSelect
+                value={form.referencedStoryId ?? null}
+                initialLabel={referencedLabel}
+                disabled={saving}
+                onChange={(storyId) =>
+                  setForm((current) => ({ ...current, referencedStoryId: storyId }))
                 }
               />
             </label>

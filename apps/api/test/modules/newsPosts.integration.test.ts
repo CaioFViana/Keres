@@ -397,6 +397,8 @@ describe('post media', () => {
     const bytes = await request('GET', `/public/news-posts/${own.id}/media/${PNG_HASH}`);
     expect(bytes.status).toBe(200);
     expect(bytes.headers.get('content-type')).toBe('image/png');
+    // Another-origin app clients under COEP may only embed an image carrying CORP.
+    expect(bytes.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
   });
 
   it('refuses a hash the post does not declare', async () => {

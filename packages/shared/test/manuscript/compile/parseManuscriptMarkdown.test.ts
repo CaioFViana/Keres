@@ -196,9 +196,9 @@ describe('stripManuscriptMarkers', () => {
   it('removes whole-line separators but keeps dialogue dashes', () => {
     expect(stripManuscriptMarkers('Before\n\n---\n\nAfter')).toBe('Before\n\n\n\nAfter');
     expect(stripManuscriptMarkers('***')).toBe('');
-    // A hyphen marker starts a list item (like the editor's `- ` trigger), so
-    // only it strips; em-dash dialogue stays literal.
-    expect(stripManuscriptMarkers('- A list item')).toBe('A list item');
+    // Lists are `-- ` only: a lone `- ` is dialogue prose and stays literal.
+    expect(stripManuscriptMarkers('-- A list item')).toBe('A list item');
+    expect(stripManuscriptMarkers('- Fala, disse ela.')).toBe('- Fala, disse ela.');
     expect(stripManuscriptMarkers('— Not a list, dialogue')).toBe('— Not a list, dialogue');
   });
 
@@ -224,7 +224,7 @@ describe('stripManuscriptMarkers', () => {
 
 describe('parseManuscriptMarkdown lists', () => {
   it('reads bullet and ordered items with their marks', () => {
-    const blocks = parseManuscriptMarkdown('- **bold** move\n\n3. third *step*');
+    const blocks = parseManuscriptMarkdown('-- **bold** move\n\n3. third *step*');
 
     expect(blocks).toHaveLength(2);
     expect(blocks[0]).toMatchObject({ kind: 'bullet' });
@@ -233,7 +233,7 @@ describe('parseManuscriptMarkdown lists', () => {
   });
 
   it('splits items sharing one chunk without blank lines', () => {
-    const blocks = parseManuscriptMarkdown('Intro\n\n- one\n- two\n\nOutro');
+    const blocks = parseManuscriptMarkdown('Intro\n\n-- one\n-- two\n\nOutro');
 
     expect(blocks.map((block) => block.kind)).toEqual([
       'paragraph',
@@ -253,10 +253,11 @@ describe('parseManuscriptMarkdown lists', () => {
   });
 
   it('strips list markers like any other marker', () => {
-    expect(stripManuscriptMarkers('- hello')).toBe('hello');
+    expect(stripManuscriptMarkers('-- hello')).toBe('hello');
+    expect(stripManuscriptMarkers('- hello')).toBe('- hello');
     expect(stripManuscriptMarkers('4. hello')).toBe('hello');
     expect(stripManuscriptMarkers('\\- hello')).toBe('- hello');
-    expect(stripManuscriptMarkers('- **bold** move')).toBe('bold move');
+    expect(stripManuscriptMarkers('-- **bold** move')).toBe('bold move');
   });
 });
 

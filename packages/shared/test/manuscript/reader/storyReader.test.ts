@@ -372,7 +372,7 @@ describe('reader lists', () => {
       storyType: 'branching',
       chapters: [],
       scenes: [
-        scene('a', 'Hall', 1, 'You pack:\n\n- rope\n- **torch**\n\n1. light it\n2. wait', {
+        scene('a', 'Hall', 1, 'You pack:\n\n-- rope\n-- **torch**\n\n1. light it\n2. wait', {
           isStart: true,
         }),
       ],
@@ -393,7 +393,7 @@ describe('reader lists', () => {
       storyTitle: 'Packed',
       storyType: 'linear',
       chapters: [{ id: 'ch', name: 'Arrival', index: 1, type: 'chapter' }],
-      scenes: [scene('a', 'Hall', 1, 'You pack:\n\n- rope\n- torch', { chapterId: 'ch' })],
+      scenes: [scene('a', 'Hall', 1, 'You pack:\n\n-- rope\n-- torch', { chapterId: 'ch' })],
       choices: [],
     };
     const html = decode(compileStoryReader(input, READER_OPTIONS).bytes);

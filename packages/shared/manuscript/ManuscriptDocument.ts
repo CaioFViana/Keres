@@ -128,27 +128,32 @@ export function clampListIndex(index: number): number {
   return Math.min(9999, Math.max(1, Math.floor(index)));
 }
 
-/** A stored marker backslash-escaped, so it reads as literal prose. */
-const LIST_ESCAPE_PATTERN = /^ {0,3}\\(- |\d{1,9}\. )/;
+/**
+ * The bullet marker is `--`, never a bare `-`: dialogue lines start with a single
+ * dash (`- Fala`), and a list marker there made every spoken line a bullet. A lone
+ * `- ` is prose; only `-- ` opens an item.
+ */
+/** A stored marker backslash-escaped, so it reads as literal prose (`\-- x`, legacy `\- x`). */
+const LIST_ESCAPE_PATTERN = /^ {0,3}\\(-- |\d{1,9}\. |- )/;
 
-/** Drops one escape backslash, keeping any indent: `  \- x` reads as `  - x`. */
+/** Drops one escape backslash, keeping any indent: `  \-- x` reads as `  -- x`. */
 export function unescapeListMarker(line: string): string {
-  return line.replace(/^(\s{0,3})\\(- |\d{1,9}\. )/, '$1$2');
+  return line.replace(/^(\s{0,3})\\(-- |\d{1,9}\. |- )/, '$1$2');
 }
 
-/** Strips one list marker for reader-visible text (`- x` reads as `x`). */
+/** Strips one list marker for reader-visible text (`-- x` reads as `x`). */
 export function stripListMarker(line: string): string {
   if (LIST_ESCAPE_PATTERN.test(line)) return unescapeListMarker(line);
-  return line.replace(/^ {0,3}(?:- |\d{1,9}\. )/, '');
+  return line.replace(/^ {0,3}(?:-- |\d{1,9}\. )/, '');
 }
 
-/** Whether this raw line opens a list item (and which kind). A bare `-` or `1.` is an empty item. */
+/** Whether this raw line opens a list item (and which kind). A bare `--` or `1.` is an empty item. */
 function listMarkerOf(
   line: string,
 ): { kind: 'bullet' } | { kind: 'ordered'; index: number } | null {
   if (LIST_ESCAPE_PATTERN.test(line)) return null;
-  if (/^ {0,3}- ?$/.test(line)) return { kind: 'bullet' };
-  const bullet = line.match(/^ {0,3}- (.*)$/);
+  if (/^ {0,3}-- ?$/.test(line)) return { kind: 'bullet' };
+  const bullet = line.match(/^ {0,3}-- (.*)$/);
   if (bullet) return { kind: 'bullet' };
   const bareOrdered = line.match(/^ {0,3}(\d{1,9})\.$/);
   if (bareOrdered) return { kind: 'ordered', index: clampListIndex(Number(bareOrdered[1])) };
@@ -364,9 +369,9 @@ function paragraphFromLines(lines: string[]): ManuscriptBlock {
 }
 
 function listItemRest(line: string): string {
-  const withContent = line.match(/^ {0,3}(?:- |\d{1,9}\. )(.*)$/);
+  const withContent = line.match(/^ {0,3}(?:-- |\d{1,9}\. )(.*)$/);
   if (withContent) return withContent[1];
-  if (/^ {0,3}(?:-|\d{1,9}\.)$/.test(line)) return '';
+  if (/^ {0,3}(?:--|\d{1,9}\.)$/.test(line)) return '';
   return line;
 }
 
@@ -487,7 +492,7 @@ function emitLine(segments: LineSegment[]): string {
 function escapeParagraphLine(line: string, isFirst: boolean): string {
   let out = line;
   if (isFirst && LEADING_HASH_PATTERN.test(out)) out = `\\${out}`;
-  out = out.replace(/^(\s{0,3})(- |\d{1,9}\. )/, '$1\\$2');
+  out = out.replace(/^(\s{0,3})(-- |\d{1,9}\. )/, '$1\\$2');
   return out;
 }
 
@@ -504,8 +509,8 @@ function emitBlock(block: ManuscriptBlock): string {
   // space so the marker can never leak onto its own line.
   if (block.kind === 'bullet' || block.kind === 'ordered') {
     const text = lines.map(emitLine).join(' ').replace(/\s+/g, ' ').trim();
-    if (text === '') return block.kind === 'bullet' ? '-' : `${block.index}.`;
-    return block.kind === 'bullet' ? `- ${text}` : `${clampListIndex(block.index)}. ${text}`;
+    if (text === '') return block.kind === 'bullet' ? '--' : `${block.index}.`;
+    return block.kind === 'bullet' ? `-- ${text}` : `${clampListIndex(block.index)}. ${text}`;
   }
   return lines
     .map(emitLine)

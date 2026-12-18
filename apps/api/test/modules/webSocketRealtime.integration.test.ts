@@ -4,6 +4,7 @@ import {
   assertRealtimeTicket,
   closeRealtimeEvents,
   createWebSocketTicket,
+  emitNewsChanged,
   handleRealtimeEventMessage,
   hasValidRealtimeTicket,
   openRealtimeEvents,
@@ -68,6 +69,26 @@ describe('realtime sessions over a real database', () => {
     } finally {
       closeRealtimeEvents(socket);
     }
+  });
+
+  it('broadcasts a news changed nudge to every open socket, and stops at close', async () => {
+    const bia = await registerUser('bia');
+    const anaSocket = fakeSocket();
+    const biaSocket = fakeSocket();
+    await openRealtimeEvents(anaSocket, createWebSocketTicket(payload(ana)));
+    await openRealtimeEvents(biaSocket, createWebSocketTicket(payload(bia)));
+    try {
+      emitNewsChanged();
+      expect(anaSocket.send).toHaveBeenCalledWith(expect.stringContaining('"type":"news.changed"'));
+      expect(biaSocket.send).toHaveBeenCalledWith(expect.stringContaining('"type":"news.changed"'));
+    } finally {
+      closeRealtimeEvents(anaSocket);
+      closeRealtimeEvents(biaSocket);
+    }
+
+    anaSocket.send.mockClear();
+    emitNewsChanged();
+    expect(anaSocket.send).not.toHaveBeenCalledWith(expect.stringContaining('news.changed'));
   });
 
   it('opens a stranger with no story subscriptions', async () => {

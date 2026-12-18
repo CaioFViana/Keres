@@ -10,8 +10,8 @@ import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { db } from '@/db';
 import { newsPostAttachments, newsPosts, stories, users } from '@/db/schema';
+import { emitNewsChanged } from '@/modules/web-socket/webSocket.route';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
-
 import {
   tierEnforcementService,
   TierLimitExceededError,
@@ -256,6 +256,8 @@ export class NewsPostWriteService {
         .where(eq(newsPosts.id, id));
       await tierEnforcementService.recordNewsPostPublication(tx, userId, id, now);
     });
+    // A published post is news to every feed watching: nudge them to re-read.
+    emitNewsChanged();
     return this.getOwn(userId, id);
   }
 
@@ -277,6 +279,7 @@ export class NewsPostWriteService {
       .update(newsPosts)
       .set({ status: 'published', publishedAt: now, updatedAt: now })
       .where(eq(newsPosts.id, id));
+    emitNewsChanged();
     return this.getAdmin(id);
   }
 

@@ -24,6 +24,8 @@ const realtimeSessions = new RealtimeSessionService({
 export const createWebSocketTicket = (user: JWTPayload) => realtimeSessions.createTicket(user);
 export const emitUserEvent = (userId: string, event: RealtimeEvent) =>
   realtimeSessions.emitUserEvent(userId, event);
+/** News is public: a post's publication or reaction nudges every connected client, not one user's. */
+export const emitNewsChanged = () => realtimeSessions.broadcastNewsChanged();
 
 /**
  * Testable seam over the module's session registry. No ws upgrade exists in-process

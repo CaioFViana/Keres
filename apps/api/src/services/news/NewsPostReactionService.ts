@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { db } from '@/db';
 import { postReactions } from '@/db/schema';
+import { emitNewsChanged } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
 import { emptyReactionSummary } from './newsPostShapes';
 import { newsPostReadService } from './NewsPostReadService';
@@ -44,10 +45,12 @@ export class NewsPostReactionService {
         updatedAt: new Date(),
       });
     }
-    return (
+    const summary =
       (await newsPostReadService.reactionSummaries([postId], userId)).get(postId) ??
-      emptyReactionSummary()
-    );
+      emptyReactionSummary();
+    // Whoever is watching the feed re-reads it; a client that is not looking ignores the nudge.
+    emitNewsChanged();
+    return summary;
   }
 }
 

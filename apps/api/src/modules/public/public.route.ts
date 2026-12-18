@@ -314,6 +314,8 @@ export const publicRoutes = new Elysia()
             throw new AppError(404, 'Not found.');
           }
           set.headers['content-type'] = cover.mimeType;
+          // Another-origin app clients under COEP may only embed a public image carrying CORP.
+          set.headers['cross-origin-resource-policy'] = 'cross-origin';
           set.headers['x-content-type-options'] = 'nosniff';
           // A cover can change; an adults-only story's is not for a shared cache.
           set.headers['cache-control'] = (await showcaseService.isNsfwStory(params.storyId))

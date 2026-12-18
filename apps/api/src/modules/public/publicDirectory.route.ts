@@ -111,6 +111,8 @@ export const publicDirectoryRoutes = new Elysia()
         throw new AppError(404, 'Not found.');
       }
       set.headers['content-type'] = cover.mimeType;
+      // Another-origin app clients under COEP may only embed a public image carrying CORP.
+      set.headers['cross-origin-resource-policy'] = 'cross-origin';
       set.headers['x-content-type-options'] = 'nosniff';
       set.headers['cache-control'] = (await showcaseService.isNsfwStory(params.storyId))
         ? 'private, max-age=300'

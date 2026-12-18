@@ -200,6 +200,9 @@ export const publicNewsRoutes = new Elysia()
         throw new AppError(404, 'Media content not available on this server.');
       }
       set.headers['content-type'] = blob.mimeType;
+      // The app client runs on another origin under COEP (the desktop shell, a dev host): without
+      // CORP its <img> loads of a public image are blocked wholesale.
+      set.headers['cross-origin-resource-policy'] = 'cross-origin';
       set.headers['x-content-type-options'] = 'nosniff';
       // A hash's content never changes; an adults-only post's image is not for a shared cache.
       set.headers['cache-control'] = includeNsfw

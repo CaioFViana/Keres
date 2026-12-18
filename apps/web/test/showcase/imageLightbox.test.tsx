@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { NewsPostAttachment, NewsPostSummary } from '@keres/shared';
 import { ShowcaseAuthProvider } from '@/showcase/auth/ShowcaseAuthProvider';
 import { PostCard, PostImage } from '@/showcase/components/PostCard';
@@ -71,6 +71,36 @@ describe('post image viewer', () => {
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await view.unmount();
+  });
+
+  it('closes only on a click outside the image, so a click on it cannot eat the zoom', async () => {
+    const view = await render(
+      <PostImage postId="post-1" attachment={attachment} isNsfw={false} alt="Cover" />,
+    );
+    await flush();
+    await click(view.container.querySelector('.post-image-trigger')!);
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    const img = dialog.querySelector('img')!;
+    vi.spyOn(img, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 200,
+      width: 200,
+      height: 200,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    // Inside the image: stays open (a double-click's first click lands here too).
+    await dispatch(dialog, new MouseEvent('click', { bubbles: true, clientX: 100, clientY: 100 }));
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+
+    // On the backdrop around it: closes.
+    await dispatch(dialog, new MouseEvent('click', { bubbles: true, clientX: 500, clientY: 500 }));
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     await view.unmount();
   });

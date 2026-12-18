@@ -362,7 +362,7 @@ describe('serializeDocumentToMarkdown', () => {
 
 describe('manuscript lists', () => {
   it('parses bullet and ordered items with inline marks', () => {
-    const doc = parseMarkdownToDocument('- **bold** move\n\n2. second *step UAE*');
+    const doc = parseMarkdownToDocument('-- **bold** move\n\n2. second *step UAE*');
 
     expect(doc.blocks).toHaveLength(2);
     expect(doc.blocks[0]).toMatchObject({ kind: 'bullet' });
@@ -385,7 +385,7 @@ describe('manuscript lists', () => {
   });
 
   it('reads a bare marker as an empty item', () => {
-    expect(parseMarkdownToDocument('-').blocks).toEqual([{ kind: 'bullet', spans: [] }]);
+    expect(parseMarkdownToDocument('--').blocks).toEqual([{ kind: 'bullet', spans: [] }]);
     expect(parseMarkdownToDocument('3.').blocks).toEqual([
       { kind: 'ordered', index: 3, spans: [] },
     ]);
@@ -394,25 +394,29 @@ describe('manuscript lists', () => {
   it('leaves star markers and marker-less dashes as paragraphs', () => {
     expect(parseMarkdownToDocument('* nope').blocks[0]).toMatchObject({ kind: 'paragraph' });
     expect(parseMarkdownToDocument('-nope').blocks[0]).toMatchObject({ kind: 'paragraph' });
+    expect(parseMarkdownToDocument('- Fala, disse ela.').blocks[0]).toMatchObject({
+      kind: 'paragraph',
+    });
     expect(parseMarkdownToDocument('1.nope').blocks[0]).toMatchObject({ kind: 'paragraph' });
   });
 
   it('escapes paragraphs that would otherwise read as lists', () => {
     const stored = serializeDocumentToMarkdown({
-      blocks: [paragraph('- literal'), paragraph('5. reasons')],
+      blocks: [paragraph('- literal'), paragraph('-- literal'), paragraph('5. reasons')],
     });
 
-    expect(stored).toBe('\\- literal\n\n\\5. reasons');
+    // A lone dash is dialogue prose and needs no escape; only `-- ` would read as a list.
+    expect(stored).toBe('- literal\n\n\\-- literal\n\n\\5. reasons');
     const doc = parseMarkdownToDocument(stored);
-    expect(doc.blocks.map((block) => block.kind)).toEqual(['paragraph', 'paragraph']);
-    expect(documentTextContent(doc)).toBe('- literal\n\n5. reasons');
+    expect(doc.blocks.map((block) => block.kind)).toEqual(['paragraph', 'paragraph', 'paragraph']);
+    expect(documentTextContent(doc)).toBe('- literal\n\n-- literal\n\n5. reasons');
   });
 
   it('round-trips mixed documents byte-identically', () => {
     const sources = [
-      'First.\n\n- one\n- two\n\n1. step one\n2. step two\n\nLast.',
-      '- **bold** item and *italic*\n\n10. tenth',
-      '\\- not a list',
+      'First.\n\n-- one\n-- two\n\n1. step one\n2. step two\n\nLast.',
+      '-- **bold** item and *italic*\n\n10. tenth',
+      '\\-- not a list',
     ];
     for (const source of sources) {
       expect(serializeDocumentToMarkdown(parseMarkdownToDocument(source))).toBe(source);
@@ -420,10 +424,11 @@ describe('manuscript lists', () => {
   });
 
   it('strips one marker for reader-visible text', () => {
-    expect(stripListMarker('- hello')).toBe('hello');
+    expect(stripListMarker('-- hello')).toBe('hello');
+    expect(stripListMarker('- hello')).toBe('- hello');
     expect(stripListMarker('12. hello')).toBe('hello');
     expect(stripListMarker('\\- hello')).toBe('- hello');
-    expect(stripMarkdownText('- **bold** move')).toBe('bold move');
+    expect(stripMarkdownText('-- **bold** move')).toBe('bold move');
   });
 });
 

@@ -159,7 +159,7 @@ describe('manuscript EPUB', () => {
     const listed = compileLinearManuscript({
       title: 'Lists',
       chapters: [makeChapter()],
-      scenes: [makeScene({ body: 'Intro.\n\n- one\n- two\n\n1. first\n2. second' })],
+      scenes: [makeScene({ body: 'Intro.\n\n-- one\n-- two\n\n1. first\n2. second' })],
       choices: [],
       includeLooseScenes: true,
       looseHeadingLabel: 'Appendix',

@@ -13,6 +13,11 @@ interface NewsPostRowProps {
   canReact: boolean;
   /** The server this post came from, in the byline, when the feed mixes servers. */
   serverName?: string;
+  /**
+   * Called when the cover itself is tapped, to view it in full screen. Absent: the cover is
+   * part of the row's own press and opens the post like the rest of the row does.
+   */
+  onCoverPress?: () => void;
   onPress: () => void;
   onReact?: (reaction: PostReaction) => void;
 }
@@ -41,6 +46,7 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   coverUrl,
   canReact,
   serverName,
+  onCoverPress,
   onPress,
   onReact,
 }) => {
@@ -49,6 +55,15 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   const [coverFailed, setCoverFailed] = useState(false);
   const date = usePostDate(post.publishedAt);
   const showCover = !!coverUrl && !coverFailed;
+  const coverImage = showCover ? (
+    <Image
+      source={{ uri: coverUrl }}
+      style={[styles.cover, { backgroundColor: colors.surface }]}
+      resizeMode="cover"
+      onError={() => setCoverFailed(true)}
+      testID={`news-cover-${post.id}`}
+    />
+  ) : null;
 
   return (
     <Pressable
@@ -88,15 +103,18 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
       <Text style={[styles.excerpt, { color: colors.textSecondary }]} numberOfLines={3}>
         {post.excerpt}
       </Text>
-      {showCover ? (
-        <Image
-          source={{ uri: coverUrl }}
-          style={[styles.cover, { backgroundColor: colors.surface }]}
-          resizeMode="cover"
-          onError={() => setCoverFailed(true)}
-          testID={`news-cover-${post.id}`}
-        />
-      ) : null}
+      {coverImage && onCoverPress ? (
+        <Pressable
+          onPress={onCoverPress}
+          accessibilityRole="button"
+          accessibilityLabel={t('news_view_image')}
+          testID={`news-cover-press-${post.id}`}
+        >
+          {coverImage}
+        </Pressable>
+      ) : (
+        coverImage
+      )}
       {post.referencedStory ? (
         <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={1}>
           {`${t('news_story')}: ${post.referencedStory.title}`}

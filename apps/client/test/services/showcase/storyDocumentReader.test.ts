@@ -2,10 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bytesToBase64 } from '@keres/shared';
 import { compileStoryDocument } from '@keres/shared/manuscript/export';
 import {
+  loadDocumentPlace,
   loadDocumentProgress,
   loadDocumentSaves,
   loadDocumentSpeed,
   loadStoryDocument,
+  saveDocumentPlace,
   saveDocumentProgress,
   saveDocumentSaves,
   saveDocumentSpeed,
@@ -168,6 +170,63 @@ describe('document progress', () => {
     jest.spyOn(AsyncStorage, 'setItem').mockRejectedValue(new Error('full'));
     await expect(
       saveDocumentProgress(storyId, publicationId, [{ s: 'a', c: null }]),
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe('document linear place', () => {
+  it('round-trips the saved place', async () => {
+    const { storyId, publicationId } = ids();
+    const place = { fraction: 0.42, sceneId: 's2', chapterId: 'ch1' };
+
+    await saveDocumentPlace(storyId, publicationId, place);
+
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      `keres:story-document:place:${storyId}:${publicationId}`,
+      JSON.stringify(place),
+    );
+    jest.spyOn(AsyncStorage, 'getItem').mockResolvedValue(JSON.stringify(place));
+    await expect(loadDocumentPlace(storyId, publicationId)).resolves.toEqual(place);
+  });
+
+  it('clamps the fraction and coerces non-string ids to null', async () => {
+    const { storyId, publicationId } = ids();
+    jest
+      .spyOn(AsyncStorage, 'getItem')
+      .mockResolvedValue(JSON.stringify({ fraction: 1.8, sceneId: 7, chapterId: 'ch' }));
+    await expect(loadDocumentPlace(storyId, publicationId)).resolves.toEqual({
+      fraction: 1,
+      sceneId: null,
+      chapterId: 'ch',
+    });
+
+    await saveDocumentPlace(storyId, publicationId, {
+      fraction: -0.5,
+      sceneId: null,
+      chapterId: null,
+    });
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      `keres:story-document:place:${storyId}:${publicationId}`,
+      JSON.stringify({ fraction: 0, sceneId: null, chapterId: null }),
+    );
+  });
+
+  it('returns null when nothing was saved, the fraction is not a number, or storage throws', async () => {
+    const { storyId, publicationId } = ids();
+    await expect(loadDocumentPlace(storyId, publicationId)).resolves.toBeNull();
+
+    jest.spyOn(AsyncStorage, 'getItem').mockResolvedValue(JSON.stringify({ fraction: 'half' }));
+    await expect(loadDocumentPlace(storyId, publicationId)).resolves.toBeNull();
+
+    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValue(new Error('down'));
+    await expect(loadDocumentPlace(storyId, publicationId)).resolves.toBeNull();
+  });
+
+  it('survives a failing save', async () => {
+    const { storyId, publicationId } = ids();
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValue(new Error('full'));
+    await expect(
+      saveDocumentPlace(storyId, publicationId, { fraction: 0.5, sceneId: 's', chapterId: null }),
     ).resolves.toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, ScrollView } from 'react-native';
 import type { StoryDocument } from '@keres/shared';
 import { compileStoryDocument } from '@keres/shared/manuscript/export';
 import ShowcaseDocumentReaderScreen from '@/src/screens/showcase/ShowcaseDocumentReaderScreen';
@@ -13,6 +13,8 @@ const mockLoadSpeed = jest.fn();
 const mockSaveProgress = jest.fn();
 const mockSaveSaves = jest.fn();
 const mockSaveSpeed = jest.fn();
+const mockLoadPlace = jest.fn();
+const mockSavePlace = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = {
   params: {
     storyId: 'S1',
@@ -80,6 +82,8 @@ jest.mock('@/src/services/showcase/storyDocumentReader', () => ({
   saveDocumentProgress: (...args: unknown[]) => mockSaveProgress(...args),
   saveDocumentSaves: (...args: unknown[]) => mockSaveSaves(...args),
   saveDocumentSpeed: (...args: unknown[]) => mockSaveSpeed(...args),
+  loadDocumentPlace: (...args: unknown[]) => mockLoadPlace(...args),
+  saveDocumentPlace: (...args: unknown[]) => mockSavePlace(...args),
 }));
 
 let branching: StoryDocument;
@@ -151,6 +155,8 @@ beforeEach(() => {
   mockSaveProgress.mockResolvedValue(undefined);
   mockSaveSaves.mockResolvedValue(undefined);
   mockSaveSpeed.mockResolvedValue(undefined);
+  mockLoadPlace.mockResolvedValue(null);
+  mockSavePlace.mockResolvedValue(undefined);
   mockSourceState.source = { kind: 'guest', origin: 'https://other.example' };
   mockSourceState.missing = false;
 });
@@ -272,6 +278,56 @@ describe('ShowcaseDocumentReaderScreen', () => {
     expect(view.getByText('Second')).toBeTruthy();
     expect(view.getByText('And then.')).toBeTruthy();
     expect(view.queryByText(linear.labels.back)).toBeNull();
+  });
+
+  const scrollViewOf = (view: Awaited<ReturnType<typeof render>>) =>
+    view.container.queryAll((node) => node.type === 'RCTScrollView')[0];
+
+  it('keeps the linear reading place as the reader scrolls', async () => {
+    mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
+
+    await fireEvent.scroll(scrollViewOf(view), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 500 },
+        contentSize: { width: 400, height: 2000 },
+        layoutMeasurement: { width: 400, height: 1000 },
+      },
+    });
+
+    await waitFor(
+      () =>
+        expect(mockSavePlace).toHaveBeenCalledWith('S1', 'P1', {
+          fraction: 0.5,
+          sceneId: null,
+          chapterId: null,
+        }),
+      { timeout: 3000 },
+    );
+  });
+
+  it('returns a linear reading to where it left off', async () => {
+    const scrollTo = jest
+      .spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo')
+      .mockImplementation(() => {});
+    mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
+    mockLoadPlace.mockResolvedValue({ fraction: 0.5, sceneId: null, chapterId: null });
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
+    await waitFor(() => expect(mockLoadPlace).toHaveBeenCalledWith('S1', 'P1'));
+
+    // The first scroll reports the real sizes the deferred restore was waiting for.
+    await fireEvent.scroll(scrollViewOf(view), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 0 },
+        contentSize: { width: 400, height: 2000 },
+        layoutMeasurement: { width: 400, height: 1000 },
+      },
+    });
+
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 500, animated: false }));
+    scrollTo.mockRestore();
   });
 
   it('shows download progress while loading', async () => {

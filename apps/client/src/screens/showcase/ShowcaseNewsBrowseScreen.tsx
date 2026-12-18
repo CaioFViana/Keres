@@ -109,6 +109,22 @@ const ShowcaseNewsBrowseScreen = () => {
     void markSeen();
   }, [markSeen]);
 
+  // The drawer probe may still be in flight when this screen mounts (a slow server): whatever
+  // official posts the feed itself has loaded are seen too, so the probe landing a moment later
+  // cannot resurrect the dot over news the person is reading right now.
+  const newestOfficialAt = useMemo(() => {
+    let newest: string | null = null;
+    for (const item of feed.items) {
+      if (item.post.kind === 'official' && (newest === null || item.post.publishedAt > newest)) {
+        newest = item.post.publishedAt;
+      }
+    }
+    return newest;
+  }, [feed.items]);
+  useEffect(() => {
+    if (newestOfficialAt) void markSeen(newestOfficialAt);
+  }, [markSeen, newestOfficialAt]);
+
   const sourceLabel = (source: ShowcaseSource): string =>
     source.kind === 'server' ? serverDisplayName(source.server, t) : source.origin;
 

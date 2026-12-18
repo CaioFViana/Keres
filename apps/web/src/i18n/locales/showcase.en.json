@@ -200,8 +200,10 @@
   },
   "post": {
     "adminBadge": "Admin",
+    "closeImage": "Close image viewer",
     "edited": "Edited",
     "editedOn": "Edited {{date}}",
+    "viewImage": "View image in full screen",
     "referencedStory": "Story",
     "reactions": "Reactions",
     "signInToReact": "Sign in to react",

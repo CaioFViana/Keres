@@ -4,13 +4,15 @@ import { Link } from 'react-router-dom';
 import type { NewsPostAttachment, NewsPostSummary, PostReaction } from '@keres/shared';
 import { fetchPostMediaObjectUrl, postMediaUrl } from '@/showcase/api/showcaseApi';
 import { authorPath, formatDate } from '@/showcase/format';
+import { ImageLightbox } from './ImageLightbox';
 import { OwnerAvatar } from './OwnerAvatar';
 import { ReactionBar } from './ReactionBar';
 
 /**
- * One image of a post. A safe post's image loads straight from its address; an adults-only post's
- * needs the viewer's credentials, which an image tag cannot send, so it is fetched and drawn from
- * a local object URL instead - the same dance as a story cover.
+ * One image of a post, tappable to view it in full screen (zoom and pan). A safe post's image
+ * loads straight from its address; an adults-only post's needs the viewer's credentials, which
+ * an image tag cannot send, so it is fetched and drawn from a local object URL instead - the
+ * same dance as a story cover.
  */
 export function PostImage({
   postId,
@@ -25,7 +27,9 @@ export function PostImage({
   alt?: string;
   className?: string;
 }) {
+  const { t } = useTranslation('showcase');
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [viewing, setViewing] = useState(false);
 
   useEffect(() => {
     if (!isNsfw) {
@@ -50,13 +54,19 @@ export function PostImage({
   if (isNsfw && !objectUrl) {
     return null;
   }
+  const src = isNsfw ? objectUrl! : postMediaUrl(postId, attachment.hash);
   return (
-    <img
-      className={className}
-      src={isNsfw ? objectUrl! : postMediaUrl(postId, attachment.hash)}
-      alt={alt}
-      loading="lazy"
-    />
+    <>
+      <button
+        type="button"
+        className="post-image-trigger"
+        onClick={() => setViewing(true)}
+        aria-label={t('post.viewImage')}
+      >
+        <img className={className} src={src} alt={alt} loading="lazy" />
+      </button>
+      {viewing && <ImageLightbox src={src} alt={alt} onClose={() => setViewing(false)} />}
+    </>
   );
 }
 
@@ -79,14 +89,14 @@ export function PostCard({
   return (
     <article className="entry post-card">
       {post.cover && (
-        <Link to={detailPath} className="post-card-cover" aria-label={post.title}>
+        <div className="post-card-cover">
           <PostImage
             postId={post.id}
             attachment={post.cover}
             isNsfw={post.isNsfw}
             alt={post.title}
           />
-        </Link>
+        </div>
       )}
       <div className="entry-body">
         <h3 className="entry-title">

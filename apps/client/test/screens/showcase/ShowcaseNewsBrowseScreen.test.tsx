@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import ShowcaseNewsBrowseScreen from '@/src/screens/showcase/ShowcaseNewsBrowseScreen';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 
@@ -241,12 +241,31 @@ describe('ShowcaseNewsBrowseScreen', () => {
     });
     expect(mockListTimeline.mock.calls.length).toBe(settled);
 
-    // The server's own nudge (a reaction on the web, say) re-reads the open feed.
+    // The server's own nudge (a publication, say) re-reads the open feed.
     await act(async () => {
       entityEventEmitter.emit('news_changed', 'srv-1');
     });
     await waitFor(() => {
       expect(mockListTimeline.mock.calls.length).toBeGreaterThan(settled);
     });
+  });
+
+  it('patches only the reacted post’s counts, re-reading nothing', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    const row = await view.findByTestId('news-post-p-a');
+    const settled = mockListTimeline.mock.calls.length;
+
+    const summary = {
+      counts: { like: 3, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+      total: 3,
+      mine: null,
+    } as never;
+    await act(async () => {
+      entityEventEmitter.emit('news_reaction_changed', 'srv-1', 'p-a', summary);
+    });
+
+    // The counts landed on that one post, and the feed was not asked again.
+    expect(within(row).getByText(/3/)).toBeTruthy();
+    expect(mockListTimeline.mock.calls.length).toBe(settled);
   });
 });

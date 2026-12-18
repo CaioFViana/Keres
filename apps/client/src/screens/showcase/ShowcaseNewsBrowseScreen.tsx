@@ -20,7 +20,7 @@ import {
   useEntityEventSubscriptions,
   type EntityEventSubscription,
 } from '@/src/hooks/lists/useEntityRefreshLifecycle';
-import { NEWS_CHANGED } from '@/src/state/events/entityEvents';
+import { NEWS_CHANGED, NEWS_REACTION_CHANGED } from '@/src/state/events/entityEvents';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
@@ -71,10 +71,11 @@ const ShowcaseNewsBrowseScreen = () => {
       new Set(sources.flatMap((source) => (source.kind === 'server' ? [source.server.id] : []))),
     [sources],
   );
-  // A reaction (or a publication) on this server - say, from the web showcase - nudges every open
-  // socket: while this feed is on screen it re-reads, and its own optimistic overrides give way to
-  // the server's counts. Any other screen ignores the nudge, so nothing refetches in the background.
+  // A publication on a feed server - say, from the admin panel - re-reads the open feed. A reaction
+  // only patches that post's counts in place: no refetch, no redraw of the rest. Screens that are not
+  // this one ignore both nudges, so nothing refetches in the background.
   const reloadFeed = feed.reload;
+  const patchReactions = feed.patchReactions;
   const subscriptions = useMemo<EntityEventSubscription[]>(
     () => [
       {
@@ -85,8 +86,21 @@ const ShowcaseNewsBrowseScreen = () => {
           reloadFeed();
         },
       },
+      {
+        event: NEWS_REACTION_CHANGED,
+        listener: (changedServerId: string, postId: string, summary: NewsPostReactionSummary) => {
+          if (!sourceServerIds.has(changedServerId)) return;
+          patchReactions(changedServerId, postId, summary);
+          setOverrides((current) => {
+            if (!(postId in current)) return current;
+            const next = { ...current };
+            delete next[postId];
+            return next;
+          });
+        },
+      },
     ],
-    [reloadFeed, sourceServerIds],
+    [patchReactions, reloadFeed, sourceServerIds],
   );
   useEntityEventSubscriptions(subscriptions);
 

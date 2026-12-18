@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { KERES_OFFICIAL_URL } from '@keres/shared/metadata/AppRelease';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch } from 'react-router-dom';
 import { LanguageSelect } from '@/i18n/LanguageSelect';
@@ -46,6 +47,15 @@ function ThemeToggle() {
 }
 
 /**
+ * Whether a hostname is the official Keres server's own (a `www.` in front changes nothing).
+ * There, Keres plainly is the host, so the footer's no-affiliation sentence would be false.
+ */
+export function isOfficialShowcaseHost(hostname: string): boolean {
+  const official = new URL(KERES_OFFICIAL_URL).hostname.replace(/^www\./i, '').toLowerCase();
+  return hostname.toLowerCase().replace(/^www\./i, '') === official;
+}
+
+/**
  * The same header and the same footer on every page.
  *
  * Nothing here points at `/admin`, on purpose: this is the server's public face, and the
@@ -56,6 +66,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const config = useShowcaseConfig();
   const siteName = config?.siteName || 'Keres';
   const [loginOpen, setLoginOpen] = useState(false);
+  const officialHost =
+    typeof window !== 'undefined' && isOfficialShowcaseHost(window.location.hostname);
   // Reading takes the whole window below the header: one scroll (the reader's), no footer.
   const reading = useMatch('/story/:storyId/read/:publicationId') !== null;
 
@@ -107,7 +119,11 @@ export function Layout({ children }: { children: ReactNode }) {
               <KeresMark size={22} />
               <span className="brand-name">Keres</span>
             </div>
-            <p className="disclaimer">{t('footer.disclaimer')}</p>
+            <p className="disclaimer">
+              {t('footer.disclaimerCompanion')}{' '}
+              {!officialHost && `${t('footer.disclaimerNoAffiliation')} `}
+              {t('footer.disclaimerOwnership')}
+            </p>
           </div>
         </footer>
       )}

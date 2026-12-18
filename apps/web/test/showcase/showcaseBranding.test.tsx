@@ -2,6 +2,7 @@ import { getColorLuminance, themes } from '@keres/shared';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShowcaseApp } from '@/showcase/App';
+import { isOfficialShowcaseHost } from '@/showcase/components/Layout';
 import { SHOWCASE_THEME_KEY } from '@/showcase/theme/ShowcaseThemeProvider';
 import { applyShowcasePalette } from '@/showcase/theme/showcasePalette';
 import { click, flush, render } from '@test/helpers/react';
@@ -200,6 +201,36 @@ describe('showcase branding', () => {
     expect(fallbackFooter.querySelector('.brand-name')?.textContent).toBe('Keres');
     expect(fallbackFooter.querySelector('.disclaimer')?.textContent).toContain('not affiliated');
     await fallback.unmount();
+  });
+
+  it('recognizes only the official server’s own host as official', () => {
+    expect(isOfficialShowcaseHost('keres.me')).toBe(true);
+    expect(isOfficialShowcaseHost('www.keres.me')).toBe(true);
+    expect(isOfficialShowcaseHost('KERES.ME')).toBe(true);
+    expect(isOfficialShowcaseHost('localhost')).toBe(false);
+    expect(isOfficialShowcaseHost('keres.me.evil.example')).toBe(false);
+    expect(isOfficialShowcaseHost('sub.keres.me')).toBe(false);
+  });
+
+  it('drops the no-affiliation sentence on the official host, keeping who the stories belong to', async () => {
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: new URL('https://keres.me/'),
+    });
+    try {
+      const view = await renderAt('/');
+      await flush();
+      await flush();
+
+      const text = view.container.querySelector('.disclaimer')?.textContent ?? '';
+      expect(text).not.toContain('not affiliated');
+      expect(text).toContain('writing companion');
+      expect(text).toContain('belongs to the person who published it');
+      await view.unmount();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    }
   });
 
   it('falls back to the Keres header, eyebrow and palette when the config cannot be read', async () => {

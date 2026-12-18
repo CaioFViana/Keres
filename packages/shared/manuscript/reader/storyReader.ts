@@ -63,6 +63,12 @@ export const ReaderLabelsSchema = z.object({
   journey: labelSchema,
   empty: labelSchema,
   close: labelSchema,
+  /** Linear reader: mark the current place as the bookmark. */
+  bookmark: labelSchema.optional(),
+  /** Linear reader: the confirmation shown right after marking. */
+  marked: labelSchema.optional(),
+  /** Linear reader: offer to return to the marked place. */
+  resume: labelSchema.optional(),
 });
 export type ReaderLabels = z.infer<typeof ReaderLabelsSchema>;
 
@@ -104,6 +110,9 @@ export const DEFAULT_READER_LABELS: ReaderLabels = {
   journey: 'Read my path',
   empty: 'This story has no scenes to read yet.',
   close: 'Close',
+  bookmark: 'Mark my place',
+  marked: 'Marked',
+  resume: 'Continue where you left off',
 };
 
 /** The manuscript's own options (the same choices), minus the file format, plus the reader words. */
@@ -512,7 +521,7 @@ export function buildLinearReaderHtml(
     data: { labels },
     bar: paged
       ? `<header id="bar">${button('act-contents', labels.contents)}${button('act-prev', labels.previousPage)}<span id="counter" class="counter"></span>${button('act-next', labels.nextPage)}<span id="here" class="here"></span>${button('act-script', labels.script)}${button('act-look', labels.appearance)}</header>`
-      : `<header id="bar">${button('act-contents', labels.contents)}<span id="here" class="here"></span>${button('act-look', labels.appearance)}<span id="progress"></span></header>`,
+      : `<header id="bar">${button('act-contents', labels.contents)}${button('act-bookmark', labels.bookmark ?? DEFAULT_READER_LABELS.bookmark ?? 'Mark my place')}<button id="act-resume" hidden>${escapeHtml(labels.resume ?? DEFAULT_READER_LABELS.resume ?? 'Continue where you left off')}</button><span id="here" class="here"></span>${button('act-look', labels.appearance)}<span id="progress"></span></header>`,
     main: `<main id="view">${between('<body>\n', '\n</body>')}</main>`,
     scripts: paged ? readerScriptBundles().comic : readerScriptBundles().linear,
   });

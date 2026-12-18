@@ -422,6 +422,8 @@ describe('a linear reader', () => {
     expect(document.querySelector('h1.title')!.textContent).toBe('Long Road');
     expect(document.querySelector('nav.toc')).not.toBeNull();
     expect(document.querySelector('#act-contents')).not.toBeNull();
+    expect(document.querySelector('#act-bookmark')).not.toBeNull();
+    expect(document.getElementById('act-resume')!.hidden).toBe(true);
     expect(document.body.textContent).toContain('The road ahead.');
     expect(document.querySelector('strong')!.textContent).toBe('bold');
     expect(html).not.toMatch(/https?:\/\//);
@@ -652,7 +654,7 @@ describe('the bridge to the showcase page', () => {
     );
   });
 
-  it('returns a linear reader to the heading its bookmark names', async () => {
+  it('offers to continue where the reader left off, and returns to the bookmarked heading on tap', async () => {
     const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
     const stored = [
       {
@@ -674,7 +676,14 @@ describe('the bridge to the showcase page', () => {
       node.scrollIntoView = () => jumped.push(node.id);
     });
 
+    const resume = document.getElementById('act-resume')!;
+    await vi.waitFor(() => expect(resume.hidden).toBe(false));
+    // Nothing jumps until the reader asks to continue.
+    expect(jumped).toEqual([]);
+
+    resume.click();
     await vi.waitFor(() => expect(jumped).toEqual(['scene-s2']));
+    expect(resume.hidden).toBe(true);
   });
 
   it('reveals scene text over time at the saved speed, and a tap completes it', async () => {

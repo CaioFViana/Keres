@@ -76,11 +76,13 @@ export async function compileStoryDocument(
   options: ReaderOptionsInput,
 ): Promise<{ bytes: Uint8Array; document: StoryDocument; media: CompiledStoryDocumentMedia[] }> {
   const parsed = ReaderOptionsSchema.parse(options);
+  // The publisher's choice is recorded on the document; the compile still needs the
+  // headings as the grouping signal for the document's scenes.
+  const showSceneNames = parsed.includeSceneNames;
   const manuscriptOptions = ManuscriptOptionsSchema.parse({
     ...parsed,
     format: 'html',
     pageLayout: 'flow',
-    // Scene headings are the grouping signal for the document's scenes.
     includeSceneNames: true,
   });
   const labels = { ...DEFAULT_MANUSCRIPT_LABELS, ...manuscriptOptions.labels };
@@ -175,7 +177,9 @@ export async function compileStoryDocument(
     opening.length > 0
       ? opening.map((entry, index) => ({
           to: entry.to,
-          text: sceneById.get(entry.to)?.name || `${labels.beginAt} ${index + 1}`,
+          text:
+            (showSceneNames ? sceneById.get(entry.to)?.name : undefined) ||
+            `${labels.beginAt} ${index + 1}`,
         }))
       : scenes.length > 0
         ? [{ to: scenes[0].id, text: labels.beginAt }]
@@ -217,6 +221,7 @@ export async function compileStoryDocument(
     title: presented.title,
     author: manuscriptOptions.author ?? null,
     language: manuscriptOptions.language ?? 'en',
+    showSceneNames,
     labels: readerLabels,
     start: { prompt: opening.length > 0 ? promptText : null, options: startOptions },
     chapters,

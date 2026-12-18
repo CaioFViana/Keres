@@ -91,6 +91,31 @@ describe('compileStoryDocument', () => {
     expect(document.scenes.map((entry) => entry.id)).toEqual(['s1', 's2']);
     expect(document.scenes[0].chapterId).toBe('ch1');
   });
+
+  it('records whether scene names are shown, and keeps them out of the start options when off', async () => {
+    const input: CompileStoryReaderInput = {
+      storyTitle: 'Forked',
+      storyType: 'branching',
+      chapters: [],
+      scenes: [
+        scene('a', 'Hall', 1, 'Text A.', { isStart: true }),
+        scene('b', 'Cellar', 2, 'Text B.', { isStart: true }),
+      ],
+      choices: [],
+    };
+
+    const off = await compileStoryDocument(input, { language: 'en', includeSceneNames: false });
+    expect(off.document.showSceneNames).toBe(false);
+    expect(off.document.start.options.map((option) => option.text)).not.toContain('Hall');
+    expect(off.document.start.options.map((option) => option.text)).not.toContain('Cellar');
+
+    const on = await compileStoryDocument(input, { language: 'en', includeSceneNames: true });
+    expect(on.document.showSceneNames).toBe(true);
+    expect(on.document.start.options.map((option) => option.text)).toEqual(['Hall', 'Cellar']);
+
+    const { document } = await extractStoryDocument(on.bytes, 'test.zip');
+    expect(document.showSceneNames).toBe(true);
+  });
 });
 
 describe('extractStoryDocument', () => {

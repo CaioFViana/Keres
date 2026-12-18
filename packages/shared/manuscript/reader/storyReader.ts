@@ -356,7 +356,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #bar button:hover:not(:disabled), .pill:hover { border-color: var(--accent); }
 #bar button:disabled { opacity: 0.4; cursor: default; }
 .pill.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-#progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--accent); transition: width 0.15s; }
+#progress { position: absolute; left: 0; top: 0; height: 3px; width: 0; background: var(--accent); transition: width 0.15s; z-index: 2; }
 
 /* The path read back: the scenes walked, in order, each followed by the choice taken. */
 .sheet-box.wide { width: min(44rem, 100%); max-height: 92vh; }

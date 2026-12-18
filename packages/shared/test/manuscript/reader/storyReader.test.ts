@@ -424,6 +424,7 @@ describe('a linear reader', () => {
     expect(document.querySelector('#act-contents')).not.toBeNull();
     expect(document.querySelector('#act-bookmark')).not.toBeNull();
     expect(document.getElementById('act-resume')!.hidden).toBe(true);
+    expect(html).toContain('#progress { position: absolute; left: 0; top: 0; height: 3px;');
     expect(document.body.textContent).toContain('The road ahead.');
     expect(document.querySelector('strong')!.textContent).toBe('bold');
     expect(html).not.toMatch(/https?:\/\//);

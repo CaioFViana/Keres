@@ -78,6 +78,9 @@ function readerLabelsOf(t: (key: string) => string): ReaderLabels {
     journey: t('reader_journey'),
     empty: t('reader_empty'),
     close: t('close'),
+    bookmark: t('reader_mark_place'),
+    marked: t('reader_place_marked'),
+    resume: t('reader_continue_from'),
   };
 }
 

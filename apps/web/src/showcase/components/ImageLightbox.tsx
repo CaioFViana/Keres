@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -221,7 +222,9 @@ export function ImageLightbox({
     }
   };
 
-  return (
+  // Through a portal: the trigger usually sits inside a card whose image rules (a cropped
+  // banner cover) would otherwise cascade into this viewer and crop the full image again.
+  return createPortal(
     <div
       ref={backdropRef}
       className="image-lightbox"
@@ -252,6 +255,7 @@ export function ImageLightbox({
           transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
         }}
       />
-    </div>
+    </div>,
+    document.body,
   );
 }

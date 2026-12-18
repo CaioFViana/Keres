@@ -4,7 +4,7 @@ import type {
   SketchContentType,
   UpdateStoryUpdate,
 } from '@keres/shared';
-import { decodeSketchItems, OperationLogEntityType } from '@keres/shared';
+import { decodeSketchItems, getSimpleDisplayName, OperationLogEntityType } from '@keres/shared';
 import { and, asc, count, desc, eq, getTableColumns, type SQL } from 'drizzle-orm';
 import type { Column } from 'drizzle-orm/column';
 import { db, withTransaction } from '@/db';
@@ -23,6 +23,10 @@ import { insensitiveLike } from '@/db/sqlOperators';
 import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
 import { API_ENTITY_TABLES } from '@/db/entityTables';
+import {
+  enrichDeletedDisplayNames,
+  enrichOperationLogNames,
+} from '@/services/auth/AdminRecoveryDisplayNames';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
 import { storyNsfwService } from '@/services/stories/StoryNsfwService';
 import { syncService } from '@/services/sync/SyncService';
@@ -407,13 +411,36 @@ export class AdminStoryService {
       .from(boards)
       .where(and(eq(boards.storyId, storyId), eq(boards.isDeleted, false)))
       .orderBy(desc(boards.updatedAt));
-    return rows.map((row) => ({
+    const summaries = rows.map((row) => ({
       id: row.id,
       name: row.name,
       description: row.description,
       updatedAt: row.updatedAt,
       summary: summarizeBoardContent(row.content),
     }));
+    // A pin pasted without its label shows the entity's name instead of a blank - the same
+    // resolution the operation logs use, loaded from the current rows.
+    const unlabeled = summaries.flatMap((board) =>
+      board.summary.entityPins
+        .filter((pin) => pin.entityId && !pin.label.trim())
+        .map((pin) => ({ board, pin })),
+    );
+    if (unlabeled.length > 0) {
+      const names = await enrichOperationLogNames(
+        unlabeled.map((entry, index) => ({
+          id: `pin:${index}`,
+          entityType: entry.pin.entityType,
+          entityId: entry.pin.entityId,
+          storyId,
+          userId: '',
+          payload: {},
+        })),
+      );
+      unlabeled.forEach((entry, index) => {
+        entry.pin.label = names.get(`pin:${index}`)?.entityName ?? '';
+      });
+    }
+    return summaries;
   }
 
   /** Sketches with a moderation summary (overlay kinds and texts) instead of the raw drawing. */
@@ -534,7 +561,23 @@ export class AdminStoryService {
       .limit(pageSize)
       .offset((page - 1) * pageSize);
     const [{ total }] = await db.select({ total: count() }).from(entry.table).where(where);
-    return { items: rows, total, page, pageSize };
+    // Each row carries the name the shared handlers call it by (composites resolved through
+    // their references, like the operation logs), so the listing can name a row by its name
+    // and id together instead of making the reviewer open it to learn what it is.
+    const { names } = await enrichDeletedDisplayNames(
+      rows.map((row) => ({
+        entityType,
+        id: String((row as { id: unknown }).id),
+        storyId,
+        name: getSimpleDisplayName(entityType, row as Record<string, unknown>),
+        row: row as Record<string, unknown>,
+      })),
+    );
+    const items = rows.map((row) => ({
+      ...row,
+      _displayName: names.get(`${entityType}:${(row as { id: unknown }).id}`) ?? null,
+    }));
+    return { items, total, page, pageSize };
   }
 }
 

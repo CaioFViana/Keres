@@ -78,6 +78,8 @@ export interface ShowcaseServerConfig {
   showcaseEnabled: boolean;
   siteName?: string;
   serverVersion?: string;
+  /** Absent on older servers: only a server that says so serves News and Timeline posts. */
+  newsPosts?: boolean;
 }
 
 export type ShowcaseUnlockFailure = 'wrong' | 'locked' | 'failed';
@@ -145,6 +147,7 @@ export class ShowcaseApiService {
         showcaseEnabled: data.showcaseEnabled,
         siteName: data.siteName,
         serverVersion: data.serverVersion,
+        newsPosts: data.newsPosts === true ? true : undefined,
       };
     } catch {
       return null;

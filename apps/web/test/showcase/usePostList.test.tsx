@@ -57,6 +57,7 @@ function Probe({
         {JSON.stringify({
           ids: list.posts?.map((item) => item.id) ?? null,
           mine: list.posts?.map((item) => item.reactions.mine) ?? null,
+          counts: list.posts?.map((item) => item.reactions.counts) ?? null,
           total: list.total,
           error: list.error,
           hasMore: list.hasMore,
@@ -105,10 +106,21 @@ const stateOf = (container: HTMLElement) =>
   JSON.parse(container.querySelector('[data-testid="state"]')!.textContent!) as {
     ids: string[] | null;
     mine: (string | null)[] | null;
+    counts: Array<Record<string, number>> | null;
     total: number | null;
     error: string | null;
     hasMore: boolean;
   };
+
+/** The stream the hook opens: the test drives its frames by hand. */
+class MockEventSource {
+  static latest: MockEventSource | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  close = vi.fn();
+  constructor(readonly url: string) {
+    MockEventSource.latest = this;
+  }
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -282,6 +294,52 @@ describe('usePostList', () => {
     expect(mocks.reactToPost).toHaveBeenCalledWith('p1', 'like');
     expect(stateOf(view.container).mine).toEqual(['like']);
     await view.unmount();
+  });
+
+  it('patches a post’s counts from the live stream, keeping the viewer’s own reaction', async () => {
+    vi.stubGlobal('EventSource', MockEventSource);
+    try {
+      const mine = {
+        ...post('p1'),
+        reactions: {
+          counts: { like: 0, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+          total: 0,
+          mine: 'wow' as const,
+        },
+      };
+      const fetchPage = vi.fn().mockResolvedValue({ items: [mine], total: 1 });
+      const view = await render(<Probe fetchPage={fetchPage} />);
+      await flush();
+      expect(MockEventSource.latest?.url).toBe('/api/public/news-events');
+
+      // A heartbeat and a malformed frame change nothing.
+      MockEventSource.latest?.onmessage?.({ data: ': beat' });
+      MockEventSource.latest?.onmessage?.({ data: 'not json' });
+      await flush();
+      expect(stateOf(view.container).counts).toEqual([
+        { like: 0, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+      ]);
+
+      MockEventSource.latest?.onmessage?.({
+        data: JSON.stringify({
+          type: 'news.reaction-changed',
+          postId: 'p1',
+          counts: { like: 4, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+          total: 4,
+        }),
+      });
+      await flush();
+
+      const state = stateOf(view.container);
+      expect(state.counts?.[0].like).toBe(4);
+      expect(state.mine).toEqual(['wow']);
+      expect(fetchPage).toHaveBeenCalledTimes(1);
+
+      await view.unmount();
+      expect(MockEventSource.latest?.close).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('says nothing when unmounted while a page is in flight', async () => {

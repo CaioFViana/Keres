@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { NewsPostDetail, NewsPostKind, PostReaction } from '@keres/shared';
 import { fetchPostDetail, reactToPost } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useLiveReactionCounts } from '@/showcase/hooks/useLiveReactionCounts';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PostImage } from '@/showcase/components/PostCard';
 import { ReactionBar } from '@/showcase/components/ReactionBar';
@@ -41,6 +42,28 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
     const summary = await reactToPost(id, reaction);
     setPost((current) => (current ? { ...current, reactions: summary } : current));
   }, []);
+
+  // Somebody else's reaction patches this post's counts in place, keeping this viewer's own `mine`.
+  useLiveReactionCounts(
+    useCallback(
+      (change) => {
+        if (change.postId !== postId) return;
+        setPost((current) =>
+          current
+            ? {
+                ...current,
+                reactions: {
+                  counts: change.counts,
+                  total: change.total,
+                  mine: current.reactions.mine,
+                },
+              }
+            : current,
+        );
+      },
+      [postId],
+    ),
+  );
 
   const backTo = kind === 'official' ? '/news' : '/timeline';
   const backLabel = kind === 'official' ? t('post.backToNews') : t('post.backToTimeline');

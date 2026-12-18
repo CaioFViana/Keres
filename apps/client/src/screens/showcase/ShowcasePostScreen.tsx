@@ -3,13 +3,14 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import Avatar from '@/src/components/common/display/Avatar/Avatar';
 import {
   ScreenError,
   ScreenLoading,
 } from '@/src/components/common/feedback/ScreenState/ScreenState';
+import ImageZoomViewer from '@/src/components/features/media/MediaPlayer/ImageZoomViewer';
 import ReactionBar from '@/src/components/features/showcase/ReactionBar';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
@@ -183,7 +184,9 @@ function PostDetailImage({
   caption: string | null;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [zoomVisible, setZoomVisible] = useState(false);
 
   useEffect(() => {
     if (!isNsfw || !isWebPlatform()) return undefined;
@@ -207,13 +210,20 @@ function PostDetailImage({
   if (!uri) return null;
   return (
     <View style={styles.attachment}>
-      <Image
-        source={{ uri }}
-        style={styles.attachmentImage}
-        resizeMode="cover"
-        accessibilityLabel={caption ?? undefined}
-      />
+      <Pressable
+        onPress={() => setZoomVisible(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t('news_view_image')}
+      >
+        <Image
+          source={{ uri }}
+          style={styles.attachmentImage}
+          resizeMode="cover"
+          accessibilityLabel={caption ?? undefined}
+        />
+      </Pressable>
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
+      <ImageZoomViewer visible={zoomVisible} uri={uri} onClose={() => setZoomVisible(false)} />
     </View>
   );
 }

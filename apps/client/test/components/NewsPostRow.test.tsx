@@ -99,6 +99,24 @@ describe('NewsPostRow', () => {
     expect(onReact).toHaveBeenCalledWith('fire');
   });
 
+  it('offers the cover itself as a press when the screen wants it viewed in full screen', async () => {
+    const onCoverPress = jest.fn();
+    const onPress = jest.fn();
+    const view = await render(
+      <NewsPostRow
+        post={withCover}
+        coverUrl="post://post-1/h1"
+        canReact={false}
+        onPress={onPress}
+        onCoverPress={onCoverPress}
+      />,
+    );
+
+    await fireEvent.press(view.getByTestId('news-cover-press-post-1'));
+    expect(onCoverPress).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('opens the post when the row is pressed', async () => {
     const onPress = jest.fn();
     const view = await render(

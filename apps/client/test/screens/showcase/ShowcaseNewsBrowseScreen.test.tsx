@@ -77,9 +77,18 @@ jest.mock('@/src/services/api/apiClient', () => ({
   getServerAccessToken: () => null,
   isOfflineError: () => false,
 }));
+const mockCoverUrl = jest.fn((..._args: unknown[]): string | null => null);
 jest.mock('@/src/screens/showcase/useNewsPostCoverUrl', () => ({
-  useNewsPostCoverUrl: () => null,
+  useNewsPostCoverUrl: (...args: unknown[]) => mockCoverUrl(...args),
 }));
+jest.mock('@/src/components/features/media/MediaPlayer/ImageZoomViewer', () => {
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: ({ visible, uri }: { visible: boolean; uri: string }) =>
+      visible ? <View testID="image-zoom-viewer" accessibilityLabel={uri} /> : null,
+  };
+});
 
 const serverA = { id: 'srv-1', name: 'Main', url: 'https://a.example' };
 const serverB = { id: 'srv-2', name: 'Backup', url: 'https://b.example' };
@@ -127,6 +136,7 @@ const page = (items: ReturnType<typeof post>[]) => ({ items, total: items.length
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCoverUrl.mockReturnValue(null);
   mockListTimeline.mockImplementation(
     (source: { kind: string; origin?: string; server?: { url: string } }) => {
       const url = source.kind === 'server' ? source.server!.url : source.origin;
@@ -267,5 +277,20 @@ describe('ShowcaseNewsBrowseScreen', () => {
     // The counts landed on that one post, and the feed was not asked again.
     expect(within(row).getByText(/3/)).toBeTruthy();
     expect(mockListTimeline.mock.calls.length).toBe(settled);
+  });
+
+  it('opens the tapped cover in the full-screen viewer instead of the post', async () => {
+    mockCoverUrl.mockReturnValue('https://a.example/api/public/news-posts/p-a/media/h1');
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+    expect(view.queryByTestId('image-zoom-viewer')).toBeNull();
+
+    await fireEvent.press(view.getByTestId('news-cover-press-p-a'));
+
+    const viewer = view.getByTestId('image-zoom-viewer');
+    expect(viewer.props.accessibilityLabel).toBe(
+      'https://a.example/api/public/news-posts/p-a/media/h1',
+    );
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

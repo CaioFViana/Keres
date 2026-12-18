@@ -21,6 +21,7 @@ import {
   type EntityEventSubscription,
 } from '@/src/hooks/lists/useEntityRefreshLifecycle';
 import { NEWS_CHANGED, NEWS_REACTION_CHANGED } from '@/src/state/events/entityEvents';
+import ImageZoomViewer from '@/src/components/features/media/MediaPlayer/ImageZoomViewer';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
@@ -63,6 +64,8 @@ const ShowcaseNewsBrowseScreen = () => {
   const [selectedSources, setSelectedSources] = useState<string[] | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, NewsPostReactionSummary>>({});
+  /** The cover being viewed in full screen, or null. The state lives here; each row just names its address. */
+  const [zoomUri, setZoomUri] = useState<string | null>(null);
 
   const feed = useAggregatedNews(sources, tab);
 
@@ -288,37 +291,47 @@ const ShowcaseNewsBrowseScreen = () => {
   }
 
   return (
-    <FlatList
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      data={filtered}
-      keyExtractor={(item) => `${showcaseSourceKey(item.source)}|${item.post.id}`}
-      ListHeaderComponent={header}
-      ListEmptyComponent={empty}
-      ListFooterComponent={footer}
-      renderItem={({ item }) => (
-        <NewsBrowseRow
-          item={item}
-          serverName={sourceLabel(item.source)}
-          post={
-            overrides[item.post.id]
-              ? { ...item.post, reactions: overrides[item.post.id] }
-              : item.post
-          }
-          canReact={item.source.kind === 'server' && !!getServerAccessToken(item.source.server.id)}
-          onPress={() =>
-            navigation.navigate('ShowcasePostDetail', {
-              ...(item.source.kind === 'server'
-                ? { serverId: item.source.server.id }
-                : { guestOrigin: item.source.origin }),
-              kind: item.post.kind,
-              postId: item.post.id,
-            })
-          }
-          onReact={(reaction) => void react(item, reaction)}
-        />
-      )}
-    />
+    <>
+      <FlatList
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        data={filtered}
+        keyExtractor={(item) => `${showcaseSourceKey(item.source)}|${item.post.id}`}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        ListFooterComponent={footer}
+        renderItem={({ item }) => (
+          <NewsBrowseRow
+            item={item}
+            serverName={sourceLabel(item.source)}
+            post={
+              overrides[item.post.id]
+                ? { ...item.post, reactions: overrides[item.post.id] }
+                : item.post
+            }
+            canReact={
+              item.source.kind === 'server' && !!getServerAccessToken(item.source.server.id)
+            }
+            onPress={() =>
+              navigation.navigate('ShowcasePostDetail', {
+                ...(item.source.kind === 'server'
+                  ? { serverId: item.source.server.id }
+                  : { guestOrigin: item.source.origin }),
+                kind: item.post.kind,
+                postId: item.post.id,
+              })
+            }
+            onReact={(reaction) => void react(item, reaction)}
+            onZoomImage={setZoomUri}
+          />
+        )}
+      />
+      <ImageZoomViewer
+        visible={zoomUri !== null}
+        uri={zoomUri ?? ''}
+        onClose={() => setZoomUri(null)}
+      />
+    </>
   );
 };
 
@@ -330,6 +343,7 @@ function NewsBrowseRow({
   canReact,
   onPress,
   onReact,
+  onZoomImage,
 }: {
   item: AggregatedNewsItem;
   serverName: string;
@@ -337,6 +351,7 @@ function NewsBrowseRow({
   canReact: boolean;
   onPress: () => void;
   onReact: (reaction: PostReaction) => void;
+  onZoomImage: (uri: string) => void;
 }) {
   const coverUrl = useNewsPostCoverUrl(item.source, item.post);
   return (
@@ -347,6 +362,7 @@ function NewsBrowseRow({
       canReact={canReact}
       onPress={onPress}
       onReact={onReact}
+      onCoverPress={coverUrl ? () => onZoomImage(coverUrl) : undefined}
     />
   );
 }

@@ -21,8 +21,9 @@ const dispatch = async (element: Element, event: Event) => {
   });
 };
 
-const scaleOf = (container: HTMLElement): number => {
-  const img = container.querySelector<HTMLImageElement>('.image-lightbox-image');
+// The viewer renders through a portal on the body, outside the tested tree.
+const scaleOf = (): number => {
+  const img = document.querySelector<HTMLImageElement>('.image-lightbox-image');
   const match = /scale\(([-\d.]+)\)/.exec(img?.style.transform ?? '');
   return match ? Number(match[1]) : 0;
 };
@@ -50,27 +51,27 @@ describe('post image viewer', () => {
 
     const trigger = view.container.querySelector<HTMLButtonElement>('.post-image-trigger');
     expect(trigger).not.toBeNull();
-    expect(view.container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
 
     await click(trigger!);
-    const dialog = view.container.querySelector<HTMLElement>('[role="dialog"]');
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     expect(dialog).not.toBeNull();
     expect(dialog!.querySelector('img')?.getAttribute('src')).toContain(attachment.hash);
-    expect(scaleOf(view.container)).toBe(1);
+    expect(scaleOf()).toBe(1);
 
     await dispatch(
       dialog!,
       new WheelEvent('wheel', { deltaY: -240, bubbles: true, cancelable: true }),
     );
-    expect(scaleOf(view.container)).toBeGreaterThan(1);
+    expect(scaleOf()).toBeGreaterThan(1);
 
     await dispatch(dialog!, new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
-    expect(scaleOf(view.container)).toBe(1);
+    expect(scaleOf()).toBe(1);
 
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
-    expect(view.container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     await view.unmount();
   });
 
@@ -108,7 +109,9 @@ describe('post image viewer', () => {
     // The cover is a viewer trigger now, not a link to the post.
     expect(view.container.querySelector('.post-card-cover a')).toBeNull();
     await click(view.container.querySelector('.post-image-trigger')!);
-    expect(view.container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    // Portalled out of the card: no banner-cover ancestor can crop the full image again.
+    expect(document.querySelector('.image-lightbox')?.closest('.post-card-cover')).toBeNull();
     await view.unmount();
   });
 });

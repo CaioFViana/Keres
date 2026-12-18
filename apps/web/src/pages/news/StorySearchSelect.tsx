@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AdminStoryApiService, type AdminStoryItem } from '@/api/AdminStoryApiService';
@@ -35,6 +35,20 @@ export function StorySearchSelect({
   const [options, setOptions] = useState<AdminStoryItem[]>([]);
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Clicking outside the picker closes the list - the input's blur alone misses clicks on
+  // non-focusable parts of the modal, which never take focus away from it.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -72,7 +86,7 @@ export function StorySearchSelect({
   };
 
   return (
-    <div className="story-search-select">
+    <div className="story-search-select" ref={rootRef}>
       {chosenLabel && (
         <span className="story-search-chosen">
           <strong>{chosenLabel}</strong>
@@ -99,6 +113,9 @@ export function StorySearchSelect({
           }}
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setOpen(false);
+          }}
         />
         {open && (
           <ul className="story-search-options" role="listbox">

@@ -20,6 +20,8 @@ interface DraftImage {
   sizeBytes: number;
   caption: string;
   file: File | null;
+  /** The picked file's own name; null for an image already on the server, which has none to show. */
+  fileName: string | null;
 }
 
 const PAGE_SIZE = 25;
@@ -45,6 +47,7 @@ const imageOf = (attachment: NewsPostAttachment): DraftImage => ({
   sizeBytes: attachment.sizeBytes,
   caption: attachment.caption ?? '',
   file: null,
+  fileName: null,
 });
 
 /**
@@ -136,7 +139,14 @@ export function NewsPage() {
     const added: DraftImage[] = [];
     for (const file of picked) {
       const hash = SparkMD5.ArrayBuffer.hash(await file.arrayBuffer());
-      added.push({ hash, mimeType: file.type, sizeBytes: file.size, caption: '', file });
+      added.push({
+        hash,
+        mimeType: file.type,
+        sizeBytes: file.size,
+        caption: '',
+        file,
+        fileName: file.name,
+      });
     }
     setForm((current) => ({ ...current, images: [...current.images, ...added] }));
   };
@@ -450,6 +460,9 @@ export function NewsPage() {
                 <ul className="attachment-list">
                   {form.images.map((image, index) => (
                     <li key={`${image.hash}-${index}`}>
+                      <span className="attachment-name" title={image.fileName ?? image.hash}>
+                        {image.fileName ?? `${image.hash.slice(0, 8)}…`}
+                      </span>
                       <span className="hint attachment-type">{image.mimeType}</span>
                       <input
                         value={image.caption}

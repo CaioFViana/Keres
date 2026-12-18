@@ -411,6 +411,32 @@ describe('admin News and Timeline page', () => {
     await view.unmount();
   });
 
+  it('closes the story results when the click lands outside the picker', async () => {
+    const view = await render(<NewsPage />);
+    await flush();
+
+    await click(buttonByText(view.container, 'New official post')!);
+    await flush();
+    const form = view.container.querySelector<HTMLFormElement>('.modal form')!;
+    const searchInput = form.querySelector<HTMLInputElement>(
+      'input[placeholder="Search by title or @owner"]',
+    )!;
+    await changeInput(searchInput, 'fal');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await flush();
+    expect(buttonByText(form, 'Falls (@ana#0042)')).not.toBeNull();
+
+    // A click on the modal's dead area takes no focus, so blur alone would leave the list open.
+    await act(async () => {
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    await flush();
+    expect(buttonByText(form, 'Falls (@ana#0042)')).toBeUndefined();
+    await view.unmount();
+  });
+
   it('hashes a picked image, uploads its bytes after saving, and keeps its caption', async () => {
     const view = await render(<NewsPage />);
     await flush();
@@ -423,6 +449,8 @@ describe('admin News and Timeline page', () => {
 
     await pickFiles(fileInput, [file]);
     await flush();
+    // The picked file is named, not only typed: the caption is the admin's own words.
+    expect(form.textContent).toContain('cover.png');
     expect(form.textContent).toContain('image/png');
 
     const caption = form.querySelector<HTMLInputElement>('input[placeholder="Caption"]')!;
@@ -470,6 +498,7 @@ describe('admin News and Timeline page', () => {
     await click(buttonByText(form, 'Remove')!);
     await flush();
     expect(form.textContent).not.toContain('image/png');
+    expect(form.textContent).not.toContain('cover.png');
     await view.unmount();
   });
 
@@ -485,6 +514,8 @@ describe('admin News and Timeline page', () => {
     // The already-referenced story shows by its title, its id nowhere in the field.
     expect(form.textContent).toContain('My story');
     expect(form.textContent).toContain('image/png');
+    // An image already on the server has no file name; its hash prefix stands in for one.
+    expect(form.textContent).toContain('h1…');
 
     const captions = form.querySelectorAll<HTMLInputElement>('input[placeholder="Caption"]');
     expect(captions[0].value).toBe('Banner');

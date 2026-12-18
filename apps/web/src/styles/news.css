@@ -76,6 +76,14 @@
   gap: 0.5rem;
 }
 
+.attachment-name {
+  font-weight: 600;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .attachment-list .attachment-type {
   min-width: 5.5rem;
 }
@@ -89,6 +97,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .story-search-chosen {
@@ -104,6 +114,12 @@
 
 .story-search-box {
   position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.story-search-box input {
+  width: 100%;
 }
 
 .story-search-options {

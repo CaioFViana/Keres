@@ -68,6 +68,9 @@ export interface StoryDataChange {
   source?: string;
 }
 
+/** Announced (with the server id) when a post on that server was published or reacted to. */
+export const NEWS_CHANGED = 'news_changed';
+
 /** The events that are not `<entity>_changed`, with their arguments. */
 export interface OtherEventPayloads {
   /** The signed-in friendships changed. */
@@ -94,6 +97,8 @@ export interface OtherEventPayloads {
   messages_changed: [serverId?: string];
   /** The payment state of a server changed. */
   payments_changed: [serverId: string];
+  /** News of a server changed (a post was published or reacted to): whoever shows the feed re-reads it. */
+  news_changed: [serverId: string];
   /** The saved payment history of a server changed. */
   payment_history_changed: [serverId: string];
   /** Story invitations were sent, answered or withdrawn. */

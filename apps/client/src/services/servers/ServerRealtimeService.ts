@@ -7,6 +7,7 @@ import { createMessageService } from '@/src/services/social/MessageService';
 import { createPublicationService } from '@/src/services/publication/PublicationService';
 import { createStoryInvitationService } from '@/src/services/social/StoryInvitationService';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
+import { NEWS_CHANGED } from '@/src/state/events/entityEvents';
 import { PAYMENTS_CHANGED } from '@/src/utils/billing/paymentEvents';
 import type { ServerStoryPreview } from '@/src/services/sync/SyncEngineService';
 import {
@@ -42,6 +43,7 @@ type ServerEvent =
   | { type: 'story.published'; storyId: string }
   | { type: 'messages.changed' }
   | { type: 'payments.changed' }
+  | { type: 'news.changed' }
   | { type: 'server.heartbeat' };
 
 export interface RealtimeSyncEngine {
@@ -285,6 +287,10 @@ export class ServerRealtimeService {
     } else if (event.type === 'payments.changed') {
       // A payment arrived, a period ran out or a subscription was cancelled: whoever shows the plan reads it again.
       entityEventEmitter.emit(PAYMENTS_CHANGED, this.server.id);
+    } else if (event.type === 'news.changed') {
+      // A post was published or reacted to on this server: whoever shows the feed reads it again, and
+      // every other screen ignores the nudge - no background refetch is spent on news.
+      entityEventEmitter.emit(NEWS_CHANGED, this.server.id);
     }
   }
 

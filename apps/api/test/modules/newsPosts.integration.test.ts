@@ -200,6 +200,10 @@ describe('user Timeline', () => {
       body: { title: 'Not mine', body: 'x', referencedStoryId: storyId },
     });
     expect(foreign.status).toBe(400);
+
+    // An official post is a shoutout: it may mark any author's live story.
+    const official = await createOfficial({ referencedStoryId: storyId });
+    expect(official.referencedStoryId).toBe(storyId);
   });
 
   it('resolves the referenced story live on the public card', async () => {

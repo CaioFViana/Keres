@@ -1129,7 +1129,7 @@ describe('StoryPublishScreen', () => {
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
-    await fireEvent.press(view.getByTestId('publish-reader-switch-story-1'));
+    await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
     await view.findByTestId('publish-manuscript-options-story-1');
     // No file is made: the format is not asked, and no manuscript travels.
     expect(view.queryByTestId('export-format-docx')).toBeNull();
@@ -1157,7 +1157,7 @@ describe('StoryPublishScreen', () => {
     await view.findByText('publish_create_version');
 
     await fireEvent.press(view.getByTestId('publish-manuscript-switch-story-1'));
-    await fireEvent.press(view.getByTestId('publish-reader-switch-story-1'));
+    await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
     await fireEvent.press(await view.findByTestId('export-scene-order-shuffled'));
     expect(view.getByTestId('export-format-docx')).toBeTruthy();
     await fireEvent.press(view.getByText('publish_create_version'));
@@ -1173,18 +1173,18 @@ describe('StoryPublishScreen', () => {
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
-    await fireEvent.press(view.getByTestId('publish-reader-switch-story-1'));
+    await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
     await fireEvent.press(view.getByText('publish_create_version'));
 
     await waitFor(() => expect(mockNotify).toHaveBeenCalledWith('publish_extras_ignored', 'error'));
   });
 
   it('stays quiet when the server did publish the reading', async () => {
-    mockPublish.mockResolvedValue({ label: 'v1', readerByteSize: 1200 });
+    mockPublish.mockResolvedValue({ label: 'v1', readerByteSize: 1200, documentByteSize: 2400 });
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
-    await fireEvent.press(view.getByTestId('publish-reader-switch-story-1'));
+    await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
     await fireEvent.press(view.getByText('publish_create_version'));
 
     await waitFor(() => expect(mockPublish).toHaveBeenCalledTimes(1));
@@ -1249,7 +1249,7 @@ describe('StoryPublishScreen', () => {
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
-    await fireEvent.press(view.getByTestId('publish-reader-switch-story-1'));
+    await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
     await fireEvent.press(view.getByTestId('publish-package-switch-story-1'));
     await fireEvent.press(view.getByText('publish_create_version'));
 
@@ -1262,7 +1262,7 @@ describe('StoryPublishScreen', () => {
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
-    await fireEvent.press(view.getByTestId('publish-reader-switch-story-1'));
+    await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
     await fireEvent.press(view.getByTestId('publish-package-switch-story-1'));
     await fireEvent.press(view.getByText('publish_create_version'));
 
@@ -1357,7 +1357,7 @@ describe('StoryPublishScreen', () => {
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
-    await fireEvent.press(view.getByTestId('publish-reader-switch-story-1'));
+    await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
     await fireEvent.press(view.getByTestId('publish-package-switch-story-1'));
     await fireEvent.press(view.getByText('publish_create_version'));
 

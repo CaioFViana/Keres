@@ -9,6 +9,7 @@ var readerBridge = (function () {
   function load(callback) {
     if (!hasParent) { callback(null); return; }
     var done = false;
+    var asking = 0;
     function onMessage(event) {
       if (event.source !== window.parent) return;
       var message = event.data;
@@ -16,16 +17,23 @@ var readerBridge = (function () {
       window.removeEventListener('message', onMessage);
       if (done) return;
       done = true;
+      clearInterval(asking);
       callback(Array.isArray(message.saves) ? message.saves : []);
     }
     window.addEventListener('message', onMessage);
-    window.parent.postMessage({ keresReader: 1, type: 'load' }, '*');
+    // The embedding page may not be listening yet on a reload (its listener attaches
+    // around the frame's start), so asking once is not enough: keep asking until it
+    // answers, then give up after a few seconds instead of never.
+    function ask() { window.parent.postMessage({ keresReader: 1, type: 'load' }, '*'); }
+    ask();
+    asking = setInterval(ask, 400);
     setTimeout(function () {
       if (done) return;
       done = true;
+      clearInterval(asking);
       window.removeEventListener('message', onMessage);
       callback(null);
-    }, 1500);
+    }, 4000);
   }
   function write(list) {
     if (hasParent) window.parent.postMessage({ keresReader: 1, type: 'write', saves: list }, '*');

@@ -36,6 +36,12 @@ export function ReaderPage() {
       '*',
     );
   }, [resolved]);
+  // The saves listener below must never detach around the frame's start: a theme change
+  // soon after mounting used to re-attach it, and a load ask landing in the gap was lost.
+  const sendPaletteRef = useRef(sendPalette);
+  useEffect(() => {
+    sendPaletteRef.current = sendPalette;
+  }, [sendPalette]);
   useEffect(() => {
     // After the theme provider has applied the new theme to the document.
     const timer = window.setTimeout(sendPalette, 0);
@@ -96,7 +102,7 @@ export function ReaderPage() {
           { keresReader: 1, type: 'saves', saves: loadReaderSaves(window.localStorage, key) },
           '*',
         );
-        sendPalette();
+        sendPaletteRef.current();
         return;
       }
       const saves = sanitizeReaderSaves(message.saves);
@@ -104,7 +110,7 @@ export function ReaderPage() {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [storyId, publicationId, sendPalette]);
+  }, [storyId, publicationId]);
 
   if (locked) {
     return (

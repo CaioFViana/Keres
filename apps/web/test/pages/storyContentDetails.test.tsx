@@ -263,7 +263,7 @@ describe('StoryContent entities', () => {
     const summaries = Array.from(view.container.querySelectorAll('summary')).map(
       (entry) => entry.textContent,
     );
-    expect(summaries.slice(0, 3)).toEqual(['Titulo', 'Rotulo', 'c']);
+    expect(summaries.slice(0, 3)).toEqual(['Titulo a', 'Rotulo b', 'c c']);
     expect(summaries[3]).toContain('"n":1');
     expect(view.container.textContent).toContain('{"x":1}');
     expect(view.container.textContent).toContain('—');

@@ -108,10 +108,12 @@ function Boards({ rows }: { rows: AdminStoryBoardSummary[] }) {
           </span>
           {board.description && <p className="hint">{board.description}</p>}
           {board.summary.entityPins.length > 0 && (
-            <ul>
+            <ul className="entity-pins">
               {board.summary.entityPins.map((pin) => (
                 <li key={`${pin.entityType}:${pin.entityId}`}>
-                  {entityTypeLabel(t, pin.entityType)}: {pin.label}
+                  <span className="hint">{entityTypeLabel(t, pin.entityType)}:</span>{' '}
+                  <strong>{pin.label || pin.entityId}</strong>{' '}
+                  <span className="hint mono-code entity-id">{pin.entityId}</span>
                   {pin.note && <span className="hint"> — {pin.note}</span>}
                 </li>
               ))}
@@ -211,7 +213,11 @@ function formatFieldValue(value: unknown): string {
   return String(value);
 }
 
-/** What a row is called in the list: its name, or the words it carries (a choice has text, a note a title), cut short. */
+/**
+ * What a row is called in the list when the server sent no display name: the words it carries
+ * (a choice has text, a note a title), cut short. The name the shared handlers declare for the
+ * type (`_displayName`, resolved server-side like the operation logs) comes first when there is one.
+ */
 function rowLabel(row: Record<string, unknown>): string {
   for (const key of ['name', 'title', 'label', 'text', 'summary', 'description']) {
     const value = row[key];
@@ -306,23 +312,44 @@ function Entities({ storyId }: { storyId: string }) {
             onPageChange={setPage}
           />
           {rows.items.length === 0 && <p className="hint">{t('stories.content.emptyEntities')}</p>}
-          {rows.items.map((row, index) => (
-            <details key={typeof row.id === 'string' ? row.id : index}>
-              <summary>{rowLabel(row)}</summary>
-              <div className="table-scroll">
-                <table className="data-table">
-                  <tbody>
-                    {Object.entries(row).map(([field, value]) => (
-                      <tr key={field}>
-                        <th scope="row">{field}</th>
-                        <td className="mono-code">{formatFieldValue(value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          ))}
+          <div className="entity-list">
+            {rows.items.map((row, index) => {
+              const displayName =
+                typeof row._displayName === 'string' && row._displayName.trim().length > 0
+                  ? row._displayName
+                  : rowLabel(row);
+              return (
+                <details
+                  key={typeof row.id === 'string' ? row.id : index}
+                  className="entity-row content-card"
+                >
+                  <summary>
+                    <strong>{displayName}</strong>
+                    {typeof row.id === 'string' && (
+                      <>
+                        {' '}
+                        <span className="hint mono-code entity-id">{row.id}</span>
+                      </>
+                    )}
+                  </summary>
+                  <div className="table-scroll">
+                    <table className="data-table entity-fields">
+                      <tbody>
+                        {Object.entries(row)
+                          .filter(([field]) => field !== '_displayName')
+                          .map(([field, value]) => (
+                            <tr key={field}>
+                              <th scope="row">{field}</th>
+                              <td className="mono-code">{formatFieldValue(value)}</td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              );
+            })}
+          </div>
         </>
       )}
     </div>

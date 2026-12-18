@@ -54,6 +54,50 @@
   margin: 0.25rem 0;
 }
 
+/* The raw entity browser: one card per row, named in its summary so the reviewer does not
+   have to open each one to learn what it is; the fields keep the raw table, wrapped. */
+.entity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.entity-row summary {
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.entity-id {
+  font-size: 0.78em;
+  overflow-wrap: anywhere;
+}
+
+.entity-fields {
+  margin-top: 0.5rem;
+}
+
+.entity-fields th {
+  width: 28%;
+  vertical-align: top;
+}
+
+.entity-fields td {
+  overflow-wrap: anywhere;
+}
+
+.entity-pins {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.entity-pins li {
+  margin: 0.25rem 0;
+}
+
 .notice p {
   margin: 0 0 0.5rem;
 }

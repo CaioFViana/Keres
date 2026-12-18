@@ -145,7 +145,11 @@ export class NewsPostWriteService {
     kind: OwnNewsPost['kind'],
     input: NewsPostWriteInput,
   ): Promise<OwnNewsPost> {
-    const referencedStoryId = await this.validateReference(authorUserId, input.referencedStoryId);
+    const referencedStoryId = await this.validateReference(
+      authorUserId,
+      input.referencedStoryId,
+      kind === 'official',
+    );
     await this.assertPlan(authorUserId, kind, null, input.attachments);
     const id = ulid();
     const now = new Date();
@@ -202,6 +206,7 @@ export class NewsPostWriteService {
     const referencedStoryId = await this.validateReference(
       existing.authorUserId,
       input.referencedStoryId,
+      existing.kind === 'official',
     );
     await this.assertPlan(existing.authorUserId, existing.kind, id, input.attachments);
     const now = new Date();
@@ -382,6 +387,8 @@ export class NewsPostWriteService {
   private async validateReference(
     authorUserId: string,
     referencedStoryId: string | null | undefined,
+    // An official post may shout out anybody's story; a timeline post only ever marks its own.
+    allowAnyOwner: boolean,
   ): Promise<string | null> {
     if (!referencedStoryId) {
       return null;
@@ -390,7 +397,10 @@ export class NewsPostWriteService {
       where: and(eq(stories.id, referencedStoryId), eq(stories.isDeleted, false)),
       columns: { userId: true },
     });
-    if (!story || story.userId !== authorUserId) {
+    if (!story) {
+      throw new AppError(400, 'Referenced story does not exist.');
+    }
+    if (!allowAnyOwner && story.userId !== authorUserId) {
       throw new AppError(400, 'A post can only reference a story of its own author.');
     }
     return referencedStoryId;

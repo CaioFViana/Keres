@@ -332,10 +332,18 @@ describe('ShowcaseDocumentReaderScreen', () => {
     scrollTo.mockRestore();
   });
 
-  it('marks the current place on tap', async () => {
+  it('marks the current place from the header action', async () => {
     mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
     const view = await renderScreen();
     await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
+
+    type HeaderOptions = {
+      actions?: { id: string; icon: string; label: string; onPress: () => void }[];
+    };
+    const lastHeader = (): HeaderOptions =>
+      mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0] as HeaderOptions;
+    const action = lastHeader().actions?.find((candidate) => candidate.id === 'reader-mark-place');
+    expect(action?.icon).toBe('bookmark-outline');
 
     await fireEvent.scroll(scrollViewOf(view), {
       nativeEvent: {
@@ -344,7 +352,7 @@ describe('ShowcaseDocumentReaderScreen', () => {
         layoutMeasurement: { width: 400, height: 1000 },
       },
     });
-    await fireEvent.press(view.getByText('reader_mark_place'));
+    action?.onPress();
 
     await waitFor(() =>
       expect(mockSavePlace).toHaveBeenCalledWith('S1', 'P1', {
@@ -353,7 +361,13 @@ describe('ShowcaseDocumentReaderScreen', () => {
         chapterId: null,
       }),
     );
-    expect(view.getByText('reader_place_marked')).toBeTruthy();
+    await waitFor(() => {
+      const marked = lastHeader().actions?.find(
+        (candidate) => candidate.id === 'reader-mark-place',
+      );
+      expect(marked?.icon).toBe('bookmark');
+      expect(marked?.label).toBe('reader_place_marked');
+    });
   });
 
   it('leaves scene names out of a linear reading when the document asks for none', async () => {

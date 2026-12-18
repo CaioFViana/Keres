@@ -74,6 +74,7 @@ export function ImageLightbox({
   const [transform, setTransform] = useState<ImageTransform>({ scale: 1, x: 0, y: 0 });
   const transformRef = useRef(transform);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ distance: number; scale: number } | null>(null);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -216,8 +217,18 @@ export function ImageLightbox({
   };
 
   const onBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    // A click that was really a drag or a pinch must not also close the viewer.
-    if (event.target === event.currentTarget && !movedRef.current) {
+    // A click that was really a drag or a pinch must not also close the viewer. The pointer
+    // capture set on pointerdown retargets the click to the backdrop itself, so the target
+    // cannot tell an image click from a backdrop one: the image's own rect can.
+    if (movedRef.current) return;
+    const rect = imgRef.current?.getBoundingClientRect();
+    const onImage =
+      !!rect &&
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom;
+    if (!onImage) {
       onClose();
     }
   };
@@ -247,6 +258,7 @@ export function ImageLightbox({
         ×
       </button>
       <img
+        ref={imgRef}
         className="image-lightbox-image"
         src={src}
         alt={alt}

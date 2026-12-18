@@ -12,6 +12,7 @@ import {
   ROOT_PASSWORD,
   ROOT_USERNAME,
   registerApi,
+  showNewsTab,
   showTimelineTab,
 } from './support/news';
 import {
@@ -78,6 +79,7 @@ test('an author writes a teaser from the app, marking their story, and readers f
   // The News tab holds only the officials; the author's post lives in the Timeline.
   await openNewsFeed(page);
   await expect(page.getByTestId('news-count')).toBeVisible({ timeout: 60_000 });
+  await showNewsTab(page);
   await expect(shown(page, 'Teaser of Teaser Story')).toHaveCount(0);
   await showTimelineTab(page);
   await expect(shown(page, 'Teaser of Teaser Story')).toBeVisible({ timeout: 60_000 });
@@ -166,6 +168,7 @@ test('an official post is the server’s News in the app, on the landing and in 
   const problems = collectProblems(page, EXPECTED_BEFORE_SIGN_IN);
   await enterFirstTime(page, 'Visitor');
   await openNewsFeed(page);
+  await showNewsTab(page);
   await expect(page.getByText(title).first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('Admin', { exact: true }).first()).toBeVisible();
   await showTimelineTab(page);

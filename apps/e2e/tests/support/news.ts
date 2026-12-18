@@ -171,6 +171,12 @@ export async function showTimelineTab(page: Page) {
   await dismissTour(page);
 }
 
+/** The News tab of the open feed: the server administrators' official posts. */
+export async function showNewsTab(page: Page) {
+  await page.getByTestId('showcase-tab-news').click();
+  await dismissTour(page);
+}
+
 /**
  * Reaches "My posts" the way a person does: server management, this server, its author page
  * (the public profile), and the posts entry that screen carries.

@@ -64,7 +64,9 @@
     "type": "Structure"
   },
   "footer": {
-    "disclaimer": "Keres is a writing companion for planning stories. It is not affiliated with the server hosting this page, nor with the stories published on it, and it does not endorse or moderate them. Every story here belongs to the person who published it."
+    "disclaimerCompanion": "Keres is a writing companion for planning stories.",
+    "disclaimerNoAffiliation": "It is not affiliated with the server hosting this page, nor with the stories published on it, and it does not endorse or moderate them.",
+    "disclaimerOwnership": "Every story here belongs to the person who published it."
   },
   "gate": {
     "title": "This story is private",

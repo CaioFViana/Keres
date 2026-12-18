@@ -64,7 +64,9 @@
     "type": "Estrutura"
   },
   "footer": {
-    "disclaimer": "O Keres é um companheiro de escrita para planejar histórias. Ele não tem vínculo com o servidor que hospeda esta página nem com as histórias publicadas nela, e não as endossa nem modera. Cada história aqui pertence a quem a publicou."
+    "disclaimerCompanion": "O Keres é um companheiro de escrita para planejar histórias.",
+    "disclaimerNoAffiliation": "Ele não tem vínculo com o servidor que hospeda esta página nem com as histórias publicadas nela, e não as endossa nem modera.",
+    "disclaimerOwnership": "Cada história aqui pertence a quem a publicou."
   },
   "gate": {
     "title": "Esta história é privada",

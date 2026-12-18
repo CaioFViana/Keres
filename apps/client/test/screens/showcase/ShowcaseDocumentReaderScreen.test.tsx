@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, ScrollView } from 'react-native';
 import type { StoryDocument } from '@keres/shared';
 import { compileStoryDocument } from '@keres/shared/manuscript/export';
@@ -320,7 +320,7 @@ describe('ShowcaseDocumentReaderScreen', () => {
     );
   });
 
-  it('offers to continue where the reader left off, and returns on tap', async () => {
+  it('silently returns to where the reader left off on reopening', async () => {
     const scrollTo = jest
       .spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo')
       .mockImplementation(() => {});
@@ -328,9 +328,9 @@ describe('ShowcaseDocumentReaderScreen', () => {
     mockLoadPlace.mockResolvedValue({ fraction: 0.5, sceneId: null, chapterId: null });
     const view = await renderScreen();
     await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
-    await waitFor(() => expect(view.getByText('reader_continue_from')).toBeTruthy());
 
-    // The first scroll reports the real sizes; nothing jumps until the reader asks.
+    // No offer, no button: the saved place simply applies once sizes are known.
+    expect(view.queryByText('reader_continue_from')).toBeNull();
     await fireEvent.scroll(scrollViewOf(view), {
       nativeEvent: {
         contentOffset: { x: 0, y: 0 },
@@ -338,49 +338,51 @@ describe('ShowcaseDocumentReaderScreen', () => {
         layoutMeasurement: { width: 400, height: 1000 },
       },
     });
-    expect(scrollTo).not.toHaveBeenCalled();
-
-    await fireEvent.press(view.getByText('reader_continue'));
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 500, animated: false }));
     scrollTo.mockRestore();
   });
 
-  it('marks the current place from the header action', async () => {
-    mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
-    const view = await renderScreen();
-    await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
+  it('keeps saving the place on its own, with no mark action in the header', async () => {
+    jest.useFakeTimers();
+    try {
+      mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
+      const view = await renderScreen();
+      await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
 
-    type HeaderOptions = {
-      actions?: { id: string; icon: string; label: string; onPress: () => void }[];
-    };
-    const lastHeader = (): HeaderOptions =>
-      mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0] as HeaderOptions;
-    const action = lastHeader().actions?.find((candidate) => candidate.id === 'reader-mark-place');
-    expect(action?.icon).toBe('bookmark-outline');
+      type HeaderOptions = { actions?: { id: string }[] };
+      const lastHeader = (): HeaderOptions =>
+        mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0] as HeaderOptions;
+      expect(lastHeader().actions?.map((candidate) => candidate.id)).not.toContain(
+        'reader-mark-place',
+      );
 
-    await fireEvent.scroll(scrollViewOf(view), {
-      nativeEvent: {
-        contentOffset: { x: 0, y: 500 },
-        contentSize: { width: 400, height: 2000 },
-        layoutMeasurement: { width: 400, height: 1000 },
-      },
-    });
-    action?.onPress();
+      await fireEvent.scroll(scrollViewOf(view), {
+        nativeEvent: {
+          contentOffset: { x: 0, y: 500 },
+          contentSize: { width: 400, height: 2000 },
+          layoutMeasurement: { width: 400, height: 1000 },
+        },
+      });
 
-    await waitFor(() =>
+      // The scroll debounce writes the place once scrolling settles...
+      await act(async () => {
+        jest.advanceTimersByTime(600);
+      });
       expect(mockSavePlace).toHaveBeenCalledWith('S1', 'P1', {
         fraction: 0.5,
         sceneId: null,
         chapterId: null,
-      }),
-    );
-    await waitFor(() => {
-      const marked = lastHeader().actions?.find(
-        (candidate) => candidate.id === 'reader-mark-place',
-      );
-      expect(marked?.icon).toBe('bookmark');
-      expect(marked?.label).toBe('reader_place_marked');
-    });
+      });
+      const afterDebounce = mockSavePlace.mock.calls.length;
+
+      // ...and the periodic save keeps writing it while the reader stays still.
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(mockSavePlace.mock.calls.length).toBeGreaterThan(afterDebounce);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('changes the reading font size from the appearance action and keeps it', async () => {

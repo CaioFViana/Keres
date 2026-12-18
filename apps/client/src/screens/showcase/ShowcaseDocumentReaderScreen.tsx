@@ -42,6 +42,9 @@ type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseDoc
 
 type Panel = 'path' | 'inventory' | 'saves' | 'appearance' | null;
 
+/** How often the linear reading place is written while the reader stays still. */
+const PLACE_AUTOSAVE_MS = 5000;
+
 /** A compiled story document being read inside the app: linear scroll or branching play. */
 const ShowcaseDocumentReaderScreen = () => {
   useBackButtonHandler({ showWebBackButton: true });
@@ -70,11 +73,12 @@ const ShowcaseDocumentReaderScreen = () => {
   );
   const reveal = useTextReveal(currentText, reader.speed);
 
-  // The header is set below, once the bookmark actions exist.
+  // The header is set below, once the appearance action exists.
 
   // The linear bookmark: where this reading left off, kept on this device only.
-  // Saving tracks the scroll (debounced, flushed on the way out) and is also one tap
-  // away. Nothing jumps silently: on reopening, the reader is offered the way back.
+  // It is automatic in both directions: the place writes itself while reading
+  // (scroll debounce, a periodic save, and a flush on the way out) and a reopening
+  // silently returns to it - no mark button, no resume offer.
   const isLinear = document?.kind === 'linear';
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const viewportHeightRef = useRef(0);
@@ -82,14 +86,14 @@ const ShowcaseDocumentReaderScreen = () => {
   const sceneOffsetsRef = useRef(new Map<string, { chapterId: string | null; y: number }>());
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestOffsetRef = useRef(0);
-  const [savedPlace, setSavedPlace] = useState<DocumentPlace | null>(null);
-  const [resumeDismissed, setResumeDismissed] = useState(false);
-  const [markedNow, setMarkedNow] = useState(false);
   const [readingProgress, setReadingProgress] = useState(0);
-  const markedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRestoreRef = useRef<DocumentPlace | null>(null);
+  const restoreTriesRef = useRef(0);
 
   const savePlaceForOffset = useCallback(
     (offsetY: number) => {
+      // Nothing measured yet: writing would store a zero fraction over a real place.
+      if (contentHeightRef.current <= 0 || viewportHeightRef.current <= 0) return;
       const span = contentHeightRef.current - viewportHeightRef.current;
       const fraction = span > 0 ? Math.min(1, Math.max(0, offsetY / span)) : 0;
       let sceneId: string | null = null;
@@ -105,16 +109,57 @@ const ShowcaseDocumentReaderScreen = () => {
     [storyId, publicationId],
   );
 
+  // Lands the reader back where the last reading stopped, once sizes and scene
+  // offsets exist. The scene anchor wins; the fraction is the fallback when the
+  // scene has no registered offset after several layouts (e.g. it was cut since).
+  const tryRestorePlace = useCallback(() => {
+    const place = pendingRestoreRef.current;
+    if (!place) return;
+    // The reader has already moved: the saved place no longer gets a say.
+    if (latestOffsetRef.current > 0) {
+      pendingRestoreRef.current = null;
+      return;
+    }
+    const span = contentHeightRef.current - viewportHeightRef.current;
+    if (span <= 0) return;
+    const anchored = place.sceneId ? sceneOffsetsRef.current.get(place.sceneId) : undefined;
+    if (place.sceneId && !anchored) {
+      restoreTriesRef.current += 1;
+      if (restoreTriesRef.current <= 20) return;
+    }
+    pendingRestoreRef.current = null;
+    const y = anchored ? anchored.y : place.fraction * span;
+    scrollViewRef.current?.scrollTo({ y, animated: false });
+  }, []);
+
   useEffect(() => {
-    if (!isLinear) return;
+    if (!isLinear || !document) return;
     let cancelled = false;
     void loadDocumentPlace(storyId, publicationId).then((place) => {
-      if (!cancelled) setSavedPlace(place);
+      if (cancelled || !place) return;
+      const firstSceneId = document.scenes[0]?.id;
+      const meaningful =
+        place.fraction > 0.02 || (place.sceneId !== null && place.sceneId !== firstSceneId);
+      if (!meaningful) return;
+      pendingRestoreRef.current = place;
+      restoreTriesRef.current = 0;
+      tryRestorePlace();
     });
     return () => {
       cancelled = true;
     };
-  }, [isLinear, storyId, publicationId]);
+  }, [isLinear, document, storyId, publicationId, tryRestorePlace]);
+
+  // The periodic write: reading a long screen without scrolling still leaves a place.
+  useEffect(() => {
+    if (!isLinear) return;
+    const timer = setInterval(() => {
+      // A pending restore still owns the place: writing the top here would erase it.
+      if (pendingRestoreRef.current) return;
+      savePlaceForOffset(latestOffsetRef.current);
+    }, PLACE_AUTOSAVE_MS);
+    return () => clearInterval(timer);
+  }, [isLinear, savePlaceForOffset]);
 
   // Leaving mid-debounce must not lose the last stretch read.
   useEffect(
@@ -124,38 +169,9 @@ const ShowcaseDocumentReaderScreen = () => {
         saveTimerRef.current = null;
         savePlaceForOffset(latestOffsetRef.current);
       }
-      if (markedTimerRef.current) clearTimeout(markedTimerRef.current);
     },
     [savePlaceForOffset],
   );
-
-  const markNow = useCallback(() => {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-    savePlaceForOffset(latestOffsetRef.current);
-    setMarkedNow(true);
-    if (markedTimerRef.current) clearTimeout(markedTimerRef.current);
-    markedTimerRef.current = setTimeout(() => setMarkedNow(false), 2500);
-  }, [savePlaceForOffset]);
-
-  const continueFromSaved = useCallback(() => {
-    if (!savedPlace) return;
-    setResumeDismissed(true);
-    const anchored = savedPlace.sceneId
-      ? sceneOffsetsRef.current.get(savedPlace.sceneId)
-      : undefined;
-    const span = contentHeightRef.current - viewportHeightRef.current;
-    const y = anchored ? anchored.y : span > 0 ? savedPlace.fraction * span : 0;
-    scrollViewRef.current?.scrollTo({ y, animated: false });
-  }, [savedPlace]);
-
-  const startOver = useCallback(() => {
-    setResumeDismissed(true);
-    setSavedPlace(null);
-    void saveDocumentPlace(storyId, publicationId, { fraction: 0, sceneId: null, chapterId: null });
-  }, [storyId, publicationId]);
 
   // The reader's own font size, kept on this device like the text speed.
   const [fontScale, setFontScale] = useState(1);
@@ -185,14 +201,6 @@ const ShowcaseDocumentReaderScreen = () => {
     title: document?.title ?? t('showcase_document_title'),
     actions: [
       {
-        id: 'reader-mark-place',
-        icon: markedNow ? 'bookmark' : 'bookmark-outline',
-        label: markedNow ? t('reader_place_marked') : t('reader_mark_place'),
-        active: markedNow,
-        visible: isLinear,
-        onPress: markNow,
-      },
-      {
         id: 'reader-appearance',
         icon: 'options-outline',
         label: t('reader_appearance'),
@@ -216,11 +224,16 @@ const ShowcaseDocumentReaderScreen = () => {
       saveTimerRef.current = null;
       savePlaceForOffset(latestOffsetRef.current);
     }, 600);
+    tryRestorePlace();
   };
 
-  const handleSceneLayout = useCallback((sceneId: string, chapterId: string | null, y: number) => {
-    sceneOffsetsRef.current.set(sceneId, { chapterId, y });
-  }, []);
+  const handleSceneLayout = useCallback(
+    (sceneId: string, chapterId: string | null, y: number) => {
+      sceneOffsetsRef.current.set(sceneId, { chapterId, y });
+      tryRestorePlace();
+    },
+    [tryRestorePlace],
+  );
 
   if (missing) {
     return <ScreenError message={t('server_not_found')} onGoBack={() => navigation.goBack()} />;
@@ -416,41 +429,6 @@ const ShowcaseDocumentReaderScreen = () => {
       />
     );
 
-  const firstSceneId = document.scenes[0]?.id;
-  const hasSavedProgress =
-    isLinear &&
-    savedPlace !== null &&
-    !resumeDismissed &&
-    (savedPlace.fraction > 0.02 ||
-      (savedPlace.sceneId !== null && savedPlace.sceneId !== firstSceneId));
-  const savedScene = savedPlace?.sceneId
-    ? document.scenes.find((scene) => scene.id === savedPlace.sceneId)
-    : undefined;
-  const savedChapter = savedPlace?.chapterId
-    ? document.chapters.find((chapter) => chapter.id === savedPlace.chapterId)
-    : undefined;
-  const savedSceneLabel = savedScene
-    ? document.showSceneNames !== false && savedScene.name
-      ? savedScene.name
-      : `${labels.scene} ${savedScene.number}`
-    : '';
-  const savedPlaceLabel = [savedChapter?.name, savedSceneLabel].filter(Boolean).join(' · ');
-
-  const resumeBanner = hasSavedProgress ? (
-    <View style={styles.resumeCard}>
-      <Text style={styles.resumeTitle}>{t('reader_continue_from')}</Text>
-      {savedPlaceLabel ? <Text style={styles.resumeSub}>{savedPlaceLabel}</Text> : null}
-      <View style={styles.panelRow}>
-        <Button icon="arrow-forward-outline" onPress={continueFromSaved}>
-          {t('reader_continue')}
-        </Button>
-        <Button variant="secondary" icon="refresh-outline" onPress={startOver}>
-          {t('reader_restart')}
-        </Button>
-      </View>
-    </View>
-  ) : null;
-
   return (
     <>
       {isLinear ? (
@@ -467,11 +445,11 @@ const ShowcaseDocumentReaderScreen = () => {
         }}
         onContentSizeChange={(_width, height) => {
           contentHeightRef.current = height;
+          tryRestorePlace();
         }}
         onScroll={handleScroll}
         scrollEventThrottle={250}
       >
-        {resumeBanner}
         {branchingBody}
         {branchingBar}
         {pathPanel}
@@ -508,16 +486,6 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: space.lg,
       marginBottom: space.md,
     },
-    resumeCard: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 10,
-      padding: space.md,
-      marginBottom: space.md,
-      gap: space.sm,
-    },
-    resumeTitle: { ...typography.label, color: colors.text },
-    resumeSub: { ...typography.body, color: colors.textSecondary, marginBottom: space.xs },
     progressTrack: { height: 3, backgroundColor: colors.border },
     progressFill: { height: '100%', backgroundColor: colors.primary },
     choices: { gap: space.sm, marginTop: space.lg },
@@ -538,7 +506,6 @@ const createStyles = (colors: ThemeColors) =>
     },
     panelTitle: { ...typography.label, color: colors.text },
     panelLine: { ...typography.body, color: colors.text },
-    panelRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     saveRow: {
       flexDirection: 'row',
       alignItems: 'center',

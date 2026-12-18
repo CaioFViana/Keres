@@ -1,8 +1,15 @@
 import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { AdminNewsPost, NewsPostDetail, OwnNewsPost } from '@keres/shared';
+import { createApp } from '@/index';
 import { db } from '@/db';
+import {
+  closeRealtimeEvents,
+  createWebSocketTicket,
+  openRealtimeEvents,
+} from '@/modules/web-socket/webSocket.route';
+import type { RealtimeSocket } from '@/services/sync/RealtimeSessionService';
 import { newsPosts, stories, storyShowcaseEntries, tiers, users } from '@/db/schema';
 import { newId, registerUser, request, type TestUser, uploadTestStory } from '@test/helpers/app';
 import { promoteToAdmin, truncateAll } from '@test/helpers/database';
@@ -276,6 +283,61 @@ describe('reactions', () => {
       body: { reaction: 'fire' },
     });
     expect(removed.data).toMatchObject({ total: 0, mine: null });
+  });
+
+  it('tells watching sockets the fresh counts when somebody reacts', async () => {
+    const own = await createUserPost(ana);
+    await publishUser(ana, own.id);
+
+    const socket = { send: vi.fn(), close: vi.fn() } as RealtimeSocket & { send: Mock };
+    await openRealtimeEvents(
+      socket,
+      createWebSocketTicket({ userId: bia.userId, username: bia.username }),
+    );
+    try {
+      await request('PUT', `/public/news-posts/${own.id}/reaction`, {
+        token: ana.token,
+        body: { reaction: 'love' },
+      });
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.stringContaining('"type":"news.reaction-changed"'),
+      );
+      expect(socket.send).toHaveBeenCalledWith(expect.stringContaining(`"postId":"${own.id}"`));
+      // The broadcast never carries whose reaction it was.
+      expect(socket.send).toHaveBeenCalledWith(expect.stringContaining('"mine":null'));
+    } finally {
+      closeRealtimeEvents(socket);
+    }
+  });
+
+  it('streams reaction counts over the public news-events feed', async () => {
+    const own = await createUserPost(ana);
+    await publishUser(ana, own.id);
+
+    const app = await createApp();
+    const response = await app.handle(new Request('http://localhost/api/public/news-events'));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    const reader = response.body!.getReader();
+    try {
+      await request('PUT', `/public/news-posts/${own.id}/reaction`, {
+        token: bia.token,
+        body: { reaction: 'fire' },
+      });
+      const chunk = await Promise.race([
+        reader.read(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('no event frame arrived')), 5_000),
+        ),
+      ]);
+      const text = new TextDecoder().decode(chunk.value);
+      expect(text).toContain('news.reaction-changed');
+      expect(text).toContain(own.id);
+      expect(text).toContain('"fire":1');
+      expect(text).not.toContain('mine');
+    } finally {
+      await reader.cancel();
+    }
   });
 
   it('carries the aggregate and the viewer’s own value on the feed', async () => {

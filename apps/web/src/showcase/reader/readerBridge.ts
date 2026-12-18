@@ -24,6 +24,8 @@ export type ReaderSave =
       count: number;
       steps: ReaderStep[];
       place?: number;
+      /** Linear only: id of the heading last passed, the precise half of the bookmark. */
+      anchor?: string;
     }
   | { id: 'prefs'; kind: 'prefs'; theme: '' | 'light' | 'dark' | 'sepia'; size: number };
 
@@ -63,7 +65,10 @@ function sanitizeSave(value: unknown): ReaderSave | null {
     return { ...base, count: steps.length, steps };
   }
   // A linear story remembers a place, not a path.
-  if (place >= 0 && place <= 1) return { ...base, count: 0, steps: [], place };
+  if (place >= 0 && place <= 1) {
+    const anchor = text(save.anchor, MAX_ID);
+    return { ...base, count: 0, steps: [], place, ...(anchor ? { anchor } : {}) };
+  }
   return null;
 }
 

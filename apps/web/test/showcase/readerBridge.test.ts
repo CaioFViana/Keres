@@ -81,6 +81,14 @@ describe('sanitizeReaderSaves', () => {
     ])!;
 
     expect(list[0]).toMatchObject({ kind: 'auto', place: 0.4, steps: [] });
+    expect(list[0]).not.toHaveProperty('anchor');
+
+    const anchored = sanitizeReaderSaves([
+      { id: 'auto', kind: 'auto', name: 'Autosave', at: 'x', place: 0.4, anchor: 'scene-s2' },
+      { id: 'auto', kind: 'auto', name: 'Autosave', at: 'x', place: 0.4, anchor: 'a'.repeat(200) },
+    ])!;
+    expect(anchored[0]).toMatchObject({ place: 0.4, anchor: 'scene-s2' });
+    expect(anchored[1]).not.toHaveProperty('anchor');
     expect(list[1]).toEqual({ id: 'prefs', kind: 'prefs', theme: 'dark', size: 130 });
     expect(list[2]).toEqual({ id: 'prefs', kind: 'prefs', theme: '', size: 100 });
   });

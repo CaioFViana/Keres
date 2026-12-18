@@ -126,7 +126,7 @@ beforeAll(async () => {
         checks: [],
       },
     },
-    { language: 'en' },
+    { language: 'en', includeSceneNames: true },
   );
   branching = compiledBranching.document;
   const compiledLinear = await compileStoryDocument(
@@ -140,7 +140,7 @@ beforeAll(async () => {
       ],
       choices: [],
     },
-    { language: 'en' },
+    { language: 'en', includeSceneNames: true },
   );
   linear = compiledLinear.document;
 });
@@ -307,7 +307,7 @@ describe('ShowcaseDocumentReaderScreen', () => {
     );
   });
 
-  it('returns a linear reading to where it left off', async () => {
+  it('offers to continue where the reader left off, and returns on tap', async () => {
     const scrollTo = jest
       .spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo')
       .mockImplementation(() => {});
@@ -315,9 +315,9 @@ describe('ShowcaseDocumentReaderScreen', () => {
     mockLoadPlace.mockResolvedValue({ fraction: 0.5, sceneId: null, chapterId: null });
     const view = await renderScreen();
     await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
-    await waitFor(() => expect(mockLoadPlace).toHaveBeenCalledWith('S1', 'P1'));
+    await waitFor(() => expect(view.getByText('reader_continue_from')).toBeTruthy());
 
-    // The first scroll reports the real sizes the deferred restore was waiting for.
+    // The first scroll reports the real sizes; nothing jumps until the reader asks.
     await fireEvent.scroll(scrollViewOf(view), {
       nativeEvent: {
         contentOffset: { x: 0, y: 0 },
@@ -325,9 +325,48 @@ describe('ShowcaseDocumentReaderScreen', () => {
         layoutMeasurement: { width: 400, height: 1000 },
       },
     });
+    expect(scrollTo).not.toHaveBeenCalled();
 
+    await fireEvent.press(view.getByText('reader_continue'));
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 500, animated: false }));
     scrollTo.mockRestore();
+  });
+
+  it('marks the current place on tap', async () => {
+    mockLoadStoryDocument.mockResolvedValue({ document: linear, mediaUriById: {} });
+    const view = await renderScreen();
+    await waitFor(() => expect(view.getByText('A Tale')).toBeTruthy());
+
+    await fireEvent.scroll(scrollViewOf(view), {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 500 },
+        contentSize: { width: 400, height: 2000 },
+        layoutMeasurement: { width: 400, height: 1000 },
+      },
+    });
+    await fireEvent.press(view.getByText('reader_mark_place'));
+
+    await waitFor(() =>
+      expect(mockSavePlace).toHaveBeenCalledWith('S1', 'P1', {
+        fraction: 0.5,
+        sceneId: null,
+        chapterId: null,
+      }),
+    );
+    expect(view.getByText('reader_place_marked')).toBeTruthy();
+  });
+
+  it('leaves scene names out of a linear reading when the document asks for none', async () => {
+    mockLoadStoryDocument.mockResolvedValue({
+      document: { ...linear, showSceneNames: false },
+      mediaUriById: {},
+    });
+    const view = await renderScreen();
+
+    await waitFor(() => expect(view.getByText('Once upon a time.')).toBeTruthy());
+    expect(view.getByText('Opening')).toBeTruthy();
+    expect(view.queryByText('First')).toBeNull();
+    expect(view.queryByText('Second')).toBeNull();
   });
 
   it('shows download progress while loading', async () => {

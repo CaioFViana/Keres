@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { NewsPostReactionSummary, NewsPostSummary, PostReaction } from '@keres/shared';
 import { type PostPageResult, reactToPost } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useLiveReactionCounts } from '@/showcase/hooks/useLiveReactionCounts';
 
 /** How many posts one page of a feed holds; "show more" asks for the next page. */
 export const POST_PAGE_SIZE = 20;
@@ -21,7 +22,8 @@ export interface PostList {
 /**
  * A post feed (News, the global Timeline, one author's timeline): pages appended in order, asked
  * again when the viewer class changes, because what an entitled viewer may see is a different feed.
- * No polling: a post is a deliberate act, not something a visitor sits waiting for.
+ * Reaction counts follow the server's public stream and patch in place; a new post is a deliberate
+ * act of the reader, picked up on the next read rather than pushed.
  */
 export function usePostList(
   key: string,
@@ -81,6 +83,28 @@ export function usePostList(
   }, [key, pages, authStatus, t]);
 
   const showMore = useCallback(() => setPages((current) => current + 1), []);
+
+  // Somebody else's reaction patches that one post's counts; this viewer's own `mine` survives.
+  useLiveReactionCounts(
+    useCallback((change) => {
+      setPosts((current) =>
+        current
+          ? current.map((post) =>
+              post.id === change.postId
+                ? {
+                    ...post,
+                    reactions: {
+                      counts: change.counts,
+                      total: change.total,
+                      mine: post.reactions.mine,
+                    },
+                  }
+                : post,
+            )
+          : current,
+      );
+    }, []),
+  );
 
   const applyReaction = useCallback((postId: string, summary: NewsPostReactionSummary) => {
     setPosts((current) =>

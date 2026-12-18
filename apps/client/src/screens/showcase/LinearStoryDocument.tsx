@@ -128,5 +128,3 @@ const createStyles = (colors: ThemeColors, fontScale: number) =>
       marginBottom: space.md,
     },
   });
-
-export default LinearStoryDocument;

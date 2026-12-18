@@ -18,6 +18,7 @@ import type { ServerSelect } from '@/src/db/schemas/servers';
 import { authTokenManager } from '@/src/services/auth/AuthTokenManager';
 import { isAllowedServerUrl } from '@/src/utils/auth/serverUrl';
 import {
+  apiBaseUrl,
   createKeresAxiosInstance,
   createPlainAxiosInstance,
   getServerAccessToken,
@@ -42,17 +43,19 @@ export interface ShowcasePage<T> {
   total: number | null;
 }
 
-/** The address of a story's cover (or of one of its works'): an image anybody can load, when the story is open. */
+/**
+ * The address of a story's cover (or of one of its works'): an image anybody can load, when the story is open.
+ * Built through `apiBaseUrl` like every HTTP call: a stored address already ending in `/api` must not
+ * grow a second one, or the image alone 404s while every list reads fine.
+ */
 export function showcaseCoverUrl(source: ShowcaseSource, storyId: string, workId?: string): string {
-  const origin = showcaseSourceUrl(source).replace(/\/+$/, '');
-  const base = `${origin}/api/public/stories/${encodeURIComponent(storyId)}`;
+  const base = `${apiBaseUrl(showcaseSourceUrl(source))}/public/stories/${encodeURIComponent(storyId)}`;
   return workId ? `${base}/works/${encodeURIComponent(workId)}/cover` : `${base}/cover`;
 }
 
 /** The address of a post's image on a source's server, absolute like a cover's. */
 export function showcasePostMediaUrl(source: ShowcaseSource, postId: string, hash: string): string {
-  const origin = showcaseSourceUrl(source).replace(/\/+$/, '');
-  return `${origin}/api/public/news-posts/${encodeURIComponent(postId)}/media/${encodeURIComponent(hash)}`;
+  return `${apiBaseUrl(showcaseSourceUrl(source))}/public/news-posts/${encodeURIComponent(postId)}/media/${encodeURIComponent(hash)}`;
 }
 
 /** The query without what is not asked: an empty filter is no filter. */

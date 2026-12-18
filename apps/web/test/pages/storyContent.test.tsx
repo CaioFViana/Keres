@@ -183,7 +183,7 @@ describe('StoryContent moderation viewer', () => {
       { entityType: 'Note', liveCount: 0 },
     ]);
     vi.mocked(AdminStoryApiService.entities).mockResolvedValue({
-      items: [{ id: 'char-1', name: 'Herói', description: 'protagonista' }],
+      items: [{ id: 'char-1', name: 'Herói', description: 'protagonista', _displayName: 'Herói' }],
       total: 1,
       page: 1,
       pageSize: 25,
@@ -200,6 +200,12 @@ describe('StoryContent moderation viewer', () => {
     expect(view.container.textContent).toContain('Character (1)');
     expect(view.container.textContent).toContain('Herói');
     expect(view.container.textContent).toContain('protagonista');
+    // The summary names the row and shows its id at once - no opening it to learn what it is -
+    // and the resolved name is not repeated as a raw field inside.
+    const summary = view.container.querySelector('summary');
+    expect(summary?.textContent).toContain('Herói');
+    expect(summary?.textContent).toContain('char-1');
+    expect(view.container.textContent).not.toContain('_displayName');
     await view.unmount();
   });
 
@@ -220,7 +226,9 @@ describe('StoryContent moderation viewer', () => {
     await flush();
     await flush();
 
-    expect(view.container.querySelector('summary')?.textContent).toBe('Let go and fall');
+    expect(view.container.querySelector('summary')?.textContent).toBe(
+      'Let go and fall 01HZ-CHOICE',
+    );
     await view.unmount();
   });
 

@@ -35,6 +35,10 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('react-native-safe-area-context', () => ({
+  __esModule: true,
+  useSafeAreaInsets: jest.fn(() => ({ top: 0, right: 0, bottom: 0, left: 0 })),
+}));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ goBack: (...args: unknown[]) => mockGoBack(...args) }),
   useRoute: () => mockRoute,

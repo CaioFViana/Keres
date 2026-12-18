@@ -52,8 +52,10 @@ function sanitizeSave(value: unknown): ReaderSave | null {
   if (!id || name === null || at === null) return null;
   const base = { id, kind: save.kind, name, at, scene: text(save.scene, 160) ?? '' } as const;
   const place = Number(save.place);
-  if (Array.isArray(save.steps)) {
-    if (save.steps.length === 0 || save.steps.length > READER_MAX_STEPS) return null;
+  // An empty steps list is how a stored linear place comes back through this same check:
+  // it must fall through to the place branch below, not be refused as an empty path.
+  if (Array.isArray(save.steps) && save.steps.length > 0) {
+    if (save.steps.length > READER_MAX_STEPS) return null;
     const steps: ReaderStep[] = [];
     for (const step of save.steps) {
       const entry = step && typeof step === 'object' ? (step as Record<string, unknown>) : null;

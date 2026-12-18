@@ -41,7 +41,13 @@ export type RealtimeEvent =
    * The user's subscription changed (a payment arrived, a period ran out, it was cancelled): a nudge for the
    * client to read it again. Like the others it carries nothing.
    */
-  | { type: 'payments.changed' };
+  | { type: 'payments.changed' }
+  /**
+   * A news post was published or reacted to. News is public, so this one is broadcast to every open
+   * socket instead of one user's: a client watching the feed re-reads it, and one that is not looking
+   * ignores the nudge. Like the others it carries nothing.
+   */
+  | { type: 'news.changed' };
 
 type EventBus = {
   on: (key: string, callback: (event: never) => void) => void;
@@ -57,6 +63,9 @@ export type RealtimeSocket = {
   realtimeUserId?: string;
   stopHeartbeat?: () => void;
 };
+
+/** The bus key every open socket also listens on, for the one event that is nobody's in particular. */
+const NEWS_BROADCAST_KEY = 'newsUpdate';
 
 /** How often a live socket is reminded the server is still there. The client treats a socket silent for well over twice this as half-open and reconnects. */
 export const REALTIME_HEARTBEAT_MS = 30_000;
@@ -121,6 +130,11 @@ export class RealtimeSessionService {
     this.dependencies.eventBus.emit(`userUpdate:${userId}`, event);
   }
 
+  /** News belongs to no user: every open socket hears it, so whoever is watching the feed re-reads it. */
+  broadcastNewsChanged(): void {
+    this.dependencies.eventBus.emit(NEWS_BROADCAST_KEY, { type: 'news.changed' });
+  }
+
   private takeTicket(ticket: string | undefined): JWTPayload | null {
     if (!ticket) return null;
     const entry = this.tickets.get(ticket);
@@ -156,6 +170,7 @@ export class RealtimeSessionService {
     socket.realtimeCallback = callback;
     socket.realtimeUserId = user.userId;
     this.dependencies.eventBus.on(`userUpdate:${user.userId}`, callback);
+    this.dependencies.eventBus.on(NEWS_BROADCAST_KEY, callback);
     this.dependencies.logInfo('User joined realtime channel', { userId: user.userId });
     // Every open socket owns its subscription registry, even before its first readable story:
     // a rejected subscribe must read as "not subscribed" instead of "no registry".
@@ -220,8 +235,10 @@ export class RealtimeSessionService {
 
   closeEvents(socket: RealtimeSocket): void {
     const userId = socket.realtimeUserId;
-    if (userId && socket.realtimeCallback)
+    if (userId && socket.realtimeCallback) {
       this.dependencies.eventBus.off(`userUpdate:${userId}`, socket.realtimeCallback);
+      this.dependencies.eventBus.off(NEWS_BROADCAST_KEY, socket.realtimeCallback);
+    }
     for (const [storyId, callback] of socket.storyCallbacks ?? new Map()) {
       this.dependencies.eventBus.off(`storyUpdate:${storyId}`, callback);
     }

@@ -112,6 +112,40 @@ describe('packContentLines', () => {
     expect(lines).toEqual([]);
   });
 
+  it('mentions the skeleton counts a pack carries, extras included', () => {
+    const lines = packContentLines(
+      {
+        fieldCount: 0,
+        statCount: 0,
+        tagCount: 0,
+        suggestionCount: 0,
+        hasVocabulary: false,
+        statSystem: false,
+        statNotation: 'number',
+        chapterCount: 2,
+        sceneCount: 1,
+        characterCount: 3,
+        locationCount: 1,
+        worldRuleCount: 2,
+        noteCount: 1,
+        boardCount: 1,
+        locationMapCount: 1,
+      },
+      t,
+    );
+
+    expect(lines).toEqual([
+      'pack.chapterCount_other:2',
+      'pack.sceneCount_one:1',
+      'pack.characterCount_other:3',
+      'pack.locationCount_one:1',
+      'pack.worldRuleCount_other:2',
+      'pack.noteCount_one:1',
+      'pack.boardCount_one:1',
+      'pack.locationMapCount_one:1',
+    ]);
+  });
+
   it('adds the vocabulary and the stat notation after the counts', () => {
     const lines = packContentLines(
       {

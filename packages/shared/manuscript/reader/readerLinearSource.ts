@@ -29,6 +29,7 @@ export const READER_LINEAR_SOURCE = `
     var entry = { id: 'auto', kind: 'auto', name: L.autosave, at: new Date().toISOString(), place: place(), anchor: anchor() };
     saves = saves.filter(function (save) { return save.kind === 'prefs'; }).concat([entry]);
     persist();
+    return entry;
   }
   // Where the reader is: the chapter heading last passed, and the scene under it (when names are shown).
   var here = document.getElementById('here');
@@ -83,9 +84,31 @@ export const READER_LINEAR_SOURCE = `
   } else contents.hidden = true;
   document.getElementById('act-look').addEventListener('click', function () { appearanceSheet(L, persist); });
 
-  // Back to where the reader left off: to the heading it had last passed, or to the saved
-  // fraction when no heading anchors it. Either way only once the page has settled, so
-  // late-loading images do not move the target out from under the jump.
+  // Back to the marked place: to the heading it had last passed, or to the saved fraction
+  // when no heading anchors it. Never silently: the bar offers the return, and only the
+  // reader's own tap takes it.
+  var resumeButton = document.getElementById('act-resume');
+  var pendingResume = null;
+  if (resumeButton) resumeButton.addEventListener('click', function () {
+    if (!pendingResume) return;
+    resumeButton.hidden = true;
+    restore(pendingResume);
+  });
+  var bookmarkButton = document.getElementById('act-bookmark');
+  var flashTimer = 0;
+  function flash(btn, text) {
+    btn.textContent = text;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { btn.textContent = btn.getAttribute('data-label'); }, 2000);
+  }
+  if (bookmarkButton) {
+    bookmarkButton.setAttribute('data-label', bookmarkButton.textContent);
+    bookmarkButton.addEventListener('click', function () {
+      if (!persistent) { flash(bookmarkButton, L.notSaving); return; }
+      pendingResume = remember();
+      flash(bookmarkButton, L.marked || 'Marked');
+    });
+  }
   function restore(entry) {
     function go() {
       var target = entry.anchor ? document.getElementById(entry.anchor) : null;
@@ -102,8 +125,10 @@ export const READER_LINEAR_SOURCE = `
     saves = list || [];
     readPrefs(saves);
     for (var i = 0; i < saves.length; i += 1) {
-      if (saves[i].kind === 'auto' && typeof saves[i].place === 'number') {
-        restore(saves[i]);
+      var saved = saves[i];
+      if (saved.kind === 'auto' && typeof saved.place === 'number' && (saved.place > 0.01 || saved.anchor)) {
+        pendingResume = saved;
+        if (resumeButton) resumeButton.hidden = false;
       }
     }
   });

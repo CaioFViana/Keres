@@ -79,6 +79,8 @@ export const StoryDocumentSchema = z.object({
   title: z.string(),
   author: z.string().nullable(),
   language: z.string(),
+  /** Whether scene names are shown while reading. Absent on documents compiled before the flag existed, when names were always shown. */
+  showSceneNames: z.boolean().optional(),
   labels: ReaderLabelsSchema,
   start: z.object({
     prompt: z.string().nullable(),

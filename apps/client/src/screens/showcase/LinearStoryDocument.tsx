@@ -2,9 +2,8 @@ import type { StoryDocument } from '@keres/shared';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { DocumentSceneBlocks } from '@/src/components/features/showcase/DocumentSceneBlocks';
-import type { ThemeColors } from '@/src/theme';
+import { type ThemeColors, useTheme } from '@/src/theme';
 import { space, typography } from '@/src/theme/tokens';
-import { useThemedStyles } from '@/src/theme/useThemedStyles';
 
 /** Full linear reading: chapters and scenes in order, all text shown. */
 export function LinearStoryDocument({
@@ -18,7 +17,8 @@ export function LinearStoryDocument({
   fontScale?: number;
   onSceneLayout?: (sceneId: string, chapterId: string | null, y: number) => void;
 }) {
-  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors, fontScale), [colors, fontScale]);
   const sections = useMemo(() => {
     const chaptersById = new Map(document.chapters.map((chapter) => [chapter.id, chapter]));
     const out: {
@@ -48,6 +48,7 @@ export function LinearStoryDocument({
       {sections.map(({ scene, chapterName, chapterId }, index) => (
         <View
           key={scene.id}
+          testID={`document-scene-${scene.id}`}
           onLayout={
             onSceneLayout
               ? (event) => onSceneLayout(scene.id, chapterId, event.nativeEvent.layout.y)
@@ -77,10 +78,15 @@ export function LinearStoryDocument({
   );
 }
 
-const createStyles = (colors: ThemeColors) =>
+/**
+ * The headings wear the reader's font size too: the title, the byline, the chapter breaks and
+ * the scene names scale with the body instead of staying at the manuscript size.
+ */
+const createStyles = (colors: ThemeColors, fontScale: number) =>
   StyleSheet.create({
     title: {
       ...typography.title,
+      fontSize: Math.round(typography.title.fontSize * fontScale),
       color: colors.text,
       textAlign: 'center',
       marginTop: space.xl,
@@ -88,6 +94,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     byline: {
       ...typography.body,
+      fontSize: Math.round(typography.body.fontSize * fontScale),
+      lineHeight: Math.round(typography.body.lineHeight * fontScale),
       color: colors.textSecondary,
       textAlign: 'center',
       marginBottom: space.lg,
@@ -107,11 +115,13 @@ const createStyles = (colors: ThemeColors) =>
     },
     chapter: {
       ...typography.title,
+      fontSize: Math.round(typography.title.fontSize * fontScale),
       color: colors.text,
       textAlign: 'center',
     },
     sceneName: {
       ...typography.label,
+      fontSize: Math.round(typography.label.fontSize * fontScale),
       color: colors.textSecondary,
       textAlign: 'center',
       marginTop: space.lg,

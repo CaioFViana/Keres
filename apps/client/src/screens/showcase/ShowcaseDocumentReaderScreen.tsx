@@ -361,16 +361,26 @@ const ShowcaseDocumentReaderScreen = () => {
       </View>
     ) : null;
 
+  // The branching headings and prompt wear the reader's font size like the scene text does.
+  const scaledTitle = { fontSize: Math.round(typography.title.fontSize * fontScale) };
+  const scaledBody = {
+    fontSize: Math.round(typography.body.fontSize * fontScale),
+    lineHeight: Math.round(typography.body.lineHeight * fontScale),
+  };
+  const scaledLabel = { fontSize: Math.round(typography.label.fontSize * fontScale) };
+
   const branchingBody =
     document.kind === 'branching' ? (
       reader.steps.length === 0 || !currentScene ? (
         <View>
-          <Text style={styles.title} accessibilityRole="header">
+          <Text style={[styles.title, scaledTitle]} accessibilityRole="header">
             {document.title}
           </Text>
-          {document.author ? <Text style={styles.byline}>{document.author}</Text> : null}
+          {document.author ? (
+            <Text style={[styles.byline, scaledBody]}>{document.author}</Text>
+          ) : null}
           {document.start.prompt ? (
-            <Text style={styles.prompt}>{document.start.prompt}</Text>
+            <Text style={[styles.prompt, scaledBody]}>{document.start.prompt}</Text>
           ) : null}
           {document.start.options.length === 0 ? (
             <Text style={styles.prompt}>{labels.empty}</Text>
@@ -385,7 +395,7 @@ const ShowcaseDocumentReaderScreen = () => {
       ) : (
         <View>
           {currentScene.name && document.showSceneNames !== false ? (
-            <Text style={styles.sceneName} accessibilityRole="header">
+            <Text style={[styles.sceneName, scaledLabel]} accessibilityRole="header">
               {currentScene.name}
             </Text>
           ) : null}

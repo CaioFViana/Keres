@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { db } from '@/db';
 import { postReactions } from '@/db/schema';
-import { emitNewsChanged } from '@/modules/web-socket/webSocket.route';
+import { emitNewsReactionChanged } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
 import { emptyReactionSummary } from './newsPostShapes';
 import { newsPostReadService } from './NewsPostReadService';
@@ -48,8 +48,9 @@ export class NewsPostReactionService {
     const summary =
       (await newsPostReadService.reactionSummaries([postId], userId)).get(postId) ??
       emptyReactionSummary();
-    // Whoever is watching the feed re-reads it; a client that is not looking ignores the nudge.
-    emitNewsChanged();
+    // Watchers patch this one post's counts in place - no feed re-read for an emoji. The broadcast
+    // strips `mine`: whose reaction it was is the reactor's own answer above, not everybody's.
+    emitNewsReactionChanged(postId, { ...summary, mine: null });
     return summary;
   }
 }

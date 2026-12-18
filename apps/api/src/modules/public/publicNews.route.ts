@@ -6,6 +6,8 @@ import { newsPostReactionService } from '@/services/news/NewsPostReactionService
 import { newsPostReadService } from '@/services/news/NewsPostReadService';
 import { showcaseService } from '@/services/showcase/ShowcaseService';
 import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
+import { NEWS_BROADCAST_KEY, type RealtimeEvent } from '@/services/sync/RealtimeSessionService';
+import { eventManager } from '@/utils/EventManager';
 import { AppError } from '@/utils/errors';
 
 /**
@@ -243,6 +245,72 @@ export const publicNewsRoutes = new Elysia()
           'One reaction per account per post: the same value again removes it, another value replaces it. Answers the new aggregate.',
         tags: ['News'],
         security: [{ bearerAuth: [] }],
+      },
+    },
+  )
+
+  .get(
+    '/news-events',
+    ({ request }) => {
+      const encoder = new TextEncoder();
+      let closed = false;
+      let heartbeat: ReturnType<typeof setInterval> | undefined;
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          const enqueue = (chunk: string) => {
+            if (closed) return;
+            try {
+              controller.enqueue(encoder.encode(chunk));
+            } catch {
+              closed = true;
+            }
+          };
+          const send = (event: RealtimeEvent) => {
+            if (event.type === 'news.reaction-changed') {
+              enqueue(
+                `data: ${JSON.stringify({
+                  type: 'news.reaction-changed',
+                  postId: event.postId,
+                  counts: event.summary.counts,
+                  total: event.summary.total,
+                })}\n\n`,
+              );
+            } else if (event.type === 'news.changed') {
+              enqueue('data: {"type":"news.changed"}\n\n');
+            }
+          };
+          eventManager.on(NEWS_BROADCAST_KEY, send);
+          heartbeat = setInterval(() => enqueue(': beat\n\n'), 25_000);
+          request.signal.addEventListener(
+            'abort',
+            () => {
+              closed = true;
+              eventManager.off(NEWS_BROADCAST_KEY, send);
+              if (heartbeat) clearInterval(heartbeat);
+              try {
+                controller.close();
+              } catch {
+                // Already closed by the runtime: nothing left to release.
+              }
+            },
+            { once: true },
+          );
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          'content-type': 'text/event-stream',
+          'cache-control': 'no-cache',
+          connection: 'keep-alive',
+        },
+      });
+    },
+    {
+      detail: {
+        summary: 'Live reaction counts for News and Timeline',
+        description:
+          "A server-sent stream of reaction changes, so a watching page patches one post's counts instead of re-reading the feed. Counts only: never whose reaction it was.",
+        tags: ['News'],
       },
     },
   );

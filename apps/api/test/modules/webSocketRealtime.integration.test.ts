@@ -5,6 +5,7 @@ import {
   closeRealtimeEvents,
   createWebSocketTicket,
   emitNewsChanged,
+  emitNewsReactionChanged,
   handleRealtimeEventMessage,
   hasValidRealtimeTicket,
   openRealtimeEvents,
@@ -89,6 +90,26 @@ describe('realtime sessions over a real database', () => {
     anaSocket.send.mockClear();
     emitNewsChanged();
     expect(anaSocket.send).not.toHaveBeenCalledWith(expect.stringContaining('news.changed'));
+  });
+
+  it('broadcasts a reaction change with its post and counts to every open socket', async () => {
+    const bia = await registerUser('bia');
+    const socket = fakeSocket();
+    await openRealtimeEvents(socket, createWebSocketTicket(payload(bia)));
+    try {
+      emitNewsReactionChanged('post-1', {
+        counts: { like: 2, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+        total: 2,
+        mine: null,
+      });
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.stringContaining('"type":"news.reaction-changed"'),
+      );
+      expect(socket.send).toHaveBeenCalledWith(expect.stringContaining('"postId":"post-1"'));
+      expect(socket.send).toHaveBeenCalledWith(expect.stringContaining('"total":2'));
+    } finally {
+      closeRealtimeEvents(socket);
+    }
   });
 
   it('opens a stranger with no story subscriptions', async () => {

@@ -10,6 +10,7 @@ import type {
 } from '@keres/shared';
 import { NewsPostsApiService } from '@/api/NewsPostsApiService';
 import { Modal } from '@/components/Modal';
+import { Pagination } from '@/components/Pagination';
 
 /** What an image is, before it reaches the server: a declared hash and, for a new one, its bytes. */
 interface DraftImage {
@@ -19,6 +20,8 @@ interface DraftImage {
   caption: string;
   file: File | null;
 }
+
+const PAGE_SIZE = 25;
 
 const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/bmp';
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp']);
@@ -61,6 +64,7 @@ export function NewsPage() {
   const [status, setStatus] = useState<NewsPostStatus | ''>('');
   const [includeDeleted, setIncludeDeleted] = useState(false);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
   // `new` opens an empty official draft; any other value is the post being edited.
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -73,8 +77,10 @@ export function NewsPage() {
       status: status === '' ? undefined : status,
       includeDeleted: includeDeleted ? ('true' as const) : undefined,
       q: search.trim() === '' ? undefined : search.trim(),
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
     }),
-    [kind, status, includeDeleted, search],
+    [kind, status, includeDeleted, search, page],
   );
 
   const load = () => {
@@ -204,9 +210,10 @@ export function NewsPage() {
       <p className="hint">{t('news.intro')}</p>
 
       <form
-        className="filters"
+        className="toolbar news-filters"
         onSubmit={(event) => {
           event.preventDefault();
+          setPage(1);
           load();
         }}
       >
@@ -214,7 +221,10 @@ export function NewsPage() {
           {t('news.kind')}
           <select
             value={kind}
-            onChange={(event) => setKind(event.target.value as NewsPostKind | '')}
+            onChange={(event) => {
+              setKind(event.target.value as NewsPostKind | '');
+              setPage(1);
+            }}
           >
             <option value="">{t('news.allKinds')}</option>
             <option value="official">{t('news.kindOfficial')}</option>
@@ -225,22 +235,34 @@ export function NewsPage() {
           {t('news.status')}
           <select
             value={status}
-            onChange={(event) => setStatus(event.target.value as NewsPostStatus | '')}
+            onChange={(event) => {
+              setStatus(event.target.value as NewsPostStatus | '');
+              setPage(1);
+            }}
           >
             <option value="">{t('news.allStatuses')}</option>
             <option value="draft">{t('news.statusDraft')}</option>
             <option value="published">{t('news.statusPublished')}</option>
           </select>
         </label>
-        <label>
+        <label className="news-search">
           {t('news.search')}
-          <input value={search} onChange={(event) => setSearch(event.target.value)} />
+          <input
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+          />
         </label>
-        <label className="checkbox-label">
+        <label className="checkbox-label switch">
           <input
             type="checkbox"
             checked={includeDeleted}
-            onChange={(event) => setIncludeDeleted(event.target.checked)}
+            onChange={(event) => {
+              setIncludeDeleted(event.target.checked);
+              setPage(1);
+            }}
           />
           {t('news.includeDeleted')}
         </label>
@@ -252,78 +274,109 @@ export function NewsPage() {
       {loading ? (
         <p className="loading-text">{t('common.loading')}</p>
       ) : posts.length === 0 ? (
-        <p className="empty-state">{t('news.empty')}</p>
+        <p className="empty-state news-empty">{t('news.empty')}</p>
       ) : (
         <>
           <p className="hint">{t('news.count', { count: total })}</p>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('news.columnTitle')}</th>
-                <th>{t('news.columnAuthor')}</th>
-                <th>{t('news.columnKind')}</th>
-                <th>{t('news.columnStatus')}</th>
-                <th>{t('news.columnPublished')}</th>
-                <th>{t('news.columnActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {posts.map((post) => (
-                <tr key={post.id} className={post.isDeleted ? 'is-deleted' : undefined}>
-                  <td>
-                    <button
-                      type="button"
-                      className="link-button"
-                      onClick={() => setInspecting(post)}
-                    >
-                      {post.title || t('news.untitled')}
-                    </button>
-                    {post.isNsfw && <span className="status-badge">{t('news.nsfw')}</span>}
-                  </td>
-                  <td>@{post.author.username}</td>
-                  <td>{post.kind === 'official' ? t('news.kindOfficial') : t('news.kindUser')}</td>
-                  <td>
-                    {post.status === 'published'
-                      ? t('news.statusPublished')
-                      : t('news.statusDraft')}
-                    {post.isHidden && (
-                      <span className="status-badge deleted">{t('news.hidden')}</span>
-                    )}
-                    {post.isDeleted && (
-                      <span className="status-badge deleted">{t('news.deleted')}</span>
-                    )}
-                  </td>
-                  <td>{formatDate(post.publishedAt)}</td>
-                  <td className="row-actions">
-                    {post.kind === 'official' && !post.isDeleted && (
-                      <button type="button" onClick={() => startEdit(post)}>
-                        {t('common.edit')}
-                      </button>
-                    )}
-                    {post.kind === 'official' && post.status === 'draft' && !post.isDeleted && (
-                      <button type="button" onClick={() => void publish(post)}>
-                        {t('news.publish')}
-                      </button>
-                    )}
-                    {post.kind === 'user' && !post.isDeleted && (
-                      <button type="button" onClick={() => void toggleHidden(post)}>
-                        {post.isHidden ? t('news.restore') : t('news.hide')}
-                      </button>
-                    )}
-                    {!post.isDeleted && (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t('news.columnTitle')}</th>
+                  <th>{t('news.columnAuthor')}</th>
+                  <th>{t('news.columnKind')}</th>
+                  <th>{t('news.columnStatus')}</th>
+                  <th>{t('news.columnPublished')}</th>
+                  <th>{t('news.columnActions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {posts.map((post) => (
+                  <tr key={post.id} className={post.isDeleted ? 'row-deleted' : undefined}>
+                    <td>
                       <button
                         type="button"
-                        className="button-danger"
-                        onClick={() => void remove(post)}
+                        className="link-button"
+                        onClick={() => setInspecting(post)}
                       >
-                        {t('common.delete')}
+                        {post.title || t('news.untitled')}
                       </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      {post.isNsfw && (
+                        <span className="news-badges">
+                          <span className="status-badge accent">{t('news.nsfw')}</span>
+                        </span>
+                      )}
+                    </td>
+                    <td>@{post.author.username}</td>
+                    <td>
+                      {post.kind === 'official' ? t('news.kindOfficial') : t('news.kindUser')}
+                    </td>
+                    <td>
+                      <span
+                        className={
+                          post.status === 'published' ? 'status-badge published' : 'status-badge'
+                        }
+                      >
+                        {post.status === 'published'
+                          ? t('news.statusPublished')
+                          : t('news.statusDraft')}
+                      </span>
+                      {(post.isHidden || post.isDeleted) && (
+                        <span className="news-badges">
+                          {post.isHidden && (
+                            <span className="status-badge deleted">{t('news.hidden')}</span>
+                          )}
+                          {post.isDeleted && (
+                            <span className="status-badge deleted">{t('news.deleted')}</span>
+                          )}
+                        </span>
+                      )}
+                    </td>
+                    <td>{formatDate(post.publishedAt)}</td>
+                    <td className="row-actions">
+                      {post.kind === 'official' && !post.isDeleted && (
+                        <button
+                          type="button"
+                          className="button-secondary"
+                          onClick={() => startEdit(post)}
+                        >
+                          {t('common.edit')}
+                        </button>
+                      )}
+                      {post.kind === 'official' && post.status === 'draft' && !post.isDeleted && (
+                        <button
+                          type="button"
+                          className="button-secondary"
+                          onClick={() => void publish(post)}
+                        >
+                          {t('news.publish')}
+                        </button>
+                      )}
+                      {post.kind === 'user' && !post.isDeleted && (
+                        <button
+                          type="button"
+                          className="button-secondary"
+                          onClick={() => void toggleHidden(post)}
+                        >
+                          {post.isHidden ? t('news.restore') : t('news.hide')}
+                        </button>
+                      )}
+                      {!post.isDeleted && (
+                        <button
+                          type="button"
+                          className="button-danger"
+                          onClick={() => void remove(post)}
+                        >
+                          {t('common.delete')}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
         </>
       )}
 
@@ -378,19 +431,22 @@ export function NewsPage() {
             </label>
             <p className="hint">{t('news.fieldNsfwHint')}</p>
 
-            <fieldset>
+            <fieldset className="news-images">
               <legend>{t('news.images')}</legend>
-              <input
-                type="file"
-                accept={IMAGE_ACCEPT}
-                multiple
-                onChange={(event) => void addImages(event.target.files)}
-              />
+              <label className="file-picker">
+                <span className="file-picker-button">{t('news.addImages')}</span>
+                <input
+                  type="file"
+                  accept={IMAGE_ACCEPT}
+                  multiple
+                  onChange={(event) => void addImages(event.target.files)}
+                />
+              </label>
               {form.images.length > 0 && (
                 <ul className="attachment-list">
                   {form.images.map((image, index) => (
                     <li key={`${image.hash}-${index}`}>
-                      <span className="hint">{image.mimeType}</span>
+                      <span className="hint attachment-type">{image.mimeType}</span>
                       <input
                         value={image.caption}
                         placeholder={t('news.caption')}
@@ -439,10 +495,15 @@ export function NewsPage() {
 
       {inspecting && (
         <Modal title={inspecting.title || t('news.untitled')} onClose={() => setInspecting(null)}>
-          <p className="hint">
+          <p className="hint news-inspect-meta">
             @{inspecting.author.username} ·{' '}
             {inspecting.kind === 'official' ? t('news.kindOfficial') : t('news.kindUser')}
           </p>
+          {inspecting.referencedStoryTitle && (
+            <p className="hint news-inspect-meta">
+              {t('news.referencedStory')}: {inspecting.referencedStoryTitle}
+            </p>
+          )}
           <p className="news-body">{inspecting.body}</p>
           {inspecting.attachments.length > 0 && (
             <p className="hint">{t('news.imageCount', { count: inspecting.attachments.length })}</p>

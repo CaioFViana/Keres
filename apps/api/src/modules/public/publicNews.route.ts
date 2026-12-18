@@ -10,21 +10,15 @@ import { AppError } from '@/utils/errors';
 
 /**
  * The public reading of News and Timeline, mounted at `/api/public` beside the showcase routes but
- * outside their guard: an official post is the landing page's own blog and must answer while the
- * showcase is off. Each route decides its surface - the official ones need the landing or the
- * showcase, the user ones the showcase - and answers 404 otherwise, like everything public.
+ * outside their guard: News is the one showcase-adjacent feature that always answers - the official
+ * posts are the landing page's blog and the timeline is people's writing, and neither waits for the
+ * showcase (or the landing) to be switched on. The exception is an author's post list, a showcase
+ * author's page's own surface, which keeps the showcase guard.
  */
 
 const HASH_PATTERN = /^[a-f0-9]{32}$/;
 
-/** The landing page's blog needs the landing or the showcase; the app and showcase need only the latter. */
-async function assertOfficialSurface(): Promise<void> {
-  const settings = await showcaseSettingsService.getOrCreate();
-  if (!settings.isLandingEnabled && !settings.isShowcaseEnabled) {
-    throw new AppError(404, 'Not found.');
-  }
-}
-
+/** Only an author's public page needs the showcase; News itself never does. */
 async function assertShowcase(): Promise<void> {
   if (!(await showcaseSettingsService.isEnabled())) {
     throw new AppError(404, 'Not found.');
@@ -37,7 +31,6 @@ export const publicNewsRoutes = new Elysia()
   .get(
     '/news',
     async ({ query, set, user }) => {
-      await assertOfficialSurface();
       const parsed = NewsPostPageQuerySchema.safeParse(query);
       if (!parsed.success) {
         throw new AppError(400, parsed.error.issues[0]?.message || 'Invalid query.');
@@ -61,7 +54,7 @@ export const publicNewsRoutes = new Elysia()
       detail: {
         summary: 'The official News feed',
         description:
-          'Posts written by the administrators, newest published first. Answers while the landing is on even with the showcase off, because /news is the landing blog.',
+          'Posts written by the administrators, newest published first. Answers even with the showcase and the landing off, because News is always available.',
         tags: ['News'],
       },
     },
@@ -70,7 +63,6 @@ export const publicNewsRoutes = new Elysia()
   .get(
     '/news/:postId',
     async ({ params, user }) => {
-      await assertOfficialSurface();
       const includeNsfw = await showcaseService.viewerIncludesNsfw(user);
       const detail = await newsPostReadService.getDetail(
         params.postId,
@@ -97,7 +89,6 @@ export const publicNewsRoutes = new Elysia()
   .get(
     '/timeline',
     async ({ query, set, user }) => {
-      await assertShowcase();
       const parsed = NewsPostPageQuerySchema.safeParse(query);
       if (!parsed.success) {
         throw new AppError(400, parsed.error.issues[0]?.message || 'Invalid query.');
@@ -120,8 +111,7 @@ export const publicNewsRoutes = new Elysia()
       }),
       detail: {
         summary: 'The global Timeline feed',
-        description:
-          "Every author's published user posts, newest first. Only with the showcase on.",
+        description: "Every author's published user posts, newest first.",
         tags: ['News'],
       },
     },
@@ -130,7 +120,6 @@ export const publicNewsRoutes = new Elysia()
   .get(
     '/timeline/:postId',
     async ({ params, user }) => {
-      await assertShowcase();
       const includeNsfw = await showcaseService.viewerIncludesNsfw(user);
       const detail = await newsPostReadService.getDetail(
         params.postId,
@@ -199,12 +188,6 @@ export const publicNewsRoutes = new Elysia()
       if (!kind) {
         throw new AppError(404, 'Not found.');
       }
-      // An official post's image is the landing blog's too; a user post's needs the showcase.
-      if (kind === 'official') {
-        await assertOfficialSurface();
-      } else {
-        await assertShowcase();
-      }
       if (
         !(await newsPostReadService.isAttachmentVisible(params.postId, params.hash, includeNsfw))
       ) {
@@ -227,7 +210,7 @@ export const publicNewsRoutes = new Elysia()
       detail: {
         summary: 'An image attached to a post',
         description:
-          'Serves the bytes of an image the post declares, provided the post is visible to this viewer and its surface is enabled.',
+          'Serves the bytes of an image the post declares, provided the post is visible to this viewer.',
         tags: ['News'],
       },
     },
@@ -236,7 +219,6 @@ export const publicNewsRoutes = new Elysia()
   .put(
     '/news-posts/:postId/reaction',
     async ({ params, body, user }) => {
-      await assertShowcase();
       if (!user) {
         throw new AppError(401, 'Unauthorized.');
       }

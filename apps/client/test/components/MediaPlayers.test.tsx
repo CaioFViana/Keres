@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
-import { Image, PanResponder } from 'react-native';
+import { Dimensions, Image, PanResponder, StyleSheet } from 'react-native';
 import AudioPreviewPlayer from '@/src/components/features/media/MediaPlayer/AudioPreviewPlayer';
 import ImageZoomViewer from '@/src/components/features/media/MediaPlayer/ImageZoomViewer';
 import VideoPreviewPlayer from '@/src/components/features/media/MediaPlayer/VideoPreviewPlayer';
@@ -258,9 +258,19 @@ describe('ImageZoomViewer', () => {
       expect.any(Function),
     );
     await act(async () => undefined);
-    expect(
-      screen.container.queryAll((node) => node.props.source?.uri === 'file://photo.jpg'),
-    ).toHaveLength(1);
+    const images = screen.container.queryAll(
+      (node) => node.props.source?.uri === 'file://photo.jpg',
+    );
+    expect(images).toHaveLength(1);
+
+    // The full image is fitted whole (contain at the natural aspect), never cover-cropped.
+    const image = images[0]!;
+    expect(image.props.resizeMode).toBe('contain');
+    const fitted = StyleSheet.flatten(image.props.style) as { width: number; height: number };
+    expect(fitted.width / fitted.height).toBeCloseTo(800 / 600);
+    const window = Dimensions.get('window');
+    expect(fitted.width).toBeLessThanOrEqual(window.width);
+    expect(fitted.height).toBeLessThanOrEqual(window.height);
   });
 
   it('falls back to the viewport when the size cannot be read', async () => {

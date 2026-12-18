@@ -108,6 +108,34 @@ describe('server URL uniqueness', () => {
       service.updateServer(beta.id, { url: 'https://alpha.example/' }),
     ).rejects.toBeInstanceOf(ServerUrlAlreadyRegisteredError);
   });
+
+  it('drops the matching guest visit when the server is registered', async () => {
+    await database.db.insert(schema.guestServers).values([
+      { id: 'visit-1', url: 'https://keres.example', createdAt: TEST_NOW },
+      { id: 'visit-2', url: 'https://other.example', createdAt: TEST_NOW },
+    ]);
+    const service = createServerService(database.db);
+
+    await service.createServer(newServer('https://Keres.example/'));
+
+    const guests = await database.db.query.guestServers.findMany();
+    expect(guests.map(({ url }) => url)).toEqual(['https://other.example']);
+  });
+
+  it('drops a guest visit when a server moves onto its address', async () => {
+    await database.db.insert(schema.guestServers).values({
+      id: 'visit-1',
+      url: 'https://alpha.example',
+      createdAt: TEST_NOW,
+    });
+    const service = createServerService(database.db);
+    const beta = await service.createServer(newServer('https://beta.example'));
+
+    await service.updateServer(beta.id, { url: 'https://alpha.example/' });
+
+    expect(await database.db.query.guestServers.findMany()).toEqual([]);
+    expect(await service.getServerByUrl('https://alpha.example')).toMatchObject({ id: beta.id });
+  });
 });
 
 it('purges reader and writer stories with their local sync state when leaving a server', async () => {

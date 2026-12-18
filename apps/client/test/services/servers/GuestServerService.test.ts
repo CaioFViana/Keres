@@ -7,6 +7,7 @@ import {
   GuestServerUrlAlreadySavedError,
   ServerUrlNotSecureError,
 } from '@/src/services/servers/GuestServerService';
+import { defaultServerUrl } from '@/src/utils/auth/defaultServer';
 import { entityBase } from '@/test/helpers/storyTestData';
 import { createTestDatabase, listTables, type TestDatabase } from '@/test/helpers/testDb';
 
@@ -60,6 +61,15 @@ it('refuses an address that is already one of the own servers', async () => {
   const service = createGuestServerService(database.db);
 
   await expect(service.createGuestServer('https://principal.example')).rejects.toBeInstanceOf(
+    GuestServerUrlAlreadySavedError,
+  );
+  expect(await service.getAllGuestServers()).toEqual([]);
+});
+
+it('refuses the official server address, which is always there as a guest already', async () => {
+  const service = createGuestServerService(database.db);
+
+  await expect(service.createGuestServer(defaultServerUrl())).rejects.toBeInstanceOf(
     GuestServerUrlAlreadySavedError,
   );
   expect(await service.getAllGuestServers()).toEqual([]);

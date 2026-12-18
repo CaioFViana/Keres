@@ -120,7 +120,9 @@ export const READER_LINEAR_SOURCE = `
   function restore(entry) {
     function go() {
       var target = entry.anchor ? document.getElementById(entry.anchor) : null;
-      if (target) { target.scrollIntoView(); return; }
+      // A scene heading pins the exact spot. A chapter heading only pins its start, so
+      // fall back to the saved fraction instead of reopening a long chapter at its top.
+      if (target && target.tagName === 'H3') { target.scrollIntoView(); return; }
       var height = document.documentElement.scrollHeight - window.innerHeight;
       if (height > 0) window.scrollTo(0, height * entry.place);
     }

@@ -687,6 +687,47 @@ describe('the bridge to the showcase page', () => {
     expect(resume.hidden).toBe(true);
   });
 
+  it('returns by fraction when the bookmark only names a chapter, not by its first line', async () => {
+    const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
+    const stored = [
+      {
+        id: 'auto',
+        kind: 'auto',
+        name: 'Autosave',
+        at: '2026-09-28T10:00:00.000Z',
+        scene: '',
+        count: 0,
+        steps: [],
+        place: 0.9,
+        anchor: 'chapter-ch',
+      },
+    ];
+    const { frame } = embed(html, stored);
+    const document = frame.contentDocument!;
+    const inner = frame.contentWindow as unknown as {
+      scrollTo: (x: number, y: number) => void;
+      innerHeight: number;
+    };
+    const jumped: string[] = [];
+    document.querySelectorAll('[id]').forEach((node) => {
+      node.scrollIntoView = () => jumped.push(node.id);
+    });
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      value: 2000,
+      configurable: true,
+    });
+    Object.defineProperty(inner, 'innerHeight', { value: 1000, configurable: true });
+    const scrolled: [number, number][] = [];
+    inner.scrollTo = (x: number, y: number) => scrolled.push([x, y]);
+
+    const resume = document.getElementById('act-resume')!;
+    await vi.waitFor(() => expect(resume.hidden).toBe(false));
+    resume.click();
+
+    await vi.waitFor(() => expect(scrolled).toEqual([[0, 900]]));
+    expect(jumped).toEqual([]);
+  });
+
   it('shows the way back right after marking, in the same visit', async () => {
     const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
     const { frame, written } = embed(html, [{ id: 'prefs', kind: 'prefs', theme: '', size: 100 }]);

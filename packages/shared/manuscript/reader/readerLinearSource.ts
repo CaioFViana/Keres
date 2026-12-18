@@ -14,8 +14,19 @@ export const READER_LINEAR_SOURCE = `
   function persist() {
     if (persistent) readerBridge.write(writePrefs(saves));
   }
+  // The heading last passed (its id, when it has one): the bookmark survives images and fonts
+  // loading later and changing every offset below them, which a bare fraction does not.
+  function anchor() {
+    var found = '';
+    var list = document.querySelectorAll('#view h2.chapter, #view h3.scene');
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].getBoundingClientRect().top > 96) break;
+      if (list[i].id) found = list[i].id;
+    }
+    return found;
+  }
   function remember() {
-    var entry = { id: 'auto', kind: 'auto', name: L.autosave, at: new Date().toISOString(), place: place() };
+    var entry = { id: 'auto', kind: 'auto', name: L.autosave, at: new Date().toISOString(), place: place(), anchor: anchor() };
     saves = saves.filter(function (save) { return save.kind === 'prefs'; }).concat([entry]);
     persist();
   }
@@ -43,6 +54,8 @@ export const READER_LINEAR_SOURCE = `
     timer = setTimeout(remember, 600);
   }, { passive: true });
   window.addEventListener('resize', showProgress);
+  // Leaving the page must not lose the last stretch still waiting out the debounce.
+  window.addEventListener('pagehide', remember);
   showProgress();
 
   // The contents open as a sheet over the reading, each entry a jump to its heading; the manuscript's
@@ -70,17 +83,27 @@ export const READER_LINEAR_SOURCE = `
   } else contents.hidden = true;
   document.getElementById('act-look').addEventListener('click', function () { appearanceSheet(L, persist); });
 
+  // Back to where the reader left off: to the heading it had last passed, or to the saved
+  // fraction when no heading anchors it. Either way only once the page has settled, so
+  // late-loading images do not move the target out from under the jump.
+  function restore(entry) {
+    function go() {
+      var target = entry.anchor ? document.getElementById(entry.anchor) : null;
+      if (target) { target.scrollIntoView(); return; }
+      var height = document.documentElement.scrollHeight - window.innerHeight;
+      if (height > 0) window.scrollTo(0, height * entry.place);
+    }
+    if (document.readyState === 'complete') requestAnimationFrame(go);
+    else window.addEventListener('load', function () { requestAnimationFrame(go); });
+  }
+
   readerBridge.load(function (list) {
     persistent = list !== null;
     saves = list || [];
     readPrefs(saves);
     for (var i = 0; i < saves.length; i += 1) {
       if (saves[i].kind === 'auto' && typeof saves[i].place === 'number') {
-        var target = saves[i].place;
-        setTimeout(function () {
-          var height = document.documentElement.scrollHeight - window.innerHeight;
-          window.scrollTo(0, height * target);
-        }, 0);
+        restore(saves[i]);
       }
     }
   });

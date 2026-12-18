@@ -591,6 +591,92 @@ describe('the bridge to the showcase page', () => {
     expect(last.find((save) => save.kind === 'prefs')).toMatchObject({ theme: 'sepia', size: 120 });
   });
 
+  const linearInput = (): CompileStoryReaderInput => ({
+    storyTitle: 'Long Road',
+    storyType: 'linear',
+    chapters: [{ id: 'ch', name: 'Arrival', index: 1, type: 'chapter' }],
+    scenes: [
+      scene('s1', 'Dusk', 1, 'The road ahead.', { chapterId: 'ch' }),
+      scene('s2', 'Night', 2, 'Stars.', { chapterId: 'ch' }),
+    ],
+    choices: [],
+  });
+
+  it('marks a linear bookmark at the heading last passed, even when the page is left at once', async () => {
+    const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
+    const { frame, written } = embed(html, [{ id: 'prefs', kind: 'prefs', theme: '', size: 100 }]);
+    const document = frame.contentDocument!;
+    const inner = frame.contentWindow as unknown as {
+      Event: typeof Event;
+      dispatchEvent: (event: Event) => boolean;
+    };
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('h2.chapter, h3.scene')).toHaveLength(3),
+    );
+
+    const tops = new Map([
+      ['1. Arrival', -400],
+      ['1. Dusk', -300],
+      ['2. Night', 500],
+    ]);
+    document.querySelectorAll('h2.chapter, h3.scene').forEach((node) => {
+      node.getBoundingClientRect = () =>
+        ({ top: tops.get(node.textContent ?? '') ?? 9999 }) as DOMRect;
+    });
+    inner.dispatchEvent(new inner.Event('scroll'));
+    // Let the debounced autosave land first: afterwards the page is known to be persistent.
+    await vi.waitFor(
+      () =>
+        expect(
+          (written[written.length - 1] as { id: string; anchor?: string }[] | undefined)?.find(
+            (save) => save.id === 'auto',
+          ),
+        ).toMatchObject({ kind: 'auto', anchor: 'scene-s1' }),
+      { timeout: 5000 },
+    );
+
+    // Scroll on into Night and leave at once: the pagehide write lands before the debounce.
+    tops.set('2. Night', -100);
+    inner.dispatchEvent(new inner.Event('scroll'));
+    inner.dispatchEvent(new inner.Event('pagehide'));
+
+    // The write crosses to the host asynchronously, but well before the 600ms debounce would.
+    await vi.waitFor(
+      () =>
+        expect(
+          (written[written.length - 1] as { id: string; anchor?: string }[] | undefined)?.find(
+            (save) => save.id === 'auto',
+          ),
+        ).toMatchObject({ kind: 'auto', anchor: 'scene-s2' }),
+      { timeout: 300, interval: 10 },
+    );
+  });
+
+  it('returns a linear reader to the heading its bookmark names', async () => {
+    const html = decode(compileStoryReader(linearInput(), READER_OPTIONS).bytes);
+    const stored = [
+      {
+        id: 'auto',
+        kind: 'auto',
+        name: 'Autosave',
+        at: '2026-09-28T10:00:00.000Z',
+        scene: '',
+        count: 0,
+        steps: [],
+        place: 0.9,
+        anchor: 'scene-s2',
+      },
+    ];
+    const { frame } = embed(html, stored);
+    const document = frame.contentDocument!;
+    const jumped: string[] = [];
+    document.querySelectorAll('[id]').forEach((node) => {
+      node.scrollIntoView = () => jumped.push(node.id);
+    });
+
+    await vi.waitFor(() => expect(jumped).toEqual(['scene-s2']));
+  });
+
   it('reveals scene text over time at the saved speed, and a tap completes it', async () => {
     const html = decode(compileStoryReader(keyStory(), READER_OPTIONS).bytes);
     const stored = [{ id: 'prefs', kind: 'prefs', theme: '', size: 100, speed: 'slow' }];

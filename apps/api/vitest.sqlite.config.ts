@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import coverageThresholds from '../../scripts/coverage-thresholds.json' with { type: 'json' };
-import baseConfig from './vitest.integration.config';
+import baseConfig from './vitest.integration.config.ts';
 
 /**
  * The SQLite project of the single API run: the same integration files as the Postgres project,

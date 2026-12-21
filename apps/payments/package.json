@@ -1,6 +1,7 @@
 {
   "name": "@keres/payments",
   "version": "1.11.0",
+  "type": "module",
   "private": true,
   "license": "MPL-2.0",
   "description": "Official Keres payment microservice: speaks the connector contract to a Keres server, PayPal and Google Pay (via Stripe Checkout) to people on the web, Google Play Billing on mobile.",

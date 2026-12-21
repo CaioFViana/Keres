@@ -1,6 +1,7 @@
 {
   "name": "@keres/shared",
   "version": "1.11.0",
+  "type": "module",
   "main": "index.ts",
   "types": "index.ts",
   "license": "MPL-2.0",

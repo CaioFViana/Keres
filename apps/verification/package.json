@@ -1,6 +1,7 @@
 {
   "name": "@keres/verification",
   "version": "1.11.0",
+  "type": "module",
   "private": true,
   "license": "MPL-2.0",
   "description": "Reference age-verification service for a Keres server: speaks the KERES-AGE-V1 protocol, keeps identity documents only as encrypted submissions until a human reviewer decides, then destroys them.",

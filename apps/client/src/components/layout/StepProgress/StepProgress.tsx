@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '@/src/theme';
 
-interface WelcomeProgressProps {
+interface StepProgressProps {
   /** The page on screen, for whoever reads the dots out. */
   current: number;
   total: number;
@@ -36,7 +36,7 @@ const Dot: React.FC<{
   });
   if (!onSelect) {
     return (
-      <View style={{ paddingHorizontal: 4, paddingVertical: 6 }} testID={`welcome-dot-${index}`}>
+      <View style={{ paddingHorizontal: 4, paddingVertical: 6 }} testID={`step-dot-${index}`}>
         <Animated.View
           style={[{ height: 8, borderRadius: 4, backgroundColor: colors.primary }, style]}
         />
@@ -52,7 +52,7 @@ const Dot: React.FC<{
       accessibilityLabel={t('welcome_go_to_step', { step: index + 1 })}
       accessibilityState={{ selected }}
       style={{ paddingHorizontal: 4, paddingVertical: 6 }}
-      testID={`welcome-dot-${index}`}
+      testID={`step-dot-${index}`}
     >
       <Animated.View
         style={[{ height: 8, borderRadius: 4, backgroundColor: colors.primary }, style]}
@@ -62,7 +62,7 @@ const Dot: React.FC<{
 };
 
 /** The dots are the way to see where you are - "Step 2 of 3" - and a way to go to any of them. */
-const WelcomeProgress: React.FC<WelcomeProgressProps> = ({
+const StepProgress: React.FC<StepProgressProps> = ({
   current,
   total,
   scrollX,
@@ -76,7 +76,7 @@ const WelcomeProgress: React.FC<WelcomeProgressProps> = ({
       style={styles.row}
       accessibilityLabel={t('welcome_step_of', { current: current + 1, total })}
       accessibilityValue={{ min: 1, max: total, now: current + 1 }}
-      testID="welcome-progress"
+      testID="step-progress"
     >
       {Array.from({ length: total }, (_, index) => (
         <Dot
@@ -96,4 +96,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
 });
 
-export default WelcomeProgress;
+export default StepProgress;

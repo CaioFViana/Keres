@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Linking, StyleSheet } from 'react-native';
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import StoryPublishScreen from '@/src/screens/story-share/StoryPublishScreen';
 import { buildStoryPublicUrl } from '@/src/utils/format/showcaseUrls';
 import { withSilencedConsole } from '@/test/helpers/silenceConsole';
@@ -304,6 +304,10 @@ function manuscriptPayload(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+/** Several flows publish the story file itself: with nothing on by default, they choose it first. */
+const turnPackageOn = async (view: Awaited<ReturnType<typeof render>>) => {
+  await fireEvent.press(view.getByTestId('publish-package-switch-story-1'));
+};
 const remoteUnpublished = {
   isPublished: false,
   visibility: 'public',
@@ -442,6 +446,7 @@ describe('StoryPublishScreen', () => {
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
 
+    await turnPackageOn(view);
     expect(view.queryByText('publish_blocked_not_synced')).toBeNull();
     expect(view.getByText(/publish_synced_version/)).toBeTruthy();
     await fireEvent.press(await view.findByText('publish_create_version'));
@@ -463,6 +468,7 @@ describe('StoryPublishScreen', () => {
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
+    await turnPackageOn(view);
     await fireEvent.press(view.getByText('publish_label_style_version'));
     await fireEvent.press(view.getByText('publish_create_version'));
     await waitFor(() =>
@@ -496,6 +502,7 @@ describe('StoryPublishScreen', () => {
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
+    await turnPackageOn(view);
     await fireEvent.press(view.getByText('publish_create_version'));
 
     await waitFor(() => expect(mockPublish).toHaveBeenCalledTimes(1));
@@ -517,6 +524,7 @@ describe('StoryPublishScreen', () => {
   it('requires a long enough password when the padlock is on', async () => {
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
+    await turnPackageOn(view);
     await fireEvent.press(view.getByTestId('publish-password-switch'));
     await fireEvent.changeText(view.getByPlaceholderText('publish_password_placeholder'), 'abc');
     await fireEvent.press(view.getByText('publish_create_version'));
@@ -560,6 +568,7 @@ describe('StoryPublishScreen', () => {
     });
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
+    await turnPackageOn(view);
     await fireEvent.press(view.getByTestId('publish-password-switch'));
     expect(view.queryByPlaceholderText('publish_password_placeholder')).toBeNull();
     await fireEvent.press(view.getByText('publish_create_version'));
@@ -583,6 +592,7 @@ describe('StoryPublishScreen', () => {
       const view = await render(<StoryPublishScreen />);
       await view.findByTestId('story-publish-status');
       await view.findByText('publish_create_version');
+      await turnPackageOn(view);
 
       mockPublish.mockRejectedValueOnce({ response: { status: 409 } });
       await fireEvent.press(view.getByText('publish_create_version'));
@@ -692,23 +702,38 @@ describe('StoryPublishScreen', () => {
     expect(mockNotify).toHaveBeenCalledWith('publish_unpublished', 'success');
   });
 
-  it('lays what goes out beside who sees it on a wide screen', async () => {
-    mockCompact.current = false;
+  it('holds the first step until something is chosen to go out', async () => {
     const view = await render(<StoryPublishScreen />);
-    await view.findByTestId('story-publish-columns');
+    await view.findByTestId('story-publish-status');
 
-    expect(StyleSheet.flatten(view.getByTestId('story-publish-columns').props.style)).toMatchObject(
-      {
-        flexDirection: 'row',
-      },
-    );
+    // Nothing is on by default: the way forward stays shut until a choice is made.
+    expect(view.getByTestId('story-publish-next').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(view.getByTestId('story-publish-next'));
+    expect(view.getByTestId('step-progress').props.accessibilityValue).toMatchObject({ now: 1 });
+
+    await turnPackageOn(view);
+    await fireEvent.press(view.getByTestId('story-publish-next'));
+    expect(view.getByTestId('step-progress').props.accessibilityValue).toMatchObject({ now: 2 });
   });
 
-  it('stacks them on a narrow screen', async () => {
+  it('restates the choices made on the steps before, on the review step', async () => {
     const view = await render(<StoryPublishScreen />);
-    await view.findByTestId('story-publish-columns');
+    await view.findByTestId('story-publish-status');
 
-    expect(view.getByTestId('story-publish-columns').props.style).toBeUndefined();
+    await turnPackageOn(view);
+    await fireEvent.press(view.getByText('publish_label_style_version'));
+    await fireEvent.press(view.getByTestId('publish-password-switch'));
+    await fireEvent.press(view.getByTestId('story-publish-next'));
+    await fireEvent.press(view.getByTestId('story-publish-next'));
+    expect(view.getByTestId('step-progress').props.accessibilityValue).toMatchObject({ now: 3 });
+
+    const review = within(view.getByTestId('story-publish-review'));
+    expect(review.getByText('publish_package_attach')).toBeTruthy();
+    expect(review.getByText('publish_label_style_version')).toBeTruthy();
+    // Package included and password on: both read as yes in the summary; manuscript file and
+    // online reading were left off, so both read as no.
+    expect(review.getAllByText('common_yes')).toHaveLength(2);
+    expect(review.getAllByText('common_no')).toHaveLength(2);
   });
 
   it('copies the public link to the clipboard', async () => {
@@ -798,7 +823,7 @@ describe('StoryPublishScreen', () => {
         undefined,
         manuscriptPayload({ format: 'md' }),
         undefined,
-        true,
+        false,
         undefined,
         undefined,
         undefined,
@@ -1001,7 +1026,7 @@ describe('StoryPublishScreen', () => {
     expect(view.getByTestId('publish-release-loose-hint-story-1')).toBeTruthy();
   });
 
-  it('goes back to the whole universe, with the package on again', async () => {
+  it('goes back to the whole universe, with the package still off', async () => {
     mockGetArcs.mockResolvedValue([
       { id: 'arc-1', title: 'One', author: null, medium: 'generic' },
       { id: 'arc-2', title: 'Two', author: null, medium: 'generic' },
@@ -1012,6 +1037,9 @@ describe('StoryPublishScreen', () => {
 
     await fireEvent.press(view.getByTestId('route-option-arc-1'));
     await fireEvent.press(view.getByTestId('route-option-universe'));
+    // Coming back to the whole universe switches nothing back on: publishing stays off until chosen.
+    expect(view.getByTestId('story-publish-submit').props.accessibilityState?.disabled).toBe(true);
+    await turnPackageOn(view);
     await fireEvent.press(view.getByText('publish_create_version'));
 
     await waitFor(() => expect(mockPublish).toHaveBeenCalledTimes(1));
@@ -1072,7 +1100,7 @@ describe('StoryPublishScreen', () => {
         undefined,
         manuscriptPayload({ sceneOrder: 'discovery', scenePerPage: false }),
         undefined,
-        true,
+        false,
         undefined,
         undefined,
         undefined,
@@ -1191,14 +1219,18 @@ describe('StoryPublishScreen', () => {
     expect(mockNotify).not.toHaveBeenCalledWith('publish_extras_ignored', 'error');
   });
 
-  it('publishes the story file by default, and says to select at least one', async () => {
+  it('starts with nothing selected, and says to select at least one', async () => {
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
     expect(view.getByText('publish_select_one')).toBeTruthy();
+    expect(view.getByTestId('story-publish-submit').props.accessibilityState?.disabled).toBe(true);
     await fireEvent.press(view.getByText('publish_create_version'));
+    expect(mockPublish).not.toHaveBeenCalled();
 
+    await turnPackageOn(view);
+    await fireEvent.press(view.getByText('publish_create_version'));
     await waitFor(() => expect(mockPublish).toHaveBeenCalledTimes(1));
     expect(mockPublish.mock.calls[0][8]).toBe(true);
   });
@@ -1208,6 +1240,7 @@ describe('StoryPublishScreen', () => {
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
+    await turnPackageOn(view);
     expect(view.getByTestId('publish-package-warning-story-1')).toBeTruthy();
     expect(view.getByText('publish_package_warning_title')).toBeTruthy();
     expect(view.getByText('publish_package_warning_body')).toBeTruthy();
@@ -1223,6 +1256,7 @@ describe('StoryPublishScreen', () => {
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
+    await turnPackageOn(view);
     await fireEvent.press(view.getByText('publish_create_version'));
 
     expect(mockPackageAlert).toHaveBeenCalledWith(
@@ -1238,6 +1272,7 @@ describe('StoryPublishScreen', () => {
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
+    await turnPackageOn(view);
     await fireEvent.press(view.getByText('publish_create_version'));
 
     expect(mockPackageAlert).toHaveBeenCalledTimes(1);
@@ -1250,20 +1285,18 @@ describe('StoryPublishScreen', () => {
     await view.findByText('publish_create_version');
 
     await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
-    await fireEvent.press(view.getByTestId('publish-package-switch-story-1'));
     await fireEvent.press(view.getByText('publish_create_version'));
 
     await waitFor(() => expect(mockPublish).toHaveBeenCalledTimes(1));
     expect(mockPackageAlert).not.toHaveBeenCalled();
   });
 
-  it('publishes the reading alone once the story file is switched off', async () => {
+  it('publishes the reading alone, with the story file off', async () => {
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
     await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
-    await fireEvent.press(view.getByTestId('publish-package-switch-story-1'));
     await fireEvent.press(view.getByText('publish_create_version'));
 
     await waitFor(() => expect(mockPublish).toHaveBeenCalledTimes(1));
@@ -1276,7 +1309,7 @@ describe('StoryPublishScreen', () => {
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
 
-    await fireEvent.press(view.getByTestId('publish-package-switch-story-1'));
+    expect(view.getByTestId('story-publish-submit').props.accessibilityState?.disabled).toBe(true);
     await fireEvent.press(view.getByText('publish_create_version'));
 
     expect(mockPublish).not.toHaveBeenCalled();
@@ -1291,6 +1324,7 @@ describe('StoryPublishScreen', () => {
     const view = await render(<StoryPublishScreen />);
     await view.findByTestId('story-publish-status');
     await view.findByText('publish_create_version');
+    await turnPackageOn(view);
     await fireEvent.press(view.getByText('publish_create_version'));
 
     await waitFor(() => expect(mockPublish).toHaveBeenCalledTimes(1));
@@ -1328,7 +1362,7 @@ describe('StoryPublishScreen', () => {
       undefined,
       expect.objectContaining({ format: 'pdf' }),
       undefined,
-      true,
+      false,
       undefined,
     ]);
     expect(call[10]).toEqual({
@@ -1358,7 +1392,6 @@ describe('StoryPublishScreen', () => {
     await view.findByText('publish_create_version');
 
     await fireEvent.press(view.getByTestId('publish-reading-switch-story-1'));
-    await fireEvent.press(view.getByTestId('publish-package-switch-story-1'));
     await fireEvent.press(view.getByText('publish_create_version'));
 
     await waitFor(() => expect(mockPublishCompiled).toHaveBeenCalledTimes(1));

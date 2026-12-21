@@ -202,7 +202,7 @@ jest.mock('@/src/components/common', () => {
 
 /** The step on screen, as the dots report it (1-based). */
 const stepOf = (view: Awaited<ReturnType<typeof render>>) =>
-  view.getByTestId('welcome-progress').props.accessibilityValue.now;
+  view.getByTestId('step-progress').props.accessibilityValue.now;
 
 /** The welcome has three steps before the form that creates the profile: what, where, preferences. */
 const goToNameStep = async (view: Awaited<ReturnType<typeof render>>) => {
@@ -309,8 +309,7 @@ describe('ColdInstallScreen', () => {
     const view = await render(<ColdInstallScreen />);
     await view.findByText('welcome_what_title');
 
-    const pagerHeight = () =>
-      StyleSheet.flatten(view.getByTestId('welcome-pager').props.style).height;
+    const pagerHeight = () => StyleSheet.flatten(view.getByTestId('step-pager').props.style).height;
     // The layout event is invoked on the page itself: firing it would bubble to ancestors.
     const layOut = async (testID: string, height: number) => {
       await act(async () => {
@@ -352,23 +351,23 @@ describe('ColdInstallScreen', () => {
       // The same steps either way, with the language, the way out and the way forward in reach.
       expect(view.getByTestId('welcome-skip')).toBeTruthy();
       expect(view.getByText('enabled:welcome_next')).toBeTruthy();
-      expect(view.getByTestId('welcome-progress')).toBeTruthy();
+      expect(view.getByTestId('step-progress')).toBeTruthy();
     },
   );
 
   it('takes a tap on a dot as a trip to that step, forward or back', async () => {
     const view = await render(<ColdInstallScreen />);
     await view.findByText('welcome_what_title');
-    expect(view.getByTestId('welcome-dot-0').props.accessibilityState.selected).toBe(true);
+    expect(view.getByTestId('step-dot-0').props.accessibilityState.selected).toBe(true);
 
-    await fireEvent.press(view.getByTestId('welcome-dot-3'));
+    await fireEvent.press(view.getByTestId('step-dot-3'));
     expect(stepOf(view)).toBe(4);
-    expect(view.getByTestId('welcome-dot-3').props.accessibilityState.selected).toBe(true);
+    expect(view.getByTestId('step-dot-3').props.accessibilityState.selected).toBe(true);
     expect(view.getByPlaceholderText('enter_username').props.editable).toBe(true);
 
-    await fireEvent.press(view.getByTestId('welcome-dot-1'));
+    await fireEvent.press(view.getByTestId('step-dot-1'));
     expect(stepOf(view)).toBe(2);
-    await fireEvent.press(view.getByTestId('welcome-dot-0'));
+    await fireEvent.press(view.getByTestId('step-dot-0'));
     expect(stepOf(view)).toBe(1);
   });
 
@@ -730,7 +729,7 @@ describe('ColdInstallScreen', () => {
       const view = await render(<ColdInstallScreen />);
       await view.findByText('welcome');
       await waitFor(() =>
-        expect(view.getByTestId('welcome-progress').props.accessibilityValue.max).toBe(5),
+        expect(view.getByTestId('step-progress').props.accessibilityValue.max).toBe(5),
       );
 
       await goToNameStep(view);
@@ -747,10 +746,10 @@ describe('ColdInstallScreen', () => {
       const view = await render(<ColdInstallScreen />);
       await view.findByText('welcome');
       await waitFor(() =>
-        expect(view.getByTestId('welcome-progress').props.accessibilityValue.max).toBe(5),
+        expect(view.getByTestId('step-progress').props.accessibilityValue.max).toBe(5),
       );
 
-      await fireEvent.press(view.getByTestId('welcome-dot-4'));
+      await fireEvent.press(view.getByTestId('step-dot-4'));
 
       expect(stepOf(view)).toBe(1);
     });
@@ -762,7 +761,7 @@ describe('ColdInstallScreen', () => {
       await view.findByText('welcome');
       await goToNameStep(view);
 
-      expect(view.getByTestId('welcome-progress').props.accessibilityValue.max).toBe(4);
+      expect(view.getByTestId('step-progress').props.accessibilityValue.max).toBe(4);
       expect(view.getByText('welcome_name_explain')).toBeTruthy();
       expect(view.getByText('disabled:proceed')).toBeTruthy();
     });

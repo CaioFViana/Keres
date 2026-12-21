@@ -1,13 +1,18 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScrollViewInstance } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-interface UseWelcomePagerOptions {
+interface useStepPagerOptions {
   /** The page on screen, as the screen knows it: buttons change it, the swipe reports it. */
   page: number;
   pageWidth: number;
-  onPageChange: (page: number) => void;
+  /**
+   * Called with the page a swipe asks for. Return `false` to veto it - a step that cannot be left
+   * yet: the pager heads back to the page on screen instead of reporting the change. Returning
+   * nothing (or true) accepts it.
+   */
+  onPageChange: (page: number) => boolean | void;
 }
 
 /**
@@ -21,8 +26,12 @@ interface UseWelcomePagerOptions {
  *
  * A scroll the code itself started (a button) is not reported on the way: passing the middle
  * pages on the way to the third would otherwise turn a request for the third into the second.
+ *
+ * A page the screen vetoes (see `onPageChange`) is answered by heading back to the page on screen:
+ * the report only raises the signal, and an effect does the travelling - the shared values are
+ * touched by the scroll worklet and by effects, never by a callback the scroll schedules.
  */
-export function useWelcomePager({ page, pageWidth, onPageChange }: UseWelcomePagerOptions) {
+export function useStepPager({ page, pageWidth, onPageChange }: useStepPagerOptions) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   /** The horizontal offset, kept on the UI thread so the swipe drives animations without a render per frame. */
   const scrollX = useSharedValue(0);
@@ -31,11 +40,18 @@ export function useWelcomePager({ page, pageWidth, onPageChange }: UseWelcomePag
   /** The page last reported or requested, on both threads, so only a change is ever reported. */
   const known = useSharedValue(page);
   const knownRef = useRef(page);
+  /** Raised by a vetoed report; the page effect below does the travelling back. */
+  const [snapBack, setSnapBack] = useState(0);
+  /** The last veto signal the page effect has already travelled back for. */
+  const handledSnapRef = useRef(0);
 
   const report = useCallback(
     (next: number) => {
+      if (onPageChange(next) === false) {
+        setSnapBack((count) => count + 1);
+        return;
+      }
       knownRef.current = next;
-      onPageChange(next);
     },
     [onPageChange],
   );
@@ -65,6 +81,21 @@ export function useWelcomePager({ page, pageWidth, onPageChange }: UseWelcomePag
   // A page asked for from outside - a button, the back key - scrolls there. One that the scroll
   // itself just reported is already where it should be, and must not be scrolled to again.
   useEffect(() => {
+    if (snapBack > handledSnapRef.current) {
+      // A vetoed swipe travelling back: the page on screen did not change, so the button branch
+      // below would do nothing - head back to the page on screen instead, and swallow reports
+      // until arrival, like a button scroll in reverse.
+      handledSnapRef.current = snapBack;
+      known.value = knownRef.current;
+      heading.value = knownRef.current;
+      scrollRef.current?.scrollTo({ x: knownRef.current * pageWidth, animated: true });
+      // Inputs with no "begin drag" (a wheel, a trackpad) may never come back near the page:
+      // give the pager back anyway, as the button path does.
+      const giveBack = setTimeout(() => {
+        if (heading.value === knownRef.current) heading.value = -1;
+      }, 900);
+      return () => clearTimeout(giveBack);
+    }
     if (page === knownRef.current) return;
     knownRef.current = page;
     known.value = page;
@@ -75,7 +106,7 @@ export function useWelcomePager({ page, pageWidth, onPageChange }: UseWelcomePag
       heading.value = -1;
     }, 900);
     return () => clearTimeout(giveBack);
-  }, [page, pageWidth, known, heading]);
+  }, [page, snapBack, pageWidth, known, heading]);
 
   // A window that changes width moves the pages: stay on the one being read.
   useEffect(() => {
@@ -86,13 +117,13 @@ export function useWelcomePager({ page, pageWidth, onPageChange }: UseWelcomePag
   return [scrollX, scrollRef, onScroll] as const;
 }
 
-interface WelcomePagerProps {
-  scrollRef: ReturnType<typeof useWelcomePager>[1];
-  onScroll: ReturnType<typeof useWelcomePager>[2];
+interface StepPagerProps {
+  scrollRef: ReturnType<typeof useStepPager>[1];
+  onScroll: ReturnType<typeof useStepPager>[2];
   pageWidth: number;
   /**
    * The height of the page on screen, when measured. Without it the pager is as tall as its
-   * tallest page: on the stacked welcome that left every shorter step a screenful of blank
+   * tallest page: on the stacked first-run welcome that left every shorter step a screenful of blank
    * scroll under it, because the preferences step is much taller than the others.
    */
   height?: number;
@@ -100,11 +131,11 @@ interface WelcomePagerProps {
 }
 
 /**
- * The welcome's pages side by side in a horizontal, paged scroll: a swipe moves between them, and
+ * The steps side by side in a horizontal, paged scroll: a swipe moves between them, and
  * the buttons ask for the same movement. All pages stay mounted - that is what lets the next one
  * slide in under the finger instead of appearing after it.
  */
-const WelcomePager: React.FC<WelcomePagerProps> = ({
+const StepPager: React.FC<StepPagerProps> = ({
   scrollRef,
   onScroll,
   pageWidth,
@@ -121,10 +152,10 @@ const WelcomePager: React.FC<WelcomePagerProps> = ({
     scrollEventThrottle={16}
     onScroll={onScroll}
     style={{ width: pageWidth, flexGrow: 0, height }}
-    testID="welcome-pager"
+    testID="step-pager"
   >
     {children}
   </Animated.ScrollView>
 );
 
-export default WelcomePager;
+export default StepPager;

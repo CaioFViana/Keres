@@ -109,12 +109,12 @@ describe('RequiredAccountScreen', () => {
   it('is the last of the five welcome steps, and its dots go nowhere', async () => {
     const view = await render(<RequiredAccountScreen />);
 
-    expect(view.getByTestId('welcome-progress').props.accessibilityValue).toEqual({
+    expect(view.getByTestId('step-progress').props.accessibilityValue).toEqual({
       min: 1,
       max: 5,
       now: 5,
     });
-    await fireEvent.press(view.getByTestId('welcome-dot-0'));
+    await fireEvent.press(view.getByTestId('step-dot-0'));
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

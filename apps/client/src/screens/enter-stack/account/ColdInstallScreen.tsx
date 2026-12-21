@@ -34,8 +34,8 @@ import { getAcceptedClientLegal, setAcceptedClientLegal } from '@/src/legal/clie
 import WelcomePageView from '@/src/components/features/welcome/WelcomePageView';
 import WelcomePreferences from '@/src/components/features/welcome/WelcomePreferences';
 import WelcomeLanguagePicker from '@/src/components/features/welcome/WelcomeLanguagePicker';
-import WelcomePager, { useWelcomePager } from '@/src/components/features/welcome/WelcomePager';
-import WelcomeProgress from '@/src/components/features/welcome/WelcomeProgress';
+import StepPager, { useStepPager } from '@/src/components/layout/StepPager/StepPager';
+import StepProgress from '@/src/components/layout/StepProgress/StepProgress';
 import { offersOfficialApp, WELCOME_PAGES } from '@/src/components/features/welcome/welcomeContent';
 import { useDrizzle } from '@/src/db';
 import { useFormScrollBottomPadding } from '@/src/hooks/forms/useFormScrollBottomPadding';
@@ -193,7 +193,7 @@ const ColdInstallScreen = () => {
   // outer scroll has nothing to scroll on a split page - the picture stays put, centered in the
   // page, and only the text beside it scrolls. The stacked pages ignore this and scroll as one.
   const welcomePageHeight = Math.max(windowHeight - insets.top - footerBottom - 210, 360);
-  const [scrollX, scrollRef, onScroll] = useWelcomePager({
+  const [scrollX, scrollRef, onScroll] = useStepPager({
     page,
     pageWidth,
     onPageChange: setPage,
@@ -342,7 +342,7 @@ const ColdInstallScreen = () => {
     </Button>
   );
   const progress = (
-    <WelcomeProgress
+    <StepProgress
       current={page}
       // The account is one more step after these, on its own screen: counted, not reachable from here.
       total={WELCOME_PAGES.length + (accountRequired ? 1 : 0)}
@@ -429,7 +429,7 @@ const ColdInstallScreen = () => {
         keyboardVerticalOffset={insets.top + 64}
         footer={footer}
       >
-        <WelcomePager
+        <StepPager
           scrollRef={scrollRef}
           onScroll={onScroll}
           pageWidth={pageWidth}
@@ -527,7 +527,7 @@ const ColdInstallScreen = () => {
               )}
             </WelcomePageView>
           ))}
-        </WelcomePager>
+        </StepPager>
       </KeyboardAwareScreen>
       <TermsModal
         visible={termsVisible}

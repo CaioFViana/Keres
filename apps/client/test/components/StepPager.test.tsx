@@ -1,5 +1,5 @@
-import { renderHook } from '@testing-library/react-native';
-import { useWelcomePager } from '@/src/components/features/welcome/WelcomePager';
+import { act, renderHook } from '@testing-library/react-native';
+import { useStepPager } from '@/src/components/layout/StepPager/StepPager';
 
 // What the UI thread would call: captured so the tests can play a scroll by hand.
 type ScrollHandlers = {
@@ -25,7 +25,7 @@ const scrollTo = jest.fn();
 const setup = async (initialPage = 0) => {
   const onPageChange = jest.fn();
   const view = await renderHook(
-    ({ page }: { page: number }) => useWelcomePager({ page, pageWidth: WIDTH, onPageChange }),
+    ({ page }: { page: number }) => useStepPager({ page, pageWidth: WIDTH, onPageChange }),
     { initialProps: { page: initialPage } },
   );
   (view.result.current[1] as { current: unknown }).current = { scrollTo };
@@ -34,7 +34,7 @@ const setup = async (initialPage = 0) => {
 };
 const scrollBy = (x: number) => mockHandlers.current!.onScroll({ contentOffset: { x } });
 
-describe('useWelcomePager', () => {
+describe('useStepPager', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('reports the page as soon as a swipe passes the middle, without waiting for it to come to rest', async () => {
@@ -101,11 +101,36 @@ describe('useWelcomePager', () => {
     expect(onPageChange).toHaveBeenCalledWith(0);
   });
 
+  it('snaps back when the screen vetoes the page a swipe asked for, and does not re-ask mid-return', async () => {
+    const onPageChange = jest.fn(() => false);
+    const view = await renderHook(() => useStepPager({ page: 0, pageWidth: WIDTH, onPageChange }));
+    (view.result.current[1] as { current: unknown }).current = { scrollTo };
+    scrollTo.mockClear();
+
+    // Past the middle toward page 1: vetoed, and the pager is sent back to page 0 (the return
+    // runs in an effect, like a button scroll, so the scroll happens inside act).
+    await act(async () => {
+      scrollBy(300);
+    });
+    expect(onPageChange).toHaveBeenCalledWith(1);
+    expect(scrollTo).toHaveBeenCalledWith({ x: 0, animated: true });
+
+    // Still travelling back: not asked again on every frame.
+    scrollBy(420);
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+
+    // Back at page 0 the pager is the person's again: another attempt asks again.
+    scrollBy(0);
+    await act(async () => {
+      scrollBy(300);
+    });
+    expect(onPageChange).toHaveBeenCalledTimes(2);
+  });
+
   it('stays on the page being read when the window changes width', async () => {
     const onPageChange = jest.fn();
     const view = await renderHook(
-      ({ pageWidth }: { pageWidth: number }) =>
-        useWelcomePager({ page: 1, pageWidth, onPageChange }),
+      ({ pageWidth }: { pageWidth: number }) => useStepPager({ page: 1, pageWidth, onPageChange }),
       { initialProps: { pageWidth: 500 } },
     );
     (view.result.current[1] as { current: unknown }).current = { scrollTo };

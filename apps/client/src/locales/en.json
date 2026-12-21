@@ -3319,6 +3319,7 @@
   "story_publish_send_to_server": "Send to a server",
   "story_publish_step_what": "1 · What goes out",
   "story_publish_step_who": "2 · Name and access",
+  "story_publish_step_review": "3 · Review and publish",
   "story_publish_versions": "Versions",
   "story_read_only_error": "You only have read access to this story and can't make changes.",
   "story_schema_management_description": "Define custom attributes shared by every Character, Location, Item, and other entity of a given type in this story.",

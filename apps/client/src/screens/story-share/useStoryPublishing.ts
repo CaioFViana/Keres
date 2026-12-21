@@ -112,17 +112,10 @@ export function useStoryPublishing(storyId: string | undefined) {
       });
       setPendingOperations(pending.length);
 
-      // Where the server's sequence stands. `lastServerSyncedLog` counts in that same sequence (how far this
-      // device has read it); `lastOperationLog` is the device's own counter and never matches it after the
-      // story was sent up, since an upload restarts the server's sequence at 0.
-      const previews = await fetchServerStoryPreviews(linked);
-      setServerVersion(
-        previews.find((preview) => preview.storyId === found.id)?.lastOperationVersion,
-      );
-
-      setShowcaseEnabled(await publicationApiService.isShowcaseEnabled(linked));
-
-      // The local mirror is enough to show the versions; the server is what brings the current visibility.
+      // The local mirror is enough to show the versions - and to show the screen: everything above is
+      // local reads, so the loading state ends once it is set and the server calls below only refine what
+      // is already on screen (how far this device is behind the server, whether public pages are on, and
+      // the current visibility, which is the server's to bring when it answers).
       const localVersions = await createPublicationService(drizzleDb).getPublicationsForStory(
         found.id,
       );
@@ -143,6 +136,17 @@ export function useStoryPublishing(storyId: string | undefined) {
             }) as StoryPublication,
         ),
       });
+      setLoading(false);
+
+      // Where the server's sequence stands. `lastServerSyncedLog` counts in that same sequence (how far this
+      // device has read it); `lastOperationLog` is the device's own counter and never matches it after the
+      // story was sent up, since an upload restarts the server's sequence at 0.
+      const previews = await fetchServerStoryPreviews(linked);
+      setServerVersion(
+        previews.find((preview) => preview.storyId === found.id)?.lastOperationVersion,
+      );
+
+      setShowcaseEnabled(await publicationApiService.isShowcaseEnabled(linked));
 
       // The authoritative state, when the server answers. Failing here does not spoil the screen - the local
       // mirror above has already made it usable.

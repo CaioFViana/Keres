@@ -3319,6 +3319,7 @@
   "story_publish_send_to_server": "Enviar para um servidor",
   "story_publish_step_what": "1 · O que vai",
   "story_publish_step_who": "2 · Nome e acesso",
+  "story_publish_step_review": "3 · Revisar e publicar",
   "story_publish_versions": "Versões",
   "story_read_only_error": "Você só tem acesso de leitura a esta história e não pode fazer alterações.",
   "story_schema_management_description": "Defina atributos customizados compartilhados por todo Personagem, Local, Item e outros tipos de entidade nesta história.",

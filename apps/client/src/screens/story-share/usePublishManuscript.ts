@@ -93,9 +93,9 @@ export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
   // One switch for reading: appearing in the app and reading online are the same
   // publication decision, so they are never offered apart.
   const [publishReading, setPublishReading] = useState(false);
-  // The story file (.zip) is what a version has always been; it may be left out when a manuscript
-  // and/or the online reader are published instead.
-  const [includePackage, setIncludePackage] = useState(true);
+  // The story file (.zip), off like the other two: publishing starts from nothing selected, and
+  // what goes out is a choice the person makes on the first step, not a default they must undo.
+  const [includePackage, setIncludePackage] = useState(false);
   const [settings, setSettings] = useState<ManuscriptExportSettings>(() => defaultExportSettings());
   const [manuscriptLooseCount, setManuscriptLooseCount] = useState(0);
   // A song is sung somewhere in the story: only then does the publication offer to print songs.
@@ -112,7 +112,7 @@ export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
     (story: StorySelect) => {
       setAttachManuscript(false);
       setPublishReading(false);
-      setIncludePackage(true);
+      setIncludePackage(false);
       setSettings(defaultExportSettings(story.author ?? ''));
       setManuscriptLooseCount(0);
       setHasSungSongs(false);
@@ -160,7 +160,9 @@ export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
     (arcId: string | null, story: StorySelect) => {
       setReleaseArcIdState(arcId);
       const arc = arcId ? manuscriptArcs.find((row) => row.id === arcId) : undefined;
-      setIncludePackage(arcId === null);
+      // A work never carries the story file, and coming back to the whole universe does not
+      // switch it back on either: it stays a choice to make, like the other two.
+      setIncludePackage(false);
       setSettings((current) => ({
         ...current,
         arcId,

@@ -8,7 +8,7 @@ Screens in React Navigation work through stacks. The main system is a drawer on 
 
 ## Root 1 - Cold Install
 
-- The welcome / initial setup (`ColdInstallStack`): the local username, the app terms and privacy policy (each must be opened and agreed to before **Proceed** opens; rows show which are accepted and a note lists what is still missing).
+- The welcome / initial setup (`ColdInstallStack`): a guided preferences step (language, light/dark theme, story date format, 24-hour clock, literary devices, tutorials and contextual help — skippable, defaults kept, and never the experimental music tools), then the local username, the app terms and privacy policy (each must be opened and agreed to before **Proceed** opens; rows show which are accepted and a note lists what is still missing).
   - Behind the scenes the system initialises the local database, populating the necessary tables (`ClientSettings`, etc.).
   - Once that is done, it moves on to Story Selection.
 
@@ -94,9 +94,12 @@ how-to for adding the next one.
   panel), Help, or Detail/Form screens — except creation forms on the
   first-story trail.
 - ColdInstall has no tour because the settings row that remembers tours does not exist yet.
-  It has its own three-step welcome instead (what Keres is, where things live by build, the
-  name), shown whenever there is no profile; nothing is persisted. Its copy per build lives in
-  `components/features/welcome/welcomeContent.ts`, and the build itself comes from
+  It has its own four-step welcome instead (what Keres is, where things live by build, the
+  guided preferences, the name), shown whenever there is no profile; nothing is persisted until
+  the profile is created with the choices (or the defaults, when skipped). Only the name, terms
+  and privacy gate **Proceed**; the preferences step can be skipped at any point. Its copy per
+  build lives in `components/features/welcome/welcomeContent.ts` (the choices themselves in
+  `components/features/welcome/WelcomePreferences.tsx`), and the build itself comes from
   `utils/platform/clientFlavor.ts`.
 
 ### Adding a tour

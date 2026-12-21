@@ -90,6 +90,12 @@ interface WelcomePagerProps {
   scrollRef: ReturnType<typeof useWelcomePager>[1];
   onScroll: ReturnType<typeof useWelcomePager>[2];
   pageWidth: number;
+  /**
+   * The height of the page on screen, when measured. Without it the pager is as tall as its
+   * tallest page: on the stacked welcome that left every shorter step a screenful of blank
+   * scroll under it, because the preferences step is much taller than the others.
+   */
+  height?: number;
   children: React.ReactNode;
 }
 
@@ -102,6 +108,7 @@ const WelcomePager: React.FC<WelcomePagerProps> = ({
   scrollRef,
   onScroll,
   pageWidth,
+  height,
   children,
 }) => (
   <Animated.ScrollView
@@ -113,7 +120,7 @@ const WelcomePager: React.FC<WelcomePagerProps> = ({
     keyboardShouldPersistTaps="handled"
     scrollEventThrottle={16}
     onScroll={onScroll}
-    style={{ width: pageWidth, flexGrow: 0 }}
+    style={{ width: pageWidth, flexGrow: 0, height }}
     testID="welcome-pager"
   >
     {children}

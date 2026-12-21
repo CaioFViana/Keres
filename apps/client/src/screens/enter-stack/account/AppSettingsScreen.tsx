@@ -260,7 +260,6 @@ const SettingsScreen = () => {
     256,
   );
   const shownName = usernameDraft ?? (username || 'Keres User');
-  const initial = (normalizeLocalUsername(shownName) ?? username ?? 'K').charAt(0).toUpperCase();
 
   return (
     <KeyboardAwareScreen
@@ -268,12 +267,6 @@ const SettingsScreen = () => {
       contentContainerStyle={styles.content}
     >
       <View style={styles.settings}>
-        <View style={styles.hero}>
-          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.avatarLetter, { color: colors.onPrimary }]}>{initial}</Text>
-          </View>
-        </View>
-
         <View style={[styles.columns, !isCompact && styles.columnsSideBySide]}>
           <View style={!isCompact && styles.columnSideBySide}>
             <SettingsGroup title={t('settings_section_profile')}>
@@ -367,8 +360,7 @@ const SettingsScreen = () => {
                 />
               )}
             </SettingsGroup>
-          </View>
-          <View style={!isCompact && styles.columnSideBySide}>
+
             <SettingsGroup title={t('settings_section_assistance')}>
               <SettingsRow
                 icon="bulb-outline"
@@ -388,6 +380,7 @@ const SettingsScreen = () => {
               <SettingsRow
                 icon="musical-notes-outline"
                 label={t('music_tools')}
+                badge={t('experimental')}
                 hint={musicTools ? t('music_tools_on') : t('music_tools_off')}
                 control={<ThemedSwitch value={musicTools} onValueChange={setMusicTools} />}
               />
@@ -412,6 +405,10 @@ const SettingsScreen = () => {
                   <ThemedSwitch value={showTutorials} onValueChange={handleShowTutorialsToggle} />
                 }
               />
+            </SettingsGroup>
+          </View>
+          <View style={!isCompact && styles.columnSideBySide}>
+            <SettingsGroup title={t('settings_section_legal_servers')}>
               <SettingsRow
                 icon="document-text-outline"
                 label={t('settings_terms')}
@@ -566,20 +563,12 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     width: '100%',
   },
-  // One column on a phone; from a tablet up two, filled top to bottom, across the whole width like every
-  // other screen.
+  // One column on a phone; from a tablet up two of the same width, across the whole width like every
+  // other screen. The groups are dealt between them so the columns end at about the same height:
+  // appearance and help on the left, legal/server choices, exports and data on the right.
   columns: { flexDirection: 'column' },
-  columnsSideBySide: { alignItems: 'flex-start', flexDirection: 'row', gap: 20 },
-  columnSideBySide: { flexBasis: 0, flexGrow: 1, flexShrink: 1 },
-  hero: { alignItems: 'center', paddingTop: 8 },
-  avatar: {
-    alignItems: 'center',
-    borderRadius: 36,
-    height: 72,
-    justifyContent: 'center',
-    width: 72,
-  },
-  avatarLetter: { fontSize: 32, fontWeight: '700' },
+  columnsSideBySide: { alignItems: 'flex-start', flexDirection: 'row', gap: 20, width: '100%' },
+  columnSideBySide: { flex: 1, minWidth: 0 },
   select: { height: 50 },
   input: { marginBottom: 0 },
   usernameError: { fontSize: 13, marginTop: 4 },

@@ -66,8 +66,8 @@ export async function enterFirstTime(page: Page, name = 'Ana') {
   await waitForIsolation(page);
 
   await page.getByTestId('welcome-pager').waitFor({ timeout: 60_000 });
-  await page.getByTestId('welcome-next').click();
-  await page.getByTestId('welcome-next').click();
+  // Skip walks every step before the form (what, where, preferences) at once, defaults kept.
+  await page.getByTestId('welcome-skip').click();
   await page.getByPlaceholder('Enter your username').fill(name);
   await acceptDocument(page, 'terms');
   await acceptDocument(page, 'privacy');

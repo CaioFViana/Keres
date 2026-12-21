@@ -1,7 +1,7 @@
 import { Button, TextInput } from '@/src/components/common';
 import ThemedSwitch from '@/src/components/common/controls/ThemedSwitch/ThemedSwitch';
 import KeyboardAwareScreen from '@/src/components/layout/KeyboardAwareScreen/KeyboardAwareScreen';
-import { KERES_LATEST_RELEASE_URL } from '@keres/shared';
+import { KERES_LATEST_RELEASE_URL, type GregorianDateDisplayFormat } from '@keres/shared';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -9,7 +9,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  BackHandler,
+  Linking,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { getClientFlavor, isHostedByApi, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import TermsModal from '@/src/components/features/servers/TermsModal/TermsModal';
 import {
@@ -24,6 +32,7 @@ import {
 } from '@/src/legal/privacyPolicy';
 import { getAcceptedClientLegal, setAcceptedClientLegal } from '@/src/legal/clientTermsAcceptance';
 import WelcomePageView from '@/src/components/features/welcome/WelcomePageView';
+import WelcomePreferences from '@/src/components/features/welcome/WelcomePreferences';
 import WelcomeLanguagePicker from '@/src/components/features/welcome/WelcomeLanguagePicker';
 import WelcomePager, { useWelcomePager } from '@/src/components/features/welcome/WelcomePager';
 import WelcomeProgress from '@/src/components/features/welcome/WelcomeProgress';
@@ -72,9 +81,11 @@ type Metrics = {
 
 /**
  * The first thing anyone sees: a short welcome - what Keres is, where what they make lives (which
- * depends on the build, see `welcomeRows`) - ending on the form that creates the local profile. It is
- * not a guided tour: those need the settings row this screen is about to create, and there is
- * nothing to remember afterwards - it shows whenever there is no profile yet.
+ * depends on the build, see `welcomeRows`) - then a guided step of preferences (see
+ * `WelcomePreferences`), ending on the form that creates the local profile. It is not a guided
+ * tour: those need the settings row this screen is about to create, and there is nothing to
+ * remember afterwards - it shows whenever there is no profile yet. Only the name, the terms and
+ * the privacy policy gate the way forward: the preferences step can be skipped, defaults kept.
  */
 /** The language the app is showing now, when it is one of the offered ones; English otherwise. */
 const initialLanguage = (): string => {
@@ -84,6 +95,10 @@ const initialLanguage = (): string => {
 
 const ColdInstallScreen = () => {
   const [page, setPage] = useState(0);
+  // Each step's measured height, so the pager can be exactly as tall as the step on screen
+  // instead of as tall as the tallest one (the preferences step), which left a blank scroll
+  // under every shorter step on the stacked welcome.
+  const [pageHeights, setPageHeights] = useState<Record<number, number>>({});
   const [username, setUsername] = useState('');
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [termsVisible, setTermsVisible] = useState(false);
@@ -141,6 +156,13 @@ const ColdInstallScreen = () => {
   // Starts on the language the app is already showing, so there is never a step left undone: with none
   // chosen, the way forward stayed disabled with nothing on screen saying why.
   const [selectedLanguage, setSelectedLanguage] = useState<string>(initialLanguage);
+  // The guided preferences step starts from what a fresh profile always started from, so skipping
+  // it (or swiping past it) creates exactly the profile that used to be created sight unseen.
+  const [use24HourTime, setUse24HourTime] = useState(true);
+  const [dateDisplayFormat, setDateDisplayFormat] = useState<GregorianDateDisplayFormat>('iso');
+  const [suggestLiteraryDevices, setSuggestLiteraryDevices] = useState(true);
+  const [showTutorials, setShowTutorials] = useState(true);
+  const [showContextualHelp, setShowContextualHelp] = useState(true);
   const { showNotification } = useNotificationStore();
 
   const db = useSQLiteContext();
@@ -165,12 +187,22 @@ const ColdInstallScreen = () => {
   const pageWidth = Math.min(windowWidth - 40, isCompact ? STACKED_MAX_WIDTH : SPLIT_MAX_WIDTH);
   const insets = useSafeAreaInsets();
   const footerBottom = useFormScrollBottomPadding(12);
+  const { height: windowHeight } = useWindowDimensions();
+  // What a split page may be tall: the window minus the top bar, the scroll padding and the
+  // footer (210 covers all three, app-link row included). Short of the window by that much, the
+  // outer scroll has nothing to scroll on a split page - the picture stays put, centered in the
+  // page, and only the text beside it scrolls. The stacked pages ignore this and scroll as one.
+  const welcomePageHeight = Math.max(windowHeight - insets.top - footerBottom - 210, 360);
   const [scrollX, scrollRef, onScroll] = useWelcomePager({
     page,
     pageWidth,
     onPageChange: setPage,
   });
   const lastPage = WELCOME_PAGES.length - 1;
+  const preferencesPage = WELCOME_PAGES.indexOf('preferences');
+  const handlePageHeight = (index: number, height: number) => {
+    setPageHeights((prev) => (prev[index] === height ? prev : { ...prev, [index]: height }));
+  };
   const trimmedUsername = normalizeLocalUsername(username) ?? '';
 
   useEffect(() => {
@@ -236,16 +268,17 @@ const ColdInstallScreen = () => {
     setEditorDraftDb(drizzleDb);
     await syncEngine.bindDatabase(drizzleDb);
 
-    // Create initial client settings in SQLite
+    // Create initial client settings in SQLite, with the choices of the guided step (or the
+    // defaults it started from, when the step was skipped).
     await createClientSettings(drizzleDb, {
       localUsername: trimmedUsername,
       language: selectedLanguage,
       darkMode,
-      use24HourTime: true, // Default to 24-hour clock
-      dateDisplayFormat: 'iso',
-      showContextualHelp: true,
-      suggestLiteraryDevices: true,
-      showTutorials: true,
+      use24HourTime,
+      dateDisplayFormat,
+      showContextualHelp,
+      suggestLiteraryDevices,
+      showTutorials,
     });
 
     // Initialize stores with the newly created settings
@@ -396,7 +429,12 @@ const ColdInstallScreen = () => {
         keyboardVerticalOffset={insets.top + 64}
         footer={footer}
       >
-        <WelcomePager scrollRef={scrollRef} onScroll={onScroll} pageWidth={pageWidth}>
+        <WelcomePager
+          scrollRef={scrollRef}
+          onScroll={onScroll}
+          pageWidth={pageWidth}
+          height={pageHeights[page]}
+        >
           {WELCOME_PAGES.map((id, index) => (
             <WelcomePageView
               key={id}
@@ -409,7 +447,28 @@ const ColdInstallScreen = () => {
               active={index === page}
               eyebrow={index === 0 ? t('welcome') : undefined}
               accountRequired={accountRequired}
+              pageHeight={welcomePageHeight}
+              onHeightChange={(height) => handlePageHeight(index, height)}
             >
+              {index === preferencesPage && (
+                <WelcomePreferences
+                  languageOptions={languageOptions}
+                  selectedLanguage={selectedLanguage}
+                  onLanguageChange={handleLanguageChange}
+                  darkMode={darkMode}
+                  onDarkModeChange={previewDarkMode}
+                  dateDisplayFormat={dateDisplayFormat}
+                  onDateDisplayFormatChange={setDateDisplayFormat}
+                  use24HourTime={use24HourTime}
+                  onUse24HourTimeChange={setUse24HourTime}
+                  suggestLiteraryDevices={suggestLiteraryDevices}
+                  onSuggestLiteraryDevicesChange={setSuggestLiteraryDevices}
+                  showTutorials={showTutorials}
+                  onShowTutorialsChange={setShowTutorials}
+                  showContextualHelp={showContextualHelp}
+                  onShowContextualHelpChange={setShowContextualHelp}
+                />
+              )}
               {index === lastPage && (
                 <>
                   <TextInput

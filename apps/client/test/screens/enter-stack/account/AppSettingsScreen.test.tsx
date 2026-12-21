@@ -283,6 +283,7 @@ describe('AppSettingsScreen', () => {
       'settings_section_profile',
       'settings_section_appearance',
       'settings_section_assistance',
+      'settings_section_legal_servers',
       'settings_section_exports',
       'settings_section_data',
     ]);
@@ -374,6 +375,16 @@ describe('AppSettingsScreen', () => {
 
     // Nothing else asked the store to read the device: the screen did.
     await waitFor(() => expect(useMusicToolsStore.getState().enabled).toBe(true));
+  });
+
+  it('labels the music tools experimental and shows no letter avatar at the top', async () => {
+    const view = await render(<SettingsScreen />);
+    await view.findByText('dark_mode');
+
+    expect(view.getByText('music_tools')).toBeTruthy();
+    expect(view.getByText('experimental')).toBeTruthy();
+    // The saved name is Bob: the avatar letter would have been a lone B.
+    expect(view.queryByText('B')).toBeNull();
   });
 
   it('toggles the boolean settings', async () => {

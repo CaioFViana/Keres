@@ -2,10 +2,10 @@ import type { Ionicons } from '@expo/vector-icons';
 import type { ClientFlavor } from '@/src/utils/platform/clientFlavor';
 import { isOfficialApp } from '@/src/utils/platform/clientFlavor';
 
-export type WelcomePageId = 'what' | 'where' | 'name';
+export type WelcomePageId = 'what' | 'where' | 'preferences' | 'name';
 
 /** The steps in order; the last one is the form that creates the local profile. */
-export const WELCOME_PAGES: readonly WelcomePageId[] = ['what', 'where', 'name'];
+export const WELCOME_PAGES: readonly WelcomePageId[] = ['what', 'where', 'preferences', 'name'];
 
 export interface WelcomeRow {
   icon: keyof typeof Ionicons.glyphMap;
@@ -17,6 +17,7 @@ export type WelcomeHeroIcon = keyof typeof Ionicons.glyphMap | 'logo';
 
 export function welcomeHeroIcon(page: WelcomePageId, flavor: ClientFlavor): WelcomeHeroIcon {
   if (page === 'what') return 'logo';
+  if (page === 'preferences') return 'options-outline';
   if (page === 'name') return 'person-circle-outline';
   if (flavor === 'serverless-web') return 'cloud-offline-outline';
   if (flavor === 'web') return 'globe-outline';
@@ -26,6 +27,7 @@ export function welcomeHeroIcon(page: WelcomePageId, flavor: ClientFlavor): Welc
 export const WELCOME_TITLE_KEYS: Record<WelcomePageId, string> = {
   what: 'welcome_what_title',
   where: 'welcome_where_title',
+  preferences: 'welcome_preferences_title',
   name: 'welcome_name_title',
 };
 
@@ -52,6 +54,11 @@ export function welcomeRows(
       { icon: 'git-branch-outline', textKey: 'welcome_what_plan' },
       { icon: 'create-outline', textKey: 'welcome_what_write' },
     ];
+  }
+  if (page === 'preferences') {
+    // One row only: the step itself is the choices under it (see WelcomePreferences), and every
+    // choice there can be changed again in Settings.
+    return [{ icon: 'options-outline', textKey: 'welcome_preferences_intro' }];
   }
   if (page === 'name') {
     // Where the server asks for an account, the name is not the last thing the welcome asks for: the

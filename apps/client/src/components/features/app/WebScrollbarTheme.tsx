@@ -53,8 +53,10 @@ const WebScrollbarTheme = () => {
       }
 
       /* Chromium/Electron applies its own orange focus ring to keyboard-focused controls.
-         Keep that visible accessibility cue, but make it follow the active Keres theme. */
-      *:focus-visible {
+         Keep that visible accessibility cue, but make it follow the active Keres theme.
+         Text fields are excluded: they already draw their own focused border, and the ring
+         around them read as a second, offset border. */
+      *:not(input):not(textarea):focus-visible {
         outline: 2px solid ${colors.secondary} !important;
         outline-offset: 2px;
       }

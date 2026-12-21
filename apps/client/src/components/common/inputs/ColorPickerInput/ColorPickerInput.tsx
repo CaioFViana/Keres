@@ -1,13 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { typography } from '@/src/theme/tokens';
@@ -53,6 +47,7 @@ const ColorPickerInput: React.FC<ColorPickerInputProps> = ({
           />
         </Pressable>
         <TextInput
+          suppressInteractionBorder
           style={styles.textInput}
           value={currentColor}
           placeholder={placeholder}

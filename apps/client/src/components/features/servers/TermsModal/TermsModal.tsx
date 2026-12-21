@@ -89,13 +89,16 @@ const TermsModal: React.FC<TermsModalProps> = ({
       maxHeight="92%"
       keyboardAvoiding={false}
     >
-      <ModalHeader
-        title={title}
-        subtitle={subtitle}
-        onClose={onClose}
-        bordered
-        closeTestID={`${testID}-close`}
-      />
+      {/* Bleeds over the regular surface padding (see the headerBand style): full-width line, title
+          padded once, still aligned with the text column below. */}
+      <View style={[styles.headerBand, { borderBottomColor: colors.border }]}>
+        <ModalHeader
+          title={title}
+          subtitle={subtitle}
+          onClose={onClose}
+          closeTestID={`${testID}-close`}
+        />
+      </View>
       <ScrollView
         testID={`${testID}-scroll`}
         style={styles.scroll}
@@ -151,6 +154,17 @@ const TermsModal: React.FC<TermsModalProps> = ({
 };
 
 const styles = StyleSheet.create({
+  // Bleeds over the regular surface padding above and to the sides, then pads back in: the title
+  // keeps the alignment it had with the text column, the top space is paid once, and the line under
+  // the header runs edge to edge. The bottom padding tops up the header's own margin to the old gap.
+  headerBand: {
+    marginHorizontal: -space.xl,
+    marginTop: -space.xl,
+    paddingHorizontal: space.xl + space.xl,
+    paddingTop: space.xl,
+    paddingBottom: space.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   scroll: { flexShrink: 1 },
   scrollContent: { gap: space.lg, padding: space.xl },
   section: { gap: space.sm },

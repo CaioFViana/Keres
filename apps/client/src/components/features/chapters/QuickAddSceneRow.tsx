@@ -1,12 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useRef, useState } from 'react';
-import {
-  StyleSheet,
-  TextInput,
-  type TextInputInstance,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleSheet, type TextInputInstance, TouchableOpacity, View } from 'react-native';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { useTheme } from '@/src/theme';
 
 interface Props {

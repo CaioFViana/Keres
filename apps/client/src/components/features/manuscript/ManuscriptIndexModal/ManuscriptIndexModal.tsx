@@ -5,11 +5,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import ModalHeader from '@/src/components/layout/ModalHeader/ModalHeader';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
 import { useTheme } from '@/src/theme';
@@ -281,7 +281,9 @@ const ManuscriptIndexModal: React.FC<ManuscriptIndexModalProps> = ({
         />
         <TextInput
           testID="manuscript-index-search"
-          style={styles.searchInput}
+          // Plain-object override (creation drops it from a stylesheet): the explicit height is
+          // the padding-driven height this search field had on the raw input.
+          style={[styles.searchInput, { height: 38 }]}
           value={search}
           onChangeText={setSearch}
           placeholder={t('manuscript_index_search_placeholder')}

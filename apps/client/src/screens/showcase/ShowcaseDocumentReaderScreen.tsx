@@ -4,9 +4,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollViewInstance } from 'react-native';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ManuscriptSection } from '@keres/shared';
 import Button from '@/src/components/common/controls/Button/Button';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import ManuscriptIndexModal from '@/src/components/features/manuscript/ManuscriptIndexModal/ManuscriptIndexModal';
 import {
   ScreenError,
@@ -630,6 +631,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     saveInput: {
       flexGrow: 1,
+      flexBasis: 0,
       minWidth: 160,
       borderWidth: 1,
       borderRadius: 8,

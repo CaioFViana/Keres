@@ -118,6 +118,7 @@ const FriendshipFormScreen = () => {
             onValueChange={handleServerChange}
             placeholder={t('select_server')}
             multiple={false}
+            noOptionsText={t('no_servers_available')}
           />
         ) : (
           <View style={styles.oneServer} testID="friend-form-server">

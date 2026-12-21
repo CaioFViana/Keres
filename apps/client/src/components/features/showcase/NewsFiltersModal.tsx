@@ -77,6 +77,7 @@ const NewsFiltersModal: React.FC<NewsFiltersModalProps> = ({
           onSelectionChange={onChange}
           placeholder={t('news_filter_by_server')}
           label={t('news_filter_by_server')}
+          noOptionsText={t('no_servers_available')}
         />
         {timeline ? (
           <>

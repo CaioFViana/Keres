@@ -29,7 +29,7 @@ import { useSummaryStore } from '@/src/state/story/summaryStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import { getCommonContainerStyles } from '@/src/theme/commonStyles';
+import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import GuideAnchor from '@/src/components/features/guides/GuideAnchor';
 import { logger } from '@/src/utils/logging/logger';
@@ -74,8 +74,6 @@ const StorySelectionScreen = () => {
   const updateSummary = useSummaryStore((state) => state.updateSummary);
 
   const { userId, showTutorials, tutorialProgress, setFirstStoryProgress } = useUserSettingsStore();
-
-  const commonContainerStyles = getCommonContainerStyles(colors);
 
   const backPressTimer = useRef<number | null>(null);
   const isFocused = useIsFocused();
@@ -269,7 +267,7 @@ const StorySelectionScreen = () => {
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={commonContainerStyles.container}>
+    <View style={styles.container} testID="story-selection-screen">
       <GuideAnchor screen="StorySelection" part="list" style={styles.list}>
         <FlatList
           data={stories}
@@ -322,6 +320,8 @@ const StorySelectionScreen = () => {
             </View>
           }
           style={styles.list}
+          contentContainerStyle={styles.listContent}
+          testID="story-selection-list"
         />
       </GuideAnchor>
     </View>
@@ -330,6 +330,9 @@ const StorySelectionScreen = () => {
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+    // Bleed to the screen edges with no breathing room of its own: the padding lives inside the
+    // list's scroll instead, so its scrollbar reaches the bottom and right edges of the screen.
+    ...commonScreenStyleDefs(colors),
     title: {
       fontSize: 24,
       fontWeight: 'bold',
@@ -359,6 +362,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     list: {
       flex: 1,
+    },
+    listContent: {
+      padding: 20,
     },
   });
 

@@ -116,6 +116,7 @@ export default function NavigatorRoutePersistenceModal({
             }}
             placeholder={t('navigator_select_route_to_replace')}
             multiple={false}
+            noOptionsText={t('no_routes')}
           />
         </View>
       )}

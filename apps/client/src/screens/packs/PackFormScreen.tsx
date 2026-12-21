@@ -126,6 +126,7 @@ const PackFormScreen = () => {
           // Re-extraction is always from the story the pack came from; changing it would make the
           // "same pack, new version" promise a lie.
           disabled={isEditing}
+          noOptionsText={t('no_stories_found_create_one')}
         />
       </FormField>
 

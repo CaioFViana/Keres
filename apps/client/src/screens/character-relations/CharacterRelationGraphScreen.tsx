@@ -365,6 +365,7 @@ const CharacterRelationGraphScreen = () => {
         placeholder={term('Character', true)}
         searchPlaceholder={t('search')}
         triggerStyle={{ marginHorizontal: 8, marginTop: 10, minHeight: 42, paddingVertical: 5 }}
+        noOptionsText={t('no_characters_found')}
       />
       {selectedIds.length > 0 && (
         <GraphFilterSummary

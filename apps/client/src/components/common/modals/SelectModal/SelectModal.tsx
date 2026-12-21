@@ -6,15 +6,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import ModalHeader from '@/src/components/layout/ModalHeader/ModalHeader';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
 import { type ThemeColors, useTheme } from '@/src/theme';
-import { typography } from '@/src/theme/tokens';
+import { space, typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 
 export interface MultiSelectOption {
@@ -172,31 +172,39 @@ const SelectModal: React.FC<SelectModalProps> = ({
     <ResponsiveModal
       visible={visible}
       onClose={onClose}
+      inset="roomy"
       maxHeight={Math.min(screenHeight * 0.75, 720)}
     >
       <View style={{ flexShrink: 1 }}>
-        <ModalHeader
-          bordered
-          singleLine
-          title={insideGroup ? activeGroup.label : title}
-          leading={
-            insideGroup ? (
-              <TouchableOpacity
-                onPress={backToGroups}
-                accessibilityRole="button"
-                accessibilityLabel={t('go_back')}
-                hitSlop={8}
-              >
-                <Ionicons name="chevron-back" size={22} color={colors.text} />
-              </TouchableOpacity>
-            ) : null
-          }
-          onClose={onClose}
-        />
+        {/* A band that bleeds back over the surface padding: the roomy inset sizes the list, but the
+            header sits on the card's own edges, so its line runs the full width and the title is not
+            padded twice (surface + bordered header). */}
+        <View style={[styles.headerBand, { borderBottomColor: colors.border }]}>
+          <ModalHeader
+            singleLine
+            title={insideGroup ? activeGroup.label : title}
+            leading={
+              insideGroup ? (
+                <TouchableOpacity
+                  onPress={backToGroups}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('go_back')}
+                  hitSlop={8}
+                >
+                  <Ionicons name="chevron-back" size={22} color={colors.text} />
+                </TouchableOpacity>
+              ) : null
+            }
+            onClose={onClose}
+          />
+        </View>
 
         {activeGroup && (
           <TextInput
-            style={styles.searchInput}
+            // Plain-object overrides (not in the stylesheet, where creation drops them): the
+            // surface inset above sizes the field's margins, and the explicit height is the
+            // padding-driven height this search field had on the raw input.
+            style={[styles.searchInput, { width: undefined, height: 38 }]}
             value={search}
             onChangeText={setSearch}
             placeholder={searchPlaceholder || t('search')}
@@ -296,7 +304,7 @@ const SelectModal: React.FC<SelectModalProps> = ({
               );
             })
           ) : (
-            <Text style={styles.noOptionsText}>{noOptionsText || t('no_tags_available')}</Text>
+            <Text style={styles.noOptionsText}>{noOptionsText || t('no_options_available')}</Text>
           )}
         </ScrollView>
       </View>
@@ -306,11 +314,21 @@ const SelectModal: React.FC<SelectModalProps> = ({
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+    // Bleeds over the roomy surface padding above and to the sides, then pads back in: the title
+    // keeps the alignment it had with the rows, the top space is paid once, and the line under the
+    // header runs edge to edge. The bottom padding tops up the header's own margin to the old gap.
+    headerBand: {
+      marginHorizontal: -space.xxl,
+      marginTop: -space.xxl,
+      paddingHorizontal: space.xxl + space.xl,
+      paddingTop: space.xl,
+      paddingBottom: space.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+    },
     searchInput: {
-      marginHorizontal: 15,
       marginTop: 12,
       marginBottom: 4,
-      paddingHorizontal: 12,
+      paddingHorizontal: 16,
       paddingVertical: 8,
       borderRadius: 8,
       borderWidth: 1,

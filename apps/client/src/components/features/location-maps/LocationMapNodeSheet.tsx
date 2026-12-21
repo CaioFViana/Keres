@@ -157,6 +157,7 @@ const LocationMapNodeSheet: React.FC<Props> = ({
             placeholder={t('location_map_destination_none')}
             multiple={false}
             allowDeselect
+            noOptionsText={t('no_maps_available')}
           />
         )}
         {destinationMapId ? (
@@ -196,6 +197,7 @@ const LocationMapNodeSheet: React.FC<Props> = ({
             }}
             singleSelect
             placeholder={t('set_parent')}
+            noOptionsText={t('no_locations_available')}
           />
         )}
       </View>
@@ -226,6 +228,7 @@ const LocationMapNodeSheet: React.FC<Props> = ({
             }}
             singleSelect
             placeholder={t('add_child_location')}
+            noOptionsText={t('no_locations_available')}
           />
         )}
       </View>
@@ -256,6 +259,7 @@ const LocationMapNodeSheet: React.FC<Props> = ({
             }}
             singleSelect
             placeholder={t('add_connection')}
+            noOptionsText={t('no_locations_available')}
           />
         )}
       </View>

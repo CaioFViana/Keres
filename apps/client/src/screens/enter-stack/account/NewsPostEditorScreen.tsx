@@ -12,10 +12,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import {
   ScreenError,

@@ -58,6 +58,7 @@ export default function StoryCollaborationSection({
               onValueChange={collaboration.setUploadTargetServerId}
               placeholder={t('select_server')}
               style={styles.pillFlush}
+              noOptionsText={t('no_servers_available')}
             />
             <Button
               onPress={collaboration.handleSendToServer}
@@ -131,6 +132,7 @@ export default function StoryCollaborationSection({
                   onValueChange={collaboration.setSelectedFriendId}
                   placeholder={t('select_friend_to_add')}
                   style={styles.pillFlush}
+                  noOptionsText={t('no_friendships_found')}
                 />
               </View>
               <View

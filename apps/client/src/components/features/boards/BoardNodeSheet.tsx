@@ -314,6 +314,7 @@ const BoardNodeSheet: React.FC<Props> = ({
               onSelectionChange={(values) => setConnectTo(values[0] ?? null)}
               singleSelect
               placeholder={t('board_connect_pick')}
+              noOptionsText={t('no_nodes_available')}
             />
             <View style={styles.switchRow}>
               <ThemedText>{t('board_edge_directed')}</ThemedText>

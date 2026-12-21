@@ -223,6 +223,7 @@ const ChoiceFormScreen = () => {
           value={sceneId}
           onValueChange={setSceneId}
           placeholder={sceneCopy.select}
+          noOptionsText={t('no_scenes_available')}
           multiple={false}
         />
       </FormField>
@@ -233,6 +234,7 @@ const ChoiceFormScreen = () => {
           value={nextSceneId}
           onValueChange={setNextSceneId}
           placeholder={sceneCopy.select}
+          noOptionsText={t('no_scenes_available')}
           multiple={false}
         />
       </FormField>

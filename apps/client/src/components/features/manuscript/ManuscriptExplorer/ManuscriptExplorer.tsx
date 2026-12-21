@@ -82,6 +82,7 @@ export default function ManuscriptExplorer({
             value={simulation.startSceneId}
             onValueChange={simulation.start}
             placeholder={t('route_select_start_scene')}
+            noOptionsText={t('no_scenes_available')}
           />
         </FormField>
         <NavigatorScenePanel

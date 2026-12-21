@@ -603,6 +603,20 @@
       "when": 1797444380933,
       "tag": "0085_bumpy_demogoblin",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797856531780,
+      "tag": "0086_reflective_vampiro",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797859320654,
+      "tag": "0087_slim_xavin",
+      "breakpoints": true
     }
   ]
 }

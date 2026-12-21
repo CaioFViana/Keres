@@ -204,6 +204,12 @@
     "edited": "Edited",
     "editedOn": "Edited {{date}}",
     "viewImage": "View image in full screen",
+    "favoritePost": "Favorite post {{title}}",
+    "unfavoritePost": "Remove {{title}} from favorites",
+    "favoriteAuthor": "Favorite author @{{name}}",
+    "unfavoriteAuthor": "Remove @{{name}} from favorites",
+    "favoriteStory": "Favorite story {{title}}",
+    "unfavoriteStory": "Remove {{title}} from favorites",
     "referencedStory": "Story",
     "reactions": "Reactions",
     "signInToReact": "Sign in to react",
@@ -279,6 +285,14 @@
     "eyebrow": "From the authors writing here",
     "title": "Timeline",
     "intro": "Posts by the people who publish on this server: teasers, work in progress and word to their readers, newest first.",
-    "empty": "Nobody has posted here yet."
+    "empty": "Nobody has posted here yet.",
+    "emptyFiltered": "No posts match these filters yet.",
+    "favoritesOnly": "Favorites only",
+    "filterAuthors": "Authors",
+    "filterPosts": "Posts",
+    "filterStories": "Stories",
+    "searchAuthor": "Search an author…",
+    "searchStory": "Search a story…",
+    "clearFilters": "Clear filters"
   }
 }

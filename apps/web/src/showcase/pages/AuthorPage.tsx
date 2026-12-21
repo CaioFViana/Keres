@@ -8,6 +8,7 @@ import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PostCard } from '@/showcase/components/PostCard';
 import { StoryCard } from '@/showcase/components/StoryCard';
 import { usePostList } from '@/showcase/hooks/usePostList';
+import { useTimelineFavorites } from '@/showcase/hooks/useTimelineFavorites';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
 import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
 import { storyCountLabel } from '@/showcase/format';
@@ -46,6 +47,7 @@ export function AuthorPage() {
   } = usePostList(`author-posts:${username}`, (offset, limit) =>
     fetchAuthorPosts(username, offset, limit),
   );
+  const favorites = useTimelineFavorites();
 
   useEffect(() => {
     // What an author shows depends on who is looking (an adults-only shelf): a viewer change asks again.
@@ -154,6 +156,38 @@ export function AuthorPage() {
                 post={post}
                 detailPath={`/timeline/${encodeURIComponent(post.id)}`}
                 onReact={react}
+                authorFavorite={
+                  favorites.available ? favorites.isAuthorFavorite(post.author.username) : undefined
+                }
+                onToggleAuthorFavorite={
+                  favorites.available
+                    ? () =>
+                        void favorites.toggleAuthor({
+                          username: post.author.username,
+                          tag: post.author.tag,
+                        })
+                    : undefined
+                }
+                storyFavorite={
+                  favorites.available && post.referencedStory
+                    ? favorites.isStoryFavorite(post.referencedStory.storyId)
+                    : undefined
+                }
+                onToggleStoryFavorite={
+                  favorites.available && post.referencedStory
+                    ? () =>
+                        void favorites.toggleStory({
+                          storyId: post.referencedStory!.storyId,
+                          title: post.referencedStory!.title,
+                        })
+                    : undefined
+                }
+                postFavorite={favorites.available ? favorites.isPostFavorite(post.id) : undefined}
+                onTogglePostFavorite={
+                  favorites.available
+                    ? () => void favorites.togglePost({ postId: post.id, title: post.title })
+                    : undefined
+                }
               />
             ))}
           </div>

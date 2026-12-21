@@ -1237,3 +1237,170 @@ describe('author pages and story references', () => {
     expect(timeline.data[0].referencedStory).toMatchObject({ storyId, linkable: true });
   });
 });
+
+describe('timeline favorites and filters', () => {
+  const favoriteAuthor = (username: string, favorite: boolean, token = bia.token) =>
+    request('PUT', '/public/timeline-favorites/author', { token, body: { username, favorite } });
+  const favoriteStory = (id: string, favorite: boolean, token = bia.token) =>
+    request('PUT', '/public/timeline-favorites/story', { token, body: { storyId: id, favorite } });
+
+  it('sets author and story favorites absolutely, lists them and refuses anonymous writes', async () => {
+    expect((await request('GET', '/public/timeline-favorites')).status).toBe(401);
+    expect(
+      (
+        await request('PUT', '/public/timeline-favorites/author', {
+          body: { username: 'ana', favorite: true },
+        })
+      ).status,
+    ).toBe(401);
+
+    const set = await favoriteAuthor('ana', true);
+    expect(set.status).toBe(200);
+    expect(set.data).toEqual({ favorited: true });
+    // Setting again changes nothing: the port-on-sign-in path leans on this.
+    expect((await favoriteAuthor('ana', true)).data).toEqual({ favorited: true });
+    expect((await favoriteStory(storyId, true)).data).toEqual({ favorited: true });
+
+    const list = await request('GET', '/public/timeline-favorites', { token: bia.token });
+    expect(list.status).toBe(200);
+    expect(list.data.authors).toEqual([{ username: 'ana', tag: expect.any(String) }]);
+    expect(list.data.stories).toEqual([{ storyId, title: expect.any(String) }]);
+
+    // Another account's list is its own.
+    const anaList = await request('GET', '/public/timeline-favorites', { token: ana.token });
+    expect(anaList.data).toEqual({ authors: [], stories: [], posts: [] });
+
+    expect((await favoriteAuthor('ana', false)).data).toEqual({ favorited: false });
+    const after = await request('GET', '/public/timeline-favorites', { token: bia.token });
+    expect(after.data.authors).toEqual([]);
+    expect(after.data.stories).toHaveLength(1);
+  });
+
+  it('answers 404 favouriting what is not there, and accepts removing it', async () => {
+    expect((await favoriteAuthor('nobody', true)).status).toBe(404);
+    expect((await favoriteAuthor('nobody', false)).data).toEqual({ favorited: false });
+    expect((await favoriteStory('no-such-story', true)).status).toBe(404);
+    expect((await favoriteStory('no-such-story', false)).data).toEqual({ favorited: false });
+    expect(
+      (
+        await request('PUT', '/public/timeline-favorites/author', {
+          token: bia.token,
+          body: { username: 'ana' },
+        })
+      ).status,
+    ).toBe(422);
+  });
+
+  it('filters the timeline by author or marked story, case-insensitively, with the filtered total', async () => {
+    const withStory = await createUserPost(ana, { referencedStoryId: storyId });
+    await publishUser(ana, withStory.id);
+    const plain = await createUserPost(ana);
+    await publishUser(ana, plain.id);
+    const biaPost = await createUserPost(bia);
+    await publishUser(bia, biaPost.id);
+
+    const byAuthor = await request<NewsPostDetail[]>('GET', '/public/timeline?authors=ANA');
+    expect(byAuthor.data.map((post) => post.id).sort()).toEqual([plain.id, withStory.id].sort());
+    expect(byAuthor.headers.get('x-total-count')).toBe('2');
+
+    const byStory = await request<NewsPostDetail[]>('GET', `/public/timeline?stories=${storyId}`);
+    expect(byStory.data.map((post) => post.id)).toEqual([withStory.id]);
+    expect(byStory.headers.get('x-total-count')).toBe('1');
+
+    const either = await request<NewsPostDetail[]>(
+      'GET',
+      `/public/timeline?authors=bia&stories=${storyId}`,
+    );
+    expect(either.data.map((post) => post.id).sort()).toEqual([biaPost.id, withStory.id].sort());
+    expect(either.headers.get('x-total-count')).toBe('2');
+  });
+
+  it('narrows to the viewer\u2019s favorites only, per account, and to nothing for anonymous', async () => {
+    const withStory = await createUserPost(ana, { referencedStoryId: storyId });
+    await publishUser(ana, withStory.id);
+    const plain = await createUserPost(ana);
+    await publishUser(ana, plain.id);
+    const biaPost = await createUserPost(bia);
+    await publishUser(bia, biaPost.id);
+
+    await favoriteAuthor('ana', true);
+    await favoriteStory(storyId, true, ana.token);
+
+    const biaFeed = await request<NewsPostDetail[]>('GET', '/public/timeline?favoritesOnly=true', {
+      token: bia.token,
+    });
+    expect(biaFeed.data.map((post) => post.id).sort()).toEqual([plain.id, withStory.id].sort());
+    expect(biaFeed.headers.get('x-total-count')).toBe('2');
+
+    const anaFeed = await request<NewsPostDetail[]>('GET', '/public/timeline?favoritesOnly=true', {
+      token: ana.token,
+    });
+    expect(anaFeed.data.map((post) => post.id)).toEqual([withStory.id]);
+
+    const anonymous = await request<NewsPostDetail[]>('GET', '/public/timeline?favoritesOnly=true');
+    expect(anonymous.data).toEqual([]);
+    expect(anonymous.headers.get('x-total-count')).toBe('0');
+
+    await favoriteAuthor('ana', false);
+    const cleared = await request<NewsPostDetail[]>('GET', '/public/timeline?favoritesOnly=true', {
+      token: bia.token,
+    });
+    expect(cleared.data).toEqual([]);
+  });
+
+  const favoritePost = (postId: string, favorite: boolean, token?: string) =>
+    request('PUT', '/public/timeline-favorites/post', {
+      token,
+      body: { postId, favorite },
+    });
+
+  it('sets one post favorite absolutely, lists it by title and refuses anonymous or unseen posts', async () => {
+    const published = await createUserPost(ana);
+    await publishUser(ana, published.id);
+    const draft = await createUserPost(ana);
+
+    expect((await favoritePost(published.id, true)).status).toBe(401);
+
+    expect((await favoritePost(published.id, true, bia.token)).data).toEqual({ favorited: true });
+    expect((await favoritePost(published.id, true, bia.token)).data).toEqual({ favorited: true });
+
+    const list = await request('GET', '/public/timeline-favorites', { token: bia.token });
+    expect(list.data.posts).toEqual([{ postId: published.id, title: 'Ana writes' }]);
+
+    // A draft is not visible to anyone else, so it cannot be favorited either.
+    expect((await favoritePost(draft.id, true, bia.token)).status).toBe(404);
+    expect((await favoritePost('no-such-post', true, bia.token)).status).toBe(404);
+    expect((await favoritePost('no-such-post', false, bia.token)).data).toEqual({
+      favorited: false,
+    });
+
+    expect((await favoritePost(published.id, false, bia.token)).data).toEqual({ favorited: false });
+    const after = await request('GET', '/public/timeline-favorites', { token: bia.token });
+    expect(after.data.posts).toEqual([]);
+  });
+
+  it('filters by named posts and carries a favorited post into favorites-only', async () => {
+    const first = await createUserPost(ana);
+    await publishUser(ana, first.id);
+    const second = await createUserPost(ana);
+    await publishUser(ana, second.id);
+    const biaPost = await createUserPost(bia);
+    await publishUser(bia, biaPost.id);
+
+    const byPosts = await request<NewsPostDetail[]>(
+      'GET',
+      `/public/timeline?posts=${first.id},${biaPost.id}`,
+    );
+    expect(byPosts.data.map((post) => post.id).sort()).toEqual([biaPost.id, first.id].sort());
+    expect(byPosts.headers.get('x-total-count')).toBe('2');
+
+    await favoritePost(second.id, true, bia.token);
+    const favoritesOnly = await request<NewsPostDetail[]>(
+      'GET',
+      '/public/timeline?favoritesOnly=true',
+      { token: bia.token },
+    );
+    expect(favoritesOnly.data.map((post) => post.id)).toEqual([second.id]);
+    expect(favoritesOnly.headers.get('x-total-count')).toBe('1');
+  });
+});

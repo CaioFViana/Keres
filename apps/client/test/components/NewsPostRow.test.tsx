@@ -151,6 +151,52 @@ describe('NewsPostRow', () => {
     expect(view.getByText('news_story: The Valley')).toBeTruthy();
   });
 
+  it('offers favourite stars for the author, the marked story and the post itself only when asked', async () => {
+    const onAuthorFavoritePress = jest.fn();
+    const onStoryFavoritePress = jest.fn();
+    const onPostFavoritePress = jest.fn();
+    const onPress = jest.fn();
+    const view = await render(
+      <NewsPostRow
+        post={post}
+        coverUrl={null}
+        canReact={false}
+        onPress={onPress}
+        authorFavorite={false}
+        onAuthorFavoritePress={onAuthorFavoritePress}
+        storyFavorite
+        onStoryFavoritePress={onStoryFavoritePress}
+        postFavorite={false}
+        onPostFavoritePress={onPostFavoritePress}
+      />,
+    );
+
+    const authorStar = view.getByTestId('news-favorite-author-post-1');
+    expect(authorStar.props.accessibilityState).toEqual({ selected: false });
+    await fireEvent.press(authorStar);
+    expect(onAuthorFavoritePress).toHaveBeenCalledTimes(1);
+
+    const storyStar = view.getByTestId('news-favorite-story-post-1');
+    expect(storyStar.props.accessibilityState).toEqual({ selected: true });
+    await fireEvent.press(storyStar);
+    expect(onStoryFavoritePress).toHaveBeenCalledTimes(1);
+
+    const postStar = view.getByTestId('news-favorite-post-post-1');
+    expect(postStar.props.accessibilityState).toEqual({ selected: false });
+    await fireEvent.press(postStar);
+    expect(onPostFavoritePress).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('draws no favourite star without the callbacks', async () => {
+    const view = await render(
+      <NewsPostRow post={post} coverUrl={null} canReact={false} onPress={() => {}} />,
+    );
+    expect(view.queryByTestId('news-favorite-author-post-1')).toBeNull();
+    expect(view.queryByTestId('news-favorite-story-post-1')).toBeNull();
+    expect(view.queryByTestId('news-favorite-post-post-1')).toBeNull();
+  });
+
   it('opens the post when the row is pressed', async () => {
     const onPress = jest.fn();
     const view = await render(

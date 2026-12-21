@@ -4,7 +4,7 @@ import {
   POST_REACTIONS,
 } from '@keres/shared/metadata/NewsPosts';
 import type { PostReaction } from '@keres/shared/metadata/NewsPosts';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
   boolean,
   dbEnum,
@@ -154,6 +154,43 @@ export const postReactions = table(
     uniqueIndex('post_reactions_post_user_idx').on(table.postId, table.userId),
     // The per-page aggregate groups by post and value.
     index('post_reactions_post_reaction_idx').on(table.postId, table.reaction),
+  ],
+);
+
+/**
+ * One account's Timeline favourites: an author it follows there, a story whose posts it pins,
+ * or one post it keeps for itself.
+ * Exactly one target per row. Favourites are the viewer's own reading list, never shown to anyone
+ * else, so they carry no moderation or visibility state of their own - the feeds keep judging
+ * every post (and the favourite filter only ever narrows what the viewer may already see).
+ */
+export const timelineFavorites = table(
+  'timeline_favorites',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Set when the favourite is an author; `null` on a story favourite. */
+    authorUserId: text('author_user_id').references(() => users.id, { onDelete: 'cascade' }),
+    /** Set when the favourite is a story; `null` on an author favourite. */
+    storyId: text('story_id').references(() => stories.id, { onDelete: 'cascade' }),
+    /** Set when the favourite is a single post; `null` on an author or story favourite. */
+    postId: text('post_id').references(() => newsPosts.id, { onDelete: 'cascade' }),
+    createdAt: timestampNow('created_at'),
+  },
+  (table) => [
+    // One account's list, newest favourited first.
+    index('timeline_favorites_user_created_idx').on(table.userId, table.createdAt),
+    uniqueIndex('timeline_favorites_user_author_idx')
+      .on(table.userId, table.authorUserId)
+      .where(sql`${table.authorUserId} is not null`),
+    uniqueIndex('timeline_favorites_user_story_idx')
+      .on(table.userId, table.storyId)
+      .where(sql`${table.storyId} is not null`),
+    uniqueIndex('timeline_favorites_user_post_idx')
+      .on(table.userId, table.postId)
+      .where(sql`${table.postId} is not null`),
   ],
 );
 

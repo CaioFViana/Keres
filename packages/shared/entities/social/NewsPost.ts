@@ -28,6 +28,31 @@ export interface NewsPostReference {
   linkable: boolean;
 }
 
+/** One author the viewer favourited from the Timeline, to pin their posts. `username` is unique on a server. */
+export interface TimelineFavoriteAuthor {
+  username: string;
+  tag: string;
+}
+
+/** One story the viewer favourited from the Timeline, to pin posts that mark it. `title` may be `null` when the story is gone. */
+export interface TimelineFavoriteStory {
+  storyId: string;
+  title: string | null;
+}
+
+/** One post the viewer favourited itself, to find it again. `title` may be `null` when the post is gone. */
+export interface TimelineFavoritePost {
+  postId: string;
+  title: string | null;
+}
+
+/** Everything one account favourited on the Timeline: the authors, the stories and the posts it follows there. */
+export interface TimelineFavorites {
+  authors: TimelineFavoriteAuthor[];
+  stories: TimelineFavoriteStory[];
+  posts: TimelineFavoritePost[];
+}
+
 /** The aggregate of one post's reactions. `mine` is the viewer's own value, or `null` when anonymous or none. */
 export interface NewsPostReactionSummary {
   counts: Record<PostReaction, number>;

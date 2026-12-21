@@ -14,10 +14,41 @@ export const NEWS_POST_PAGE_MAX = 100;
 
 const MEDIA_HASH = z.string().regex(/^[a-f0-9]{32}$/, 'A media hash is 32 lowercase hex digits.');
 
-/** The query of the public feeds and of "my posts": a page, newest published first. */
+/** The most authors or stories one feed filter may name. */
+export const NEWS_POST_FILTER_MAX = 50;
+
+const FILTER_ITEM = z.string().trim().min(1).max(100);
+
+/** A comma-separated query value (`author=ana,bob`) as a list; a repeated key arrives as an array and is kept. */
+const commaSeparatedList = z.preprocess((value) => {
+  if (typeof value === 'string') {
+    return value
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => (typeof entry === 'string' ? entry.trim() : entry)).filter(Boolean);
+  }
+  return value;
+}, z.array(FILTER_ITEM).max(NEWS_POST_FILTER_MAX).optional());
+
+/**
+ * The query of the public feeds and of "my posts": a page, newest published first, and the
+ * Timeline's own narrowing - by author usernames, by marked story ids, or to the viewer's
+ * favorites. Every group that is present widens the answer (a post matches when it is by a
+ * named author, or marks a named story, or is favorited); together they are one OR.
+ */
 export const NewsPostPageQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(NEWS_POST_PAGE_MAX).optional(),
   offset: z.coerce.number().int().min(0).default(0),
+  authors: commaSeparatedList,
+  stories: commaSeparatedList,
+  posts: commaSeparatedList,
+  favoritesOnly: z.preprocess(
+    (value) => (value === 'true' ? true : value === 'false' ? false : value),
+    z.boolean().optional(),
+  ),
 });
 export type NewsPostPageQuery = z.infer<typeof NewsPostPageQuerySchema>;
 
@@ -62,6 +93,29 @@ export const NewsPostReactionInputSchema = z.object({
   reaction: z.enum(POST_REACTIONS),
 });
 export type NewsPostReactionInput = z.infer<typeof NewsPostReactionInputSchema>;
+
+/**
+ * Setting one Timeline favorite: an author (by username, unique on the server) or a story (by
+ * id), and whether it is favorited now. Absolute, never a toggle: the app ports its device-local
+ * favorites to the account on sign-in, and a toggle there would undo the ones the server already holds.
+ */
+export const TimelineFavoriteAuthorInputSchema = z.object({
+  username: FILTER_ITEM,
+  favorite: z.boolean(),
+});
+export type TimelineFavoriteAuthorInput = z.infer<typeof TimelineFavoriteAuthorInputSchema>;
+
+export const TimelineFavoriteStoryInputSchema = z.object({
+  storyId: FILTER_ITEM,
+  favorite: z.boolean(),
+});
+export type TimelineFavoriteStoryInput = z.infer<typeof TimelineFavoriteStoryInputSchema>;
+
+export const TimelineFavoritePostInputSchema = z.object({
+  postId: FILTER_ITEM,
+  favorite: z.boolean(),
+});
+export type TimelineFavoritePostInput = z.infer<typeof TimelineFavoritePostInputSchema>;
 
 /** The moderator's hide switch: hidden means on the record and out of every public feed. */
 export const NewsPostModerationSchema = z.object({

@@ -5,6 +5,7 @@ import type {
   NewsPostReactionSummary,
   NewsPostSummary,
   PostReaction,
+  TimelineFavorites,
   ShowcaseAuthorCard,
   ShowcaseAuthorPage,
   ShowcaseFacets,
@@ -58,6 +59,14 @@ export function showcasePostMediaUrl(source: ShowcaseSource, postId: string, has
   return `${apiBaseUrl(showcaseSourceUrl(source))}/public/news-posts/${encodeURIComponent(postId)}/media/${encodeURIComponent(hash)}`;
 }
 
+/** A Timeline feed narrowing, as the server reads it: named authors/stories, or the viewer's favourites. */
+export interface TimelineFeedQuery {
+  authors?: string[];
+  stories?: string[];
+  posts?: string[];
+  favoritesOnly?: boolean;
+}
+
 /** The query without what is not asked: an empty filter is no filter. */
 function withoutBlanks(query: object): Record<string, string | number> {
   return Object.fromEntries(
@@ -65,6 +74,18 @@ function withoutBlanks(query: object): Record<string, string | number> {
       ([, value]) => value !== undefined && value !== null && value !== '',
     ),
   ) as Record<string, string | number>;
+}
+
+/** The feed query on the wire: the lists comma-joined (one value the server splits), favourites as `true`. */
+function feedParams(query: TimelineFeedQuery & { limit?: number; offset?: number }) {
+  return withoutBlanks({
+    limit: query.limit,
+    offset: query.offset,
+    authors: query.authors?.length ? query.authors.join(',') : undefined,
+    stories: query.stories?.length ? query.stories.join(',') : undefined,
+    posts: query.posts?.length ? query.posts.join(',') : undefined,
+    favoritesOnly: query.favoritesOnly ? 'true' : undefined,
+  });
 }
 
 /** The match count the server sends along, when it does (a browser cannot read it from another origin). */
@@ -228,12 +249,59 @@ export class ShowcaseApiService {
   /** The global Timeline of a server: every author's published user posts, newest first. */
   async listTimeline(
     source: ShowcaseSource,
-    query: { limit?: number; offset?: number },
+    query: TimelineFeedQuery & { limit?: number; offset?: number },
   ): Promise<ShowcasePage<NewsPostSummary>> {
     const response = await this.clientFor(source).get<NewsPostSummary[]>('/public/timeline', {
-      params: withoutBlanks(query),
+      params: feedParams(query),
     });
     return { items: response.data, total: totalOf(response.headers) };
+  }
+
+  /** The signed-in account's Timeline favourites on a server. A guest source carries no session, so the server refuses it. */
+  async listTimelineFavorites(source: ShowcaseSource): Promise<TimelineFavorites> {
+    const response = await this.clientFor(source).get<TimelineFavorites>(
+      '/public/timeline-favorites',
+    );
+    return response.data;
+  }
+
+  /** Sets one Timeline favourite absolutely (never a toggle) - the shape the port-on-sign-in push needs. */
+  async setTimelineFavoriteAuthor(
+    source: ShowcaseSource,
+    username: string,
+    favorite: boolean,
+  ): Promise<{ favorited: boolean }> {
+    const response = await this.clientFor(source).put<{ favorited: boolean }>(
+      '/public/timeline-favorites/author',
+      { username, favorite },
+    );
+    return response.data;
+  }
+
+  /** Sets one post's Timeline favourite absolutely, for the post itself. */
+  async setTimelineFavoritePost(
+    source: ShowcaseSource,
+    postId: string,
+    favorite: boolean,
+  ): Promise<{ favorited: boolean }> {
+    const response = await this.clientFor(source).put<{ favorited: boolean }>(
+      '/public/timeline-favorites/post',
+      { postId, favorite },
+    );
+    return response.data;
+  }
+
+  /** Sets one story's Timeline favourite absolutely, for the story a post marks. */
+  async setTimelineFavoriteStory(
+    source: ShowcaseSource,
+    storyId: string,
+    favorite: boolean,
+  ): Promise<{ favorited: boolean }> {
+    const response = await this.clientFor(source).put<{ favorited: boolean }>(
+      '/public/timeline-favorites/story',
+      { storyId, favorite },
+    );
+    return response.data;
   }
 
   /** One author's timeline: only their user posts - official posts never appear here. */

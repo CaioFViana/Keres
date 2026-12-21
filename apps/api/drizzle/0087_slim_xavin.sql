@@ -1,0 +1,3 @@
+ALTER TABLE "timeline_favorites" ADD COLUMN "post_id" text;--> statement-breakpoint
+ALTER TABLE "timeline_favorites" ADD CONSTRAINT "timeline_favorites_post_id_news_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."news_posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "timeline_favorites_user_post_idx" ON "timeline_favorites" USING btree ("user_id","post_id") WHERE "timeline_favorites"."post_id" is not null;

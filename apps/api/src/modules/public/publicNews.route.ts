@@ -1,7 +1,14 @@
-import { NewsPostPageQuerySchema, NewsPostReactionInputSchema } from '@keres/shared';
+import {
+  NewsPostPageQuerySchema,
+  NewsPostReactionInputSchema,
+  TimelineFavoriteAuthorInputSchema,
+  TimelineFavoritePostInputSchema,
+  TimelineFavoriteStoryInputSchema,
+} from '@keres/shared';
 import { Elysia, t } from 'elysia';
 import type { JWTPayload } from '@/index';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
+import { newsPostFavoriteService } from '@/services/news/NewsPostFavoriteService';
 import { newsPostReactionService } from '@/services/news/NewsPostReactionService';
 import { newsPostReadService } from '@/services/news/NewsPostReadService';
 import { showcaseService } from '@/services/showcase/ShowcaseService';
@@ -19,6 +26,16 @@ import { AppError } from '@/utils/errors';
  */
 
 const HASH_PATTERN = /^[a-f0-9]{32}$/;
+
+/** What a feed page may be asked for: the page, and the Timeline's author/story/favorites narrowing. */
+const feedQuery = t.Object({
+  limit: t.Optional(t.String()),
+  offset: t.Optional(t.String()),
+  authors: t.Optional(t.String()),
+  stories: t.Optional(t.String()),
+  posts: t.Optional(t.String()),
+  favoritesOnly: t.Optional(t.String()),
+});
 
 /** Only an author's public page needs the showcase; News itself never does. */
 async function assertShowcase(): Promise<void> {
@@ -49,10 +66,7 @@ export const publicNewsRoutes = new Elysia()
       return items;
     },
     {
-      query: t.Object({
-        limit: t.Optional(t.String()),
-        offset: t.Optional(t.String()),
-      }),
+      query: feedQuery,
       detail: {
         summary: 'The official News feed',
         description:
@@ -107,10 +121,7 @@ export const publicNewsRoutes = new Elysia()
       return items;
     },
     {
-      query: t.Object({
-        limit: t.Optional(t.String()),
-        offset: t.Optional(t.String()),
-      }),
+      query: feedQuery,
       detail: {
         summary: 'The global Timeline feed',
         description: "Every author's published user posts, newest first.",
@@ -166,10 +177,7 @@ export const publicNewsRoutes = new Elysia()
     },
     {
       params: t.Object({ username: t.String() }),
-      query: t.Object({
-        limit: t.Optional(t.String()),
-        offset: t.Optional(t.String()),
-      }),
+      query: feedQuery,
       detail: {
         summary: "An author's timeline",
         description:
@@ -246,6 +254,111 @@ export const publicNewsRoutes = new Elysia()
         summary: 'React to a post',
         description:
           'One reaction per account per post: the same value again removes it, another value replaces it. Answers the new aggregate.',
+        tags: ['News'],
+        security: [{ bearerAuth: [] }],
+      },
+    },
+  )
+
+  .get(
+    '/timeline-favorites',
+    async ({ user }) => {
+      if (!user) {
+        throw new AppError(401, 'Unauthorized.');
+      }
+      return newsPostFavoriteService.list(user.userId);
+    },
+    {
+      detail: {
+        summary: "The viewer's Timeline favorites",
+        description:
+          'The authors and stories this account favorited on the Timeline, most recently favorited first. Private to the account: favorites are a reading list, never shown to anyone else.',
+        tags: ['News'],
+        security: [{ bearerAuth: [] }],
+      },
+    },
+  )
+
+  .put(
+    '/timeline-favorites/author',
+    async ({ body, user }) => {
+      if (!user) {
+        throw new AppError(401, 'Unauthorized.');
+      }
+      const parsed = TimelineFavoriteAuthorInputSchema.safeParse(body);
+      if (!parsed.success) {
+        throw new AppError(400, parsed.error.issues[0]?.message || 'Invalid favorite.');
+      }
+      return newsPostFavoriteService.setAuthor(
+        user.userId,
+        parsed.data.username,
+        parsed.data.favorite,
+      );
+    },
+    {
+      body: t.Object({ username: t.String(), favorite: t.Boolean() }),
+      detail: {
+        summary: 'favorite or unfavorite a Timeline author',
+        description:
+          'Sets the favorite absolutely (never a toggle): the app ports its device-local favorites to the account on sign-in. Answers whether the author is favorited now.',
+        tags: ['News'],
+        security: [{ bearerAuth: [] }],
+      },
+    },
+  )
+
+  .put(
+    '/timeline-favorites/story',
+    async ({ body, user }) => {
+      if (!user) {
+        throw new AppError(401, 'Unauthorized.');
+      }
+      const parsed = TimelineFavoriteStoryInputSchema.safeParse(body);
+      if (!parsed.success) {
+        throw new AppError(400, parsed.error.issues[0]?.message || 'Invalid favorite.');
+      }
+      return newsPostFavoriteService.setStory(
+        user.userId,
+        parsed.data.storyId,
+        parsed.data.favorite,
+      );
+    },
+    {
+      body: t.Object({ storyId: t.String(), favorite: t.Boolean() }),
+      detail: {
+        summary: 'favorite or unfavorite a Timeline story',
+        description:
+          'Sets the favorite absolutely (never a toggle), for the story a post marks. Answers whether the story is favorited now.',
+        tags: ['News'],
+        security: [{ bearerAuth: [] }],
+      },
+    },
+  )
+
+  .put(
+    '/timeline-favorites/post',
+    async ({ body, user }) => {
+      if (!user) {
+        throw new AppError(401, 'Unauthorized.');
+      }
+      const parsed = TimelineFavoritePostInputSchema.safeParse(body);
+      if (!parsed.success) {
+        throw new AppError(400, parsed.error.issues[0]?.message || 'Invalid favorite.');
+      }
+      const includeNsfw = await showcaseService.viewerIncludesNsfw(user);
+      return newsPostFavoriteService.setPost(
+        user.userId,
+        parsed.data.postId,
+        parsed.data.favorite,
+        includeNsfw,
+      );
+    },
+    {
+      body: t.Object({ postId: t.String(), favorite: t.Boolean() }),
+      detail: {
+        summary: 'Favorite or unfavorite one Timeline post',
+        description:
+          'Sets the favourite absolutely (never a toggle), for one post itself. Only a published post visible to the viewer can be added. Answers whether the post is favorited now.',
         tags: ['News'],
         security: [{ bearerAuth: [] }],
       },

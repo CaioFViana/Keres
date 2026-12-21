@@ -20,6 +20,7 @@ import { useSummaryStore } from './story/summaryStore';
 import { useSyncConflictStore } from './sync/syncConflictStore';
 import { useTagStore } from './story/tagStore';
 import { useUnseenMessagesStore } from './ui/unseenMessagesStore';
+import { useTimelineFavoritesStore } from './ui/timelineFavoritesStore';
 import { useUnseenNewsStore } from './ui/unseenNewsStore';
 import { useWorldRuleStore } from './story/worldRuleStore';
 
@@ -38,6 +39,7 @@ export function resetAllClientStores(): void {
   useGuideStore.getState().reset();
   useUnseenMessagesStore.getState().reset();
   useUnseenNewsStore.getState().reset();
+  useTimelineFavoritesStore.getState().reset();
   useMusicToolsStore.getState().reset();
   usePlanUsageStore.getState().clear();
 

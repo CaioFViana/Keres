@@ -2,12 +2,32 @@ import type { NewsPostSummary } from '@keres/shared';
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import ShowcaseNewsBrowseScreen from '@/src/screens/showcase/ShowcaseNewsBrowseScreen';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
+import { useTimelineFavoritesStore } from '@/src/state/ui/timelineFavoritesStore';
 
 const mockNavigate = jest.fn();
 const mockListTimeline = jest.fn();
 const mockListNews = jest.fn();
 const mockMarkSeen = jest.fn();
+const mockListTimelineFavorites = jest.fn();
+const mockSetTimelineFavoriteAuthor = jest.fn();
+const mockSetTimelineFavoriteStory = jest.fn();
+const mockSetTimelineFavoritePost = jest.fn();
 
+jest.mock('@react-native-async-storage/async-storage', () => {
+  const storage = new Map<string, string>();
+  return {
+    __esModule: true,
+    default: {
+      getItem: async (key: string) => storage.get(key) ?? null,
+      setItem: async (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: async (key: string) => {
+        storage.delete(key);
+      },
+    },
+  };
+});
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
@@ -18,11 +38,16 @@ jest.mock('@react-navigation/native', () => ({
     navigate: (...args: unknown[]) => mockNavigate(...args),
     getParent: () => ({ navigate: (...args: unknown[]) => mockNavigateParent(...args) }),
   }),
+  useFocusEffect: (effect: () => void) => {
+    effect();
+  },
 }));
 jest.mock('@/src/theme', () => {
   const actual = jest.requireActual('@/src/theme');
   const mockColors = {
     primary: '#0000ff',
+    primaryContainer: '#ddddff',
+    shadow: '#000000',
     onPrimary: '#ffffff',
     text: '#111111',
     textSecondary: '#555555',
@@ -114,6 +139,10 @@ jest.mock('@/src/services/api/ShowcaseApiService', () => ({
     listTimeline: (...args: unknown[]) => mockListTimeline(...args),
     listNews: (...args: unknown[]) => mockListNews(...args),
     reactToPost: jest.fn(),
+    listTimelineFavorites: (...args: unknown[]) => mockListTimelineFavorites(...args),
+    setTimelineFavoriteAuthor: (...args: unknown[]) => mockSetTimelineFavoriteAuthor(...args),
+    setTimelineFavoriteStory: (...args: unknown[]) => mockSetTimelineFavoriteStory(...args),
+    setTimelineFavoritePost: (...args: unknown[]) => mockSetTimelineFavoritePost(...args),
   },
 }));
 
@@ -146,6 +175,11 @@ const page = (items: ReturnType<typeof post>[]) => ({ items, total: items.length
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useTimelineFavoritesStore.getState().reset();
+  mockListTimelineFavorites.mockResolvedValue({ authors: [], stories: [], posts: [] });
+  mockSetTimelineFavoriteAuthor.mockResolvedValue({ favorited: true });
+  mockSetTimelineFavoriteStory.mockResolvedValue({ favorited: true });
+  mockSetTimelineFavoritePost.mockResolvedValue({ favorited: true });
   mockCoverUrl.mockReturnValue(null);
   mockListTimeline.mockImplementation(
     (source: { kind: string; origin?: string; server?: { url: string } }) => {
@@ -331,5 +365,106 @@ describe('ShowcaseNewsBrowseScreen', () => {
       initial: false,
     });
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('stars an author on the Timeline, filing the favorite under their server', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    const star = view.getByTestId('news-favorite-author-p-a');
+    expect(star.props.accessibilityLabel).toBe('news_favorite_author');
+    await fireEvent.press(star);
+
+    expect(useTimelineFavoritesStore.getState().byOrigin['https://a.example']?.authors).toEqual([
+      { username: 'ana', tag: 'ana' },
+    ]);
+    await waitFor(() =>
+      expect(view.getByTestId('news-favorite-author-p-a').props.accessibilityLabel).toBe(
+        'news_unfavorite_author',
+      ),
+    );
+    // No session on this server in the test: nothing is mirrored to an account.
+    expect(mockSetTimelineFavoriteAuthor).not.toHaveBeenCalled();
+
+    await fireEvent.press(view.getByTestId('news-favorite-author-p-a'));
+    expect(useTimelineFavoritesStore.getState().byOrigin['https://a.example']?.authors).toEqual([]);
+    expect(
+      useTimelineFavoritesStore.getState().byOrigin['https://a.example']?.pendingAuthorRemovals,
+    ).toEqual(['ana']);
+  });
+
+  it('filters the Timeline by a picked author and by favorites only, through the server query', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    await fireEvent.press(view.getByTestId('list-filters-button'));
+    await fireEvent.press(view.getByTestId('news-server-option-server:srv-1|ana'));
+    await fireEvent.press(view.getByTestId('news-filters-done'));
+
+    await waitFor(() =>
+      expect(mockListTimeline).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'server',
+          server: expect.objectContaining({ id: 'srv-1' }),
+        }),
+        expect.objectContaining({ authors: ['ana'] }),
+      ),
+    );
+    expect(view.getByTestId('news-active-timeline-filters')).toBeTruthy();
+
+    // Starring Bob on his own server, then favorites-only, spells his device favourite out.
+    await fireEvent.press(view.getByTestId('news-favorite-author-p-b'));
+    await fireEvent.press(view.getByTestId('list-filters-button'));
+    await fireEvent.press(view.getByTestId('news-filter-favorites-only'));
+    await fireEvent.press(view.getByTestId('news-filters-done'));
+
+    await waitFor(() =>
+      expect(mockListTimeline).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'server',
+          server: expect.objectContaining({ id: 'srv-2' }),
+        }),
+        expect.objectContaining({ authors: ['bob'] }),
+      ),
+    );
+    expect(mockListTimeline).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'server', server: expect.objectContaining({ id: 'srv-1' }) }),
+      expect.objectContaining({ authors: ['ana'] }),
+    );
+  });
+
+  it('stars a post itself and spells it into favorites-only for a sessionless server', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    await fireEvent.press(view.getByTestId('news-favorite-post-p-a'));
+    expect(useTimelineFavoritesStore.getState().byOrigin['https://a.example']?.posts).toEqual([
+      { postId: 'p-a', title: 'Post p-a' },
+    ]);
+    expect(mockSetTimelineFavoritePost).not.toHaveBeenCalled();
+
+    await fireEvent.press(view.getByTestId('list-filters-button'));
+    await fireEvent.press(view.getByTestId('news-filter-favorites-only'));
+    await fireEvent.press(view.getByTestId('news-filters-done'));
+
+    await waitFor(() =>
+      expect(mockListTimeline).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'server',
+          server: expect.objectContaining({ id: 'srv-1' }),
+        }),
+        expect.objectContaining({ posts: ['p-a'] }),
+      ),
+    );
+  });
+
+  it('offers no favourite stars on the News tab', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+    expect(view.getByTestId('news-favorite-author-p-a')).toBeTruthy();
+
+    await fireEvent.press(view.getByTestId('showcase-tab-news'));
+    await waitFor(() => expect(view.queryByTestId('news-post-p-a')).toBeNull());
+    expect(view.queryByTestId('news-favorite-author-p-a')).toBeNull();
   });
 });

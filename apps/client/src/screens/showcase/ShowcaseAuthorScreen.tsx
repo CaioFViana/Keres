@@ -2,7 +2,7 @@ import type { NewsPostSummary, PostReaction, ProfileLink } from '@keres/shared';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,10 +29,21 @@ import { type ThemeColors, useTheme } from '@/src/theme';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { buildAuthorPublicUrl } from '@/src/utils/format/showcaseUrls';
+import {
+  favoriteOriginKey,
+  useTimelineFavoritesStore,
+} from '@/src/state/ui/timelineFavoritesStore';
 import { useNewsPostCoverUrl } from './useNewsPostCoverUrl';
 import { usePagedShowcase } from './usePagedShowcase';
 import { useShowcaseAuthor } from './useShowcaseAuthor';
 import { useShowcaseSource } from './useShowcaseSource';
+import {
+  reconcileTimelineFavorites,
+  setAuthorFavorite,
+  setPostFavorite,
+  setStoryFavorite,
+  timelineSourceUrl,
+} from './timelineFavorites';
 
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcaseAuthor'>;
 type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseAuthor'>;
@@ -68,6 +79,12 @@ const ShowcaseAuthorScreen = () => {
     (offset, limit) => showcaseApiService.listAuthorPosts(source!, username, { offset, limit }),
     !!source,
   );
+  // Opening an author's timeline reconciles this server's favourites like the feed does.
+  const hydrateFavorites = useTimelineFavoritesStore((state) => state.hydrate);
+  useEffect(() => {
+    void hydrateFavorites();
+    if (source) void reconcileTimelineFavorites(source);
+  }, [hydrateFavorites, source]);
   const canReactPosts = source?.kind === 'server' && !!getServerAccessToken(source.server.id);
   const [postReactions, setPostReactions] = useState<
     Record<string, import('@keres/shared').NewsPostReactionSummary>
@@ -299,6 +316,19 @@ function AuthorNewsPostRow({
   onStoryPress?: () => void;
 }) {
   const coverUrl = useNewsPostCoverUrl(source, post);
+  const originKey = favoriteOriginKey(timelineSourceUrl(source));
+  const authors = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.authors);
+  const stories = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.stories);
+  const posts = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.posts);
+  const authorFavorite =
+    authors?.some(
+      (author) => author.username.toLowerCase() === post.author.username.toLowerCase(),
+    ) ?? false;
+  const story = post.referencedStory;
+  const storyFavorite = story
+    ? (stories?.some((entry) => entry.storyId === story.storyId) ?? false)
+    : undefined;
+  const postFavorite = posts?.some((entry) => entry.postId === post.id) ?? false;
   return (
     <NewsPostRow
       post={post}
@@ -307,6 +337,29 @@ function AuthorNewsPostRow({
       onPress={onPress}
       onReact={onReact}
       onStoryPress={post.referencedStory?.linkable ? onStoryPress : undefined}
+      authorFavorite={authorFavorite}
+      onAuthorFavoritePress={() =>
+        setAuthorFavorite(
+          source,
+          { username: post.author.username, tag: post.author.tag },
+          !authorFavorite,
+        )
+      }
+      postFavorite={postFavorite}
+      onPostFavoritePress={() =>
+        setPostFavorite(source, { postId: post.id, title: post.title }, !postFavorite)
+      }
+      storyFavorite={storyFavorite}
+      onStoryFavoritePress={
+        story
+          ? () =>
+              setStoryFavorite(
+                source,
+                { storyId: story.storyId, title: story.title },
+                !storyFavorite,
+              )
+          : undefined
+      }
     />
   );
 }

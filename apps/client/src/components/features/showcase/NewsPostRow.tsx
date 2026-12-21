@@ -1,4 +1,5 @@
 import type { NewsPostSummary, PostReaction } from '@keres/shared';
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -23,8 +24,55 @@ interface NewsPostRowProps {
    * story is linkable for this viewer (publicly published); otherwise the mark stays plain text.
    */
   onStoryPress?: () => void;
+  /**
+   * The Timeline favourite stars. Absent: no star is drawn - official News posts and surfaces
+   * outside the Timeline offer none. Present: the star by the author (and by the marked story)
+   * toggles that favourite, filled when it is one.
+   */
+  authorFavorite?: boolean;
+  onAuthorFavoritePress?: () => void;
+  storyFavorite?: boolean;
+  onStoryFavoritePress?: () => void;
+  /** The star for this post itself, at the right of the byline; same absent-means-hidden rule. */
+  postFavorite?: boolean;
+  onPostFavoritePress?: () => void;
   onPress: () => void;
   onReact?: (reaction: PostReaction) => void;
+}
+
+/** One favourite star: filled in the primary colour when its target is favourited, an outline otherwise. */
+export function FavoriteStar({
+  favorited,
+  label,
+  onPress,
+  testID,
+  activeColor,
+  idleColor,
+}: {
+  favorited: boolean;
+  label: string;
+  onPress: () => void;
+  testID: string;
+  activeColor: string;
+  idleColor: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: favorited }}
+      testID={testID}
+      hitSlop={8}
+      style={styles.favoriteStar}
+    >
+      <Ionicons
+        name={favorited ? 'star' : 'star-outline'}
+        size={18}
+        color={favorited ? activeColor : idleColor}
+      />
+    </Pressable>
+  );
 }
 
 /** The YYYY-MM-DD of an ISO instant, in the reader's own locale form. */
@@ -53,6 +101,12 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   serverName,
   onCoverPress,
   onStoryPress,
+  authorFavorite,
+  onAuthorFavoritePress,
+  storyFavorite,
+  onStoryFavoritePress,
+  postFavorite,
+  onPostFavoritePress,
   onPress,
   onReact,
 }) => {
@@ -101,8 +155,32 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
               {serverName}
             </Text>
           ) : null}
+          {onAuthorFavoritePress ? (
+            <FavoriteStar
+              favorited={authorFavorite === true}
+              label={t(authorFavorite ? 'news_unfavorite_author' : 'news_favorite_author', {
+                name: post.author.username,
+              })}
+              onPress={onAuthorFavoritePress}
+              testID={`news-favorite-author-${post.id}`}
+              activeColor={colors.primary}
+              idleColor={colors.textSecondary}
+            />
+          ) : null}
         </View>
         <View style={styles.bylineRight}>
+          {onPostFavoritePress ? (
+            <FavoriteStar
+              favorited={postFavorite === true}
+              label={t(postFavorite ? 'news_unfavorite_post' : 'news_favorite_post', {
+                title: post.title,
+              })}
+              onPress={onPostFavoritePress}
+              testID={`news-favorite-post-${post.id}`}
+              activeColor={colors.primary}
+              idleColor={colors.textSecondary}
+            />
+          ) : null}
           {post.isNsfw ? (
             <Text style={[styles.badge, { color: colors.error, borderColor: colors.error }]}>
               {t('showcase_adults_only')}
@@ -135,22 +213,40 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
         coverImage
       )}
       {post.referencedStory ? (
-        post.referencedStory.linkable && onStoryPress ? (
-          <Pressable
-            onPress={onStoryPress}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('news_story')}: ${post.referencedStory.title}`}
-            testID={`news-story-press-${post.id}`}
-          >
-            <Text style={[styles.detail, { color: colors.primary }]} numberOfLines={1}>
+        <View style={styles.storyRow}>
+          {post.referencedStory.linkable && onStoryPress ? (
+            <Pressable
+              onPress={onStoryPress}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('news_story')}: ${post.referencedStory.title}`}
+              testID={`news-story-press-${post.id}`}
+              style={styles.storyText}
+            >
+              <Text style={[styles.detail, { color: colors.primary }]} numberOfLines={1}>
+                {`${t('news_story')}: ${post.referencedStory.title}`}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text
+              style={[styles.detail, styles.storyText, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
               {`${t('news_story')}: ${post.referencedStory.title}`}
             </Text>
-          </Pressable>
-        ) : (
-          <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={1}>
-            {`${t('news_story')}: ${post.referencedStory.title}`}
-          </Text>
-        )
+          )}
+          {onStoryFavoritePress ? (
+            <FavoriteStar
+              favorited={storyFavorite === true}
+              label={t(storyFavorite ? 'news_unfavorite_story' : 'news_favorite_story', {
+                title: post.referencedStory.title,
+              })}
+              onPress={onStoryFavoritePress}
+              testID={`news-favorite-story-${post.id}`}
+              activeColor={colors.primary}
+              idleColor={colors.textSecondary}
+            />
+          ) : null}
+        </View>
       ) : null}
       <ReactionBar
         summary={post.reactions}
@@ -183,6 +279,9 @@ const styles = StyleSheet.create({
   excerpt: { fontSize: 14, lineHeight: 20 },
   cover: { width: '100%', height: 150, borderRadius: 8, marginTop: 6 },
   detail: { fontSize: 13 },
+  storyRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  storyText: { flexShrink: 1 },
+  favoriteStar: { padding: 2 },
   badge: {
     fontSize: 11,
     fontWeight: '600',

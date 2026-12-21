@@ -11,6 +11,7 @@ import {
   ScreenLoading,
 } from '@/src/components/common/feedback/ScreenState/ScreenState';
 import ImageZoomViewer from '@/src/components/features/media/MediaPlayer/ImageZoomViewer';
+import { FavoriteStar } from '@/src/components/features/showcase/NewsPostRow';
 import ReactionBar from '@/src/components/features/showcase/ReactionBar';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
@@ -26,7 +27,18 @@ import {
 } from '@/src/hooks/lists/useEntityRefreshLifecycle';
 import { useLoadedResource } from '@/src/hooks/lists/useLoadedResource';
 import { NEWS_REACTION_CHANGED } from '@/src/state/events/entityEvents';
+import {
+  favoriteOriginKey,
+  useTimelineFavoritesStore,
+} from '@/src/state/ui/timelineFavoritesStore';
 import { useShowcaseSource } from './useShowcaseSource';
+import {
+  reconcileTimelineFavorites,
+  setAuthorFavorite,
+  setPostFavorite,
+  setStoryFavorite,
+  timelineSourceUrl,
+} from './timelineFavorites';
 
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcasePostDetail'>;
 
@@ -59,6 +71,23 @@ const ShowcasePostScreen = () => {
   });
 
   const canReact = source?.kind === 'server' && !!getServerAccessToken(source.server.id);
+
+  // Opening a timeline post reconciles this server's favourites like the feed does.
+  const hydrateFavorites = useTimelineFavoritesStore((state) => state.hydrate);
+  useEffect(() => {
+    void hydrateFavorites();
+    if (source) void reconcileTimelineFavorites(source);
+  }, [hydrateFavorites, source]);
+  const originKey = source ? favoriteOriginKey(timelineSourceUrl(source)) : null;
+  const favoriteAuthors = useTimelineFavoritesStore((state) =>
+    originKey ? state.byOrigin[originKey]?.authors : undefined,
+  );
+  const favoriteStories = useTimelineFavoritesStore((state) =>
+    originKey ? state.byOrigin[originKey]?.stories : undefined,
+  );
+  const favoritePosts = useTimelineFavoritesStore((state) =>
+    originKey ? state.byOrigin[originKey]?.posts : undefined,
+  );
   const [reacted, setReacted] = useState<{
     postId: string;
     summary: NewsPostReactionSummary;
@@ -143,7 +172,60 @@ const ShowcasePostScreen = () => {
         <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
           {`#${post.author.tag}`}
         </Text>
+        {post.kind === 'user' ? (
+          <FavoriteStar
+            favorited={
+              favoriteAuthors?.some(
+                (author) => author.username.toLowerCase() === post.author.username.toLowerCase(),
+              ) ?? false
+            }
+            label={t(
+              favoriteAuthors?.some(
+                (author) => author.username.toLowerCase() === post.author.username.toLowerCase(),
+              )
+                ? 'news_unfavorite_author'
+                : 'news_favorite_author',
+              { name: post.author.username },
+            )}
+            onPress={() =>
+              setAuthorFavorite(
+                source,
+                { username: post.author.username, tag: post.author.tag },
+                !(
+                  favoriteAuthors?.some(
+                    (author) =>
+                      author.username.toLowerCase() === post.author.username.toLowerCase(),
+                  ) ?? false
+                ),
+              )
+            }
+            testID={`news-favorite-author-${post.id}`}
+            activeColor={colors.primary}
+            idleColor={colors.textSecondary}
+          />
+        ) : null}
         <View style={styles.metaRight}>
+          {post.kind === 'user' ? (
+            <FavoriteStar
+              favorited={favoritePosts?.some((entry) => entry.postId === post.id) ?? false}
+              label={t(
+                favoritePosts?.some((entry) => entry.postId === post.id)
+                  ? 'news_unfavorite_post'
+                  : 'news_favorite_post',
+                { title: post.title },
+              )}
+              onPress={() =>
+                setPostFavorite(
+                  source,
+                  { postId: post.id, title: post.title },
+                  !(favoritePosts?.some((entry) => entry.postId === post.id) ?? false),
+                )
+              }
+              testID={`news-favorite-post-${post.id}`}
+              activeColor={colors.primary}
+              idleColor={colors.textSecondary}
+            />
+          ) : null}
           {post.isNsfw ? <Text style={styles.adultBadge}>{t('showcase_adults_only')}</Text> : null}
           {post.isEdited ? (
             <Text style={[styles.metaText, { color: colors.textSecondary }]}>
@@ -155,21 +237,56 @@ const ShowcasePostScreen = () => {
       </View>
 
       {post.referencedStory ? (
-        post.referencedStory.linkable ? (
-          <Pressable
-            onPress={openReferencedStory}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('news_story')}: ${post.referencedStory.title}`}
-          >
-            <Text style={[styles.reference, { color: colors.primary }]}>
+        <View style={styles.referenceRow}>
+          {post.referencedStory.linkable ? (
+            <Pressable
+              onPress={openReferencedStory}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('news_story')}: ${post.referencedStory.title}`}
+              style={styles.referenceText}
+            >
+              <Text style={[styles.reference, { color: colors.primary }]}>
+                {`${t('news_story')}: ${post.referencedStory.title}`}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text style={[styles.reference, styles.referenceText, { color: colors.textSecondary }]}>
               {`${t('news_story')}: ${post.referencedStory.title}`}
             </Text>
-          </Pressable>
-        ) : (
-          <Text style={[styles.reference, { color: colors.textSecondary }]}>
-            {`${t('news_story')}: ${post.referencedStory.title}`}
-          </Text>
-        )
+          )}
+          {post.kind === 'user' ? (
+            <FavoriteStar
+              favorited={
+                favoriteStories?.some((entry) => entry.storyId === post.referencedStory?.storyId) ??
+                false
+              }
+              label={t(
+                favoriteStories?.some((entry) => entry.storyId === post.referencedStory?.storyId)
+                  ? 'news_unfavorite_story'
+                  : 'news_favorite_story',
+                { title: post.referencedStory.title },
+              )}
+              onPress={() =>
+                post.referencedStory &&
+                setStoryFavorite(
+                  source,
+                  {
+                    storyId: post.referencedStory.storyId,
+                    title: post.referencedStory.title,
+                  },
+                  !(
+                    favoriteStories?.some(
+                      (entry) => entry.storyId === post.referencedStory?.storyId,
+                    ) ?? false
+                  ),
+                )
+              }
+              testID={`news-favorite-story-${post.id}`}
+              activeColor={colors.primary}
+              idleColor={colors.textSecondary}
+            />
+          ) : null}
+        </View>
       ) : null}
 
       <Text style={styles.body}>{post.body}</Text>
@@ -301,6 +418,8 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 1,
     },
     reference: { fontSize: 14, marginBottom: 10 },
+    referenceRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
+    referenceText: { flexShrink: 1 },
     body: { fontSize: 16, lineHeight: 24, color: colors.text, marginBottom: 18 },
     attachment: { marginBottom: 16 },
     attachmentImage: { width: '100%', height: 260, borderRadius: 10 },

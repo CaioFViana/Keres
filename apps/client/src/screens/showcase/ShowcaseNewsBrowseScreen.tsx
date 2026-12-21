@@ -1,5 +1,5 @@
 import type { NewsPostReactionSummary, PostReaction } from '@keres/shared';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,6 @@ import ListSearchField from '@/src/components/common/lists/GenericFilterSortList
 import { FiltersButton } from '@/src/components/common/lists/GenericFilterSortList/ListToolbarButtons';
 import { ScreenLoading } from '@/src/components/common/feedback/ScreenState/ScreenState';
 import NewsFiltersModal from '@/src/components/features/showcase/NewsFiltersModal';
-import NewsPostRow from '@/src/components/features/showcase/NewsPostRow';
 import ShowcaseTabs from '@/src/components/features/showcase/ShowcaseTabs';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
@@ -22,6 +21,7 @@ import {
 } from '@/src/hooks/lists/useEntityRefreshLifecycle';
 import { NEWS_CHANGED, NEWS_REACTION_CHANGED } from '@/src/state/events/entityEvents';
 import ImageZoomViewer from '@/src/components/features/media/MediaPlayer/ImageZoomViewer';
+import { useTimelineFavoritesStore } from '@/src/state/ui/timelineFavoritesStore';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
@@ -33,10 +33,21 @@ import {
   type AggregatedNewsItem,
   type AggregatedNewsTab,
 } from './useAggregatedNews';
-import { useNewsPostCoverUrl } from './useNewsPostCoverUrl';
 import { showcaseSourceKey, showcaseSourcesOf, useShowcaseSources } from './useShowcaseSources';
+import {
+  buildTimelinePickOptions,
+  emptyTimelineFilter,
+  feedQueryForSource,
+  timelineFilterActive,
+  type TimelineFilterState,
+} from './timelineFeedFilter';
+import { NewsFeedRow } from './NewsFeedRow';
+import { reconcileTimelineFavorites } from './timelineFavorites';
 
 type Navigation = NativeStackNavigationProp<NewsStackParamList, 'NewsBrowse'>;
+
+/** The News tab reads without a Timeline narrowing; one shared empty record keeps the read's identity. */
+const NO_FILTERS: Record<string, never> = {};
 
 /**
  * Every readable server's posts as one feed, read inside the app: the authors' Timeline first
@@ -62,12 +73,37 @@ const ShowcaseNewsBrowseScreen = () => {
   const [authorQuery, setAuthorQuery] = useState('');
   const settledQuery = useDebouncedValue(authorQuery.trim().toLowerCase(), 300);
   const [selectedSources, setSelectedSources] = useState<string[] | null>(null);
+  const [timelineFilter, setTimelineFilter] = useState<TimelineFilterState>(emptyTimelineFilter);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, NewsPostReactionSummary>>({});
   /** The cover being viewed in full screen, or null. The state lives here; each row just names its address. */
   const [zoomUri, setZoomUri] = useState<string | null>(null);
 
-  const feed = useAggregatedNews(sources, tab);
+  // This device's Timeline favourites, per server - and, when a server is signed in, the account's
+  // mirror reconciled onto the device: opening the feed after signing in is what ports the
+  // guest-gathered favourites to the account.
+  const favoritesByOrigin = useTimelineFavoritesStore((state) => state.byOrigin);
+  const hydrateFavorites = useTimelineFavoritesStore((state) => state.hydrate);
+  useEffect(() => {
+    void hydrateFavorites();
+  }, [hydrateFavorites]);
+  useFocusEffect(
+    useCallback(() => {
+      for (const source of sources) void reconcileTimelineFavorites(source);
+    }, [sources]),
+  );
+
+  const filtersBySource = useMemo(
+    () =>
+      Object.fromEntries(
+        sources.map((source) => [
+          showcaseSourceKey(source),
+          feedQueryForSource(source, timelineFilter, favoritesByOrigin),
+        ]),
+      ),
+    [sources, timelineFilter, favoritesByOrigin],
+  );
+  const feed = useAggregatedNews(sources, tab, tab === 'timeline' ? filtersBySource : NO_FILTERS);
 
   const sourceServerIds = useMemo(
     () =>
@@ -147,8 +183,11 @@ const ShowcaseNewsBrowseScreen = () => {
     if (newestOfficialAt) void markSeen(newestOfficialAt);
   }, [markSeen, newestOfficialAt]);
 
-  const sourceLabel = (source: ShowcaseSource): string =>
-    source.kind === 'server' ? serverDisplayName(source.server, t) : source.origin;
+  const sourceLabel = useCallback(
+    (source: ShowcaseSource): string =>
+      source.kind === 'server' ? serverDisplayName(source.server, t) : source.origin,
+    [t],
+  );
 
   const filtered = useMemo(() => {
     return feed.items.filter((item) => {
@@ -180,7 +219,13 @@ const ShowcaseNewsBrowseScreen = () => {
   const clearFilters = () => {
     setAuthorQuery('');
     setSelectedSources(null);
+    setTimelineFilter(emptyTimelineFilter());
   };
+
+  const pickOptions = useMemo(
+    () => buildTimelinePickOptions(sources, feed.items, favoritesByOrigin, sourceLabel),
+    [sources, feed.items, favoritesByOrigin, sourceLabel],
+  );
 
   /** The modal's multi-selection, back to the feed's own terms: every server chosen is no narrowing. */
   const applyServers = (keys: string[]) => {
@@ -189,7 +234,21 @@ const ShowcaseNewsBrowseScreen = () => {
 
   const narrowed = selectedSources !== null;
   const excludedCount = narrowed ? sources.length - selectedSources.length : 0;
-  const hasFilters = settledQuery.length > 0 || narrowed;
+  const timelineActive = timelineFilterActive(timelineFilter);
+  const hasFilters = settledQuery.length > 0 || narrowed || (tab === 'timeline' && timelineActive);
+  const filterCount =
+    excludedCount +
+    (tab === 'timeline'
+      ? (timelineFilter.onlyFavorites ? 1 : 0) +
+        timelineFilter.pickedAuthors.length +
+        timelineFilter.pickedStories.length +
+        timelineFilter.pickedPosts.length
+      : 0);
+  const pickLabel = (value: string): string =>
+    pickOptions.authors.find((option) => option.value === value)?.label ??
+    pickOptions.stories.find((option) => option.value === value)?.label ??
+    pickOptions.posts.find((option) => option.value === value)?.label ??
+    value;
 
   const header = (
     <View style={styles.header}>
@@ -215,7 +274,7 @@ const ShowcaseNewsBrowseScreen = () => {
             testID="news-author-filter"
           />
         </View>
-        <FiltersButton count={excludedCount} onPress={() => setFiltersOpen(true)} />
+        <FiltersButton count={filterCount} onPress={() => setFiltersOpen(true)} />
       </View>
       <NewsFiltersModal
         visible={filtersOpen}
@@ -226,8 +285,29 @@ const ShowcaseNewsBrowseScreen = () => {
         }))}
         selected={selectedSources ?? sources.map(showcaseSourceKey)}
         onChange={applyServers}
-        narrowed={narrowed}
+        narrowed={narrowed || (tab === 'timeline' && timelineActive)}
         onClear={clearFilters}
+        timeline={
+          tab === 'timeline'
+            ? {
+                onlyFavorites: timelineFilter.onlyFavorites,
+                onOnlyFavoritesChange: (value) =>
+                  setTimelineFilter((current) => ({ ...current, onlyFavorites: value })),
+                authorOptions: pickOptions.authors,
+                pickedAuthors: timelineFilter.pickedAuthors,
+                onPickedAuthorsChange: (pickedAuthors) =>
+                  setTimelineFilter((current) => ({ ...current, pickedAuthors })),
+                storyOptions: pickOptions.stories,
+                pickedStories: timelineFilter.pickedStories,
+                onPickedStoriesChange: (pickedStories) =>
+                  setTimelineFilter((current) => ({ ...current, pickedStories })),
+                postOptions: pickOptions.posts,
+                pickedPosts: timelineFilter.pickedPosts,
+                onPickedPostsChange: (pickedPosts) =>
+                  setTimelineFilter((current) => ({ ...current, pickedPosts })),
+              }
+            : undefined
+        }
       />
       {narrowed ? (
         <View style={styles.chips} testID="news-active-server-filters">
@@ -253,6 +333,92 @@ const ShowcaseNewsBrowseScreen = () => {
                 </Pressable>
               );
             })}
+        </View>
+      ) : null}
+      {tab === 'timeline' && timelineActive ? (
+        <View style={styles.chips} testID="news-active-timeline-filters">
+          {timelineFilter.onlyFavorites ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('news_only_favorites')}
+              testID="news-active-favorite-filter"
+              onPress={() => setTimelineFilter((current) => ({ ...current, onlyFavorites: false }))}
+              style={[
+                styles.chip,
+                { borderColor: colors.primary, backgroundColor: colors.primary },
+              ]}
+            >
+              <Text style={[styles.chipText, { color: colors.onPrimary }]} numberOfLines={1}>
+                {`★ ${t('news_only_favorites')} ×`}
+              </Text>
+            </Pressable>
+          ) : null}
+          {timelineFilter.pickedAuthors.map((pick) => (
+            <Pressable
+              key={pick}
+              accessibilityRole="button"
+              accessibilityLabel={pickLabel(pick)}
+              testID={`news-active-author-filter-${pick}`}
+              onPress={() =>
+                setTimelineFilter((current) => ({
+                  ...current,
+                  pickedAuthors: current.pickedAuthors.filter((entry) => entry !== pick),
+                }))
+              }
+              style={[
+                styles.chip,
+                { borderColor: colors.primary, backgroundColor: colors.primary },
+              ]}
+            >
+              <Text style={[styles.chipText, { color: colors.onPrimary }]} numberOfLines={1}>
+                {`${pickLabel(pick)} ×`}
+              </Text>
+            </Pressable>
+          ))}
+          {timelineFilter.pickedStories.map((pick) => (
+            <Pressable
+              key={pick}
+              accessibilityRole="button"
+              accessibilityLabel={pickLabel(pick)}
+              testID={`news-active-story-filter-${pick}`}
+              onPress={() =>
+                setTimelineFilter((current) => ({
+                  ...current,
+                  pickedStories: current.pickedStories.filter((entry) => entry !== pick),
+                }))
+              }
+              style={[
+                styles.chip,
+                { borderColor: colors.primary, backgroundColor: colors.primary },
+              ]}
+            >
+              <Text style={[styles.chipText, { color: colors.onPrimary }]} numberOfLines={1}>
+                {`${pickLabel(pick)} ×`}
+              </Text>
+            </Pressable>
+          ))}
+          {timelineFilter.pickedPosts.map((pick) => (
+            <Pressable
+              key={pick}
+              accessibilityRole="button"
+              accessibilityLabel={pickLabel(pick)}
+              testID={`news-active-post-filter-${pick}`}
+              onPress={() =>
+                setTimelineFilter((current) => ({
+                  ...current,
+                  pickedPosts: current.pickedPosts.filter((entry) => entry !== pick),
+                }))
+              }
+              style={[
+                styles.chip,
+                { borderColor: colors.primary, backgroundColor: colors.primary },
+              ]}
+            >
+              <Text style={[styles.chipText, { color: colors.onPrimary }]} numberOfLines={1}>
+                {`${pickLabel(pick)} ×`}
+              </Text>
+            </Pressable>
+          ))}
         </View>
       ) : null}
       {!feed.loading && !feed.failedAll ? (
@@ -320,7 +486,7 @@ const ShowcaseNewsBrowseScreen = () => {
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
         renderItem={({ item }) => (
-          <NewsBrowseRow
+          <NewsFeedRow
             item={item}
             serverName={sourceLabel(item.source)}
             post={
@@ -343,6 +509,7 @@ const ShowcaseNewsBrowseScreen = () => {
             onReact={(reaction) => void react(item, reaction)}
             onZoomImage={setZoomUri}
             onOpenStory={openStoryInShowcase}
+            favoritesEnabled={tab === 'timeline'}
           />
         )}
       />
@@ -354,41 +521,6 @@ const ShowcaseNewsBrowseScreen = () => {
     </>
   );
 };
-
-/** One feed row: the cover's address is fetched here, in the screen layer, never in the row. */
-function NewsBrowseRow({
-  item,
-  serverName,
-  post,
-  canReact,
-  onPress,
-  onReact,
-  onZoomImage,
-  onOpenStory,
-}: {
-  item: AggregatedNewsItem;
-  serverName: string;
-  post: AggregatedNewsItem['post'];
-  canReact: boolean;
-  onPress: () => void;
-  onReact: (reaction: PostReaction) => void;
-  onZoomImage: (uri: string) => void;
-  onOpenStory: (item: AggregatedNewsItem) => void;
-}) {
-  const coverUrl = useNewsPostCoverUrl(item.source, item.post);
-  return (
-    <NewsPostRow
-      post={post}
-      serverName={serverName}
-      coverUrl={coverUrl}
-      canReact={canReact}
-      onPress={onPress}
-      onReact={onReact}
-      onCoverPress={coverUrl ? () => onZoomImage(coverUrl) : undefined}
-      onStoryPress={item.post.referencedStory?.linkable ? () => onOpenStory(item) : undefined}
-    />
-  );
-}
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({

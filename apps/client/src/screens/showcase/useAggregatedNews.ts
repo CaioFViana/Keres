@@ -4,6 +4,7 @@ import {
   showcaseApiService,
   type ShowcasePage,
   type ShowcaseSource,
+  type TimelineFeedQuery,
 } from '@/src/services/api/ShowcaseApiService';
 import { SHOWCASE_PAGE_SIZE } from '@/src/utils/format/showcaseFilters';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
@@ -75,6 +76,8 @@ interface ReadState {
 export function useAggregatedNews(
   sources: ShowcaseSource[],
   tab: AggregatedNewsTab,
+  /** The Timeline narrowing per source key; the News tab reads unfiltered. Part of the read's identity. */
+  filtersBySource: Record<string, TimelineFeedQuery> = {},
 ): AggregatedNews {
   const sourcesRef = useRef(sources);
   useEffect(() => {
@@ -82,9 +85,22 @@ export function useAggregatedNews(
   }, [sources]);
 
   const [reloadTick, setReloadTick] = useState(0);
+  const filterSignature = useMemo(
+    () =>
+      sources
+        .map((source) => {
+          const filter = filtersBySource[showcaseSourceKey(source)];
+          return filter
+            ? `${showcaseSourceKey(source)}=${[...(filter.authors ?? [])].sort().join(',')}#${[...(filter.stories ?? [])].sort().join(',')}#${[...(filter.posts ?? [])].sort().join(',')}#${filter.favoritesOnly ? '1' : '0'}`
+            : '';
+        })
+        .join('|'),
+    [filtersBySource, sources],
+  );
   const signature = useMemo(
-    () => `${tab}|${reloadTick}|${sources.map(showcaseSourceKey).sort().join('|')}`,
-    [tab, reloadTick, sources],
+    () =>
+      `${tab}|${reloadTick}|${filterSignature}|${sources.map(showcaseSourceKey).sort().join('|')}`,
+    [tab, reloadTick, filterSignature, sources],
   );
   const signatureRef = useRef(signature);
   useEffect(() => {
@@ -96,11 +112,22 @@ export function useAggregatedNews(
   const loading = current === null;
   const loadingMore = current?.loadingMore ?? false;
 
+  // The filters ride a ref like the sources: their identity changes with every re-render that
+  // recomputes them, and a fresh fetchPage would re-read page zero over the same signature.
+  const filtersRef = useRef(filtersBySource);
+  useEffect(() => {
+    filtersRef.current = filtersBySource;
+  }, [filtersBySource]);
+
   const fetchPage = useCallback(
     (source: ShowcaseSource, offset: number): Promise<ShowcasePage<NewsPostSummary>> =>
       tab === 'news'
         ? showcaseApiService.listNews(source, { offset, limit: SHOWCASE_PAGE_SIZE })
-        : showcaseApiService.listTimeline(source, { offset, limit: SHOWCASE_PAGE_SIZE }),
+        : showcaseApiService.listTimeline(source, {
+            offset,
+            limit: SHOWCASE_PAGE_SIZE,
+            ...filtersRef.current[showcaseSourceKey(source)],
+          }),
     [tab],
   );
 

@@ -16,6 +16,11 @@ const mocks = vi.hoisted(() => ({
   fetchPack: vi.fn(),
   fetchNews: vi.fn(),
   fetchTimeline: vi.fn(),
+  fetchTimelineFavorites: vi.fn(),
+  setTimelineFavoriteAuthor: vi.fn(),
+  setTimelineFavoriteStory: vi.fn(),
+  setTimelineFavoritePost: vi.fn(),
+  fetchAuthors: vi.fn(),
   fetchAuthorPosts: vi.fn(),
   fetchPostDetail: vi.fn(),
   reactToPost: vi.fn(),
@@ -45,6 +50,11 @@ vi.mock('@/showcase/api/showcaseApi', () => ({
   fetchPack: mocks.fetchPack,
   fetchNews: mocks.fetchNews,
   fetchTimeline: mocks.fetchTimeline,
+  fetchTimelineFavorites: mocks.fetchTimelineFavorites,
+  setTimelineFavoriteAuthor: mocks.setTimelineFavoriteAuthor,
+  setTimelineFavoriteStory: mocks.setTimelineFavoriteStory,
+  setTimelineFavoritePost: mocks.setTimelineFavoritePost,
+  fetchAuthors: mocks.fetchAuthors,
   fetchAuthorPosts: mocks.fetchAuthorPosts,
   fetchPostDetail: mocks.fetchPostDetail,
   reactToPost: mocks.reactToPost,
@@ -159,6 +169,20 @@ beforeEach(() => {
   mocks.fetchPacks.mockResolvedValue([]);
   mocks.fetchNews.mockResolvedValue({ items: [officialPost], total: 1 });
   mocks.fetchTimeline.mockResolvedValue({ items: [userPost], total: 1 });
+  mocks.fetchTimelineFavorites.mockResolvedValue({ authors: [], stories: [], posts: [] });
+  mocks.setTimelineFavoriteAuthor.mockResolvedValue({ favorited: true });
+  mocks.setTimelineFavoriteStory.mockResolvedValue({ favorited: true });
+  mocks.setTimelineFavoritePost.mockResolvedValue({ favorited: true });
+  mocks.fetchAuthors.mockResolvedValue({
+    authors: [
+      {
+        owner: { username: 'ana', tag: '0042', avatarColor: null, avatarIcon: null },
+        storyCount: 1,
+        updatedAt: '2026-10-02T10:00:00.000Z',
+      },
+    ],
+    total: 1,
+  });
   mocks.fetchAuthorPosts.mockResolvedValue({ items: [userPost], total: 1 });
   mocks.fetchPostDetail.mockResolvedValue(officialDetail);
   mocks.fetchPostMediaObjectUrl.mockResolvedValue('blob:media');
@@ -308,7 +332,12 @@ describe('showcase Timeline feed', () => {
     await flush();
 
     expect(view.container.textContent).toContain('An older post');
-    expect(mocks.fetchTimeline).toHaveBeenCalledWith(20, 20);
+    expect(mocks.fetchTimeline).toHaveBeenCalledWith(20, 20, {
+      authors: [],
+      stories: [],
+      posts: [],
+      favoritesOnly: false,
+    });
     await view.unmount();
   });
 
@@ -330,6 +359,115 @@ describe('showcase Timeline feed', () => {
     await flush();
 
     expect(view.container.textContent).toContain('Nobody has posted here yet.');
+    await view.unmount();
+  });
+
+  it('offers no favorite stars and no favorites switch to an anonymous visitor', async () => {
+    const view = await renderAt('/timeline');
+    await flush();
+
+    expect(view.container.querySelectorAll('.favorite-star')).toHaveLength(0);
+    expect(view.container.querySelector('[data-testid="timeline-favorites-only"]')).toBeNull();
+    expect(mocks.fetchTimelineFavorites).not.toHaveBeenCalled();
+    await view.unmount();
+  });
+
+  it('stars the author and the marked story for a signed-in viewer, absolutely', async () => {
+    mocks.viewer = adultViewer;
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const stars = Array.from(view.container.querySelectorAll('button.favorite-star'));
+    expect(stars).toHaveLength(3);
+    const authorStar = stars.find((star) => star.getAttribute('aria-label')?.includes('@ana'));
+    const storyStar = stars.find((star) => star.getAttribute('aria-label')?.includes('My story'));
+    const postStar = stars.find((star) =>
+      star.getAttribute('aria-label')?.startsWith('Favorite post'),
+    );
+    expect(authorStar?.getAttribute('aria-pressed')).toBe('false');
+    expect(storyStar?.getAttribute('aria-pressed')).toBe('false');
+    expect(postStar?.getAttribute('aria-pressed')).toBe('false');
+
+    await click(authorStar!);
+    await flush();
+    expect(mocks.setTimelineFavoriteAuthor).toHaveBeenCalledWith('ana', true);
+    expect(authorStar!.getAttribute('aria-pressed')).toBe('true');
+
+    await click(authorStar!);
+    await flush();
+    expect(mocks.setTimelineFavoriteAuthor).toHaveBeenCalledWith('ana', false);
+
+    await click(storyStar!);
+    await flush();
+    expect(mocks.setTimelineFavoriteStory).toHaveBeenCalledWith('story 1', true);
+
+    await click(postStar!);
+    await flush();
+    expect(mocks.setTimelineFavoritePost).toHaveBeenCalledWith('post-1', true);
+    expect(postStar!.getAttribute('aria-pressed')).toBe('true');
+    await view.unmount();
+  });
+
+  it('puts a failed favorite write back the way it was', async () => {
+    mocks.viewer = adultViewer;
+    mocks.setTimelineFavoriteAuthor.mockRejectedValue(new Error('down'));
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const star = Array.from(view.container.querySelectorAll('button.favorite-star')).find((node) =>
+      node.getAttribute('aria-label')?.includes('@ana'),
+    );
+    await click(star!);
+    await flush();
+    expect(star!.getAttribute('aria-pressed')).toBe('false');
+    await view.unmount();
+  });
+
+  it('filters by favorites only and by a picked favorite author', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchTimelineFavorites.mockResolvedValue({
+      authors: [{ username: 'ana', tag: '0042' }],
+      stories: [{ storyId: 'story 1', title: 'My story' }],
+      posts: [{ postId: 'post-1', title: 'Teaser of my story' }],
+    });
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const toggle = view.container.querySelector<HTMLInputElement>(
+      '[data-testid="timeline-favorites-only"]',
+    );
+    expect(toggle).not.toBeNull();
+    await click(toggle!);
+    await flush();
+    expect(mocks.fetchTimeline).toHaveBeenCalledWith(
+      0,
+      20,
+      expect.objectContaining({ favoritesOnly: true }),
+    );
+
+    const quickPick = Array.from(view.container.querySelectorAll('button.filter-chip')).find(
+      (button) => button.textContent?.includes('@ana'),
+    );
+    expect(quickPick).toBeDefined();
+    await click(quickPick!);
+    await flush();
+    expect(mocks.fetchTimeline).toHaveBeenCalledWith(
+      0,
+      20,
+      expect.objectContaining({ authors: ['ana'], favoritesOnly: true }),
+    );
+
+    const postPick = Array.from(view.container.querySelectorAll('button.filter-chip')).find(
+      (button) => button.textContent?.includes('Teaser of my story'),
+    );
+    expect(postPick).toBeDefined();
+    await click(postPick!);
+    await flush();
+    expect(mocks.fetchTimeline).toHaveBeenCalledWith(
+      0,
+      20,
+      expect.objectContaining({ posts: ['post-1'] }),
+    );
     await view.unmount();
   });
 });

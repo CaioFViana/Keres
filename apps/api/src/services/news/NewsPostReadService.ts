@@ -10,7 +10,7 @@ import type {
   ShowcaseAuthorCard,
   ShowcaseAuthorPage,
 } from '@keres/shared';
-import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   newsPostAttachments,
@@ -18,6 +18,7 @@ import {
   postReactions,
   stories,
   storyShowcaseEntries,
+  timelineFavorites,
   users,
 } from '@/db/schema';
 import { ACTIVE_ACCOUNT } from '@/services/accounts/UserService';
@@ -151,19 +152,57 @@ export class NewsPostReadService {
     );
   }
 
+  /**
+   * The Timeline's narrowing, one OR over every group the query carries: a post matches when its
+   * author is named, or the story it marks is named, or - the viewer's own favourites - its
+   * author or its story is favourited. Asked for anonymously, favourites match nothing: there is
+   * no account whose list it could be.
+   */
+  private filterGroups(query: NewsPostPageQuery, viewerId: string | null): ReturnType<typeof or> {
+    const groups = [];
+    if (query.authors && query.authors.length > 0) {
+      groups.push(
+        inArray(
+          sql`lower(${users.username})`,
+          query.authors.map((a) => a.toLowerCase()),
+        ),
+      );
+    }
+    if (query.stories && query.stories.length > 0) {
+      groups.push(inArray(newsPosts.referencedStoryId, query.stories));
+    }
+    if (query.posts && query.posts.length > 0) {
+      groups.push(inArray(newsPosts.id, query.posts));
+    }
+    if (query.favoritesOnly) {
+      groups.push(
+        viewerId
+          ? or(
+              sql`exists (select 1 from ${timelineFavorites} where ${timelineFavorites.userId} = ${viewerId} and ${timelineFavorites.authorUserId} = ${newsPosts.authorUserId})`,
+              sql`exists (select 1 from ${timelineFavorites} where ${timelineFavorites.userId} = ${viewerId} and ${timelineFavorites.storyId} = ${newsPosts.referencedStoryId})`,
+              sql`exists (select 1 from ${timelineFavorites} where ${timelineFavorites.userId} = ${viewerId} and ${timelineFavorites.postId} = ${newsPosts.id})`,
+            )
+          : sql`false`,
+      );
+    }
+    return groups.length > 0 ? or(...groups) : undefined;
+  }
+
   private async list(
     where: ReturnType<NewsPostReadService['visible']>,
     query: NewsPostPageQuery,
     viewer: { includeNsfw: boolean; viewerId: string | null },
   ): Promise<{ items: NewsPostSummary[]; total: number }> {
+    const groups = this.filterGroups(query, viewer.viewerId);
+    const narrowed = groups ? and(where, groups) : where;
     const [{ total }] = await db
       .select({ total: count() })
       .from(newsPosts)
       .innerJoin(users, eq(users.id, newsPosts.authorUserId))
       .leftJoin(stories, eq(stories.id, newsPosts.referencedStoryId))
-      .where(where);
+      .where(narrowed);
     const rows = await this.select()
-      .where(where)
+      .where(narrowed)
       .orderBy(desc(newsPosts.publishedAt), desc(newsPosts.id))
       .limit(query.limit ?? 20)
       .offset(query.offset);

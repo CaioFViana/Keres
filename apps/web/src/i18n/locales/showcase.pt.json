@@ -204,6 +204,12 @@
     "edited": "Editado",
     "editedOn": "Editado em {{date}}",
     "viewImage": "Ver imagem em tela cheia",
+    "favoritePost": "Favoritar post {{title}}",
+    "unfavoritePost": "Remover {{title}} dos favoritos",
+    "favoriteAuthor": "Favoritar autor @{{name}}",
+    "unfavoriteAuthor": "Remover @{{name}} dos favoritos",
+    "favoriteStory": "Favoritar história {{title}}",
+    "unfavoriteStory": "Remover {{title}} dos favoritos",
     "referencedStory": "História",
     "reactions": "Reações",
     "signInToReact": "Entre para reagir",
@@ -279,6 +285,14 @@
     "eyebrow": "De quem escreve neste servidor",
     "title": "Linha do tempo",
     "intro": "Postagens de quem publica neste servidor: teasers, trabalhos em andamento e recados aos leitores, mais novos primeiro.",
-    "empty": "Ninguém postou por aqui ainda."
+    "empty": "Ninguém postou por aqui ainda.",
+    "emptyFiltered": "Nenhum post corresponde a esses filtros ainda.",
+    "favoritesOnly": "Só favoritos",
+    "filterAuthors": "Autores",
+    "filterPosts": "Posts",
+    "filterStories": "Histórias",
+    "searchAuthor": "Buscar um autor…",
+    "searchStory": "Buscar uma história…",
+    "clearFilters": "Limpar filtros"
   }
 }

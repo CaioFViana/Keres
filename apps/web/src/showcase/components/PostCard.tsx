@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { NewsPostAttachment, NewsPostSummary, PostReaction } from '@keres/shared';
 import { fetchPostMediaObjectUrl, postMediaUrl } from '@/showcase/api/showcaseApi';
 import { authorPath, formatDate } from '@/showcase/format';
+import { FavoriteStar } from './FavoriteStar';
 import { ImageLightbox } from './ImageLightbox';
 import { OwnerAvatar } from './OwnerAvatar';
 import { ReactionBar } from './ReactionBar';
@@ -78,10 +79,23 @@ export function PostCard({
   post,
   detailPath,
   onReact,
+  authorFavorite,
+  onToggleAuthorFavorite,
+  storyFavorite,
+  onToggleStoryFavorite,
+  postFavorite,
+  onTogglePostFavorite,
 }: {
   post: NewsPostSummary;
   detailPath: string;
   onReact?: (postId: string, reaction: PostReaction) => Promise<void>;
+  /** The Timeline favourite stars; absent (News, anonymous) draws none. */
+  authorFavorite?: boolean;
+  onToggleAuthorFavorite?: () => void;
+  storyFavorite?: boolean;
+  onToggleStoryFavorite?: () => void;
+  postFavorite?: boolean;
+  onTogglePostFavorite?: () => void;
 }) {
   const { t, i18n } = useTranslation('showcase');
   const date = formatDate(post.publishedAt, i18n.language);
@@ -108,7 +122,25 @@ export function PostCard({
             <span className="post-author-name">{post.author.username}</span>
             <span className="post-author-tag">#{post.author.tag}</span>
           </Link>
+          {onToggleAuthorFavorite && (
+            <FavoriteStar
+              favorited={authorFavorite === true}
+              label={t(authorFavorite ? 'post.unfavoriteAuthor' : 'post.favoriteAuthor', {
+                name: post.author.username,
+              })}
+              onToggle={onToggleAuthorFavorite}
+            />
+          )}
           <span className="post-meta-right">
+            {onTogglePostFavorite && (
+              <FavoriteStar
+                favorited={postFavorite === true}
+                label={t(postFavorite ? 'post.unfavoritePost' : 'post.favoritePost', {
+                  title: post.title,
+                })}
+                onToggle={onTogglePostFavorite}
+              />
+            )}
             {post.isNsfw && <span className="badge badge-adult">+18</span>}
             {post.isEdited && <span className="muted">{t('post.edited')}</span>}
             <span className="muted">{date}</span>
@@ -127,6 +159,15 @@ export function PostCard({
               </Link>
             ) : (
               <span>{post.referencedStory.title}</span>
+            )}{' '}
+            {onToggleStoryFavorite && (
+              <FavoriteStar
+                favorited={storyFavorite === true}
+                label={t(storyFavorite ? 'post.unfavoriteStory' : 'post.favoriteStory', {
+                  title: post.referencedStory.title,
+                })}
+                onToggle={onToggleStoryFavorite}
+              />
             )}
           </p>
         )}

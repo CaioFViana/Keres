@@ -4,6 +4,7 @@ import type {
   NewsPostReactionSummary,
   NewsPostSummary,
   PostReaction,
+  TimelineFavorites,
   ShowcaseAuthorCard,
   ShowcaseAuthorPage,
   ShowcaseFacets,
@@ -313,8 +314,23 @@ export interface PostPageResult {
   total: number;
 }
 
-async function fetchPostPage(path: string, offset: number, limit: number): Promise<PostPageResult> {
-  const response = await fetch(`${path}?limit=${limit}&offset=${offset}`, {
+/** A Timeline narrowing: named author usernames, named story ids, or the signed-in viewer's favourites. */
+export interface TimelineFilter {
+  authors?: string[];
+  stories?: string[];
+  posts?: string[];
+  favoritesOnly?: boolean;
+}
+
+async function fetchPostPage(
+  path: string,
+  offset: number,
+  limit: number,
+  params?: URLSearchParams,
+): Promise<PostPageResult> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  params?.forEach((value, key) => query.set(key, value));
+  const response = await fetch(`${path}?${query}`, {
     headers: sessionHeaders(),
   });
   if (!response.ok) {
@@ -329,9 +345,75 @@ export function fetchNews(offset: number, limit: number): Promise<PostPageResult
   return fetchPostPage('/api/public/news', offset, limit);
 }
 
-/** The global Timeline feed: every author's published user posts, newest first. */
-export function fetchTimeline(offset: number, limit: number): Promise<PostPageResult> {
-  return fetchPostPage('/api/public/timeline', offset, limit);
+/** The global Timeline feed: every author's published user posts, newest first, narrowed as asked. */
+export function fetchTimeline(
+  offset: number,
+  limit: number,
+  filter?: TimelineFilter,
+): Promise<PostPageResult> {
+  const params = new URLSearchParams();
+  if (filter?.authors?.length) params.set('authors', filter.authors.join(','));
+  if (filter?.stories?.length) params.set('stories', filter.stories.join(','));
+  if (filter?.posts?.length) params.set('posts', filter.posts.join(','));
+  if (filter?.favoritesOnly) params.set('favoritesOnly', 'true');
+  return fetchPostPage('/api/public/timeline', offset, limit, params);
+}
+
+/** The signed-in viewer's Timeline favourites. Anonymous visitors have none to read - and nowhere to save them. */
+export async function fetchTimelineFavorites(): Promise<TimelineFavorites> {
+  const response = await fetch('/api/public/timeline-favorites', { headers: sessionHeaders() });
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  return response.json();
+}
+
+/** Sets one Timeline favourite absolutely (never a toggle). Answers whether it is favourited now. */
+export async function setTimelineFavoriteAuthor(
+  username: string,
+  favorite: boolean,
+): Promise<{ favorited: boolean }> {
+  const response = await fetch('/api/public/timeline-favorites/author', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
+    body: JSON.stringify({ username, favorite }),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  return response.json();
+}
+
+/** Sets one post's Timeline favourite absolutely, for the post itself. */
+export async function setTimelineFavoritePost(
+  postId: string,
+  favorite: boolean,
+): Promise<{ favorited: boolean }> {
+  const response = await fetch('/api/public/timeline-favorites/post', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
+    body: JSON.stringify({ postId, favorite }),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  return response.json();
+}
+
+/** Sets one story's Timeline favourite absolutely, for the story a post marks. */
+export async function setTimelineFavoriteStory(
+  storyId: string,
+  favorite: boolean,
+): Promise<{ favorited: boolean }> {
+  const response = await fetch('/api/public/timeline-favorites/story', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...sessionHeaders() },
+    body: JSON.stringify({ storyId, favorite }),
+  });
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+  return response.json();
 }
 
 /** One author's timeline: only their user posts, never the official ones. */

@@ -309,7 +309,9 @@ implemented, and where it is recorded in detail (`docs/product/feature_inventory
   panel with an activity record and evidence holds.
 - **News and Timeline posts, and the extracted sync engine (2026-12-13, version 1.10.4).** Official server
   posts and user timeline posts with drafts, images, fixed-enum reactions and tier quotas, read on the
-  landing, the showcase and in the app News drawer; and `@keres/charon` in `packages/charon*`, the generic
+  landing, the showcase and in the app News drawer - the Timeline among them now follows favourite
+  authors, marked stories and individual posts, filtered in the app and on the showcase (guests keep theirs on the
+  device until sign-in ports them to the account); and `@keres/charon` in `packages/charon*`, the generic
   sync engine extracted from the app and server, bound per entity by Keres. Plans:
   `docs/legacy/news_posts_plan.md`, `docs/legacy/sync_engine_extraction_plan.md`.
 

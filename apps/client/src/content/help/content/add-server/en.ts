@@ -37,12 +37,12 @@ const page: HelpPage = {
     {
       type: 'callout',
       tone: 'info',
-      text: 'This is for signing in to a server for the first time on this device. If the server is already in your list, use Changing your password instead - no need to remove and add it again.',
+      text: 'This is for signing in to a server for the first time on this device. If the server is already in your list and your session expired, use the Re-login button that appears on its row in Manage Servers instead - the same Forgot your password? lives there too, and there is no need to remove and add the server again.',
     },
     {
       type: 'steps',
       items: [
-        'On the sign-in screen, tap Forgot your password?.',
+        'On the sign-in screen - adding the server, or the Re-login button on its row in Manage Servers - tap Forgot your password?.',
         'Enter your username, one of the recovery codes you saved, and the new password you want to use.',
         'Confirm. You are signed in right away with the new password.',
       ],

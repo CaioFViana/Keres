@@ -47,12 +47,12 @@ const page: HelpPage = {
     {
       type: 'callout',
       tone: 'info',
-      text: 'Isto é para entrar em um servidor pela primeira vez neste aparelho. Se o servidor já está na sua lista, use Trocando a senha em vez disso - não precisa removê-lo e adicioná-lo de novo.',
+      text: 'Isto é para entrar em um servidor pela primeira vez neste aparelho. Se o servidor já está na sua lista e a sua sessão expirou, use o botão Entrar novamente que aparece na linha dele no Gerenciamento de servidores - o mesmo Esqueceu sua senha? mora lá também, e não é preciso remover e adicionar o servidor de novo.',
     },
     {
       type: 'steps',
       items: [
-        'Na tela de entrar, toque em Esqueceu sua senha?.',
+        'Na tela de entrar - ao adicionar o servidor, ou pelo botão Entrar novamente na linha dele no Gerenciamento de servidores - toque em Esqueceu sua senha?.',
         'Informe seu nome de usuário, um dos códigos de recuperação que você salvou, e a nova senha que quer usar.',
         'Confirme. Você entra na conta na hora, já com a nova senha.',
       ],

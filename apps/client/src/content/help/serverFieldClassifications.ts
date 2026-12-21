@@ -165,6 +165,24 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
     documented: ['author'],
     invisible: [],
   },
+  // The account's own Timeline favourites: a private reading list the reader stars from the feed,
+  // never a form anyone fills - so none of it is documented as fields.
+  TimelineFavoriteAuthor: {
+    documented: [],
+    invisible: ['username', 'tag'],
+  },
+  TimelineFavoriteStory: {
+    documented: [],
+    invisible: ['storyId', 'title'],
+  },
+  TimelineFavoritePost: {
+    documented: [],
+    invisible: ['postId', 'title'],
+  },
+  TimelineFavorites: {
+    documented: [],
+    invisible: ['authors', 'stories', 'posts'],
+  },
   StoryPublication: {
     documented: [],
     invisible: [

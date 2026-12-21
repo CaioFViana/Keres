@@ -1,8 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { adminAliases } from './vite.alias';
-import { keresFavicon } from './vite.keresIcon';
-import { showcaseConfig } from './vite.showcase';
+import { adminAliases } from './vite.alias.ts';
+import { keresFavicon } from './vite.keresIcon.ts';
+import { showcaseConfig } from './vite.showcase.ts';
 
 // One project, two sites the API serves: the admin panel (this file's own config, `vite build`) and
 // the public showcase (`vite build --mode showcase`, vite.showcase.ts). Each has its own entry page,

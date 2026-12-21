@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
-import { adminAliases } from './vite.alias';
-import { keresAvatarIcons, keresLogo } from './vite.keresIcon';
+import { adminAliases } from './vite.alias.ts';
+import { keresAvatarIcons, keresLogo } from './vite.keresIcon.ts';
 import coverageThresholds from '../../scripts/coverage-thresholds.json' with { type: 'json' };
 
 export default defineConfig({

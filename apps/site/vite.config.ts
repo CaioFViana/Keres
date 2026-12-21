@@ -3,7 +3,7 @@ import { copyFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import { keresFavicon, keresLogo } from './vite.keresIcon';
+import { keresFavicon, keresLogo } from './vite.keresIcon.ts';
 
 const siteDirectory = path.dirname(fileURLToPath(import.meta.url));
 

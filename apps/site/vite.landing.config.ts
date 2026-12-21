@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { keresFavicon, keresLogo } from './vite.keresIcon';
+import { keresFavicon, keresLogo } from './vite.keresIcon.ts';
 
 /**
  * This same project's second build output: the landing page a Keres API serves at its own root.

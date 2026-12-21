@@ -262,3 +262,111 @@ test('a draft is nobody’s post until it is published, and a deleted post is go
   const detail = await request.get(`${origin}/api/public/timeline/${draftId}`);
   expect(detail.status()).toBe(404);
 });
+
+test('favouriting an author, a story and a post straight from the Timeline', async ({
+  baseURL,
+  page,
+  request,
+}) => {
+  const suffix = Date.now().toString(36);
+  const username = `fan-${suffix}`;
+  const origin = new URL(baseURL ?? '').origin;
+  const problems = collectProblems(page, EXPECTED_BEFORE_SIGN_IN);
+
+  // Another author's post, so favorites-only has something to hide.
+  const other = await registerApi(request, baseURL!, `other-${suffix}`);
+  await createAuthorPost(
+    request,
+    baseURL!,
+    other.accessToken,
+    'Unrelated post',
+    'Not favourited.',
+    true,
+  );
+
+  // The author's own teaser, written in the app and marking their story.
+  await enterFirstTime(page, 'Ana the fan');
+  await createAccount(page, username);
+  await createAndOpenStory(page, 'Favourite Story');
+  await sendStoryToServer(page, origin);
+  await openMyPosts(page, origin);
+  await page.getByTestId('news-my-new').click();
+  await page.getByTestId('news-editor-title').fill('Teaser of Favourite Story');
+  await page.getByTestId('news-editor-body').fill('Something is coming in Favourite Story.');
+  const storyChip = page
+    .locator('[data-testid^="news-editor-story-"]')
+    .filter({ hasText: 'Favourite Story' });
+  await expect(storyChip).toBeVisible({ timeout: 60_000 });
+  await storyChip.click();
+  await page.getByTestId('news-editor-publish').click();
+  await expect(page.getByText('Teaser of Favourite Story').first()).toBeVisible({
+    timeout: 60_000,
+  });
+
+  const timeline = await listPublic(request, baseURL!, '/api/public/timeline');
+  const mine = timeline.items.find((item) => item.title === 'Teaser of Favourite Story');
+  expect(mine).toBeTruthy();
+  const postId = mine!.id;
+  const detail = await request.get(`${origin}/api/public/timeline/${postId}`);
+  expect(detail.ok()).toBeTruthy();
+  const detailBody = (await detail.json()) as { referencedStory: { storyId: string } };
+  const storyId = detailBody.referencedStory.storyId;
+
+  // The server's own word on what this account favourited, asked after every star.
+  const token = (await loginApi(request, baseURL!, username, ROOT_PASSWORD)).accessToken;
+  const readFavorites = async () => {
+    const response = await request.get(`${origin}/api/public/timeline-favorites`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()) as {
+      authors: { username: string }[];
+      stories: { storyId: string }[];
+      posts: { postId: string }[];
+    };
+  };
+
+  await openNewsFeed(page);
+  await showTimelineTab(page);
+  await expect(page.getByTestId(`news-post-${postId}`)).toBeVisible({ timeout: 60_000 });
+
+  const star = (kind: 'author' | 'story' | 'post') =>
+    page.getByTestId(`news-favorite-${kind}-${postId}`);
+
+  await star('author').click();
+  await expect
+    .poll(async () => (await readFavorites()).authors.some((a) => a.username === username))
+    .toBeTruthy();
+
+  await star('story').click();
+  await expect
+    .poll(async () => (await readFavorites()).stories.some((s) => s.storyId === storyId))
+    .toBeTruthy();
+
+  await star('post').click();
+  await expect
+    .poll(async () => (await readFavorites()).posts.some((p) => p.postId === postId))
+    .toBeTruthy();
+
+  // Favorites only: the unrelated post goes away, the favourited one stays.
+  await page.getByTestId('list-filters-button').click();
+  await page.getByTestId('news-filter-favorites-only').click();
+  await page.getByTestId('news-filters-done').click();
+  await expect(page.getByText('Unrelated post')).toHaveCount(0);
+  await expect(page.getByTestId(`news-post-${postId}`)).toBeVisible();
+
+  // Unfavouriting the post alone removes just it; author and story stay favourited.
+  await star('post').click();
+  await expect.poll(async () => (await readFavorites()).posts).toEqual([]);
+  const remaining = await readFavorites();
+  expect(remaining.authors).toHaveLength(1);
+  expect(remaining.stories).toHaveLength(1);
+
+  // Favorites only off again: the unrelated post is back.
+  await page.getByTestId('list-filters-button').click();
+  await page.getByTestId('news-filter-favorites-only').click();
+  await page.getByTestId('news-filters-done').click();
+  await expect(page.getByText('Unrelated post')).toBeVisible({ timeout: 60_000 });
+
+  expect(problems).toEqual([]);
+});

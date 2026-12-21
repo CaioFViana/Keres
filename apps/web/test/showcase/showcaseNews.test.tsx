@@ -1,8 +1,9 @@
+import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NewsPostDetail, NewsPostSummary } from '@keres/shared';
 import { ShowcaseApp } from '@/showcase/App';
-import { click, flush, render } from '@test/helpers/react';
+import { changeInput, click, flush, render } from '@test/helpers/react';
 
 const mocks = vi.hoisted(() => ({
   fetchStories: vi.fn(),
@@ -151,6 +152,16 @@ function renderAt(path: string) {
       <ShowcaseApp />
     </MemoryRouter>,
   );
+}
+
+/** The live reaction stream the detail page subscribes to: the test drives its frames by hand. */
+class MockEventSource {
+  static latest: MockEventSource | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  close = vi.fn();
+  constructor(readonly url: string) {
+    MockEventSource.latest = this;
+  }
 }
 
 const adultViewer = {
@@ -470,6 +481,414 @@ describe('showcase Timeline feed', () => {
     );
     await view.unmount();
   });
+
+  it('unfavourites the marked story and the post when their stars are pressed again', async () => {
+    mocks.viewer = adultViewer;
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const stars = Array.from(view.container.querySelectorAll('button.favorite-star'));
+    const storyStar = stars.find((star) => star.getAttribute('aria-label')?.includes('My story'));
+    const postStar = stars.find((star) =>
+      star.getAttribute('aria-label')?.startsWith('Favorite post'),
+    );
+
+    await click(storyStar!);
+    await flush();
+    expect(storyStar!.getAttribute('aria-pressed')).toBe('true');
+    await click(storyStar!);
+    await flush();
+    expect(mocks.setTimelineFavoriteStory).toHaveBeenLastCalledWith('story 1', false);
+    expect(storyStar!.getAttribute('aria-pressed')).toBe('false');
+
+    await click(postStar!);
+    await flush();
+    expect(postStar!.getAttribute('aria-pressed')).toBe('true');
+    await click(postStar!);
+    await flush();
+    expect(mocks.setTimelineFavoritePost).toHaveBeenLastCalledWith('post-1', false);
+    expect(postStar!.getAttribute('aria-pressed')).toBe('false');
+    await view.unmount();
+  });
+
+  it('puts a failed story or post favorite write back the way it was', async () => {
+    mocks.viewer = adultViewer;
+    mocks.setTimelineFavoriteStory.mockRejectedValue(new Error('down'));
+    mocks.setTimelineFavoritePost.mockRejectedValue(new Error('down'));
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const stars = Array.from(view.container.querySelectorAll('button.favorite-star'));
+    const storyStar = stars.find((star) => star.getAttribute('aria-label')?.includes('My story'));
+    const postStar = stars.find((star) =>
+      star.getAttribute('aria-label')?.startsWith('Favorite post'),
+    );
+
+    await click(storyStar!);
+    await flush();
+    expect(storyStar!.getAttribute('aria-pressed')).toBe('false');
+
+    await click(postStar!);
+    await flush();
+    expect(postStar!.getAttribute('aria-pressed')).toBe('false');
+    await view.unmount();
+  });
+
+  it('picks a favourite story, removes picked chips and clears every filter', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchTimelineFavorites.mockResolvedValue({
+      authors: [{ username: 'ana', tag: '0042' }],
+      stories: [{ storyId: 'story 1', title: 'My story' }],
+      posts: [{ postId: 'post-1', title: 'Teaser of my story' }],
+    });
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const quickPick = (text: string) =>
+      Array.from(view.container.querySelectorAll('button.filter-chip')).find((button) =>
+        button.textContent?.includes(text),
+      );
+    const removeChip = (label: string) =>
+      Array.from(view.container.querySelectorAll('button.filter-chip-remove')).find(
+        (button) => button.getAttribute('aria-label') === label,
+      );
+    const lastFilter = () =>
+      mocks.fetchTimeline.mock.calls.at(-1)?.[2] as Record<string, unknown> | undefined;
+
+    await click(quickPick('My story')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ stories: ['story 1'] });
+
+    await click(quickPick('@ana')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ authors: ['ana'], stories: ['story 1'] });
+
+    await click(quickPick('Teaser of my story')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ posts: ['post-1'] });
+
+    await click(removeChip('@ana#0042')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ authors: [] });
+
+    await click(removeChip('My story')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ stories: [] });
+
+    await click(removeChip('Teaser of my story')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ posts: [] });
+
+    const toggle = view.container.querySelector<HTMLInputElement>(
+      '[data-testid="timeline-favorites-only"]',
+    )!;
+    await click(toggle);
+    await flush();
+    expect(lastFilter()).toMatchObject({ favoritesOnly: true });
+
+    await click(quickPick('@ana')!);
+    await flush();
+    await click(view.container.querySelector('[data-testid="timeline-clear-filters"]')!);
+    await flush();
+    expect(toggle.checked).toBe(false);
+    expect(lastFilter()).toMatchObject({
+      favoritesOnly: false,
+      authors: [],
+      stories: [],
+      posts: [],
+    });
+    expect(view.container.querySelectorAll('.filter-chips .filter-chip')).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('suggests authors while searching and picks one into the filter', async () => {
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const input = view.container.querySelector<HTMLInputElement>('#timeline-author-search')!;
+    await changeInput(input, 'an');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await flush();
+    expect(mocks.fetchAuthors).toHaveBeenCalledWith('an', 8);
+
+    const suggestion = Array.from(
+      view.container.querySelectorAll('button.timeline-suggestion'),
+    ).find((button) => button.textContent?.includes('@ana'));
+    expect(suggestion).toBeDefined();
+    await click(suggestion!);
+    await flush();
+    expect(mocks.fetchTimeline).toHaveBeenCalledWith(
+      0,
+      20,
+      expect.objectContaining({ authors: ['ana'] }),
+    );
+    await view.unmount();
+  });
+
+  it('clears author suggestions when the search fails', async () => {
+    mocks.fetchAuthors.mockRejectedValue(new Error('down'));
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const input = view.container.querySelector<HTMLInputElement>('#timeline-author-search')!;
+    await changeInput(input, 'an');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await flush();
+
+    expect(view.container.querySelectorAll('button.timeline-suggestion')).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('suggests stories while searching and picks one into the filter', async () => {
+    mocks.fetchStories.mockResolvedValue({
+      stories: [{ storyId: 'story 1', snapshot: { title: 'My story' } }],
+      etag: null,
+    });
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const input = view.container.querySelector<HTMLInputElement>('#timeline-story-search')!;
+    await changeInput(input, 'My');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await flush();
+    expect(mocks.fetchStories).toHaveBeenCalledWith(null, expect.objectContaining({ q: 'My' }), 8);
+
+    const suggestion = Array.from(
+      view.container.querySelectorAll('button.timeline-suggestion'),
+    ).find((button) => button.textContent?.includes('My story'));
+    expect(suggestion).toBeDefined();
+    await click(suggestion!);
+    await flush();
+    expect(mocks.fetchTimeline).toHaveBeenCalledWith(
+      0,
+      20,
+      expect.objectContaining({ stories: ['story 1'] }),
+    );
+    await view.unmount();
+  });
+
+  it('clears story suggestions when the search fails', async () => {
+    mocks.fetchStories.mockRejectedValue(new Error('down'));
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const input = view.container.querySelector<HTMLInputElement>('#timeline-story-search')!;
+    await changeInput(input, 'My');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await flush();
+
+    expect(view.container.querySelectorAll('button.timeline-suggestion')).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('does not pick the same favourite twice', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchTimelineFavorites.mockResolvedValue({
+      authors: [{ username: 'ana', tag: '0042' }],
+      stories: [{ storyId: 'story 1', title: 'My story' }],
+      posts: [{ postId: 'post-1', title: 'Teaser of my story' }],
+    });
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const quickPick = (text: string) =>
+      Array.from(view.container.querySelectorAll('button.filter-chip')).find((button) =>
+        button.textContent?.includes(text),
+      );
+    const lastFilter = () =>
+      mocks.fetchTimeline.mock.calls.at(-1)?.[2] as Record<string, unknown> | undefined;
+
+    await click(quickPick('@ana')!);
+    await flush();
+    await click(quickPick('@ana')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ authors: ['ana'] });
+
+    await click(quickPick('My story')!);
+    await flush();
+    await click(quickPick('My story')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ stories: ['story 1'] });
+
+    await click(quickPick('Teaser of my story')!);
+    await flush();
+    await click(quickPick('Teaser of my story')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ posts: ['post-1'] });
+    await view.unmount();
+  });
+
+  it('names title-less favourite stories and posts by id in the quick picks', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchTimelineFavorites.mockResolvedValue({
+      authors: [],
+      stories: [{ storyId: 'story-x', title: null }],
+      posts: [{ postId: 'post-x', title: null }],
+    });
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const quickPick = (text: string) =>
+      Array.from(view.container.querySelectorAll('button.filter-chip')).find((button) =>
+        button.textContent?.includes(text),
+      );
+    const lastFilter = () =>
+      mocks.fetchTimeline.mock.calls.at(-1)?.[2] as Record<string, unknown> | undefined;
+
+    await click(quickPick('story-x')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ stories: ['story-x'] });
+    expect(
+      Array.from(view.container.querySelectorAll('button.filter-chip-remove')).some(
+        (button) => button.getAttribute('aria-label') === 'story-x',
+      ),
+    ).toBe(true);
+
+    await click(quickPick('post-x')!);
+    await flush();
+    expect(lastFilter()).toMatchObject({ posts: ['post-x'] });
+    expect(
+      Array.from(view.container.querySelectorAll('button.filter-chip-remove')).some(
+        (button) => button.getAttribute('aria-label') === 'post-x',
+      ),
+    ).toBe(true);
+    await view.unmount();
+  });
+
+  it('says nothing matches when the active filter comes up empty', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchTimelineFavorites.mockResolvedValue({
+      authors: [{ username: 'ana', tag: '0042' }],
+      stories: [],
+      posts: [],
+    });
+    const view = await renderAt('/timeline');
+    await flush();
+
+    mocks.fetchTimeline.mockResolvedValue({ items: [], total: 0 });
+    const quickPick = Array.from(view.container.querySelectorAll('button.filter-chip')).find(
+      (button) => button.textContent?.includes('@ana'),
+    );
+    await click(quickPick!);
+    await flush();
+
+    expect(view.container.textContent).toContain('No posts match these filters yet.');
+    await view.unmount();
+  });
+
+  it('drops an author answer that arrives after the search was cleared', async () => {
+    let resolveAuthors!: (value: unknown) => void;
+    mocks.fetchAuthors.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveAuthors = resolve;
+        }),
+    );
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const input = view.container.querySelector<HTMLInputElement>('#timeline-author-search')!;
+    await changeInput(input, 'an');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await changeInput(input, '');
+    await act(async () => {
+      resolveAuthors({ authors: [{ owner: { username: 'ana', tag: '0042' } }], total: 1 });
+    });
+    await flush();
+
+    expect(view.container.querySelectorAll('button.timeline-suggestion')).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('drops a failed author answer that arrives after the search was cleared', async () => {
+    let rejectAuthors!: (error: Error) => void;
+    mocks.fetchAuthors.mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectAuthors = reject;
+        }),
+    );
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const input = view.container.querySelector<HTMLInputElement>('#timeline-author-search')!;
+    await changeInput(input, 'an');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await changeInput(input, '');
+    await act(async () => {
+      rejectAuthors(new Error('down'));
+    });
+    await flush();
+
+    expect(view.container.querySelectorAll('button.timeline-suggestion')).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('drops a story answer that arrives after the search was cleared', async () => {
+    let resolveStories!: (value: unknown) => void;
+    mocks.fetchStories.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveStories = resolve;
+        }),
+    );
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const input = view.container.querySelector<HTMLInputElement>('#timeline-story-search')!;
+    await changeInput(input, 'My');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await changeInput(input, '');
+    await act(async () => {
+      resolveStories({ stories: [{ storyId: 'story 1', snapshot: { title: 'My story' } }] });
+    });
+    await flush();
+
+    expect(view.container.querySelectorAll('button.timeline-suggestion')).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('offers no story suggestions when the answer carries none', async () => {
+    mocks.fetchStories.mockResolvedValue({ etag: null });
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const input = view.container.querySelector<HTMLInputElement>('#timeline-story-search')!;
+    await changeInput(input, 'My');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    await flush();
+
+    expect(view.container.querySelectorAll('button.timeline-suggestion')).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('offers no stars when the favourites cannot be read', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchTimelineFavorites.mockRejectedValue(new Error('old server'));
+    const view = await renderAt('/timeline');
+    await flush();
+
+    expect(view.container.querySelectorAll('.favorite-star')).toHaveLength(0);
+    expect(view.container.querySelector('[data-testid="timeline-favorites-only"]')).toBeNull();
+    expect(view.container.textContent).toContain('Teaser of my story');
+    await view.unmount();
+  });
 });
 
 describe('showcase post detail', () => {
@@ -564,6 +983,113 @@ describe('showcase post detail', () => {
 
     expect(mocks.reactToPost).toHaveBeenCalledWith('post-1', 'like');
     expect(like?.getAttribute('aria-pressed')).toBe('true');
+    await view.unmount();
+  });
+
+  it('stars the post, its author and its story from the open post', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchPostDetail.mockResolvedValue({ ...userPost, body: 'Teaser body.', attachments: [] });
+    const view = await renderAt('/timeline/post-1');
+    await flush();
+    expect(view.container.textContent).toContain('Teaser body.');
+
+    const stars = Array.from(view.container.querySelectorAll('button.favorite-star'));
+    expect(stars).toHaveLength(3);
+    const postStar = stars.find((star) =>
+      star.getAttribute('aria-label')?.startsWith('Favorite post'),
+    );
+    const authorStar = stars.find((star) =>
+      star.getAttribute('aria-label')?.startsWith('Favorite author @ana'),
+    );
+    const storyStar = stars.find((star) =>
+      star.getAttribute('aria-label')?.startsWith('Favorite story My story'),
+    );
+    expect(postStar).toBeDefined();
+    expect(authorStar).toBeDefined();
+    expect(storyStar).toBeDefined();
+
+    await click(postStar!);
+    await flush();
+    expect(mocks.setTimelineFavoritePost).toHaveBeenCalledWith('post-1', true);
+    expect(postStar!.getAttribute('aria-pressed')).toBe('true');
+
+    await click(authorStar!);
+    await flush();
+    expect(mocks.setTimelineFavoriteAuthor).toHaveBeenCalledWith('ana', true);
+
+    await click(storyStar!);
+    await flush();
+    expect(mocks.setTimelineFavoriteStory).toHaveBeenCalledWith('story 1', true);
+    await view.unmount();
+  });
+
+  it('patches reaction counts live from the stream, keeping the viewer’s own reaction', async () => {
+    vi.stubGlobal('EventSource', MockEventSource);
+    mocks.viewer = adultViewer;
+    mocks.fetchPostDetail.mockResolvedValue({ ...userPost, body: 'Teaser body.', attachments: [] });
+    const view = await renderAt('/timeline/post-1');
+    await flush();
+    expect(view.container.textContent).toContain('Teaser body.');
+
+    const reactionButton = (label: string) =>
+      Array.from(view.container.querySelectorAll('button')).find(
+        (button) => button.getAttribute('aria-label') === label,
+      );
+    const counts = { like: 5, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 };
+    const frame = (postId: string) =>
+      JSON.stringify({ type: 'news.reaction-changed', postId, counts, total: 5 });
+
+    // Another post's counts change nothing here.
+    await act(async () => {
+      MockEventSource.latest?.onmessage?.({ data: frame('post-other') });
+    });
+    await flush();
+    expect(reactionButton('Like')?.textContent).toContain('0');
+
+    await act(async () => {
+      MockEventSource.latest?.onmessage?.({ data: frame('post-1') });
+    });
+    await flush();
+    expect(reactionButton('Like')?.textContent).toContain('5');
+    // The viewer's own 'fire' from the loaded summary survives somebody else's change.
+    expect(reactionButton('Fire')?.getAttribute('aria-pressed')).toBe('true');
+    await view.unmount();
+    expect(MockEventSource.latest?.close).toHaveBeenCalled();
+  });
+
+  it('ignores a live frame that arrives before the post has loaded', async () => {
+    vi.stubGlobal('EventSource', MockEventSource);
+    let resolveDetail!: (value: unknown) => void;
+    mocks.fetchPostDetail.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDetail = resolve;
+        }),
+    );
+    mocks.viewer = adultViewer;
+    const view = await renderAt('/timeline/post-1');
+    await flush();
+
+    const counts = { like: 9, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 };
+    await act(async () => {
+      MockEventSource.latest?.onmessage?.({
+        data: JSON.stringify({
+          type: 'news.reaction-changed',
+          postId: 'post-1',
+          counts,
+          total: 9,
+        }),
+      });
+    });
+    await act(async () => {
+      resolveDetail({ ...userPost, body: 'Teaser body.', attachments: [] });
+    });
+    await flush();
+
+    const like = Array.from(view.container.querySelectorAll('button')).find(
+      (button) => button.getAttribute('aria-label') === 'Like',
+    );
+    expect(like?.textContent).not.toContain('9');
     await view.unmount();
   });
 });

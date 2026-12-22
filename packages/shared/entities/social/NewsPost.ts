@@ -77,6 +77,12 @@ export interface NewsPostSummary {
   attachmentCount: number;
   referencedStory: NewsPostReference | null;
   reactions: NewsPostReactionSummary;
+  /**
+   * How many accounts favourited this post itself on the Timeline. Present only when this viewer
+   * may see totals - its author, or everyone when the server opened the counts up; absent
+   * otherwise, never a guessed zero.
+   */
+  favoritesCount?: number;
 }
 
 /** A post opened on its own page: the card plus its whole body and every attachment. */

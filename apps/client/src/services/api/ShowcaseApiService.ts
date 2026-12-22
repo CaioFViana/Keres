@@ -101,6 +101,8 @@ export interface ShowcaseServerConfig {
   serverVersion?: string;
   /** Absent on older servers: only a server that says so serves News and Timeline posts. */
   newsPosts?: boolean;
+  /** Whether News and Timeline need a sign-in on this server. Absent on older servers: open. */
+  newsTimelineLoginRequired?: boolean;
 }
 
 export type ShowcaseUnlockFailure = 'wrong' | 'locked' | 'failed';
@@ -169,6 +171,7 @@ export class ShowcaseApiService {
         siteName: data.siteName,
         serverVersion: data.serverVersion,
         newsPosts: data.newsPosts === true ? true : undefined,
+        newsTimelineLoginRequired: data.newsTimelineLoginRequired === true ? true : undefined,
       };
     } catch {
       return null;

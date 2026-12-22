@@ -4,7 +4,8 @@ import { Link, useParams } from 'react-router-dom';
 import type { ProfileLink, ShowcaseAuthorPage } from '@keres/shared';
 import { fetchAuthor, fetchAuthorPosts } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
-import { FavoriteStar } from '@/showcase/components/FavoriteStar';
+import { useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
+import { FavoriteCount, FavoriteStar } from '@/showcase/components/FavoriteStar';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PostCard } from '@/showcase/components/PostCard';
 import { StoryCard } from '@/showcase/components/StoryCard';
@@ -36,6 +37,8 @@ export function AuthorPage() {
   const { t } = useTranslation('showcase');
   const { resolved } = useShowcaseTheme();
   const { status: authStatus, viewer } = useShowcaseAuth();
+  const config = useShowcaseConfig();
+  const postsGated = config?.newsTimelineLoginRequired === true && authStatus === 'anonymous';
   const [page, setPage] = useState<ShowcaseAuthorPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The author's own timeline: their user posts only (never the official ones), newest first.
@@ -121,11 +124,25 @@ export function AuthorPage() {
                     : 'post.favoriteAuthor',
                   { name: owner.username },
                 )}
-                onToggle={() =>
-                  void favorites.toggleAuthor({ username: owner.username, tag: owner.tag })
-                }
+                onToggle={() => {
+                  const was = favorites.isAuthorFavorite(owner.username);
+                  void favorites.toggleAuthor({ username: owner.username, tag: owner.tag });
+                  setPage((current) =>
+                    current && current.favoritesCount !== undefined
+                      ? {
+                          ...current,
+                          favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
+                        }
+                      : current,
+                  );
+                }}
               />
             )}
+          <FavoriteCount
+            large
+            count={page.favoritesCount}
+            label={t('post.favoritesCount', { count: page.favoritesCount ?? 0 })}
+          />
         </div>
         {biography && <p className="author-biography">{biography}</p>}
       </section>
@@ -175,8 +192,9 @@ export function AuthorPage() {
         <h2 data-thread-knot data-thread-tint={vars?.['--story-primary']}>
           {t('author.postsTitle')}
         </h2>
-        {!posts && !postsError && <p className="muted">{t('post.loading')}</p>}
-        {postsError && <p className="error-text">{postsError}</p>}
+        {postsGated && <p className="muted">{t('post.loginRequired')}</p>}
+        {!posts && !postsError && !postsGated && <p className="muted">{t('post.loading')}</p>}
+        {postsError && !postsGated && <p className="error-text">{postsError}</p>}
         {posts && posts.length === 0 && <p className="empty">{t('author.postsEmpty')}</p>}
         {posts && posts.length > 0 && (
           <div className="entry-list">

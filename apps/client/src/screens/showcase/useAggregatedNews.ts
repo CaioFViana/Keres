@@ -6,6 +6,7 @@ import {
   type ShowcaseSource,
   type TimelineFeedQuery,
 } from '@/src/services/api/ShowcaseApiService';
+import { timelineSourceSignedIn } from './timelineFavorites';
 import { SHOWCASE_PAGE_SIZE } from '@/src/utils/format/showcaseFilters';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import { logger } from '@/src/utils/logging/logger';
@@ -23,6 +24,8 @@ interface SourcePages {
   items: NewsPostSummary[];
   total: number | null;
   failed: boolean;
+  /** The server requires a sign-in this device does not have: its posts were never asked for. */
+  gated?: boolean;
 }
 
 export interface AggregatedNews {
@@ -30,6 +33,8 @@ export interface AggregatedNews {
   loading: boolean;
   /** Every source failed: there is nothing to read, and retrying is the only way forward. */
   failedAll: boolean;
+  /** Every source requires a sign-in this device does not have. */
+  gatedAll: boolean;
   loadingMore: boolean;
   hasMore: boolean;
   loadMore: () => void;
@@ -139,6 +144,16 @@ export function useAggregatedNews(
           sourcesRef.current.map(async (source) => {
             const key = showcaseSourceKey(source);
             try {
+              // A server that requires sign-in for its posts is not asked at all: the answer
+              // could only be 401, and the screen would rather say why it is empty.
+              if (!timelineSourceSignedIn(source)) {
+                const config = await Promise.resolve()
+                  .then(() => showcaseApiService.getConfig(source))
+                  .catch(() => null);
+                if (config?.newsTimelineLoginRequired === true) {
+                  return [key, { items: [], total: null, failed: false, gated: true }] as const;
+                }
+              }
               const page = await fetchPage(source, 0);
               return [key, { items: page.items, total: page.total, failed: false }] as const;
             } catch (error) {
@@ -238,10 +253,25 @@ export function useAggregatedNews(
     sources.length > 0 &&
     sources.every((source) => pagesByKey[showcaseSourceKey(source)]?.failed);
 
+  const gatedAll =
+    !loading &&
+    sources.length > 0 &&
+    sources.every((source) => pagesByKey[showcaseSourceKey(source)]?.gated);
+
   const hasMore = sources.some((source) => {
     const pages = pagesByKey[showcaseSourceKey(source)];
     return pages ? sourceHasMore(pages) : false;
   });
 
-  return { items, loading, failedAll, loadingMore, hasMore, loadMore, reload, patchReactions };
+  return {
+    items,
+    loading,
+    failedAll,
+    gatedAll,
+    loadingMore,
+    hasMore,
+    loadMore,
+    reload,
+    patchReactions,
+  };
 }

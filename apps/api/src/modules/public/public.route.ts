@@ -89,6 +89,9 @@ export const publicRoutes = new Elysia()
         // Absent on older servers: a client that finds no such field does not probe for news.
         // A constant, not a setting: this server always serves News and Timeline posts.
         newsPosts: true,
+        // Whether the News and Timeline feeds answer only signed-in viewers. Absent on older
+        // servers: a client that finds no such field treats the feeds as open, as they were.
+        newsTimelineLoginRequired: settings.isNewsTimelineLoginRequired,
         serverVersion: APP_RELEASE.version,
         siteName: settings.siteName,
         sitePalette: settings.sitePalette,
@@ -105,6 +108,7 @@ export const publicRoutes = new Elysia()
         landingEnabled: t.Boolean(),
         compiledUpload: t.Boolean(),
         newsPosts: t.Boolean(),
+        newsTimelineLoginRequired: t.Boolean(),
         serverVersion: t.String(),
         siteName: t.String(),
         sitePalette: t.String(),
@@ -175,6 +179,7 @@ export const publicRoutes = new Elysia()
           const etag = await showcaseService.listEtag(
             includeNsfw,
             Object.keys(query).length > 0 ? JSON.stringify(parsed.data) : '',
+            user?.userId ?? null,
           );
           const cacheControl = 'public, max-age=0, must-revalidate';
           if (headers['if-none-match'] === etag) {
@@ -191,7 +196,11 @@ export const publicRoutes = new Elysia()
           // The list of one viewer class never validates another's cache: the etag carries the
           // class, and a forged etag only earns a refetch of what the forger may already see.
           set.headers['vary'] = 'Authorization';
-          const { items, total } = await showcaseService.searchStories(includeNsfw, parsed.data);
+          const { items, total } = await showcaseService.searchStories(
+            includeNsfw,
+            parsed.data,
+            user?.userId ?? null,
+          );
           set.headers['x-total-count'] = String(total);
           return items;
         },
@@ -271,7 +280,11 @@ export const publicRoutes = new Elysia()
             headers['authorization'],
             params.storyId,
           );
-          const detail = await showcaseService.getStoryDetail(params.storyId, includeNsfw);
+          const detail = await showcaseService.getStoryDetail(
+            params.storyId,
+            includeNsfw,
+            user?.userId ?? null,
+          );
           if (!detail) {
             throw new AppError(404, 'Not found.');
           }
@@ -288,6 +301,7 @@ export const publicRoutes = new Elysia()
               versions: t.Array(VersionSchema),
               hasCover: t.Optional(t.Boolean()),
               workCovers: t.Optional(t.Array(t.String())),
+              favoritesCount: t.Optional(t.Numeric({ minimum: 0 })),
               updatedAt: t.String(),
             }),
           ]),

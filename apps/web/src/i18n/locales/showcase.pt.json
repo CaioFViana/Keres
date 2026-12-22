@@ -213,6 +213,8 @@
     "unfavoriteAuthor": "Remover @{{name}} dos favoritos",
     "favoriteStory": "Favoritar história {{title}}",
     "unfavoriteStory": "Remover {{title}} dos favoritos",
+    "favoritesCount": "{{count}} favoritos",
+    "loginRequired": "News e Timeline neste servidor são para leitores com login. Entre para lê-los.",
     "referencedStory": "História",
     "reactions": "Reações",
     "signInToReact": "Entre para reagir",

@@ -271,6 +271,61 @@ describe('showcase News feed', () => {
   });
 });
 
+describe('the posts login requirement', () => {
+  const requiringConfig = {
+    showcaseEnabled: true,
+    serverVersion: '1.8.0',
+    siteName: 'Keres',
+    sitePalette: 'default',
+    logoUrl: null,
+    newsTimelineLoginRequired: true,
+  };
+
+  it('offers sign-in instead of the feed to an anonymous reader when the server requires it', async () => {
+    mocks.fetchConfig.mockResolvedValue(requiringConfig);
+    const view = await renderAt('/news');
+    await flush();
+
+    expect(view.container.textContent).toContain('for signed-in readers');
+    expect(mocks.fetchNews).not.toHaveBeenCalled();
+    await view.unmount();
+  });
+
+  it('serves the feed to a signed-in reader when the server requires sign-in', async () => {
+    mocks.fetchConfig.mockResolvedValue(requiringConfig);
+    mocks.viewer = adultViewer;
+    const view = await renderAt('/timeline');
+    await flush();
+
+    expect(view.container.textContent).toContain('Teaser of my story');
+    expect(mocks.fetchTimeline).toHaveBeenCalled();
+    await view.unmount();
+  });
+
+  it('shows a post favourites total when the server sends one, and moves it with the star', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchTimeline.mockResolvedValue({
+      items: [{ ...userPost, favoritesCount: 3 }],
+      total: 1,
+    });
+    const view = await renderAt('/timeline');
+    await flush();
+
+    const count = view.container.querySelector('.favorite-count');
+    expect(count?.textContent).toContain('3');
+
+    const star = Array.from(view.container.querySelectorAll('button')).find((button) =>
+      button.getAttribute('aria-label')?.includes('post'),
+    );
+    expect(star).toBeDefined();
+    await click(star!);
+    await flush();
+
+    expect(view.container.querySelector('.favorite-count')?.textContent).toContain('4');
+    await view.unmount();
+  });
+});
+
 describe('showcase Timeline feed', () => {
   it('shows a user post with its story link, edited badge and live reactions', async () => {
     mocks.viewer = adultViewer;

@@ -41,8 +41,10 @@ import {
   reconcileTimelineFavorites,
   setAuthorFavorite,
   setPostFavorite,
+  timelineSourceSignedIn,
   timelineSourceUrl,
 } from './timelineFavorites';
+import { usePostsLoginRequired } from './usePostsLoginRequired';
 
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcaseAuthor'>;
 type Navigation = NativeStackNavigationProp<ShowcaseStackParamList, 'ShowcaseAuthor'>;
@@ -73,10 +75,12 @@ const ShowcaseAuthorScreen = () => {
   const state = useShowcaseAuthor(source, username);
   const styles = useThemedStyles(createStyles);
   // The author's timeline: their published user posts only (official posts never land here).
+  // A server that requires sign-in for its posts gets the explanation instead of the list.
+  const postsGated = usePostsLoginRequired(source) && !!source && !timelineSourceSignedIn(source);
   const authorPosts = usePagedShowcase<NewsPostSummary>(
     `author-posts:${source?.kind === 'server' ? source.server.id : (source?.origin ?? '')}:${username}`,
     (offset, limit) => showcaseApiService.listAuthorPosts(source!, username, { offset, limit }),
-    !!source,
+    !!source && !postsGated,
   );
   // Opening an author's timeline reconciles this server's favourites like the feed does.
   const hydrateFavorites = useTimelineFavoritesStore((state) => state.hydrate);
@@ -149,7 +153,7 @@ const ShowcaseAuthorScreen = () => {
             {owner.username}
           </Text>
           <Text style={styles.tag}>
-            {`@${owner.tag} · ${t('showcase_story_count', { count: page.stories.length })}`}
+            {`@${owner.tag} · ${t('showcase_story_count', { count: page.stories.length })}${page.favoritesCount !== undefined ? ` · ★ ${page.favoritesCount}` : ''}`}
           </Text>
         </View>
         {source &&
@@ -240,7 +244,9 @@ const ShowcaseAuthorScreen = () => {
       <Text style={styles.sectionTitle} accessibilityRole="header">
         {t('news_author_posts_title')}
       </Text>
-      {authorPosts.failed ? (
+      {postsGated ? (
+        <Text style={{ color: colors.textSecondary }}>{t('news_login_required')}</Text>
+      ) : authorPosts.failed ? (
         <Text style={{ color: colors.textSecondary }}>{t('news_list_failed')}</Text>
       ) : authorPosts.items.length === 0 && !authorPosts.loading ? (
         <Text style={{ color: colors.textSecondary }}>{t('news_author_posts_empty')}</Text>

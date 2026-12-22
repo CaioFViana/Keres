@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import keresLogoUrl from 'virtual:keres-logo';
 import {
   fetchLandingNewsDetail,
+  fetchNewsTimelineLoginRequired,
   landingPostMediaUrl,
   type LandingNewsDetail,
 } from '../api/landing';
@@ -31,8 +32,20 @@ export function NewsDetailPage({ postId }: { postId: string }) {
   const [post, setPost] = useState<LandingNewsDetail | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [loginRequired, setLoginRequired] = useState<boolean | null>(null);
 
   useEffect(() => {
+    let current = true;
+    fetchNewsTimelineLoginRequired().then((required) => {
+      if (current) setLoginRequired(required);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loginRequired !== false) return;
     let current = true;
     setPost(null);
     setFailed(false);
@@ -46,7 +59,7 @@ export function NewsDetailPage({ postId }: { postId: string }) {
     return () => {
       current = false;
     };
-  }, [postId, attempt]);
+  }, [postId, attempt, loginRequired]);
 
   useEffect(() => {
     document.title = post ? `${post.title} · Keres` : t('news.title');
@@ -81,7 +94,8 @@ export function NewsDetailPage({ postId }: { postId: string }) {
 
       <section className="band">
         <div className="section-inner news-detail">
-          {failed && (
+          {loginRequired === true && <p className="muted">{t('news.loginRequired')}</p>}
+          {failed && loginRequired !== true && (
             <div className="news-state">
               <p>{t('news.notFound')}</p>
               <p>
@@ -96,7 +110,9 @@ export function NewsDetailPage({ postId }: { postId: string }) {
               </button>
             </div>
           )}
-          {!failed && post === null && <p className="muted">{t('news.loading')}</p>}
+          {!failed && post === null && loginRequired !== true && (
+            <p className="muted">{t('news.loading')}</p>
+          )}
           {post && (
             <>
               {post.referencedStory && (
@@ -130,6 +146,15 @@ export function NewsDetailPage({ postId }: { postId: string }) {
               )}
               <p className="news-meta">
                 <NewsReactionCounts post={post} />
+                {post.favoritesCount !== undefined && (
+                  <span
+                    className="news-favorites-count"
+                    aria-label={t('news.favoritesCount', { count: post.favoritesCount })}
+                    title={t('news.favoritesCount', { count: post.favoritesCount })}
+                  >
+                    ★ {post.favoritesCount}
+                  </span>
+                )}
               </p>
             </>
           )}

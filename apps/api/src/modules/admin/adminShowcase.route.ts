@@ -41,6 +41,8 @@ export const adminShowcaseRoutes = new Elysia()
           isShowcaseEnabled: t.Boolean(),
           isHostedClientEnabled: t.Boolean(),
           isLandingEnabled: t.Boolean(),
+          isFavoriteCountsPublic: t.Boolean(),
+          isNewsTimelineLoginRequired: t.Boolean(),
           siteName: t.String(),
           sitePalette: t.String(),
         }),

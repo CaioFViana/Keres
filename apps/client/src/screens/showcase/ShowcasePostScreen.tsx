@@ -35,8 +35,10 @@ import { useShowcaseSource } from './useShowcaseSource';
 import {
   reconcileTimelineFavorites,
   setPostFavorite,
+  timelineSourceSignedIn,
   timelineSourceUrl,
 } from './timelineFavorites';
+import { usePostsLoginRequired } from './usePostsLoginRequired';
 
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcasePostDetail'>;
 
@@ -69,6 +71,7 @@ const ShowcasePostScreen = () => {
   });
 
   const canReact = source?.kind === 'server' && !!getServerAccessToken(source.server.id);
+  const postsGated = usePostsLoginRequired(source) && !!source && !timelineSourceSignedIn(source);
 
   // Opening a timeline post reconciles this server's favourites like the feed does.
   const hydrateFavorites = useTimelineFavoritesStore((state) => state.hydrate);
@@ -125,6 +128,11 @@ const ShowcasePostScreen = () => {
   }
   if (sourceLoading || !source || (!post && !failed)) {
     return <ScreenLoading message={t('loading')} />;
+  }
+  if (postsGated) {
+    // The server requires a sign-in for its posts: say so instead of the not-found the 401
+    // behind it would otherwise be dressed as.
+    return <ScreenError message={t('news_login_required')} onGoBack={() => navigation.goBack()} />;
   }
   if (failed || !post || !summary) {
     return <ScreenError message={t('news_post_not_found')} onGoBack={() => navigation.goBack()} />;
@@ -205,6 +213,14 @@ const ShowcasePostScreen = () => {
               idleColor={colors.textSecondary}
             />
           ) : null}
+          {post.favoritesCount !== undefined ? (
+            <Text
+              style={[styles.metaText, styles.favoritesCount, { color: colors.primary }]}
+              accessibilityLabel={t('news_favorites_count', { count: post.favoritesCount })}
+            >
+              {`★ ${post.favoritesCount}`}
+            </Text>
+          ) : null}
           {post.isNsfw ? <Text style={styles.adultBadge}>{t('showcase_adults_only')}</Text> : null}
           {post.isEdited ? (
             <Text style={[styles.metaText, { color: colors.textSecondary }]}>
@@ -263,7 +279,8 @@ const ShowcasePostScreen = () => {
   );
 };
 
-/** One image of the opened post. Adults-only images load through the session on the web only. */
+/** One image of the opened post. Adults-only images load through the session on the web only;
+ * so do a login-gated server's, whose every image needs the session. */
 function PostDetailImage({
   postId,
   hash,
@@ -279,11 +296,13 @@ function PostDetailImage({
 }) {
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
+  const loginRequired = usePostsLoginRequired(source);
+  const needsSession = isNsfw || loginRequired;
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [zoomVisible, setZoomVisible] = useState(false);
 
   useEffect(() => {
-    if (!isNsfw || !isWebPlatform()) return undefined;
+    if (!needsSession || !isWebPlatform()) return undefined;
     let alive = true;
     let created: string | null = null;
     void showcaseApiService.fetchPostImageObjectUrl(source, postId, hash).then((url) => {
@@ -298,9 +317,9 @@ function PostDetailImage({
       alive = false;
       if (created) URL.revokeObjectURL(created);
     };
-  }, [source, postId, hash, isNsfw]);
+  }, [source, postId, hash, needsSession]);
 
-  const uri = isNsfw ? objectUrl : showcasePostMediaUrl(source, postId, hash);
+  const uri = needsSession ? objectUrl : showcasePostMediaUrl(source, postId, hash);
   if (!uri) return null;
   return (
     <View style={styles.attachment}>
@@ -336,6 +355,7 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 14,
     },
     metaText: { fontSize: 13, color: colors.textSecondary },
+    favoritesCount: { fontWeight: '700' },
     authorName: { fontSize: 14, fontWeight: '600' },
     metaRight: {
       flexDirection: 'row',

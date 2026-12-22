@@ -67,6 +67,25 @@ describe('NewsPostRow', () => {
     expect(view.queryByTestId('news-reaction-like')).toBeNull();
   });
 
+  it('shows the favourites total when the server sent one, and nothing when it did not', async () => {
+    const withTotal = await render(
+      <NewsPostRow
+        post={{ ...post, favoritesCount: 7 }}
+        coverUrl={null}
+        canReact={false}
+        onPress={() => {}}
+      />,
+    );
+    expect(withTotal.getByText('★ 7')).toBeTruthy();
+    await withTotal.unmount();
+
+    const withoutTotal = await render(
+      <NewsPostRow post={post} coverUrl={null} canReact={false} onPress={() => {}} />,
+    );
+    expect(withoutTotal.queryByText('★ 7')).toBeNull();
+    await withoutTotal.unmount();
+  });
+
   it('draws the cover the screen resolved for it', async () => {
     const view = await render(
       <NewsPostRow

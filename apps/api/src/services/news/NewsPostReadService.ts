@@ -22,6 +22,8 @@ import {
   users,
 } from '@/db/schema';
 import { ACTIVE_ACCOUNT } from '@/services/accounts/UserService';
+import { favoriteCountsService } from '@/services/showcase/FavoriteCountsService';
+import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
 import {
   effectiveNewsPostNsfw,
   emptyReactionSummary,
@@ -270,11 +272,15 @@ export class NewsPostReadService {
 
   /**
    * The accounts with at least one visible user post, most recently active first: the directory's
-   * post-bearing half. Their story count is filled in by the caller, which already has the catalog.
+   * post-bearing half, each beside its account id so the caller can attach the favourites total
+   * this viewer may see. Their story count is filled in by the caller, which already has the catalog.
    */
-  async listAuthorCards(includeNsfw: boolean): Promise<ShowcaseAuthorCard[]> {
+  async listAuthorCards(
+    includeNsfw: boolean,
+  ): Promise<Array<{ authorUserId: string; card: ShowcaseAuthorCard }>> {
     const rows = await db
       .select({
+        authorUserId: users.id,
         username: users.username,
         tag: users.tag,
         avatarColor: users.avatarColor,
@@ -287,17 +293,20 @@ export class NewsPostReadService {
       .where(and(this.visible(includeNsfw), eq(newsPosts.kind, 'user')))
       .groupBy(users.id, users.username, users.tag, users.avatarColor, users.avatarIcon);
     return rows.map((row) => ({
-      owner: {
-        username: row.username,
-        tag: row.tag,
-        avatarColor: row.avatarColor,
-        avatarIcon: row.avatarIcon,
+      authorUserId: row.authorUserId,
+      card: {
+        owner: {
+          username: row.username,
+          tag: row.tag,
+          avatarColor: row.avatarColor,
+          avatarIcon: row.avatarIcon,
+        },
+        storyCount: 0,
+        updatedAt: (row.updatedAt instanceof Date
+          ? row.updatedAt
+          : new Date(row.updatedAt)
+        ).toISOString(),
       },
-      storyCount: 0,
-      updatedAt: (row.updatedAt instanceof Date
-        ? row.updatedAt
-        : new Date(row.updatedAt)
-      ).toISOString(),
     }));
   }
 
@@ -305,7 +314,11 @@ export class NewsPostReadService {
    * A public author page for an account that has no visible story but does have a visible user
    * post. The story-bearing path keeps `ShowcaseAuthorService`'s own answer.
    */
-  async authorPageFor(username: string, includeNsfw: boolean): Promise<ShowcaseAuthorPage | null> {
+  async authorPageFor(
+    username: string,
+    includeNsfw: boolean,
+    viewerId: string | null = null,
+  ): Promise<ShowcaseAuthorPage | null> {
     const [row] = await this.select()
       .where(
         and(
@@ -322,11 +335,21 @@ export class NewsPostReadService {
       where: eq(users.id, row.authorUserId),
       columns: { profileBiography: true, profileLinks: true, profileTheme: true },
     });
+    const maySeeCount = await showcaseSettingsService.canViewFavoriteCount(
+      viewerId,
+      row.authorUserId,
+    );
+    const favorites = maySeeCount
+      ? await favoriteCountsService.forAuthors([row.authorUserId])
+      : new Map<string, number>();
     return {
       owner: newsPostAuthorOf(row),
       biography: profile?.profileBiography ?? null,
       links: profile?.profileLinks ?? [],
       theme: profile?.profileTheme ?? null,
+      ...(favorites.has(row.authorUserId)
+        ? { favoritesCount: favorites.get(row.authorUserId) }
+        : {}),
       stories: [],
       updatedAt: row.updatedAt.toISOString(),
     };
@@ -398,6 +421,13 @@ export class NewsPostReadService {
       this.attachmentsFor(ids),
       this.reactionSummaries(ids, viewerId),
     ]);
+    // Totals are the author's to see (or everyone's, when the host opened them up): counted only
+    // for the posts this viewer may see a total of, and attached only there - absent elsewhere.
+    const countsPublic = (await showcaseSettingsService.getOrCreate()).isFavoriteCountsPublic;
+    const countable = rows
+      .filter((row) => countsPublic || viewerId === row.authorUserId)
+      .map((row) => row.id);
+    const favorites = await favoriteCountsService.forPosts(countable);
     return rows.map((row) => {
       const files = attachments.get(row.id) ?? [];
       const storyExists = row.storyTitle !== null && row.storyDeleted !== true;
@@ -425,6 +455,7 @@ export class NewsPostReadService {
         attachmentCount: files.length,
         referencedStory,
         reactions: reactions.get(row.id) ?? emptyReactionSummary(),
+        ...(favorites.has(row.id) ? { favoritesCount: favorites.get(row.id) } : {}),
       };
     });
   }

@@ -430,6 +430,10 @@ const ShowcaseNewsBrowseScreen = () => {
 
   const empty = feed.loading ? (
     <ActivityIndicator style={styles.state} testID="news-loading" />
+  ) : feed.gatedAll ? (
+    <Text style={[styles.state, styles.stateText]} testID="news-login-required">
+      {t('news_login_required')}
+    </Text>
   ) : feed.failedAll ? (
     <View style={styles.state}>
       <Text style={styles.stateText}>{t('news_list_failed')}</Text>

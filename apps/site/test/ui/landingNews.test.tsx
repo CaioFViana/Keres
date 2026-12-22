@@ -35,6 +35,7 @@ const summary = {
   isEdited: true,
   author: { username: 'root', tag: 'root#1', isAdmin: true },
   cover: null,
+  favoritesCount: 7,
   referencedStory: null,
   reactions: { counts: { like: 3, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 }, total: 3 },
 };
@@ -90,6 +91,26 @@ describe('the landing blog', () => {
     expect(container.querySelector('[data-testid="nav-news"]')?.getAttribute('href')).toBe('/news');
     // Each post is a node the thread passes through, like a section heading elsewhere.
     expect(container.querySelectorAll('.news-card h3[data-thread-knot]')).toHaveLength(1);
+    expect(container.querySelector('.news-favorites-count')?.textContent).toContain('7');
+    await unmount();
+  });
+
+  it('says sign-in is required instead of fetching when the server gates its posts', async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url === '/api/public/config')
+        return Promise.resolve(
+          jsonResponse({ showcaseEnabled: false, newsTimelineLoginRequired: true }),
+        );
+      return Promise.reject(new Error(`unexpected ${url}`));
+    });
+    const { container, unmount } = await renderAt('/news');
+    await flush();
+
+    expect(container.textContent).toContain(siteEn.news.loginRequired);
+    expect(container.querySelector('.news-card')).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/public/news?'))).toBe(
+      false,
+    );
     await unmount();
   });
 

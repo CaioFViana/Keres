@@ -1,0 +1,2 @@
+ALTER TABLE `showcase_settings` ADD `is_favorite_counts_public` integer DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE `showcase_settings` ADD `is_news_timeline_login_required` integer DEFAULT true NOT NULL;

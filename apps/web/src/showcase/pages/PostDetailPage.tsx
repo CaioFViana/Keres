@@ -6,7 +6,7 @@ import { fetchPostDetail, reactToPost } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
 import { useLiveReactionCounts } from '@/showcase/hooks/useLiveReactionCounts';
 import { useTimelineFavorites } from '@/showcase/hooks/useTimelineFavorites';
-import { FavoriteStar } from '@/showcase/components/FavoriteStar';
+import { FavoriteCount, FavoriteStar } from '@/showcase/components/FavoriteStar';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PostImage } from '@/showcase/components/PostCard';
 import { ReactionBar } from '@/showcase/components/ReactionBar';
@@ -121,9 +121,24 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
                     favorites.isPostFavorite(post.id) ? 'post.unfavoritePost' : 'post.favoritePost',
                     { title: post.title },
                   )}
-                  onToggle={() => void favorites.togglePost({ postId: post.id, title: post.title })}
+                  onToggle={() => {
+                    const was = favorites.isPostFavorite(post.id);
+                    void favorites.togglePost({ postId: post.id, title: post.title });
+                    setPost((current) =>
+                      current && current.favoritesCount !== undefined
+                        ? {
+                            ...current,
+                            favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
+                          }
+                        : current,
+                    );
+                  }}
                 />
               )}
+              <FavoriteCount
+                count={post.favoritesCount}
+                label={t('post.favoritesCount', { count: post.favoritesCount ?? 0 })}
+              />
             </span>
           </span>
         </div>

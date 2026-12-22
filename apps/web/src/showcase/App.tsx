@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ShowcaseAuthProvider } from './auth/ShowcaseAuthProvider';
 import { Layout } from './components/Layout';
+import { RequirePostsLogin } from './components/RequirePostsLogin';
 import { ShowcaseConfigProvider } from './config/ShowcaseConfigProvider';
 import { AboutPage } from './pages/AboutPage';
 import { AuthorPage } from './pages/AuthorPage';
@@ -32,10 +33,38 @@ export function ShowcaseApp() {
               <Route path="/story/:storyId/read/:publicationId" element={<ReaderPage />} />
               <Route path="/authors" element={<AuthorsPage />} />
               <Route path="/author/:username" element={<AuthorPage />} />
-              <Route path="/news" element={<NewsPage />} />
-              <Route path="/news/:postId" element={<PostDetailPage kind="official" />} />
-              <Route path="/timeline" element={<TimelinePage />} />
-              <Route path="/timeline/:postId" element={<PostDetailPage kind="user" />} />
+              <Route
+                path="/news"
+                element={
+                  <RequirePostsLogin>
+                    <NewsPage />
+                  </RequirePostsLogin>
+                }
+              />
+              <Route
+                path="/news/:postId"
+                element={
+                  <RequirePostsLogin>
+                    <PostDetailPage kind="official" />
+                  </RequirePostsLogin>
+                }
+              />
+              <Route
+                path="/timeline"
+                element={
+                  <RequirePostsLogin>
+                    <TimelinePage />
+                  </RequirePostsLogin>
+                }
+              />
+              <Route
+                path="/timeline/:postId"
+                element={
+                  <RequirePostsLogin>
+                    <PostDetailPage kind="user" />
+                  </RequirePostsLogin>
+                }
+              />
               <Route path="/packs" element={<PacksPage />} />
               <Route path="/pack/:packId" element={<PackPage />} />
               <Route path="/about" element={<AboutPage />} />

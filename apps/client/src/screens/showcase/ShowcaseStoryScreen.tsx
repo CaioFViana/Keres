@@ -67,6 +67,7 @@ const OpenStory = ({ source, story, unlockToken, onReadInApp }: OpenStoryProps) 
     snapshot.genre,
     snapshot.language,
     t(snapshot.type === 'branching' ? 'showcase_type_branching' : 'showcase_type_linear'),
+    story.favoritesCount !== undefined ? `★ ${story.favoritesCount}` : null,
   ].filter(Boolean);
 
   return (

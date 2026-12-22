@@ -135,7 +135,11 @@ export async function fetchLegalDocument(
   };
 }
 
-const ShowcaseConfigSchema = z.object({ showcaseEnabled: z.boolean() });
+const ShowcaseConfigSchema = z.object({
+  showcaseEnabled: z.boolean(),
+  /** Absent on servers that predate it: the posts read as open, as they were. */
+  newsTimelineLoginRequired: z.boolean().optional(),
+});
 
 /**
  * Whether this server's public showcase is on (`GET /api/public/config`, the one showcase route that
@@ -148,6 +152,22 @@ export async function fetchShowcaseEnabled(): Promise<boolean> {
     if (!response.ok) return false;
     const parsed = ShowcaseConfigSchema.safeParse(await response.json());
     return parsed.success && parsed.data.showcaseEnabled === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether this server's News and Timeline require a sign-in. Any failure - or a server that
+ * predates the flag - reads as open: the landing has no sign-in of its own, so a wrong "yes"
+ * would lock its readers out of a blog that was always public.
+ */
+export async function fetchNewsTimelineLoginRequired(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/public/config', { headers: { accept: 'application/json' } });
+    if (!response.ok) return false;
+    const parsed = ShowcaseConfigSchema.safeParse(await response.json());
+    return parsed.success && parsed.data.newsTimelineLoginRequired === true;
   } catch {
     return false;
   }
@@ -200,6 +220,8 @@ const LandingNewsPostSchema = z.object({
     .object({ storyId: z.string(), title: z.string(), linkable: z.boolean() })
     .nullable(),
   reactions: z.object({ counts: LandingReactionCountsSchema, total: z.number() }),
+  /** Absent unless this viewer may see the post's favourites total. */
+  favoritesCount: z.number().int().nonnegative().optional(),
 });
 export type LandingNewsPost = z.infer<typeof LandingNewsPostSchema>;
 

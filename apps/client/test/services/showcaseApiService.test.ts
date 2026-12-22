@@ -89,6 +89,19 @@ describe('getConfig', () => {
     expect(mockClient.get).toHaveBeenCalledWith('/public/config');
   });
 
+  it('carries whether the posts require a sign-in, only when the server says so', async () => {
+    mockClient.get.mockResolvedValue({
+      data: { showcaseEnabled: true, newsTimelineLoginRequired: true },
+    });
+    await expect(service.getConfig(guest)).resolves.toMatchObject({
+      newsTimelineLoginRequired: true,
+    });
+
+    mockClient.get.mockResolvedValue({ data: { showcaseEnabled: true } });
+    const config = await service.getConfig(guest);
+    expect(config?.newsTimelineLoginRequired).toBeUndefined();
+  });
+
   it('says nothing for a server that is down or that is not a Keres server', async () => {
     mockClient.get.mockRejectedValue(new Error('down'));
     await expect(service.getConfig(guest)).resolves.toBeNull();

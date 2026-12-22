@@ -11,6 +11,8 @@ export interface ShowcaseSettingsPatch {
   isShowcaseEnabled?: boolean;
   isHostedClientEnabled?: boolean;
   isLandingEnabled?: boolean;
+  isFavoriteCountsPublic?: boolean;
+  isNewsTimelineLoginRequired?: boolean;
   siteName?: string;
   sitePalette?: string;
 }
@@ -53,6 +55,23 @@ export class ShowcaseSettingsService {
     return (await this.getOrCreate()).isHostedClientEnabled;
   }
 
+  /**
+   * Whether this viewer may see a favourites total belonging to `ownerUserId`: everyone when the
+   * host opened the counts up, otherwise only the owner themself. Anonymous sees one only when
+   * the counts are public.
+   */
+  async canViewFavoriteCount(viewerId: string | null, ownerUserId: string): Promise<boolean> {
+    if (viewerId !== null && viewerId === ownerUserId) {
+      return true;
+    }
+    return (await this.getOrCreate()).isFavoriteCountsPublic;
+  }
+
+  /** Whether News and Timeline posts answer only signed-in viewers. */
+  async isNewsTimelineLoginRequired(): Promise<boolean> {
+    return (await this.getOrCreate()).isNewsTimelineLoginRequired;
+  }
+
   async update(patch: ShowcaseSettingsPatch) {
     const validated: ShowcaseSettingsPatch = {};
     if (patch.isShowcaseEnabled !== undefined) {
@@ -63,6 +82,12 @@ export class ShowcaseSettingsService {
     }
     if (patch.isLandingEnabled !== undefined) {
       validated.isLandingEnabled = patch.isLandingEnabled;
+    }
+    if (patch.isFavoriteCountsPublic !== undefined) {
+      validated.isFavoriteCountsPublic = patch.isFavoriteCountsPublic;
+    }
+    if (patch.isNewsTimelineLoginRequired !== undefined) {
+      validated.isNewsTimelineLoginRequired = patch.isNewsTimelineLoginRequired;
     }
     if (patch.siteName !== undefined) {
       validated.siteName = validateSiteName(patch.siteName);

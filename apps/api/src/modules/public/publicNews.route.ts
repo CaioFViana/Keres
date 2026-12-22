@@ -23,6 +23,11 @@ import { AppError } from '@/utils/errors';
  * posts are the landing page's blog and the timeline is people's writing, and neither waits for the
  * showcase (or the landing) to be switched on. The exception is an author's post list, a showcase
  * author's page's own surface, which keeps the showcase guard.
+ *
+ * When the host asks posts to require a sign-in (`isNewsTimelineLoginRequired`, on by default),
+ * every read here - feeds, one post, an author's posts and the images - answers 401 to an
+ * anonymous request. The surface guards in the web showcase, the landing and the app mirror it so
+ * nobody is sent to a page that can only fail.
  */
 
 const HASH_PATTERN = /^[a-f0-9]{32}$/;
@@ -44,12 +49,27 @@ async function assertShowcase(): Promise<void> {
   }
 }
 
+/**
+ * The posts gate: when the host asks News and Timeline to require a sign-in, an anonymous request
+ * answers 401 - the posts (and their images) simply are not for visitors. The live reaction
+ * stream below is the one exception: it carries counts only, never a post, and a browser
+ * `EventSource` cannot send the session token the gate needs.
+ */
+async function assertPostsViewer(user: JWTPayload | null): Promise<boolean> {
+  const required = await showcaseSettingsService.isNewsTimelineLoginRequired();
+  if (required && !user) {
+    throw new AppError(401, 'Unauthorized.');
+  }
+  return required;
+}
+
 export const publicNewsRoutes = new Elysia()
   .decorate('user', null as JWTPayload | null)
 
   .get(
     '/news',
     async ({ query, set, user }) => {
+      const loginRequired = await assertPostsViewer(user);
       const parsed = NewsPostPageQuerySchema.safeParse(query);
       if (!parsed.success) {
         throw new AppError(400, parsed.error.issues[0]?.message || 'Invalid query.');
@@ -61,7 +81,10 @@ export const publicNewsRoutes = new Elysia()
         user?.userId ?? null,
       );
       set.headers['vary'] = 'Authorization';
-      set.headers['cache-control'] = 'public, max-age=0, must-revalidate';
+      // A login-gated feed is one viewer's answer (their own totals included): never shared.
+      set.headers['cache-control'] = loginRequired
+        ? 'private, max-age=0, must-revalidate'
+        : 'public, max-age=0, must-revalidate';
       set.headers['x-total-count'] = String(total);
       return items;
     },
@@ -79,6 +102,7 @@ export const publicNewsRoutes = new Elysia()
   .get(
     '/news/:postId',
     async ({ params, user }) => {
+      await assertPostsViewer(user);
       const includeNsfw = await showcaseService.viewerIncludesNsfw(user);
       const detail = await newsPostReadService.getDetail(
         params.postId,
@@ -105,6 +129,7 @@ export const publicNewsRoutes = new Elysia()
   .get(
     '/timeline',
     async ({ query, set, user }) => {
+      const loginRequired = await assertPostsViewer(user);
       const parsed = NewsPostPageQuerySchema.safeParse(query);
       if (!parsed.success) {
         throw new AppError(400, parsed.error.issues[0]?.message || 'Invalid query.');
@@ -116,7 +141,9 @@ export const publicNewsRoutes = new Elysia()
         user?.userId ?? null,
       );
       set.headers['vary'] = 'Authorization';
-      set.headers['cache-control'] = 'public, max-age=0, must-revalidate';
+      set.headers['cache-control'] = loginRequired
+        ? 'private, max-age=0, must-revalidate'
+        : 'public, max-age=0, must-revalidate';
       set.headers['x-total-count'] = String(total);
       return items;
     },
@@ -133,6 +160,7 @@ export const publicNewsRoutes = new Elysia()
   .get(
     '/timeline/:postId',
     async ({ params, user }) => {
+      await assertPostsViewer(user);
       const includeNsfw = await showcaseService.viewerIncludesNsfw(user);
       const detail = await newsPostReadService.getDetail(
         params.postId,
@@ -160,6 +188,7 @@ export const publicNewsRoutes = new Elysia()
     '/authors/:username/posts',
     async ({ params, query, set, user }) => {
       await assertShowcase();
+      await assertPostsViewer(user);
       const parsed = NewsPostPageQuerySchema.safeParse(query);
       if (!parsed.success) {
         throw new AppError(400, parsed.error.issues[0]?.message || 'Invalid query.');
@@ -190,6 +219,7 @@ export const publicNewsRoutes = new Elysia()
   .get(
     '/news-posts/:postId/media/:hash',
     async ({ params, set, user }) => {
+      const loginRequired = await assertPostsViewer(user);
       if (!HASH_PATTERN.test(params.hash)) {
         throw new AppError(400, 'Invalid media hash.');
       }
@@ -212,10 +242,12 @@ export const publicNewsRoutes = new Elysia()
       // CORP its <img> loads of a public image are blocked wholesale.
       set.headers['cross-origin-resource-policy'] = 'cross-origin';
       set.headers['x-content-type-options'] = 'nosniff';
-      // A hash's content never changes; an adults-only post's image is not for a shared cache.
-      set.headers['cache-control'] = includeNsfw
-        ? 'private, max-age=3600'
-        : 'public, max-age=31536000, immutable';
+      // A hash's content never changes; an adults-only post's image is not for a shared cache,
+      // and neither is a login-gated one's.
+      set.headers['cache-control'] =
+        includeNsfw || loginRequired
+          ? 'private, max-age=3600'
+          : 'public, max-age=31536000, immutable';
       return blob.body;
     },
     {

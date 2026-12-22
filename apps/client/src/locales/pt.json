@@ -1817,6 +1817,8 @@
   "news_empty_timeline": "Ninguém postou por aqui ainda.",
   "news_filter_author_placeholder": "Autor (@nome) ou uma palavra do título",
   "news_favorite_post": "Favoritar post {{title}}",
+  "news_favorites_count": "{{count}} favoritos",
+  "news_login_required": "As News e a Timeline deste servidor são para leitores com login. Entre neste servidor para lê-las.",
   "news_unfavorite_post": "Remover {{title}} dos favoritos",
   "news_favorite_author": "Favoritar autor @{{name}}",
   "news_favorite_story": "Favoritar história {{title}}",

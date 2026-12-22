@@ -1436,6 +1436,18 @@ a.download-button {
   font-size: 2.3rem;
 }
 
+/* A favourites total beside its star: plain text, sized to sit with the words around it. */
+.favorite-count {
+  color: var(--color-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.favorite-count-lg {
+  font-size: 1.3rem;
+}
+
 /* Date and its star never split across lines: the star always sits right after the date. */
 .post-date-star {
   display: inline-flex;

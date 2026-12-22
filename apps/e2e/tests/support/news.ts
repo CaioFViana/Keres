@@ -55,7 +55,11 @@ function originOf(baseURL: string): string {
   return new URL(baseURL).origin;
 }
 
-/** Turns the showcase and the landing on - the switches every post journey reads through. */
+/**
+ * Turns the showcase and the landing on - the switches every post journey reads through. Posts
+ * do not require a sign-in here: these journeys read the feeds as visitors, and the
+ * login-gated journey turns the requirement on itself.
+ */
 export async function enablePublicSite(
   request: APIRequestContext,
   baseURL: string,
@@ -63,9 +67,23 @@ export async function enablePublicSite(
 ) {
   const response = await request.put(`${originOf(baseURL)}/api/admin/showcase-settings`, {
     headers: auth(adminToken),
-    data: { isShowcaseEnabled: true, isLandingEnabled: true },
+    data: { isShowcaseEnabled: true, isLandingEnabled: true, isNewsTimelineLoginRequired: false },
   });
   expect(response.ok(), 'enabling the public site').toBeTruthy();
+}
+
+/** Opens (or closes) the favourites totals to every viewer: the switch the counts journey flips. */
+export async function setFavoriteCountsPublic(
+  request: APIRequestContext,
+  baseURL: string,
+  adminToken: string,
+  open: boolean,
+) {
+  const response = await request.put(`${originOf(baseURL)}/api/admin/showcase-settings`, {
+    headers: auth(adminToken),
+    data: { isFavoriteCountsPublic: open },
+  });
+  expect(response.ok(), 'setting favourites counts visibility').toBeTruthy();
 }
 
 /** Guarantees the default plan lets an author publish (a quota of 0 would forbid it outright). */

@@ -273,6 +273,8 @@
     "editedOn": "edited {{date}}",
     "referencedStory": "Story",
     "reactions": "Reactions on this post",
+    "favoritesCount": "{{count}} favourites",
+    "loginRequired": "This server's News are for signed-in readers. Sign in on the showcase to read them.",
     "reaction": {
       "like": "Like",
       "love": "Love",

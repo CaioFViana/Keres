@@ -83,6 +83,8 @@ export interface ShowcaseConfig {
   showcaseEnabled: boolean;
   /** Whether the root of the server is its landing page. Absent on servers that predate it: no way back is offered. */
   landingEnabled?: boolean;
+  /** Whether News and Timeline need a sign-in on this server. Absent on older servers: the feeds read as open. */
+  newsTimelineLoginRequired?: boolean;
   serverVersion: string;
   siteName: string;
   sitePalette: string;

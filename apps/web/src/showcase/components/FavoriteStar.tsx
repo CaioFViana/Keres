@@ -30,3 +30,33 @@ export function FavoriteStar({
     </button>
   );
 }
+
+/**
+ * A favourites total on its own: how many accounts favourited the thing beside it. Shown only
+ * when the server sent one - the owner always sees their own total, everyone else only when the
+ * host opened the counts up - and kept apart from the star button, because an owner gets no star
+ * to press on their own story yet still gets the total.
+ */
+export function FavoriteCount({
+  count,
+  label,
+  large = false,
+}: {
+  count?: number;
+  label: string;
+  large?: boolean;
+}) {
+  if (count === undefined) {
+    return null;
+  }
+  return (
+    <span
+      className={large ? 'favorite-count favorite-count-lg' : 'favorite-count'}
+      role="img"
+      aria-label={label}
+      title={label}
+    >
+      ★ {count}
+    </span>
+  );
+}

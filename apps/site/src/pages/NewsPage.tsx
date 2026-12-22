@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import keresLogoUrl from 'virtual:keres-logo';
-import { fetchLandingNews, landingPostMediaUrl, type LandingNewsPost } from '../api/landing';
+import {
+  fetchLandingNews,
+  fetchNewsTimelineLoginRequired,
+  landingPostMediaUrl,
+  type LandingNewsPost,
+} from '../api/landing';
 import { NewsReactionCounts } from '../components/NewsReactionCounts';
 import { ThreadPage } from '../components/thread/ThreadPage';
 import { newsPath } from '../content/newsPages';
@@ -29,8 +34,22 @@ export function NewsPage() {
   const [total, setTotal] = useState(0);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // The posts gate, asked of the server before anything is fetched: the landing has no sign-in
+  // of its own, so a gated server gets the explanation instead of a feed that can only fail.
+  const [loginRequired, setLoginRequired] = useState<boolean | null>(null);
 
   useEffect(() => {
+    let current = true;
+    fetchNewsTimelineLoginRequired().then((required) => {
+      if (current) setLoginRequired(required);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loginRequired !== false) return;
     let current = true;
     setPosts(null);
     setFailed(false);
@@ -47,7 +66,7 @@ export function NewsPage() {
     return () => {
       current = false;
     };
-  }, [attempt]);
+  }, [attempt, loginRequired]);
 
   const showMore = () => {
     if (!posts) return;
@@ -82,7 +101,8 @@ export function NewsPage() {
 
       <section className="band">
         <div className="section-inner news-list">
-          {failed && (
+          {loginRequired === true && <p className="muted">{t('news.loginRequired')}</p>}
+          {failed && loginRequired !== true && (
             <div className="news-state">
               <p>{t('news.loadFailed')}</p>
               <button
@@ -94,7 +114,9 @@ export function NewsPage() {
               </button>
             </div>
           )}
-          {!failed && posts === null && <p className="muted">{t('news.loading')}</p>}
+          {!failed && posts === null && loginRequired !== true && (
+            <p className="muted">{t('news.loading')}</p>
+          )}
           {!failed && posts !== null && posts.length === 0 && (
             <p className="muted">{t('news.empty')}</p>
           )}
@@ -117,6 +139,15 @@ export function NewsPage() {
                 <span className="badge-admin">{t('news.adminBadge')}</span>
                 {post.isEdited && <span className="muted">{t('news.edited')}</span>}
                 <NewsReactionCounts post={post} />
+                {post.favoritesCount !== undefined && (
+                  <span
+                    className="news-favorites-count"
+                    aria-label={t('news.favoritesCount', { count: post.favoritesCount })}
+                    title={t('news.favoritesCount', { count: post.favoritesCount })}
+                  >
+                    ★ {post.favoritesCount}
+                  </span>
+                )}
               </p>
             </article>
           ))}

@@ -1,6 +1,6 @@
 import type { NewsPostSummary, PostReaction } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/src/theme';
@@ -114,6 +114,25 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [coverFailed, setCoverFailed] = useState(false);
+  // The total shown follows the star: a press moves it by one at once, and a fresh payload (a
+  // refetch that already counted the press) replaces it instead of moving it twice.
+  const [shownCount, setShownCount] = useState(post.favoritesCount);
+  const seen = useRef({ favorite: postFavorite, count: post.favoritesCount });
+  useEffect(() => {
+    const previous = seen.current;
+    seen.current = { favorite: postFavorite, count: post.favoritesCount };
+    if (post.favoritesCount !== previous.count) {
+      setShownCount(post.favoritesCount);
+    } else if (
+      previous.favorite !== undefined &&
+      postFavorite !== undefined &&
+      previous.favorite !== postFavorite
+    ) {
+      setShownCount((current) =>
+        current === undefined ? current : Math.max(0, current + (postFavorite ? 1 : -1)),
+      );
+    }
+  }, [post.favoritesCount, postFavorite]);
   const date = usePostDate(post.publishedAt);
   const showCover = !!coverUrl && !coverFailed;
   const coverImage = showCover ? (
@@ -196,6 +215,14 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
               idleColor={colors.textSecondary}
             />
           ) : null}
+          {shownCount !== undefined ? (
+            <Text
+              style={[styles.bylineText, styles.favoritesCount, { color: colors.primary }]}
+              accessibilityLabel={t('news_favorites_count', { count: shownCount })}
+            >
+              {`★ ${shownCount}`}
+            </Text>
+          ) : null}
         </View>
       </View>
       <Text style={[styles.title, { color: colors.text }]} numberOfLines={3}>
@@ -274,6 +301,7 @@ const styles = StyleSheet.create({
   storyRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   storyText: { flexShrink: 1 },
   favoriteStar: { padding: 2 },
+  favoritesCount: { fontWeight: '700' },
   badge: {
     fontSize: 11,
     fontWeight: '600',

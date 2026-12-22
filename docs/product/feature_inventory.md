@@ -343,14 +343,19 @@ Monorepo (`package.json`, v1.10.4, MPL-2.0):
   by administrators in the panel and user posts (`kind=user`) written in the app, in one table with
   drafts, publish, image attachments, a marked own story, a fixed-enum reaction set and moderation
   (hide/delete, never edit another author's text). User posts are tier-capped (`maxNewsPostsPerDay`
-  and the media quotas); reactions have no tier limits. Read publicly at `/news` (official blog on
+  and the media quotas); reactions have no tier limits. Read at `/news` (official blog on
   the server landing and in the showcase) and `/timeline` (global user feed, plus per-author
   timelines), and inside the app through the News drawer. Timeline posts can be narrowed by author
   or marked story and to the reader's favourites (star an author, a story or the post itself, then
   filter by them): favourites are the account's on the server (`timeline_favorites`, set absolutely;
   anonymous readers on the web save none), mirrored in the app per server - gathered on the device
   as a guest, they are ported to the account on sign-in and reconciled whenever the feed opens.
-  Plan: `docs/legacy/news_posts_plan.md`.
+  Favourites totals (how many accounts starred a post, a story or an author) ride on the read
+  payloads only for viewers allowed to see them: the owner always, everyone else only when the
+  host opens `isFavoriteCountsPublic` (off by default). Posts can require a sign-in
+  (`isNewsTimelineLoginRequired`, on by default - a self-hosted server starts private): anonymous
+  reads answer 401 and every surface (showcase routes, landing News, the app's feeds) guards its
+  side. Plan: `docs/legacy/news_posts_plan.md`.
 - **Public API** (`public.route.ts` and `publicDirectory.route.ts`, no login):
   config, story list with search/filters/paging (passworded excluded; the match
   count in `X-Total-Count`), facets, authors and their pages, work covers, packs, password unlock (rate-limited, 1h JWT per story), full-zip

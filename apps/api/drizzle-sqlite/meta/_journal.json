@@ -519,6 +519,13 @@
       "when": 1797859322007,
       "tag": "0073_powerful_cobalt_man",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1797944747893,
+      "tag": "0074_great_lady_ursula",
+      "breakpoints": true
     }
   ]
 }

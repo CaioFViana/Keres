@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { NewsPostAttachment, NewsPostSummary, PostReaction } from '@keres/shared';
 import { fetchPostMediaObjectUrl, postMediaUrl } from '@/showcase/api/showcaseApi';
 import { authorPath, formatDate } from '@/showcase/format';
-import { FavoriteStar } from './FavoriteStar';
+import { useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
+import { FavoriteCount, FavoriteStar } from './FavoriteStar';
 import { ImageLightbox } from './ImageLightbox';
 import { OwnerAvatar } from './OwnerAvatar';
 import { ReactionBar } from './ReactionBar';
@@ -13,7 +14,8 @@ import { ReactionBar } from './ReactionBar';
  * One image of a post, tappable to view it in full screen (zoom and pan). A safe post's image
  * loads straight from its address; an adults-only post's needs the viewer's credentials, which
  * an image tag cannot send, so it is fetched and drawn from a local object URL instead - the
- * same dance as a story cover.
+ * same dance as a story cover. A login-gated server's posts need those credentials too, so
+ * every image of theirs takes the fetched path while the gate stands.
  */
 export function PostImage({
   postId,
@@ -29,11 +31,13 @@ export function PostImage({
   className?: string;
 }) {
   const { t } = useTranslation('showcase');
+  const config = useShowcaseConfig();
+  const needsSession = isNsfw || config?.newsTimelineLoginRequired === true;
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [viewing, setViewing] = useState(false);
 
   useEffect(() => {
-    if (!isNsfw) {
+    if (!needsSession) {
       return;
     }
     let alive = true;
@@ -50,12 +54,12 @@ export function PostImage({
       alive = false;
       if (created) URL.revokeObjectURL(created);
     };
-  }, [postId, attachment.hash, isNsfw]);
+  }, [postId, attachment.hash, needsSession]);
 
-  if (isNsfw && !objectUrl) {
+  if (needsSession && !objectUrl) {
     return null;
   }
-  const src = isNsfw ? objectUrl! : postMediaUrl(postId, attachment.hash);
+  const src = needsSession ? objectUrl! : postMediaUrl(postId, attachment.hash);
   return (
     <>
       <button
@@ -96,6 +100,25 @@ export function PostCard({
 }) {
   const { t, i18n } = useTranslation('showcase');
   const date = formatDate(post.publishedAt, i18n.language);
+  // The total shown follows the star: a press moves it by one at once, and a fresh payload (a
+  // refetch that already counted the press) replaces it instead of moving it twice.
+  const [shownCount, setShownCount] = useState(post.favoritesCount);
+  const seen = useRef({ favorite: postFavorite, count: post.favoritesCount });
+  useEffect(() => {
+    const previous = seen.current;
+    seen.current = { favorite: postFavorite, count: post.favoritesCount };
+    if (post.favoritesCount !== previous.count) {
+      setShownCount(post.favoritesCount);
+    } else if (
+      previous.favorite !== undefined &&
+      postFavorite !== undefined &&
+      previous.favorite !== postFavorite
+    ) {
+      setShownCount((current) =>
+        current === undefined ? current : Math.max(0, current + (postFavorite ? 1 : -1)),
+      );
+    }
+  }, [post.favoritesCount, postFavorite]);
 
   return (
     <article className="entry post-card">
@@ -135,6 +158,10 @@ export function PostCard({
                   onToggle={onTogglePostFavorite}
                 />
               )}
+              <FavoriteCount
+                count={shownCount}
+                label={t('post.favoritesCount', { count: shownCount ?? 0 })}
+              />
             </span>
           </span>
         </div>

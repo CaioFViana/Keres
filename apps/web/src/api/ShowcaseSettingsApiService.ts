@@ -6,6 +6,10 @@ export interface ShowcaseSettings {
   isShowcaseEnabled: boolean;
   isHostedClientEnabled: boolean;
   isLandingEnabled: boolean;
+  /** Absent on servers that predate it: counts read as private. */
+  isFavoriteCountsPublic?: boolean;
+  /** Absent on servers that predate it: posts read as open, as they were. */
+  isNewsTimelineLoginRequired?: boolean;
   siteName: string;
   sitePalette: string;
   logoContentType: string | null;
@@ -17,6 +21,8 @@ export interface ShowcaseSettingsPatch {
   isShowcaseEnabled?: boolean;
   isHostedClientEnabled?: boolean;
   isLandingEnabled?: boolean;
+  isFavoriteCountsPublic?: boolean;
+  isNewsTimelineLoginRequired?: boolean;
   siteName?: string;
   sitePalette?: string;
 }

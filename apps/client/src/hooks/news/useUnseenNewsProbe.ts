@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { showcaseApiService } from '@/src/services/api/ShowcaseApiService';
 import { useShowcaseSources, showcaseSourcesOf } from '@/src/screens/showcase/useShowcaseSources';
+import { timelineSourceSignedIn } from '@/src/screens/showcase/timelineFavorites';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import { logger } from '@/src/utils/logging/logger';
@@ -32,6 +33,8 @@ export function useUnseenNewsProbe(): void {
             try {
               const config = await showcaseApiService.getConfig(source);
               if (!config?.newsPosts) return null;
+              // A gated server's posts are not ours to probe without a sign-in on it.
+              if (config.newsTimelineLoginRequired && !timelineSourceSignedIn(source)) return null;
               const page = await showcaseApiService.listNews(source, { limit: 1, offset: 0 });
               return page.items[0]?.publishedAt ?? null;
             } catch (error) {

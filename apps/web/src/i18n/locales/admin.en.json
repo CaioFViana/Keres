@@ -652,6 +652,8 @@
     "enabled": "Showcase enabled",
     "hostedClientEnabled": "Enable the hosted client at /client",
     "landingEnabled": "Serve the landing page at /",
+    "favoriteCountsPublic": "Show favourites totals to everyone (otherwise only the owner sees their own)",
+    "newsTimelineLoginRequired": "Require sign-in to read News and Timeline",
     "loadFailed": "Failed to load.",
     "branding": "Site branding",
     "siteName": "Site name",

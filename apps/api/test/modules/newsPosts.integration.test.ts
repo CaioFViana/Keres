@@ -72,6 +72,11 @@ beforeEach(async () => {
   ana = await registerUser('ana');
   bia = await registerUser('bia');
   storyId = (await uploadTestStory(ana.token)).id;
+  // These suites read the feeds anonymously on purpose; the login requirement has its own suite below.
+  await request('PUT', '/admin/showcase-settings', {
+    token: admin.token,
+    body: { isNewsTimelineLoginRequired: false },
+  });
 });
 
 describe('official News', () => {
@@ -1402,5 +1407,160 @@ describe('timeline favorites and filters', () => {
     );
     expect(favoritesOnly.data.map((post) => post.id)).toEqual([second.id]);
     expect(favoritesOnly.headers.get('x-total-count')).toBe('1');
+  });
+});
+
+describe('the posts login requirement', () => {
+  const requireLogin = (required: boolean) =>
+    request('PUT', '/admin/showcase-settings', {
+      token: admin.token,
+      body: { isNewsTimelineLoginRequired: required },
+    });
+
+  it('answers 401 to anonymous readers on every post surface, and serves signed-in ones', async () => {
+    await enableShowcase();
+    const own = await createUserPost(ana, {
+      attachments: [{ hash: PNG_HASH, mimeType: 'image/png', sizeBytes: 0, sortOrder: 0 }],
+    });
+    const form = new FormData();
+    form.append('file', new File([Buffer.from(PNG_BYTES)], 'news.png', { type: 'image/png' }));
+    form.append('mimeType', 'image/png');
+    await request('POST', `/user/news-posts/${own.id}/blobs/${PNG_HASH}`, {
+      token: ana.token,
+      body: form,
+    });
+    await publishUser(ana, own.id);
+    const official = await createOfficial();
+    await publishOfficial(official.id);
+
+    await requireLogin(true);
+
+    for (const path of [
+      '/public/news',
+      `/public/news/${official.id}`,
+      '/public/timeline',
+      `/public/timeline/${own.id}`,
+      '/public/authors/ana/posts',
+      `/public/news-posts/${own.id}/media/${PNG_HASH}`,
+    ]) {
+      expect((await request('GET', path)).status, path).toBe(401);
+    }
+    // The author page itself (stories) stays public: only its posts are gated.
+    expect((await request('GET', '/public/authors/ana')).status).toBe(200);
+    expect((await request('GET', '/public/news', { token: bia.token })).status).toBe(200);
+    expect(
+      (
+        await request('GET', `/public/news-posts/${own.id}/media/${PNG_HASH}`, {
+          token: bia.token,
+        })
+      ).status,
+    ).toBe(200);
+
+    await requireLogin(false);
+    expect((await request('GET', '/public/news')).status).toBe(200);
+    expect((await request('GET', `/public/timeline/${own.id}`)).status).toBe(200);
+  });
+});
+
+describe('favourites totals', () => {
+  const setCountsPublic = (open: boolean) =>
+    request('PUT', '/admin/showcase-settings', {
+      token: admin.token,
+      body: { isFavoriteCountsPublic: open },
+    });
+  const favoritePost = (id: string, token = bia.token) =>
+    request('PUT', '/public/timeline-favorites/post', {
+      token,
+      body: { postId: id, favorite: true },
+    });
+  const favoriteAuthor = (username: string, token = bia.token) =>
+    request('PUT', '/public/timeline-favorites/author', {
+      token,
+      body: { username, favorite: true },
+    });
+  const favoriteStory = (id: string, token = bia.token) =>
+    request('PUT', '/public/timeline-favorites/story', {
+      token,
+      body: { storyId: id, favorite: true },
+    });
+
+  async function publishStory(): Promise<void> {
+    await enableShowcase();
+    const stored = await db.query.stories.findFirst({
+      where: (row, { eq: eqId }) => eqId(row.id, storyId),
+    });
+    const { status } = await request('POST', `/stories/${storyId}/publications`, {
+      token: ana.token,
+      body: { operationVersion: stored!.lastOperationVersion },
+    });
+    expect(status).toBe(200);
+  }
+
+  it('shows a post total only to its author while the counts are private, and to everyone once opened', async () => {
+    const own = await createUserPost(ana);
+    await publishUser(ana, own.id);
+    expect((await favoritePost(own.id)).status).toBe(200);
+
+    const anonymous = await request<NewsPostDetail[]>('GET', '/public/timeline');
+    expect(anonymous.data[0].favoritesCount).toBeUndefined();
+    const other = await request<NewsPostDetail[]>('GET', '/public/timeline', { token: bia.token });
+    expect(other.data[0].favoritesCount).toBeUndefined();
+    const author = await request<NewsPostDetail[]>('GET', '/public/timeline', {
+      token: ana.token,
+    });
+    expect(author.data[0].favoritesCount).toBe(1);
+    const detail = await request<NewsPostDetail>('GET', `/public/timeline/${own.id}`, {
+      token: ana.token,
+    });
+    expect(detail.data.favoritesCount).toBe(1);
+
+    await setCountsPublic(true);
+    const opened = await request<NewsPostDetail[]>('GET', '/public/timeline');
+    expect(opened.data[0].favoritesCount).toBe(1);
+  });
+
+  it('shows a story total on its card and page only to its owner while private', async () => {
+    await publishStory();
+    expect((await favoriteStory(storyId)).status).toBe(200);
+
+    const other = await request('GET', '/public/stories', { token: bia.token });
+    expect(other.data[0].favoritesCount).toBeUndefined();
+    const owner = await request('GET', '/public/stories', { token: ana.token });
+    expect(owner.data[0].favoritesCount).toBe(1);
+    const page = await request('GET', `/public/stories/${storyId}`, { token: ana.token });
+    expect(page.data.favoritesCount).toBe(1);
+    const stranger = await request('GET', `/public/stories/${storyId}`, { token: bia.token });
+    expect(stranger.data.favoritesCount).toBeUndefined();
+
+    await setCountsPublic(true);
+    const opened = await request('GET', '/public/stories');
+    expect(opened.data[0].favoritesCount).toBe(1);
+  });
+
+  it('shows an author total on the directory card and the author page only to the author while private', async () => {
+    await enableShowcase();
+    const own = await createUserPost(ana);
+    await publishUser(ana, own.id);
+    expect((await favoriteAuthor('ana')).status).toBe(200);
+
+    const other = await request('GET', '/public/authors', { token: bia.token });
+    expect(
+      other.data.find((card: { owner: { username: string } }) => card.owner.username === 'ana')
+        ?.favoritesCount,
+    ).toBeUndefined();
+    const ownCard = await request('GET', '/public/authors', { token: ana.token });
+    expect(
+      ownCard.data.find((card: { owner: { username: string } }) => card.owner.username === 'ana')
+        ?.favoritesCount,
+    ).toBe(1);
+
+    const page = await request('GET', '/public/authors/ana', { token: ana.token });
+    expect(page.data.favoritesCount).toBe(1);
+    const stranger = await request('GET', '/public/authors/ana', { token: bia.token });
+    expect(stranger.data.favoritesCount).toBeUndefined();
+
+    await setCountsPublic(true);
+    const opened = await request('GET', '/public/authors/ana');
+    expect(opened.data.favoritesCount).toBe(1);
   });
 });

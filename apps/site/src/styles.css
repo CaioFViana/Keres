@@ -1507,6 +1507,14 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
+/* The favourites total, when the server sends one: a plain count beside the reactions. */
+.news-favorites-count {
+  color: var(--color-primary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .news-state {
   display: grid;
   gap: 10px;

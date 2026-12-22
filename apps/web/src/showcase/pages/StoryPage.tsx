@@ -9,7 +9,7 @@ import {
   unlockStory,
 } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
-import { FavoriteStar } from '@/showcase/components/FavoriteStar';
+import { FavoriteCount, FavoriteStar } from '@/showcase/components/FavoriteStar';
 import { LoginDialog } from '@/showcase/components/LoginDialog';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PasswordGate } from '@/showcase/components/PasswordGate';
@@ -185,11 +185,28 @@ export function StoryPage() {
                     : 'post.favoriteStory',
                   { title: snapshot.title },
                 )}
-                onToggle={() =>
-                  void favorites.toggleStory({ storyId: detail.storyId, title: snapshot.title })
-                }
+                onToggle={() => {
+                  const was = favorites.isStoryFavorite(detail.storyId);
+                  void favorites.toggleStory({
+                    storyId: detail.storyId,
+                    title: snapshot.title,
+                  });
+                  setDetail((current) =>
+                    current && current.favoritesCount !== undefined
+                      ? {
+                          ...current,
+                          favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
+                        }
+                      : current,
+                  );
+                }}
               />
             )}
+          <FavoriteCount
+            large
+            count={detail.favoritesCount}
+            label={t('post.favoritesCount', { count: detail.favoritesCount ?? 0 })}
+          />
         </header>
       </section>
 

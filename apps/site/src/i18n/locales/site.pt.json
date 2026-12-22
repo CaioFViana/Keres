@@ -273,6 +273,8 @@
     "editedOn": "editado em {{date}}",
     "referencedStory": "História",
     "reactions": "Reações nesta postagem",
+    "favoritesCount": "{{count}} favoritos",
+    "loginRequired": "As Notícias deste servidor são para leitores com login. Entre na vitrine para lê-las.",
     "reaction": {
       "like": "Curtir",
       "love": "Amar",

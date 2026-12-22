@@ -67,20 +67,30 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
       'hasCover',
       'updatedAt',
       'isNsfw',
+      'favoritesCount',
     ],
   },
   ShowcaseStoryDetail: {
     documented: [],
-    invisible: ['storyId', 'snapshot', 'owner', 'versions', 'hasCover', 'workCovers', 'updatedAt'],
+    invisible: [
+      'storyId',
+      'snapshot',
+      'owner',
+      'versions',
+      'hasCover',
+      'workCovers',
+      'favoritesCount',
+      'updatedAt',
+    ],
   },
   // What the public site reads to list its authors and draw their pages (the page's own texts are `OwnPublicProfile`).
   ShowcaseAuthorCard: {
     documented: [],
-    invisible: ['owner', 'storyCount', 'updatedAt'],
+    invisible: ['owner', 'storyCount', 'favoritesCount', 'updatedAt'],
   },
   ShowcaseAuthorPage: {
     documented: [],
-    invisible: ['owner', 'biography', 'links', 'theme', 'stories', 'updatedAt'],
+    invisible: ['owner', 'biography', 'links', 'theme', 'favoritesCount', 'stories', 'updatedAt'],
   },
   ShowcaseFacet: {
     documented: [],
@@ -137,6 +147,7 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
       'cover',
       'referencedStory',
       'reactions',
+      'favoritesCount',
     ],
     invisible: ['id', 'attachmentCount'],
   },
@@ -264,7 +275,13 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
   },
   ProfileLink: {
     documented: ['label', 'url'],
-    invisible: [],
+    // Derived from the address on the way in, never trusted from the client.
+    invisible: ['platform'],
+  },
+  // A static catalogue shipped in shared code and matched by host; nobody edits or fills these.
+  ProfileLinkPlatform: {
+    documented: [],
+    invisible: ['id', 'label', 'hosts', 'initials', 'color'],
   },
   UserPublicInfo: {
     documented: ['username', 'tag', 'avatarColor', 'avatarIcon', 'bio'],

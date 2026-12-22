@@ -690,6 +690,7 @@ describe('ShowcaseStoryScreen', () => {
     await openStory(view);
 
     const header = mockHeader.mock.calls.at(-1)![0];
+    expect(header.title).toBe('Casa');
     expect(header.actions[0]).toMatchObject({ id: 'open-in-browser', visible: true });
     header.actions[0].onPress();
 

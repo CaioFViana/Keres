@@ -1,4 +1,5 @@
 import type { NewsPostSummary, PostReaction, ProfileLink } from '@keres/shared';
+import { profileLinkPlatformById, profileLinkPlatformForUrl } from '@keres/shared';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -102,7 +103,8 @@ const ShowcaseAuthorScreen = () => {
     : undefined;
   useScreenHeader({
     target: 'parent',
-    title: t('showcase_author_title'),
+    // The header carries the author's own name once their page is read; until then the route's username.
+    title: state.status === 'ready' ? state.page.owner.username : username,
     actions: [
       {
         id: 'open-in-browser',
@@ -201,25 +203,40 @@ const ShowcaseAuthorScreen = () => {
           <Text style={styles.sectionTitle} accessibilityRole="header">
             {t('showcase_author_links')}
           </Text>
-          {page.links.filter(isWebLink).map((link) => (
-            <TouchableOpacity
-              key={`${link.label}|${link.url}`}
-              accessibilityRole="link"
-              onPress={() => void Linking.openURL(link.url)}
-              style={[styles.link, { borderColor: colors.border, backgroundColor: colors.surface }]}
-              testID={`showcase-author-link-${link.label}`}
-            >
-              <View style={styles.linkTexts}>
-                <Text style={styles.linkLabel} numberOfLines={1}>
-                  {link.label}
-                </Text>
-                <Text style={styles.linkHost} numberOfLines={1}>
-                  {hostOf(link.url)}
-                </Text>
-              </View>
-              <Ionicons name="open-outline" size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
-          ))}
+          {page.links.filter(isWebLink).map((link) => {
+            const platform =
+              profileLinkPlatformById(link.platform) ?? profileLinkPlatformForUrl(link.url);
+            return (
+              <TouchableOpacity
+                key={`${link.label}|${link.url}`}
+                accessibilityRole="link"
+                onPress={() => void Linking.openURL(link.url)}
+                style={[
+                  styles.link,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
+                testID={`showcase-author-link-${link.label}`}
+              >
+                {platform ? (
+                  <View
+                    style={[styles.linkChip, { backgroundColor: platform.color }]}
+                    accessibilityElementsHidden
+                  >
+                    <Text style={styles.linkChipText}>{platform.initials}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.linkTexts}>
+                  <Text style={styles.linkLabel} numberOfLines={1}>
+                    {link.label}
+                  </Text>
+                  <Text style={styles.linkHost} numberOfLines={1}>
+                    {platform ? platform.label : hostOf(link.url)}
+                  </Text>
+                </View>
+                <Ionicons name="open-outline" size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+            );
+          })}
         </View>
       ) : null}
 
@@ -329,6 +346,14 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 8,
     },
     linkTexts: { flex: 1, minWidth: 0 },
+    linkChip: {
+      width: 26,
+      height: 26,
+      borderRadius: 7,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    linkChipText: { color: '#fff', fontSize: 11, fontWeight: '700' },
     linkLabel: { fontSize: 15, fontWeight: '600', color: colors.text },
     linkHost: { fontSize: 13, color: colors.textSecondary },
     footer: { marginTop: 18, alignItems: 'flex-start' },

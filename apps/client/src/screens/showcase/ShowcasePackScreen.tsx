@@ -64,7 +64,8 @@ const ShowcasePackScreen = () => {
     : undefined;
   useScreenHeader({
     target: 'parent',
-    title: t('showcase_pack_title'),
+    // The header carries the pack's own name once it is read; until then the generic one.
+    title: state.status === 'ready' ? state.pack.name : t('showcase_pack_title'),
     actions: [
       {
         id: 'open-in-browser',

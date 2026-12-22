@@ -1,3 +1,5 @@
+import type { NewsPostKind } from '@keres/shared';
+
 /**
  * The public addresses of a server's showcase. It is served by the same process and on the same origin as the API,
  * under `/showcase` (the web client is under `/client`; see `SHOWCASE_PATH_PREFIX` and `HOSTED_CLIENT_PATH_PREFIX`
@@ -26,6 +28,11 @@ export function buildStoryReaderUrl(
   publicationId: string,
 ): string {
   return `${buildStoryPublicUrl(serverUrl, storyId)}/read/${publicationId}`;
+}
+
+/** A post's public page: official news and timeline posts live on different routes of the showcase. */
+export function buildPostPublicUrl(serverUrl: string, kind: NewsPostKind, postId: string): string {
+  return `${showcaseBase(serverUrl)}/${kind === 'official' ? 'news' : 'timeline'}/${postId}`;
 }
 
 /** A pack's public page. */

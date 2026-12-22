@@ -245,6 +245,7 @@ describe('ShowcasePackScreen', () => {
     const view = await render(<ShowcasePackScreen />);
     await waitFor(() => expect(view.getByText('Tabletop Starter')).toBeTruthy());
 
+    expect(mockHeader.mock.calls.at(-1)![0].title).toBe('Tabletop Starter');
     mockHeader.mock.calls.at(-1)![0].actions[0].onPress();
 
     expect(openUrl).toHaveBeenCalledWith('https://keres.example/showcase/pack/K1');

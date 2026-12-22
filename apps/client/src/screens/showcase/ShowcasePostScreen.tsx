@@ -3,7 +3,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import Avatar from '@/src/components/common/display/Avatar/Avatar';
 import {
@@ -17,7 +17,12 @@ import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import type { ShowcaseStackParamList } from '@/src/navigation/stacks/ShowcaseStack';
 import { getServerAccessToken } from '@/src/services/api/apiClient';
-import { showcaseApiService, showcasePostMediaUrl } from '@/src/services/api/ShowcaseApiService';
+import {
+  showcaseApiService,
+  showcasePostMediaUrl,
+  showcaseSourceUrl,
+} from '@/src/services/api/ShowcaseApiService';
+import { buildPostPublicUrl } from '@/src/utils/format/showcaseUrls';
 import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
@@ -57,7 +62,6 @@ const ShowcasePostScreen = () => {
   const { serverId, guestOrigin, kind, postId } = route.params;
   const { source, loading: sourceLoading, missing } = useShowcaseSource({ serverId, guestOrigin });
   const styles = useThemedStyles(createStyles);
-  useScreenHeader({ target: 'parent', title: t('news_post_title') });
 
   const load = useMemo(
     () => (source ? () => showcaseApiService.getPostDetail(source, kind, postId) : null),
@@ -88,6 +92,24 @@ const ShowcasePostScreen = () => {
     summary: NewsPostReactionSummary;
   } | null>(null);
   const summary = reacted && reacted.postId === postId ? reacted.summary : post?.reactions;
+
+  const openInBrowser = source
+    ? () => void Linking.openURL(buildPostPublicUrl(showcaseSourceUrl(source), kind, postId))
+    : undefined;
+  useScreenHeader({
+    target: 'parent',
+    // The header carries the post's own title once it is read; until then the generic one.
+    title: post ? post.title : t('news_post_title'),
+    actions: [
+      {
+        id: 'open-in-browser',
+        icon: 'open-outline',
+        label: t('showcase_open_in_browser'),
+        onPress: () => openInBrowser?.(),
+        visible: !!openInBrowser,
+      },
+    ],
+  });
 
   // Somebody else's reaction on this post patches its counts in place; this viewer's own `mine`
   // (kept in `reacted` from the answer to their tap) survives the patch.

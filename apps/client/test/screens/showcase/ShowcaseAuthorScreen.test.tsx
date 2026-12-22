@@ -221,6 +221,24 @@ describe('ShowcaseAuthorScreen', () => {
     expect(openUrl).toHaveBeenCalledWith('https://shop.example/ana');
   });
 
+  it('draws the platform monogram and name for a recognised platform link', async () => {
+    mockGetAuthor.mockResolvedValue(
+      page({
+        links: [
+          { label: 'My archive', url: 'https://archiveofourown.org/users/ana', platform: 'ao3' },
+        ],
+      }),
+    );
+    const view = await render(<ShowcaseAuthorScreen />);
+
+    // The monogram is decorative (the platform name below it speaks for screen readers).
+    await waitFor(() =>
+      expect(view.getByText('AO3', { includeHiddenElements: true })).toBeTruthy(),
+    );
+    expect(view.getByText('Archive of Our Own')).toBeTruthy();
+    expect(view.getByText('My archive')).toBeTruthy();
+  });
+
   it('shows no links section, and no biography, when the author wrote none', async () => {
     mockGetAuthor.mockResolvedValue(page({ biography: null, links: [] }));
     const view = await render(<ShowcaseAuthorScreen />);
@@ -247,6 +265,7 @@ describe('ShowcaseAuthorScreen', () => {
     const view = await render(<ShowcaseAuthorScreen />);
     await waitFor(() => expect(view.getByText('ana')).toBeTruthy());
 
+    expect(mockHeader.mock.calls.at(-1)![0].title).toBe('ana');
     mockHeader.mock.calls.at(-1)![0].actions[0].onPress();
 
     expect(openUrl).toHaveBeenCalledTimes(1);

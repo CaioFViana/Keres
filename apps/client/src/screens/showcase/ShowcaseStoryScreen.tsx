@@ -161,7 +161,8 @@ const ShowcaseStoryScreen = () => {
     : undefined;
   useScreenHeader({
     target: 'parent',
-    title: t('showcase_story_title'),
+    // The header carries the story's own title once it is read; until then the generic one.
+    title: state.status === 'open' ? state.story.snapshot.title : t('showcase_story_title'),
     actions: [
       {
         id: 'open-in-browser',

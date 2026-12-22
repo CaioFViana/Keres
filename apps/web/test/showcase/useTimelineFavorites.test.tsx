@@ -170,6 +170,60 @@ describe('useTimelineFavorites', () => {
     await view.unmount();
   });
 
+  it('toggles an author off and back on, writing each state absolutely', async () => {
+    signedIn();
+    const view = await render(<Probe />);
+    await flush();
+
+    await click(view.container.querySelector('[data-testid="toggle-author"]')!);
+    await flush();
+    expect(mocks.setTimelineFavoriteAuthor).toHaveBeenCalledWith('ana', false);
+    expect(stateOf(view.container)).toMatchObject({
+      ana: false,
+      favorites: { authors: [], stories: loaded.stories, posts: loaded.posts },
+    });
+
+    await click(view.container.querySelector('[data-testid="toggle-author"]')!);
+    await flush();
+    expect(mocks.setTimelineFavoriteAuthor).toHaveBeenCalledWith('ana', true);
+    expect(stateOf(view.container)).toMatchObject({ ana: true, favorites: loaded });
+    await view.unmount();
+  });
+
+  it('toggles a story off and back on, writing each state absolutely', async () => {
+    signedIn();
+    const view = await render(<Probe />);
+    await flush();
+
+    await click(view.container.querySelector('[data-testid="toggle-story"]')!);
+    await flush();
+    expect(mocks.setTimelineFavoriteStory).toHaveBeenCalledWith('story-1', false);
+    expect(stateOf(view.container)).toMatchObject({
+      story1: false,
+      favorites: { authors: loaded.authors, stories: [], posts: loaded.posts },
+    });
+
+    await click(view.container.querySelector('[data-testid="toggle-story"]')!);
+    await flush();
+    expect(mocks.setTimelineFavoriteStory).toHaveBeenCalledWith('story-1', true);
+    expect(stateOf(view.container)).toMatchObject({ story1: true, favorites: loaded });
+    await view.unmount();
+  });
+
+  it('puts the author back when the write fails', async () => {
+    signedIn();
+    mocks.setTimelineFavoriteAuthor.mockRejectedValueOnce(new Error('down'));
+    const view = await render(<Probe />);
+    await flush();
+
+    await click(view.container.querySelector('[data-testid="toggle-author"]')!);
+    await flush();
+
+    expect(mocks.setTimelineFavoriteAuthor).toHaveBeenCalledWith('ana', false);
+    expect(stateOf(view.container)).toMatchObject({ ana: true, favorites: loaded });
+    await view.unmount();
+  });
+
   it('ignores a favourites answer that arrives after the screen went away', async () => {
     signedIn();
     let resolveFetch!: (value: typeof loaded) => void;

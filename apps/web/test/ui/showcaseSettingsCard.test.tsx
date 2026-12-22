@@ -84,6 +84,31 @@ describe('showcase branding card', () => {
     await view.unmount();
   });
 
+  it('saves the favourite-counts and login-required toggles with the rest', async () => {
+    const view = await render(<ShowcaseSettingsCard />);
+    await flush();
+
+    // On a server shape without the two fields the draft reads counts private and posts login-required.
+    const toggles = view.container.querySelectorAll('input[type="checkbox"]');
+    await click(toggles[3]); // favourite counts become public
+    await click(toggles[4]); // posts stop requiring a sign-in
+    await click(
+      [...view.container.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Save',
+      )!,
+    );
+    await flush();
+
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isFavoriteCountsPublic: true,
+        isNewsTimelineLoginRequired: false,
+      }),
+    );
+    expect(view.container.querySelector('.success-text')).not.toBeNull();
+    await view.unmount();
+  });
+
   it('reports a branding save failure without losing the form', async () => {
     mocks.update.mockRejectedValue(new Error('Read-only mode.'));
     const view = await render(<ShowcaseSettingsCard />);
@@ -177,6 +202,21 @@ describe('showcase branding card', () => {
     await view.unmount();
   });
 
+  it('falls back to its own message when an upload failure carries none', async () => {
+    mocks.uploadLogo.mockRejectedValue(undefined);
+    const view = await render(<ShowcaseSettingsCard />);
+    await flush();
+
+    await chooseFile(
+      view.container.querySelector('input[type="file"]')!,
+      new File(['bytes'], 'logo.png', { type: 'image/png' }),
+    );
+    await flush();
+
+    expect(view.container.querySelector('.error-text')?.textContent).toBe('Save failed.');
+    await view.unmount();
+  });
+
   it('removes the logo and clears the preview', async () => {
     mocks.get.mockResolvedValue(
       settings({
@@ -198,6 +238,28 @@ describe('showcase branding card', () => {
     expect(mocks.deleteLogo).toHaveBeenCalledOnce();
     expect(view.container.querySelector('img')).toBeNull();
     expect(view.container.querySelector('.success-text')).not.toBeNull();
+    await view.unmount();
+  });
+
+  it('shows the message when a logo removal failure carries one', async () => {
+    mocks.get.mockResolvedValue(
+      settings({
+        logoContentType: 'image/png',
+        logoUpdatedAt: '2026-09-22T00:00:00.000Z',
+      }),
+    );
+    mocks.deleteLogo.mockRejectedValue(new Error('Logo is stuck.'));
+    const view = await render(<ShowcaseSettingsCard />);
+    await flush();
+
+    await click(
+      [...view.container.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Remove logo',
+      )!,
+    );
+    await flush();
+
+    expect(view.container.querySelector('.error-text')?.textContent).toBe('Logo is stuck.');
     await view.unmount();
   });
 

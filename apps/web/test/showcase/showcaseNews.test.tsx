@@ -291,6 +291,27 @@ describe('the posts login requirement', () => {
     await view.unmount();
   });
 
+  it('opens the sign-in dialog from the gate and closes it without leaving the gate', async () => {
+    mocks.fetchConfig.mockResolvedValue(requiringConfig);
+    const view = await renderAt('/news');
+    await flush();
+
+    const gate = view.container.querySelector('.post-detail-page')!;
+    const signIn = Array.from(gate.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Sign in',
+    )!;
+    await click(signIn);
+    expect(view.container.querySelector('[role="dialog"]')).not.toBeNull();
+
+    const cancel = Array.from(view.container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Cancel',
+    )!;
+    await click(cancel);
+    expect(view.container.querySelector('[role="dialog"]')).toBeNull();
+    expect(view.container.textContent).toContain('for signed-in readers');
+    await view.unmount();
+  });
+
   it('serves the feed to a signed-in reader when the server requires sign-in', async () => {
     mocks.fetchConfig.mockResolvedValue(requiringConfig);
     mocks.viewer = adultViewer;

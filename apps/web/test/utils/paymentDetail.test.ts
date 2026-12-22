@@ -26,6 +26,9 @@ describe('paymentDetailText', () => {
     expect(paymentDetailText('Unpaid for 7 days.', t)).toBe(
       'payments.details.unpaidFor {"days":"7"}',
     );
+    expect(paymentDetailText('Paid until 2026-10-01.', t)).toBe(
+      'payments.details.paidUntil {"until":"2026-10-01"}',
+    );
     expect(paymentDetailText('Unmatched payment.succeeded', t)).toBe(
       'payments.details.unmatched {"type":"payment.succeeded"}',
     );

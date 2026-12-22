@@ -332,6 +332,26 @@ describe('showcase failure pages', () => {
     await unmount();
   });
 
+  it('offers sign-in from the error page and closes the dialog without leaving it', async () => {
+    mocks.fetchStory.mockRejectedValue(new Error('Not found.'));
+    const { container, unmount } = await renderAt('/story/story-1');
+    await flush();
+
+    const signIn = Array.from(
+      container.querySelector('.story-page')!.querySelectorAll('button'),
+    ).find((button) => button.textContent === 'Sign in')!;
+    await click(signIn);
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+
+    const cancel = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Cancel',
+    )!;
+    await click(cancel);
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.querySelector('.error-text')?.textContent).toBe('Not found.');
+    await unmount();
+  });
+
   it('reports a download failure on the story page', async () => {
     mocks.fetchDownloadUrl.mockRejectedValue(new Error('Link expired.'));
     const { container, unmount } = await renderAt('/story/story-1');
@@ -429,6 +449,21 @@ describe('story manuscript download', () => {
     await flush();
 
     expect(container.querySelector('.error-text')?.textContent).toBe('Link expired.');
+    await unmount();
+  });
+
+  it('falls back to its own message when a manuscript failure carries none', async () => {
+    mocks.fetchStory.mockResolvedValue(withManuscripts);
+    mocks.fetchManuscriptDownloadUrl.mockRejectedValue(undefined);
+    const { container, unmount } = await renderAt('/story/story-1');
+    await flush();
+
+    await click(container.querySelector('.version.newest .manuscript-button')!);
+    await flush();
+
+    expect(container.querySelector('.error-text')?.textContent).toBe(
+      'Could not start the download.',
+    );
     await unmount();
   });
 });

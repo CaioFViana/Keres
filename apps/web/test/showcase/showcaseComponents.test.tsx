@@ -38,7 +38,9 @@ describe('showcase header theme toggle', () => {
     const view = await renderToggle();
     await flush();
 
-    expect(view.container.querySelector('.theme-toggle')?.textContent).toContain(glyph);
+    expect(view.container.querySelector('[data-testid="theme-toggle"]')?.textContent).toContain(
+      glyph,
+    );
     await view.unmount();
   });
 
@@ -46,11 +48,52 @@ describe('showcase header theme toggle', () => {
     const view = await renderToggle();
     await flush();
 
-    await click(view.container.querySelector('.theme-toggle')!);
+    await click(view.container.querySelector('[data-testid="theme-toggle"]')!);
     await flush();
 
     expect(localStorage.getItem(SHOWCASE_THEME_KEY)).toBe('light');
-    expect(view.container.querySelector('.theme-toggle')?.textContent).toContain('☀️');
+    expect(view.container.querySelector('[data-testid="theme-toggle"]')?.textContent).toContain(
+      '☀️',
+    );
+    await view.unmount();
+  });
+
+  it('folds the navigation behind the menu entry on small screens', async () => {
+    const view = await renderToggle();
+    await flush();
+
+    const toggle = view.container.querySelector('[data-testid="nav-toggle"]')!;
+    const nav = view.container.querySelector('#site-nav-links')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(nav.classList.contains('is-open')).toBe(false);
+
+    await click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(nav.classList.contains('is-open')).toBe(true);
+
+    const news = [...nav.querySelectorAll('a')].find(
+      (link) => link.getAttribute('href') === '/news',
+    );
+    await click(news!);
+    expect(nav.classList.contains('is-open')).toBe(false);
+    await view.unmount();
+  });
+
+  it('closes the language modal from the backdrop, but not from inside it', async () => {
+    const view = await renderToggle();
+    await flush();
+    const dialog = () => view.container.querySelector('[role="dialog"]');
+
+    await click(view.container.querySelector('[data-testid="language-button"]')!);
+    expect(dialog()).not.toBeNull();
+
+    // Inside the card: stays open.
+    await click(view.container.querySelector('.language-modal')!);
+    expect(dialog()).not.toBeNull();
+
+    // On the backdrop: closes.
+    await click(view.container.querySelector('.language-modal-backdrop')!);
+    expect(dialog()).toBeNull();
     await view.unmount();
   });
 });

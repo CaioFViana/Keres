@@ -4,7 +4,7 @@ import type { ShowcaseStoryCard } from '@keres/shared';
 import i18n, { ADMIN_LANGUAGE_KEY, SHOWCASE_LANGUAGE_KEY } from '@/i18n';
 import { LanguageSelect } from '@/i18n/LanguageSelect';
 import { ShowcaseApp } from '@/showcase/App';
-import { changeInput, flush, render } from '@test/helpers/react';
+import { changeInput, click, flush, render } from '@test/helpers/react';
 
 const mocks = vi.hoisted(() => ({
   fetchStories: vi.fn(),
@@ -124,7 +124,13 @@ describe('the showcase in Portuguese', () => {
     await flush();
     expect(container.textContent).toContain('Published stories');
 
-    await changeInput(container.querySelector('.language-select')!, 'pt');
+    // The globe button opens the language modal; the option picks Portuguese.
+    await click(container.querySelector('[data-testid="language-button"]')!);
+    await flush();
+    const portuguese = Array.from(container.querySelectorAll('.language-option')).find((option) =>
+      option.textContent?.includes('Português'),
+    );
+    await click(portuguese!);
     await flush();
 
     const text = container.textContent ?? '';
@@ -144,7 +150,12 @@ describe('the showcase in Portuguese', () => {
     await flush();
     expect(container.querySelector('.badge')?.textContent).toBe('Branching');
 
-    await changeInput(container.querySelector('.language-select')!, 'pt');
+    await click(container.querySelector('[data-testid="language-button"]')!);
+    await flush();
+    const portuguese = Array.from(container.querySelectorAll('.language-option')).find((option) =>
+      option.textContent?.includes('Português'),
+    );
+    await click(portuguese!);
     await flush();
 
     expect(container.querySelector('.badge')?.textContent).toBe('Ramificada');

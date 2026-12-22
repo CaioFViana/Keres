@@ -4,6 +4,7 @@ import {
   ShowcaseSettingsApiService,
   type ShowcaseSettings,
 } from '@/api/ShowcaseSettingsApiService';
+import { Checkbox } from '@/components/Checkbox';
 import { PALETTE_NAMES, paletteLabel } from '@/theme/theme';
 
 /**
@@ -120,39 +121,29 @@ export function ShowcaseSettingsCard() {
 
       {settings && (
         <>
-          <label className="checkbox-label switch">
-            <input
-              type="checkbox"
-              checked={toggles.isShowcaseEnabled}
-              disabled={saving}
-              onChange={(e) =>
-                setToggles((prev) => ({ ...prev, isShowcaseEnabled: e.target.checked }))
-              }
-            />
+          <Checkbox
+            checked={toggles.isShowcaseEnabled}
+            disabled={saving}
+            onChange={(checked) => setToggles((prev) => ({ ...prev, isShowcaseEnabled: checked }))}
+          >
             {t('showcaseSettings.enabled')}
-          </label>
-          <label className="checkbox-label switch">
-            <input
-              type="checkbox"
-              checked={toggles.isHostedClientEnabled}
-              disabled={saving}
-              onChange={(e) =>
-                setToggles((prev) => ({ ...prev, isHostedClientEnabled: e.target.checked }))
-              }
-            />
+          </Checkbox>
+          <Checkbox
+            checked={toggles.isHostedClientEnabled}
+            disabled={saving}
+            onChange={(checked) =>
+              setToggles((prev) => ({ ...prev, isHostedClientEnabled: checked }))
+            }
+          >
             {t('showcaseSettings.hostedClientEnabled')}
-          </label>
-          <label className="checkbox-label switch">
-            <input
-              type="checkbox"
-              checked={toggles.isLandingEnabled}
-              disabled={saving}
-              onChange={(e) =>
-                setToggles((prev) => ({ ...prev, isLandingEnabled: e.target.checked }))
-              }
-            />
+          </Checkbox>
+          <Checkbox
+            checked={toggles.isLandingEnabled}
+            disabled={saving}
+            onChange={(checked) => setToggles((prev) => ({ ...prev, isLandingEnabled: checked }))}
+          >
             {t('showcaseSettings.landingEnabled')}
-          </label>
+          </Checkbox>
 
           <h3>{t('showcaseSettings.branding')}</h3>
           <label>

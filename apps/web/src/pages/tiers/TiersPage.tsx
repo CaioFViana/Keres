@@ -5,6 +5,7 @@ import type { Tier, TierCreateInput } from '@keres/shared';
 import { yearlyDiscountPercent } from '@keres/shared/utils/tierPricing';
 import { RegistrationSettingsApiService } from '@/api/RegistrationSettingsApiService';
 import { TierApiService } from '@/api/TierApiService';
+import { Checkbox } from '@/components/Checkbox';
 import { Modal } from '@/components/Modal';
 import { StorageLimitInput } from './components/StorageLimitInput';
 import { formatStorage } from '@/utils/storageUnits';
@@ -283,14 +284,12 @@ export function TiersPage() {
                 required
               />
             </label>
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.isDefault}
-                onChange={(e) => setForm((f) => ({ ...f, isDefault: e.target.checked }))}
-              />
+            <Checkbox
+              checked={form.isDefault}
+              onChange={(checked) => setForm((f) => ({ ...f, isDefault: checked }))}
+            >
               {t('tiers.isDefault')}
-            </label>
+            </Checkbox>
             <p className="hint" data-testid="default-note">
               {t('tiers.defaultNote')}
             </p>
@@ -335,34 +334,28 @@ export function TiersPage() {
               onChange={(bytes) => setForm((f) => ({ ...f, maxNewsStorageBytesTotal: bytes }))}
             />
 
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.isPublicForSale ?? false}
-                onChange={(e) => setForm((f) => ({ ...f, isPublicForSale: e.target.checked }))}
-              />
+            <Checkbox
+              checked={form.isPublicForSale ?? false}
+              onChange={(checked) => setForm((f) => ({ ...f, isPublicForSale: checked }))}
+            >
               {t('tiers.forSale')}
-            </label>
+            </Checkbox>
             {priceInput(t('tiers.priceMonthly'), 'priceMonthlyCents')}
             {priceInput(t('tiers.priceYearly'), 'priceYearlyCents')}
             {productInput(t('tiers.playMonthlyProduct'), 'playMonthlyProductId')}
             {productInput(t('tiers.playYearlyProduct'), 'playYearlyProductId')}
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.webMonthlyEnabled ?? true}
-                onChange={(e) => setForm((f) => ({ ...f, webMonthlyEnabled: e.target.checked }))}
-              />
+            <Checkbox
+              checked={form.webMonthlyEnabled ?? true}
+              onChange={(checked) => setForm((f) => ({ ...f, webMonthlyEnabled: checked }))}
+            >
               {t('tiers.webMonthly')} <span className="hint">{t('tiers.webHint')}</span>
-            </label>
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.webYearlyEnabled ?? true}
-                onChange={(e) => setForm((f) => ({ ...f, webYearlyEnabled: e.target.checked }))}
-              />
+            </Checkbox>
+            <Checkbox
+              checked={form.webYearlyEnabled ?? true}
+              onChange={(checked) => setForm((f) => ({ ...f, webYearlyEnabled: checked }))}
+            >
               {t('tiers.webYearly')} <span className="hint">{t('tiers.webHint')}</span>
-            </label>
+            </Checkbox>
             {discount !== null && (
               <p className="hint">{t('tiers.yearlyDiscount', { percent: discount })}</p>
             )}

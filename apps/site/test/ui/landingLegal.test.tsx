@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import siteEn from '../../src/i18n/locales/site.en.json';
 import sitePt from '../../src/i18n/locales/site.pt.json';
-import { changeInput, click } from '../helpers/react';
+import { click } from '../helpers/react';
 
 const fetchMock = vi.fn();
 
@@ -211,19 +211,24 @@ describe('the legal pages of the landing', () => {
     const { container, unmount } = await renderAt('/terms');
     expect(titles(container)).toEqual(['Your account', 'Our rights']);
 
-    const select = container.querySelector<HTMLSelectElement>('.language-select')!;
+    const pickLanguage = async (label: string) => {
+      await click(container.querySelector('[data-testid="language-button"]')!);
+      const option = [...container.querySelectorAll('.language-option')].find((candidate) =>
+        candidate.textContent?.includes(label),
+      );
+      await click(option!);
+      await flush();
+      await flush();
+    };
+
     try {
-      await changeInput(select, 'pt');
-      await flush();
-      await flush();
+      await pickLanguage('Português');
 
       expect(container.querySelector('h1')?.textContent).toBe(sitePt.legal.tabs.terms);
       expect(titles(container)).toEqual(['Sua conta']);
       expect(container.querySelector('.legal-body')?.textContent).toContain('Seja gentil.');
     } finally {
-      await changeInput(select, 'en');
-      await flush();
-      await flush();
+      await pickLanguage('English');
       await unmount();
     }
   });

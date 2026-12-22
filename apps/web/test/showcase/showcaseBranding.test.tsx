@@ -175,7 +175,7 @@ describe('showcase branding', () => {
     await flush();
     expect(cssVar('--color-primary')).toBe(themes.twilight.lightColors.primary);
 
-    const toggle = view.container.querySelector('.theme-toggle')!;
+    const toggle = view.container.querySelector('[data-testid="theme-toggle"]')!;
     await click(toggle); // system -> light
     await click(toggle); // light -> dark
     await flush();
@@ -259,23 +259,20 @@ describe('showcase branding', () => {
     await view.unmount();
   });
 
-  it('offers the way back to the landing page only when the server has one', async () => {
-    mocks.fetchConfig.mockResolvedValue({ ...brandedConfig, landingEnabled: true });
-    const withLanding = await renderAt('/');
-    await flush();
-    await flush();
-    const back = withLanding.container.querySelector('.site-nav [data-testid="nav-landing"]');
-    expect(back?.getAttribute('href')).toBe('/');
-    expect(back?.textContent).toBe('Home');
-    await withLanding.unmount();
-
-    for (const config of [{ ...brandedConfig, landingEnabled: false }, brandedConfig]) {
+  it('never offers a way back to the landing page in the showcase header', async () => {
+    // Whoever is browsing the showcase is not shopping for the product: no Home tab, whatever
+    // the server configured for its landing page.
+    for (const config of [
+      { ...brandedConfig, landingEnabled: true },
+      { ...brandedConfig, landingEnabled: false },
+      brandedConfig,
+    ]) {
       mocks.fetchConfig.mockResolvedValue(config);
-      const without = await renderAt('/');
+      const view = await renderAt('/');
       await flush();
       await flush();
-      expect(without.container.querySelector('[data-testid="nav-landing"]')).toBeNull();
-      await without.unmount();
+      expect(view.container.querySelector('[data-testid="nav-landing"]')).toBeNull();
+      await view.unmount();
     }
   });
 });

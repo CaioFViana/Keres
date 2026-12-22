@@ -222,6 +222,9 @@ const ShowcaseAuthorScreen = () => {
       <Text style={styles.sectionTitle} accessibilityRole="header">
         {t('showcase_author_stories')}
       </Text>
+      {page.stories.length === 0 ? (
+        <Text style={{ color: colors.textSecondary }}>{t('showcase_author_stories_empty')}</Text>
+      ) : null}
       {page.stories.map((story) => (
         <ShowcaseStoryRow
           key={story.storyId}

@@ -9,7 +9,7 @@ import sitePt from '../../src/i18n/locales/site.pt.json';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SITE_THEME_KEY } from '../../src/theme/theme';
 import { useSiteTheme } from '../../src/theme/SiteThemeProvider';
-import { changeInput, click, render } from '../helpers/react';
+import { click, render } from '../helpers/react';
 
 afterEach(async () => {
   localStorage.removeItem(SITE_LANGUAGE_KEY);
@@ -75,10 +75,12 @@ describe('landing page', () => {
 
   it('switches the whole page to Portuguese', async () => {
     const { container, unmount } = await render(<SiteApp />);
-    const select = container.querySelector('select');
-    expect(select).toBeTruthy();
 
-    await changeInput(select!, 'pt');
+    await click(container.querySelector('[data-testid="language-button"]')!);
+    const option = [...container.querySelectorAll('.language-option')].find((candidate) =>
+      candidate.textContent?.includes('Português'),
+    );
+    await click(option!);
 
     expect(container.textContent).toContain(sitePt.hero.title);
     expect(document.title).toBe(sitePt.meta.title);
@@ -90,9 +92,7 @@ describe('landing page', () => {
 
   it('cycles the theme preference', async () => {
     const { container, unmount } = await render(<SiteApp />);
-    const toggle = [...container.querySelectorAll('button')].find((button) =>
-      button.classList.contains('theme-toggle'),
-    );
+    const toggle = container.querySelector('[data-testid="theme-toggle"]');
     expect(toggle).toBeTruthy();
 
     await click(toggle!);
@@ -106,11 +106,14 @@ describe('landing page', () => {
     await unmount();
   });
 
-  it('treats an unknown i18n language as English in the selector', async () => {
+  it('treats an unknown i18n language as English in the language menu', async () => {
     await i18n.changeLanguage('fr');
     const { container, unmount } = await render(<SiteApp />);
-    const select = container.querySelector('select');
-    expect(select?.value).toBe('en');
+    await click(container.querySelector('[data-testid="language-button"]')!);
+    const current = [...container.querySelectorAll('.language-option')].find(
+      (option) => option.getAttribute('aria-current') === 'true',
+    );
+    expect(current?.textContent).toContain('English');
     await unmount();
   });
 

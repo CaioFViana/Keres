@@ -104,16 +104,6 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
             <span className="post-author-name">{post.author.username}</span>
             <span className="post-author-tag">#{post.author.tag}</span>
           </Link>
-          {kind === 'user' && favorites.available && (
-            <FavoriteStar
-              favorited={favorites.isPostFavorite(post.id)}
-              label={t(
-                favorites.isPostFavorite(post.id) ? 'post.unfavoritePost' : 'post.favoritePost',
-                { title: post.title },
-              )}
-              onToggle={() => void favorites.togglePost({ postId: post.id, title: post.title })}
-            />
-          )}
           <span className="post-meta-right">
             {post.isNsfw && <span className="badge badge-adult">+18</span>}
             {post.isEdited && (
@@ -121,7 +111,20 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
                 {t('post.editedOn', { date: formatDate(post.updatedAt, i18n.language) })}
               </span>
             )}
-            <span className="muted">{formatDate(post.publishedAt, i18n.language)}</span>
+            {/* After the date, in one unbreakable unit, exactly like the listing card. */}
+            <span className="post-date-star">
+              <span className="muted">{formatDate(post.publishedAt, i18n.language)}</span>
+              {kind === 'user' && favorites.available && (
+                <FavoriteStar
+                  favorited={favorites.isPostFavorite(post.id)}
+                  label={t(
+                    favorites.isPostFavorite(post.id) ? 'post.unfavoritePost' : 'post.favoritePost',
+                    { title: post.title },
+                  )}
+                  onToggle={() => void favorites.togglePost({ postId: post.id, title: post.title })}
+                />
+              )}
+            </span>
           </span>
         </div>
 

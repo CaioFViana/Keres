@@ -165,7 +165,7 @@ describe('showcase header sign-in', () => {
       </MemoryRouter>,
     );
 
-  const header = (root: HTMLElement) => root.querySelector('.site-nav') as HTMLElement;
+  const header = (root: HTMLElement) => root.querySelector('.site-header') as HTMLElement;
   const buttonNamed = (root: HTMLElement, text: string) =>
     Array.from(root.querySelectorAll('button')).find((button) => button.textContent === text)!;
 
@@ -205,8 +205,10 @@ describe('showcase header sign-in', () => {
 
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).username).toBe('ana');
     expect(view.container.querySelector('[role="dialog"]')).toBeNull();
-    expect(header(view.container).textContent).toContain('ana');
-    expect(view.container.querySelector('.auth-name')?.getAttribute('title')).toBe('@ana#1');
+    // Signed in shows as the avatar to the viewer's own author page, not as a name.
+    const avatar = view.container.querySelector('.auth-avatar-link');
+    expect(avatar?.getAttribute('href')).toBe('/author/ana');
+    expect(avatar?.getAttribute('title')).toBe('ana');
 
     await click(buttonNamed(header(view.container), 'Sign out'));
     await flush();
@@ -238,13 +240,16 @@ describe('showcase header sign-in', () => {
     await view.unmount();
   });
 
-  it('restores a session of this tab, marking an account that is not age-verified', async () => {
+  it('restores a session of this tab, with the avatar linking to the author page', async () => {
     sessionStorage.setItem('keres_showcase_session', 'abc');
     fetchMock.mockResolvedValueOnce(json({ ...viewer, isAdultVerified: false, showNsfw: false }));
     const view = await renderHeader();
     await flush();
 
-    expect(view.container.querySelector('.auth-name')?.textContent).toContain('not verified');
+    // No name-and-standing text in the header: just the avatar, to the viewer's own page.
+    const avatar = view.container.querySelector('.auth-avatar-link');
+    expect(avatar?.getAttribute('href')).toBe('/author/ana');
+    expect(view.container.textContent).not.toContain('not verified');
     await view.unmount();
   });
 

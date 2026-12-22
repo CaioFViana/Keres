@@ -42,58 +42,9 @@
   white-space: nowrap;
 }
 
-/* A checkbox that reads as a switch. The input stays a real checkbox, so keyboard,
-   screen-reader and form behaviour do not change - only the paint does. */
-.switch {
-  position: relative;
-  padding-left: 2.75rem;
-  min-height: 1.5rem;
-  cursor: pointer;
-}
-
-.switch input[type="checkbox"] {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 2.25rem;
-  height: 1.25rem;
-  margin: 0;
-  transform: translateY(-50%);
-  appearance: none;
-  padding: 0;
-  border-radius: 999px;
-  background: var(--color-border);
-  cursor: pointer;
-}
-
-.switch input[type="checkbox"]:checked {
-  background: var(--color-primary);
-}
-
-.switch input[type="checkbox"]::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: calc(1.25rem - 4px);
-  height: calc(1.25rem - 4px);
-  border-radius: 50%;
-  background: var(--color-surface);
-  box-shadow: 0 1px 2px var(--color-shadow);
-}
-
-.switch input[type="checkbox"]:checked::after {
-  left: calc(100% - 1.25rem + 2px);
-}
-
-.switch input[type="checkbox"]:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.switch:has(input[type="checkbox"]:disabled) {
-  cursor: default;
-}
+/* The checkbox switch used to live here as `.switch`; it is now the Checkbox component
+   (src/components/Checkbox.tsx + checkbox.css), whose styles travel into every bundle -
+   the showcase included, which loads none of these admin stylesheets. */
 
 /* A visible choice between a few options, e.g. the theme preference. */
 .segmented-field {

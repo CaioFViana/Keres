@@ -10,6 +10,7 @@ import type {
 } from '@keres/shared';
 import { StorySearchSelect } from './StorySearchSelect';
 import { NewsPostsApiService } from '@/api/NewsPostsApiService';
+import { Checkbox } from '@/components/Checkbox';
 import { Modal } from '@/components/Modal';
 import { Pagination } from '@/components/Pagination';
 
@@ -271,17 +272,15 @@ export function NewsPage() {
             }}
           />
         </label>
-        <label className="checkbox-label switch">
-          <input
-            type="checkbox"
-            checked={includeDeleted}
-            onChange={(event) => {
-              setIncludeDeleted(event.target.checked);
-              setPage(1);
-            }}
-          />
+        <Checkbox
+          checked={includeDeleted}
+          onChange={(checked) => {
+            setIncludeDeleted(checked);
+            setPage(1);
+          }}
+        >
           {t('news.includeDeleted')}
-        </label>
+        </Checkbox>
         <button type="submit">{t('news.apply')}</button>
       </form>
 
@@ -433,16 +432,12 @@ export function NewsPage() {
                 }
               />
             </label>
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.isNsfw}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, isNsfw: event.target.checked }))
-                }
-              />
+            <Checkbox
+              checked={form.isNsfw}
+              onChange={(checked) => setForm((current) => ({ ...current, isNsfw: checked }))}
+            >
               {t('news.fieldNsfw')}
-            </label>
+            </Checkbox>
             <p className="hint">{t('news.fieldNsfwHint')}</p>
 
             <fieldset className="news-images">

@@ -1,0 +1,64 @@
+/* The switch every Checkbox draws: the track is the input itself (appearance none, the knob its
+   ::after), so the DOM keeps a real checkbox and only the paint is custom. Scoped to the
+   component's own class, so it draws identically in the admin bundle and the showcase bundle. */
+.kerk-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 2.75rem;
+  min-height: 1.5rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.kerk-checkbox-input {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2.25rem;
+  height: 1.25rem;
+  margin: 0;
+  transform: translateY(-50%);
+  appearance: none;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--color-border);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.kerk-checkbox-input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.25rem - 4px);
+  height: calc(1.25rem - 4px);
+  border-radius: 50%;
+  background: var(--color-surface, #fff);
+  box-shadow: 0 1px 2px var(--color-shadow, rgba(0, 0, 0, 0.25));
+  transition: left 0.15s ease;
+}
+
+.kerk-checkbox-input:checked {
+  background: var(--color-primary);
+}
+
+.kerk-checkbox-input:checked::after {
+  left: calc(100% - 1.25rem + 2px);
+}
+
+.kerk-checkbox-input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.kerk-checkbox-input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.kerk-checkbox:has(.kerk-checkbox-input:disabled) {
+  cursor: default;
+}

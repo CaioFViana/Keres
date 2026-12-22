@@ -154,6 +154,16 @@ describe('the author page', () => {
     await unmount();
   });
 
+  it('says so when the author has no stories and nothing posted yet', async () => {
+    mocks.fetchAuthor.mockResolvedValue({ ...page, stories: [] });
+    // fetchAuthorPosts defaults to an empty page in beforeEach.
+    const { container, unmount } = await renderAt('/author/ana');
+
+    expect(container.textContent).toContain('No stories here yet.');
+    expect(container.textContent).toContain('Nothing posted here yet.');
+    await unmount();
+  });
+
   it('reads the biography as text, never as markup', async () => {
     mocks.fetchAuthor.mockResolvedValue({
       ...page,

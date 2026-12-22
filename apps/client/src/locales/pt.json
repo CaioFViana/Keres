@@ -2884,6 +2884,7 @@
   "showcase_author_links": "Em outros lugares",
   "showcase_author_not_found": "Este autor não tem nada em exibição, ou não existe.",
   "showcase_author_stories": "Histórias",
+  "showcase_author_stories_empty": "Nenhuma história por aqui ainda.",
   "showcase_author_title": "Autor",
   "showcase_author_unreachable": "Não foi possível alcançar o servidor. Confira a conexão e tente de novo.",
   "showcase_document_failed": "Não foi possível carregar o documento. Confira a conexão e tente de novo.",

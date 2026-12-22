@@ -95,28 +95,38 @@ export function AuthorPage() {
         <Link to="/authors" className="back-link">
           {t('author.back')}
         </Link>
-        <OwnerAvatar owner={owner} size={72} />
-        <h1 className="hero-title" data-thread-knot data-thread-tint={vars?.['--story-primary']}>
-          {owner.username}
-        </h1>
-        <p className="muted">
-          #{owner.tag} · {storyCountLabel(t, stories.length)}
-        </p>
-        {favorites.available && viewer?.username.toLowerCase() !== owner.username.toLowerCase() && (
-          <FavoriteStar
-            large
-            favorited={favorites.isAuthorFavorite(owner.username)}
-            label={t(
-              favorites.isAuthorFavorite(owner.username)
-                ? 'post.unfavoriteAuthor'
-                : 'post.favoriteAuthor',
-              { name: owner.username },
+        {/* Avatar, name and handle in one row, the star at its right end - the app's profile row. */}
+        <div className="author-head-main">
+          <OwnerAvatar owner={owner} size={56} />
+          <div className="author-head-text">
+            <h1
+              className="hero-title"
+              data-thread-knot
+              data-thread-tint={vars?.['--story-primary']}
+            >
+              {owner.username}
+            </h1>
+            <p className="muted">
+              #{owner.tag} · {storyCountLabel(t, stories.length)}
+            </p>
+          </div>
+          {favorites.available &&
+            viewer?.username.toLowerCase() !== owner.username.toLowerCase() && (
+              <FavoriteStar
+                large
+                favorited={favorites.isAuthorFavorite(owner.username)}
+                label={t(
+                  favorites.isAuthorFavorite(owner.username)
+                    ? 'post.unfavoriteAuthor'
+                    : 'post.favoriteAuthor',
+                  { name: owner.username },
+                )}
+                onToggle={() =>
+                  void favorites.toggleAuthor({ username: owner.username, tag: owner.tag })
+                }
+              />
             )}
-            onToggle={() =>
-              void favorites.toggleAuthor({ username: owner.username, tag: owner.tag })
-            }
-          />
-        )}
+        </div>
         {biography && <p className="author-biography">{biography}</p>}
       </section>
 
@@ -151,17 +161,21 @@ export function AuthorPage() {
         <h2 data-thread-knot data-thread-tint={vars?.['--story-primary']}>
           {t('author.storiesTitle')}
         </h2>
-        <div className="entry-list">
-          {stories.map((story) => (
-            <StoryCard key={story.storyId} story={story} />
-          ))}
-        </div>
+        {stories.length === 0 && <p className="empty">{t('author.storiesEmpty')}</p>}
+        {stories.length > 0 && (
+          <div className="entry-list">
+            {stories.map((story) => (
+              <StoryCard key={story.storyId} story={story} />
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="author-stories thread-col">
         <h2 data-thread-knot data-thread-tint={vars?.['--story-primary']}>
           {t('author.postsTitle')}
         </h2>
+        {!posts && !postsError && <p className="muted">{t('post.loading')}</p>}
         {postsError && <p className="error-text">{postsError}</p>}
         {posts && posts.length === 0 && <p className="empty">{t('author.postsEmpty')}</p>}
         {posts && posts.length > 0 && (

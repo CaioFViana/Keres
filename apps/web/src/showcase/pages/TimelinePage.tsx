@@ -13,6 +13,7 @@ import {
   type TimelineFilter,
 } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { Checkbox } from '@/components/Checkbox';
 import { PostCard } from '@/showcase/components/PostCard';
 import { SearchInput } from '@/showcase/components/SearchInput';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
@@ -141,15 +142,14 @@ export function TimelinePage() {
       <section className="stories thread-col">
         <div className="timeline-filters">
           {favorites.available && (
-            <label className="timeline-favorites-toggle">
-              <input
-                type="checkbox"
-                checked={onlyFavorites}
-                onChange={(event) => setOnlyFavorites(event.target.checked)}
-                data-testid="timeline-favorites-only"
-              />
+            <Checkbox
+              className="timeline-favorites-toggle"
+              checked={onlyFavorites}
+              onChange={setOnlyFavorites}
+              testId="timeline-favorites-only"
+            >
               {t('timeline.favoritesOnly')}
-            </label>
+            </Checkbox>
           )}
 
           <div className="timeline-picker">

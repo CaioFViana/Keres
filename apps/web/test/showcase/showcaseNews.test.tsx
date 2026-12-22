@@ -397,6 +397,15 @@ describe('showcase Timeline feed', () => {
     expect(mocks.setTimelineFavoriteAuthor).not.toHaveBeenCalled();
     expect(mocks.setTimelineFavoriteStory).not.toHaveBeenCalled();
 
+    // The star sits right after the date, in one unbreakable unit, like the app.
+    const dateStar = postStar.closest('.post-date-star');
+    expect(dateStar).not.toBeNull();
+    const dateEl = dateStar!.querySelector('.muted');
+    expect(dateEl?.textContent?.trim()).toBeTruthy();
+    expect(
+      dateEl!.compareDocumentPosition(postStar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
     await click(postStar);
     await flush();
     expect(mocks.setTimelineFavoritePost).toHaveBeenCalledWith('post-1', true);
@@ -920,6 +929,15 @@ describe('showcase post detail', () => {
     expect(postStar.getAttribute('aria-label')).toContain('Favorite post');
     expect(mocks.setTimelineFavoriteAuthor).not.toHaveBeenCalled();
     expect(mocks.setTimelineFavoriteStory).not.toHaveBeenCalled();
+
+    // Beside the date, not beside the writer - the same unit as the listing card.
+    const dateStar = postStar.closest('.post-date-star');
+    expect(dateStar).not.toBeNull();
+    const dateEl = dateStar!.querySelector('.muted');
+    expect(dateEl?.textContent?.trim()).toBeTruthy();
+    expect(
+      dateEl!.compareDocumentPosition(postStar) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     await click(postStar);
     await flush();

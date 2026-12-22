@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { authorPath } from '@/showcase/format';
+import { OwnerAvatar } from './OwnerAvatar';
 
 /**
  * The showcase's own sign-in: username + password in a small dialog, for unlocking the
@@ -90,12 +93,27 @@ export function AuthButton({ onSignIn }: { onSignIn: () => void }) {
       </button>
     );
   }
+  // Just the avatar, linking to the viewer's own author page - no name, no standing suffix.
   return (
     <span className="auth-state">
-      <span className="auth-name" title={viewer ? `@${viewer.tag}` : undefined}>
-        {viewer?.username}
-        {viewer && !viewer.isAdultVerified && ` (${t('auth.unverified')})`}
-      </span>{' '}
+      {viewer && (
+        <Link
+          to={authorPath(viewer.username)}
+          className="auth-avatar-link"
+          title={viewer.username}
+          aria-label={viewer.username}
+        >
+          <OwnerAvatar
+            owner={{
+              username: viewer.username,
+              tag: viewer.tag,
+              avatarColor: viewer.avatarColor ?? null,
+              avatarIcon: viewer.avatarIcon ?? null,
+            }}
+            size={28}
+          />
+        </Link>
+      )}{' '}
       <button type="button" className="button-secondary" onClick={() => void logout()}>
         {t('auth.signOut')}
       </button>

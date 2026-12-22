@@ -121,17 +121,20 @@ export function PostCard({
           <span className="post-meta-right">
             {post.isNsfw && <span className="badge badge-adult">+18</span>}
             {post.isEdited && <span className="muted">{t('post.edited')}</span>}
-            <span className="muted">{date}</span>
-            {/* After the date, so the star sits in the same place on every card. */}
-            {onTogglePostFavorite && (
-              <FavoriteStar
-                favorited={postFavorite === true}
-                label={t(postFavorite ? 'post.unfavoritePost' : 'post.favoritePost', {
-                  title: post.title,
-                })}
-                onToggle={onTogglePostFavorite}
-              />
-            )}
+            {/* Date and star are one unbreakable unit, star right after the date, so the star
+                sits in the same place on every card and never wraps away from the date. */}
+            <span className="post-date-star">
+              <span className="muted">{date}</span>
+              {onTogglePostFavorite && (
+                <FavoriteStar
+                  favorited={postFavorite === true}
+                  label={t(postFavorite ? 'post.unfavoritePost' : 'post.favoritePost', {
+                    title: post.title,
+                  })}
+                  onToggle={onTogglePostFavorite}
+                />
+              )}
+            </span>
           </span>
         </div>
         <h3 className="entry-title">

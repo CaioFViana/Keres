@@ -52,7 +52,7 @@ section {
 }
 
 /* A switch keeps its row layout inside a toolbar instead of stacking like other labels. */
-.toolbar .checkbox-label.switch {
+.toolbar .kerk-checkbox {
   flex-direction: row;
   padding-bottom: 0.2rem;
 }

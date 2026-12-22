@@ -16,6 +16,9 @@ export interface ShowcaseViewer {
   userId: string;
   username: string;
   tag: string;
+  /** The picked avatar, when the server sends it; the header avatar falls back to the seed colour. */
+  avatarColor?: string | null;
+  avatarIcon?: string | null;
   /** Age-verified by an administrator (see the server's docs/compliance/age_verification.md). */
   isAdultVerified: boolean;
   /** The account's own choice to see adults-only stories here. Counts only while `isAdultVerified` holds. */

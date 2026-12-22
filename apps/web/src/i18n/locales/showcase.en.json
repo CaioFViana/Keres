@@ -30,6 +30,7 @@
     "storiesTitle": "Stories",
     "postsTitle": "Posts",
     "postsEmpty": "Nothing posted here yet.",
+    "storiesEmpty": "No stories here yet.",
     "storyCount_one": "{{count}} story",
     "storyCount_other": "{{count}} stories"
   },
@@ -97,6 +98,7 @@
   },
   "nav": {
     "home": "Home",
+    "menu": "Menu",
     "stories": "Stories",
     "about": "About",
     "packs": "Packs",

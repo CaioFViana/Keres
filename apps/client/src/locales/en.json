@@ -2884,6 +2884,7 @@
   "showcase_author_links": "Elsewhere",
   "showcase_author_not_found": "This author has nothing on show, or does not exist.",
   "showcase_author_stories": "Stories",
+  "showcase_author_stories_empty": "No stories here yet.",
   "showcase_author_title": "Author",
   "showcase_author_unreachable": "Could not reach the server. Check your connection and try again.",
   "showcase_document_failed": "Could not load the document. Check your connection and try again.",

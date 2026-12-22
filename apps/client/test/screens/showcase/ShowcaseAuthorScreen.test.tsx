@@ -155,6 +155,16 @@ describe('ShowcaseAuthorScreen', () => {
     expect(view.queryByTestId('showcase-guest-banner')).toBeNull();
   });
 
+  it('says so when the author has no stories and nothing posted yet', async () => {
+    mockGetAuthor.mockResolvedValue(page({ stories: [] }));
+    // mockListAuthorPosts defaults to an empty page in beforeEach.
+    const view = await render(<ShowcaseAuthorScreen />);
+
+    await waitFor(() => expect(view.getByText('ana')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('showcase_author_stories_empty')).toBeTruthy());
+    expect(view.getByText('news_author_posts_empty')).toBeTruthy();
+  });
+
   it('lists the author’s timeline posts below their stories and opens one', async () => {
     mockListAuthorPosts.mockResolvedValue({
       items: [

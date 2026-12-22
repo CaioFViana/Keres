@@ -6,8 +6,13 @@ import { LEGAL_PAGES, legalPath } from '../content/legalPages';
 import { GITHUB_README_URL, GITHUB_REPO_URL, HOSTED_SHOWCASE_URL } from '../content/links';
 import { useShowcaseAvailable } from './ShowcaseAvailability';
 import { isLandingBuild } from '../variant';
-import { LanguageSelect } from '../i18n/LanguageSelect';
-import { SITE_LANGUAGE_KEY } from '../i18n';
+import {
+  LANGUAGE_LABELS,
+  SITE_LANGUAGE_KEY,
+  SUPPORTED_LANGUAGES,
+  storeLanguage,
+  type SupportedLanguage,
+} from '../i18n';
 import { useSiteTheme } from '../theme/SiteThemeProvider';
 
 function KeresMark({ size = 28 }: { size?: number }) {
@@ -22,12 +27,76 @@ function ThemeToggle() {
   const label = t(`theme.${preference}`);
 
   return (
-    <button type="button" className="theme-toggle" onClick={cyclePreference} title={label}>
+    <button
+      type="button"
+      className="theme-toggle"
+      data-testid="theme-toggle"
+      onClick={cyclePreference}
+      title={label}
+      aria-label={label}
+    >
       <span aria-hidden="true">
         {preference === 'dark' ? '🌙' : preference === 'light' ? '☀️' : '🖥️'}
       </span>
-      <span className="theme-toggle-text">{label}</span>
     </button>
+  );
+}
+
+/**
+ * The language choice as the showcase presents it: one globe button in the header, and the
+ * languages in a small modal - instead of a native select taking a pill's worth of header.
+ */
+function LanguageButton() {
+  const { i18n, t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const current = (SUPPORTED_LANGUAGES as readonly string[]).includes(i18n.language)
+    ? (i18n.language as SupportedLanguage)
+    : 'en';
+  const label = t('language.label');
+
+  const pick = (language: SupportedLanguage) => {
+    void i18n.changeLanguage(language);
+    storeLanguage(SITE_LANGUAGE_KEY, language);
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="theme-toggle"
+        data-testid="language-button"
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen(true)}
+      >
+        <span aria-hidden="true">🌐</span>
+      </button>
+      {open && (
+        <div className="language-modal-backdrop" onClick={() => setOpen(false)}>
+          <div
+            className="language-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {SUPPORTED_LANGUAGES.map((language) => (
+              <button
+                key={language}
+                type="button"
+                className="language-option"
+                aria-current={language === current || undefined}
+                onClick={() => pick(language)}
+              >
+                <span>{LANGUAGE_LABELS[language]}</span>
+                {language === current && <span aria-hidden="true">✓</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -140,7 +209,7 @@ export function Layout({ children, home = true }: { children: ReactNode; home?: 
                 {t('nav.github')}
               </a>
             </div>
-            <LanguageSelect storageKey={SITE_LANGUAGE_KEY} className="language-select" />
+            <LanguageButton />
             <ThemeToggle />
           </nav>
         </div>

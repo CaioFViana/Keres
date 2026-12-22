@@ -190,19 +190,24 @@ a {
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
+/* The menu entry is plain larger text, no button chrome: it has to be found at a glance. */
 .nav-toggle {
   display: none;
-  padding: 6px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.language-select,
+.nav-toggle:hover {
+  color: var(--color-primary);
+}
+
 .theme-toggle {
   padding: 6px 10px;
   border: 1px solid var(--color-border);
@@ -221,11 +226,57 @@ a {
   padding: 6px 12px;
 }
 
-.language-select:hover,
-.theme-toggle:hover,
-.nav-toggle:hover {
+.theme-toggle:hover {
   color: var(--color-text);
   border-color: var(--color-primary);
+}
+
+/* The language modal: a small centred card over a dimmed page, one row per language. */
+.language-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.language-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.language-option:hover {
+  background: var(--color-border);
+}
+
+.language-option[aria-current='true'] {
+  font-weight: 700;
+  color: var(--color-primary);
 }
 
 .site-main {
@@ -651,8 +702,14 @@ code {
 
 /* The landing has many entries: the menu folds up before they stop fitting on one line. */
 @media (max-width: 1080px) {
+  /* The menu button takes the free space between the brand and the controls, centred in it. */
+  .site-nav {
+    flex: 1;
+  }
+
   .nav-toggle {
     display: inline-flex;
+    margin: 0 auto;
   }
 
   .nav-links {
@@ -702,10 +759,6 @@ code {
 
   .site-nav {
     position: relative;
-  }
-
-  .theme-toggle-text {
-    display: none;
   }
 }
 

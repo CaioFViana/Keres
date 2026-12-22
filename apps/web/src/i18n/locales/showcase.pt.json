@@ -30,6 +30,7 @@
     "storiesTitle": "Histórias",
     "postsTitle": "Postagens",
     "postsEmpty": "Nada postado por aqui ainda.",
+    "storiesEmpty": "Nenhuma história por aqui ainda.",
     "storyCount_one": "{{count}} história",
     "storyCount_other": "{{count}} histórias"
   },
@@ -97,6 +98,7 @@
   },
   "nav": {
     "home": "Início",
+    "menu": "Menu",
     "stories": "Histórias",
     "about": "Sobre",
     "packs": "Pacotes",

@@ -95,9 +95,11 @@ a {
 }
 
 .site-header-inner {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
   height: 64px;
 }
 
@@ -107,6 +109,10 @@ a {
   align-items: center;
   gap: 10px;
   color: var(--color-primary);
+}
+
+.brand {
+  flex: 0 0 auto;
 }
 
 .brand-name {
@@ -140,27 +146,138 @@ a {
   gap: 18px;
   font-size: 0.92rem;
   color: var(--color-text-secondary);
+  /* One row, whatever the width: items never shrink-wrap their text onto two lines
+     ("Linha do tempo" breaking in half), the row scrolls instead. */
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Language, theme and the account sit outside the scrolling nav: they never shrink,
+   wrap or scroll away, so the sign-out button cannot be cut off at any width. */
+.site-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.site-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.site-nav > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .site-nav a:hover {
   color: var(--color-text);
 }
 
-/* Same shape as the theme button beside it, so the two read as a pair of controls. */
-.language-select {
+/* The menu entry is plain larger text, no button chrome: it has to be found at a glance.
+   Hidden on wide screens, where the links themselves are the navigation. */
+.nav-toggle {
+  display: none;
   padding: 6px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
+  border: 0;
+  background: none;
+  color: var(--color-text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.language-select:hover {
+.nav-toggle:hover {
+  color: var(--color-primary);
+}
+
+@media (max-width: 760px) {
+  /* The menu button takes the free space between the brand and the controls, centred in it;
+     the links fold into a panel hanging below the header. */
+  .nav-toggle {
+    display: inline-flex;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .site-nav {
+    display: none;
+  }
+
+  .site-nav.is-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    padding: 8px;
+    overflow: visible;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.25);
+  }
+
+  .site-nav.is-open a {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+  }
+}
+
+/* The language modal: a small centred card over a dimmed page, one row per language. */
+.language-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.language-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--color-text);
-  border-color: var(--color-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.language-option:hover {
+  background: var(--color-border);
+}
+
+.language-option[aria-current='true'] {
+  font-weight: 700;
+  color: var(--color-primary);
 }
 
 .theme-toggle {
@@ -182,11 +299,7 @@ a {
   border-color: var(--color-primary);
 }
 
-@media (max-width: 640px) {
-  .theme-toggle-text {
-    display: none;
-  }
-}
+
 
 /* ---------- main / hero ---------- */
 
@@ -376,9 +489,16 @@ a {
   gap: 8px;
 }
 
-.auth-name {
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
+/* The signed-in viewer's avatar: the way to their own author page, in the header. */
+.auth-avatar-link {
+  display: inline-flex;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.auth-avatar-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .button-secondary {
@@ -1071,9 +1191,29 @@ a.download-button {
   display: block;
 }
 
-.author-head .avatar {
+/* Avatar, name and handle share one row, the star hugging its right end - the app's profile row. */
+.author-head-main {
   display: flex;
-  margin-bottom: 14px;
+  align-items: center;
+  gap: 18px;
+  margin-top: 10px;
+}
+
+.author-head-main .avatar {
+  flex: 0 0 auto;
+}
+
+.author-head-text {
+  min-width: 0;
+}
+
+.author-head-text .hero-title {
+  margin: 0;
+}
+
+.author-head-main .favorite-star {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .author-head p {
@@ -1287,21 +1427,33 @@ a.download-button {
 .favorite-star {
   border: 0;
   background: transparent;
-  padding: 0 2px;
-  font-size: 1.05rem;
+  padding: 0 4px;
+  font-size: 1.3rem;
   line-height: 1;
   cursor: pointer;
   color: var(--color-text-secondary);
 }
 
 .favorite-star-lg {
-  font-size: 1.6rem;
+  font-size: 2.3rem;
 }
 
-/* The author's star sits at the right of her head block, like the app's profile row. */
-.author-head .favorite-star {
-  display: block;
-  margin-left: auto;
+/* Date and its star never split across lines: the star always sits right after the date. */
+.post-date-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* (The author's star alignment lives with the head row above: .author-head-main.) */
+
+/* The story's star takes the head grid's second row, spanning both columns and hugging the
+   right edge - under the cover, where the app puts its profile star. */
+.story-head .favorite-star {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-top: 2px;
 }
 
 .favorite-star[aria-pressed="true"] {

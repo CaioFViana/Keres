@@ -4,7 +4,6 @@ import type {
   ShowcaseAuthorCard,
   ShowcaseStoryCard,
   TimelineFavoriteAuthor,
-  TimelineFavoritePost,
   TimelineFavoriteStory,
 } from '@keres/shared';
 import {
@@ -50,7 +49,6 @@ export function TimelinePage() {
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [pickedAuthors, setPickedAuthors] = useState<TimelineFavoriteAuthor[]>([]);
   const [pickedStories, setPickedStories] = useState<TimelineFavoriteStory[]>([]);
-  const [pickedPosts, setPickedPosts] = useState<TimelineFavoritePost[]>([]);
   const [authorQuery, setAuthorQuery] = useState('');
   const [storyQuery, setStoryQuery] = useState('');
   const [authorSuggestions, setAuthorSuggestions] = useState<ShowcaseAuthorCard[]>([]);
@@ -104,13 +102,11 @@ export function TimelinePage() {
     () => ({
       authors: pickedAuthors.map((author) => author.username),
       stories: pickedStories.map((story) => story.storyId),
-      posts: pickedPosts.map((post) => post.postId),
       favoritesOnly: onlyFavorites && favorites.available,
     }),
-    [pickedAuthors, pickedStories, pickedPosts, onlyFavorites, favorites.available],
+    [pickedAuthors, pickedStories, onlyFavorites, favorites.available],
   );
-  const filterActive =
-    onlyFavorites || pickedAuthors.length > 0 || pickedStories.length > 0 || pickedPosts.length > 0;
+  const filterActive = onlyFavorites || pickedAuthors.length > 0 || pickedStories.length > 0;
   const filterSignature = JSON.stringify(filter);
 
   const { posts, error, hasMore, showMore, react } = usePostList(
@@ -128,11 +124,6 @@ export function TimelinePage() {
     setPickedStories((current) =>
       current.some((entry) => entry.storyId === story.storyId) ? current : [...current, story],
     );
-  const pickPost = (post: TimelineFavoritePost) =>
-    setPickedPosts((current) =>
-      current.some((entry) => entry.postId === post.postId) ? current : [...current, post],
-    );
-
   return (
     <ThreadPage>
       <ThreadMark />
@@ -280,39 +271,6 @@ export function TimelinePage() {
             )}
           </div>
 
-          {favorites.available && favorites.favorites && favorites.favorites.posts.length > 0 && (
-            <div className="timeline-picker">
-              <span className="timeline-picker-label">{t('timeline.filterPosts')}</span>
-              <div className="timeline-quick-picks">
-                {favorites.favorites.posts.map((post) => (
-                  <button
-                    key={post.postId}
-                    type="button"
-                    className="filter-chip"
-                    onClick={() => pickPost(post)}
-                  >
-                    ★ {post.title ?? post.postId}
-                  </button>
-                ))}
-              </div>
-              {pickedPosts.length > 0 && (
-                <div className="filter-chips">
-                  {pickedPosts.map((post) => (
-                    <PickChip
-                      key={post.postId}
-                      label={post.title ?? post.postId}
-                      onRemove={() =>
-                        setPickedPosts((current) =>
-                          current.filter((entry) => entry.postId !== post.postId),
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
           {filterActive && (
             <button
               type="button"
@@ -322,7 +280,6 @@ export function TimelinePage() {
                 setOnlyFavorites(false);
                 setPickedAuthors([]);
                 setPickedStories([]);
-                setPickedPosts([]);
               }}
             >
               {t('timeline.clearFilters')}
@@ -346,32 +303,6 @@ export function TimelinePage() {
                 post={post}
                 detailPath={`/timeline/${encodeURIComponent(post.id)}`}
                 onReact={react}
-                authorFavorite={
-                  favorites.available ? favorites.isAuthorFavorite(post.author.username) : undefined
-                }
-                onToggleAuthorFavorite={
-                  favorites.available
-                    ? () =>
-                        void favorites.toggleAuthor({
-                          username: post.author.username,
-                          tag: post.author.tag,
-                        })
-                    : undefined
-                }
-                storyFavorite={
-                  favorites.available && post.referencedStory
-                    ? favorites.isStoryFavorite(post.referencedStory.storyId)
-                    : undefined
-                }
-                onToggleStoryFavorite={
-                  favorites.available && post.referencedStory
-                    ? () =>
-                        void favorites.toggleStory({
-                          storyId: post.referencedStory!.storyId,
-                          title: post.referencedStory!.title,
-                        })
-                    : undefined
-                }
                 postFavorite={favorites.available ? favorites.isPostFavorite(post.id) : undefined}
                 onTogglePostFavorite={
                   favorites.available

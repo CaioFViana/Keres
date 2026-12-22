@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import ShowcaseAuthorScreen from '@/src/screens/showcase/ShowcaseAuthorScreen';
+import { useTimelineFavoritesStore } from '@/src/state/ui/timelineFavoritesStore';
 
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
@@ -11,6 +12,21 @@ const mockGetAuthor = jest.fn();
 const mockListAuthorPosts = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = { params: {} };
 
+jest.mock('@react-native-async-storage/async-storage', () => {
+  const storage = new Map<string, string>();
+  return {
+    __esModule: true,
+    default: {
+      getItem: async (key: string) => storage.get(key) ?? null,
+      setItem: async (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: async (key: string) => {
+        storage.delete(key);
+      },
+    },
+  };
+});
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
@@ -113,6 +129,7 @@ describe('ShowcaseAuthorScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    useTimelineFavoritesStore.getState().reset();
     mockRoute.params = { serverId: 'srv-1', username: 'ana' };
     mockGetServerById.mockResolvedValue(server);
     mockGetAuthor.mockResolvedValue(page());
@@ -276,5 +293,31 @@ describe('ShowcaseAuthorScreen', () => {
     mockGetServerById.mockReturnValue(new Promise(() => {}));
     const loading = await render(<ShowcaseAuthorScreen />);
     expect(loading.getByText('loading')).toBeTruthy();
+  });
+
+  it('stars the author in its header, filing the favourite under their server', async () => {
+    const view = await render(<ShowcaseAuthorScreen />);
+    await waitFor(() => expect(view.getByText('ana')).toBeTruthy());
+
+    const star = view.getByTestId('showcase-author-favorite-ana');
+    expect(star.props.accessibilityLabel).toBe('news_favorite_author');
+    await fireEvent.press(star);
+
+    expect(useTimelineFavoritesStore.getState().byOrigin['https://keres.example']?.authors).toEqual(
+      [{ username: 'ana', tag: 'ana' }],
+    );
+    await waitFor(() =>
+      expect(view.getByTestId('showcase-author-favorite-ana').props.accessibilityLabel).toBe(
+        'news_unfavorite_author',
+      ),
+    );
+
+    await fireEvent.press(view.getByTestId('showcase-author-favorite-ana'));
+    expect(useTimelineFavoritesStore.getState().byOrigin['https://keres.example']?.authors).toEqual(
+      [],
+    );
+    expect(
+      useTimelineFavoritesStore.getState().byOrigin['https://keres.example']?.pendingAuthorRemovals,
+    ).toEqual(['ana']);
   });
 });

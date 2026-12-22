@@ -7,7 +7,6 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import Button from '@/src/components/common/controls/Button/Button';
 import ListSearchField from '@/src/components/common/lists/GenericFilterSortList/ListSearchField';
 import { FiltersButton } from '@/src/components/common/lists/GenericFilterSortList/ListToolbarButtons';
-import { ScreenLoading } from '@/src/components/common/feedback/ScreenState/ScreenState';
 import NewsFiltersModal from '@/src/components/features/showcase/NewsFiltersModal';
 import ShowcaseTabs from '@/src/components/features/showcase/ShowcaseTabs';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
@@ -241,13 +240,11 @@ const ShowcaseNewsBrowseScreen = () => {
     (tab === 'timeline'
       ? (timelineFilter.onlyFavorites ? 1 : 0) +
         timelineFilter.pickedAuthors.length +
-        timelineFilter.pickedStories.length +
-        timelineFilter.pickedPosts.length
+        timelineFilter.pickedStories.length
       : 0);
   const pickLabel = (value: string): string =>
     pickOptions.authors.find((option) => option.value === value)?.label ??
     pickOptions.stories.find((option) => option.value === value)?.label ??
-    pickOptions.posts.find((option) => option.value === value)?.label ??
     value;
 
   const header = (
@@ -301,10 +298,6 @@ const ShowcaseNewsBrowseScreen = () => {
                 pickedStories: timelineFilter.pickedStories,
                 onPickedStoriesChange: (pickedStories) =>
                   setTimelineFilter((current) => ({ ...current, pickedStories })),
-                postOptions: pickOptions.posts,
-                pickedPosts: timelineFilter.pickedPosts,
-                onPickedPostsChange: (pickedPosts) =>
-                  setTimelineFilter((current) => ({ ...current, pickedPosts })),
               }
             : undefined
         }
@@ -397,28 +390,6 @@ const ShowcaseNewsBrowseScreen = () => {
               </Text>
             </Pressable>
           ))}
-          {timelineFilter.pickedPosts.map((pick) => (
-            <Pressable
-              key={pick}
-              accessibilityRole="button"
-              accessibilityLabel={pickLabel(pick)}
-              testID={`news-active-post-filter-${pick}`}
-              onPress={() =>
-                setTimelineFilter((current) => ({
-                  ...current,
-                  pickedPosts: current.pickedPosts.filter((entry) => entry !== pick),
-                }))
-              }
-              style={[
-                styles.chip,
-                { borderColor: colors.primary, backgroundColor: colors.primary },
-              ]}
-            >
-              <Text style={[styles.chipText, { color: colors.onPrimary }]} numberOfLines={1}>
-                {`${pickLabel(pick)} ×`}
-              </Text>
-            </Pressable>
-          ))}
         </View>
       ) : null}
       {!feed.loading && !feed.failedAll ? (
@@ -471,9 +442,10 @@ const ShowcaseNewsBrowseScreen = () => {
       </View>
     );
   }
-  if (feed.loading && feed.items.length === 0) {
-    return <ScreenLoading message={t('loading')} />;
-  }
+  // No loading screen stands in for the list here: the header carries the filters modal, and a
+  // filter change inside it must never unmount the dialog the person is interacting with. While
+  // a read is (re)loading with nothing to show, the list's empty component draws the spinner
+  // under the header instead - first load and every refetch look the same.
 
   return (
     <>

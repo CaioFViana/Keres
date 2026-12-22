@@ -23,9 +23,6 @@ interface TimelineSection {
   storyOptions: PickOption[];
   pickedStories: string[];
   onPickedStoriesChange: (selected: string[]) => void;
-  postOptions: PickOption[];
-  pickedPosts: string[];
-  onPickedPostsChange: (selected: string[]) => void;
 }
 
 interface NewsFiltersModalProps {
@@ -106,14 +103,6 @@ const NewsFiltersModal: React.FC<NewsFiltersModalProps> = ({
               onSelectionChange={timeline.onPickedStoriesChange}
               placeholder={t('news_filter_stories')}
               label={t('news_filter_stories')}
-              noOptionsText={t('news_filter_no_options')}
-            />
-            <MultiSelectPill
-              options={timeline.postOptions}
-              selectedValues={timeline.pickedPosts}
-              onSelectionChange={timeline.onPickedPostsChange}
-              placeholder={t('news_filter_posts')}
-              label={t('news_filter_posts')}
               noOptionsText={t('news_filter_no_options')}
             />
           </>

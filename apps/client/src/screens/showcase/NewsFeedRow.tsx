@@ -4,19 +4,14 @@ import {
   favoriteOriginKey,
   useTimelineFavoritesStore,
 } from '@/src/state/ui/timelineFavoritesStore';
-import {
-  setAuthorFavorite,
-  setPostFavorite,
-  setStoryFavorite,
-  timelineSourceUrl,
-} from './timelineFavorites';
+import { setPostFavorite, timelineSourceUrl } from './timelineFavorites';
 import type { AggregatedNewsItem } from './useAggregatedNews';
 import { useNewsPostCoverUrl } from './useNewsPostCoverUrl';
 
 /**
  * One feed row: the cover's address is fetched here, in the screen layer, never in the row.
- * On the Timeline it also reads this origin's favourites and offers their stars - the author's,
- * the marked story's, and this post's own.
+ * On the Timeline it also reads this origin's favourites and offers this post's own star -
+ * the author is favourited from their own page, the marked story from its page.
  */
 export function NewsFeedRow({
   item,
@@ -42,19 +37,7 @@ export function NewsFeedRow({
 }) {
   const coverUrl = useNewsPostCoverUrl(item.source, item.post);
   const originKey = favoriteOriginKey(timelineSourceUrl(item.source));
-  const authors = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.authors);
-  const stories = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.stories);
   const posts = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.posts);
-  const authorFavorite = favoritesEnabled
-    ? (authors?.some(
-        (author) => author.username.toLowerCase() === item.post.author.username.toLowerCase(),
-      ) ?? false)
-    : undefined;
-  const story = item.post.referencedStory;
-  const storyFavorite =
-    favoritesEnabled && story
-      ? (stories?.some((entry) => entry.storyId === story.storyId) ?? false)
-      : undefined;
   const postFavorite = favoritesEnabled
     ? (posts?.some((entry) => entry.postId === item.post.id) ?? false)
     : undefined;
@@ -68,28 +51,6 @@ export function NewsFeedRow({
       onReact={onReact}
       onCoverPress={coverUrl ? () => onZoomImage(coverUrl) : undefined}
       onStoryPress={item.post.referencedStory?.linkable ? () => onOpenStory(item) : undefined}
-      authorFavorite={authorFavorite}
-      onAuthorFavoritePress={
-        favoritesEnabled
-          ? () =>
-              setAuthorFavorite(
-                item.source,
-                { username: item.post.author.username, tag: item.post.author.tag },
-                authorFavorite !== true,
-              )
-          : undefined
-      }
-      storyFavorite={storyFavorite}
-      onStoryFavoritePress={
-        favoritesEnabled && story
-          ? () =>
-              setStoryFavorite(
-                item.source,
-                { storyId: story.storyId, title: story.title },
-                storyFavorite !== true,
-              )
-          : undefined
-      }
       postFavorite={postFavorite}
       onPostFavoritePress={
         favoritesEnabled

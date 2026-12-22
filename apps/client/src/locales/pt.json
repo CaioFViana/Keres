@@ -1822,7 +1822,6 @@
   "news_favorite_story": "Favoritar história {{title}}",
   "news_filter_authors": "Autores",
   "news_filter_no_options": "Nada para escolher ainda - posts e favoritos aparecem aqui.",
-  "news_filter_posts": "Posts",
   "news_filter_stories": "Histórias",
   "news_only_favorites": "Só favoritos",
   "news_unfavorite_author": "Remover @{{name}} dos favoritos",

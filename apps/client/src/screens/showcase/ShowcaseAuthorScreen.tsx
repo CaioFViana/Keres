@@ -12,7 +12,7 @@ import {
   ScreenError,
   ScreenLoading,
 } from '@/src/components/common/feedback/ScreenState/ScreenState';
-import NewsPostRow from '@/src/components/features/showcase/NewsPostRow';
+import NewsPostRow, { FavoriteStar } from '@/src/components/features/showcase/NewsPostRow';
 import ShowcaseGuestBanner from '@/src/components/features/showcase/ShowcaseGuestBanner';
 import ShowcaseStoryRow from '@/src/components/features/showcase/ShowcaseStoryRow';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
@@ -41,7 +41,6 @@ import {
   reconcileTimelineFavorites,
   setAuthorFavorite,
   setPostFavorite,
-  setStoryFavorite,
   timelineSourceUrl,
 } from './timelineFavorites';
 
@@ -85,6 +84,10 @@ const ShowcaseAuthorScreen = () => {
     void hydrateFavorites();
     if (source) void reconcileTimelineFavorites(source);
   }, [hydrateFavorites, source]);
+  const originKey = source ? favoriteOriginKey(timelineSourceUrl(source)) : null;
+  const favoriteAuthors = useTimelineFavoritesStore((state) =>
+    originKey ? state.byOrigin[originKey]?.authors : undefined,
+  );
   const canReactPosts = source?.kind === 'server' && !!getServerAccessToken(source.server.id);
   const [postReactions, setPostReactions] = useState<
     Record<string, import('@keres/shared').NewsPostReactionSummary>
@@ -149,6 +152,37 @@ const ShowcaseAuthorScreen = () => {
             {`@${owner.tag} · ${t('showcase_story_count', { count: page.stories.length })}`}
           </Text>
         </View>
+        {source ? (
+          <FavoriteStar
+            favorited={
+              favoriteAuthors?.some(
+                (author) => author.username.toLowerCase() === owner.username.toLowerCase(),
+              ) ?? false
+            }
+            label={t(
+              favoriteAuthors?.some(
+                (author) => author.username.toLowerCase() === owner.username.toLowerCase(),
+              )
+                ? 'news_unfavorite_author'
+                : 'news_favorite_author',
+              { name: owner.username },
+            )}
+            onPress={() =>
+              setAuthorFavorite(
+                source,
+                { username: owner.username, tag: owner.tag },
+                !(
+                  favoriteAuthors?.some(
+                    (author) => author.username.toLowerCase() === owner.username.toLowerCase(),
+                  ) ?? false
+                ),
+              )
+            }
+            testID={`showcase-author-favorite-${owner.username}`}
+            activeColor={colors.primary}
+            idleColor={colors.textSecondary}
+          />
+        ) : null}
       </View>
 
       {page.biography ? <Text style={styles.biography}>{page.biography}</Text> : null}
@@ -317,17 +351,7 @@ function AuthorNewsPostRow({
 }) {
   const coverUrl = useNewsPostCoverUrl(source, post);
   const originKey = favoriteOriginKey(timelineSourceUrl(source));
-  const authors = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.authors);
-  const stories = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.stories);
   const posts = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.posts);
-  const authorFavorite =
-    authors?.some(
-      (author) => author.username.toLowerCase() === post.author.username.toLowerCase(),
-    ) ?? false;
-  const story = post.referencedStory;
-  const storyFavorite = story
-    ? (stories?.some((entry) => entry.storyId === story.storyId) ?? false)
-    : undefined;
   const postFavorite = posts?.some((entry) => entry.postId === post.id) ?? false;
   return (
     <NewsPostRow
@@ -337,28 +361,9 @@ function AuthorNewsPostRow({
       onPress={onPress}
       onReact={onReact}
       onStoryPress={post.referencedStory?.linkable ? onStoryPress : undefined}
-      authorFavorite={authorFavorite}
-      onAuthorFavoritePress={() =>
-        setAuthorFavorite(
-          source,
-          { username: post.author.username, tag: post.author.tag },
-          !authorFavorite,
-        )
-      }
       postFavorite={postFavorite}
       onPostFavoritePress={() =>
         setPostFavorite(source, { postId: post.id, title: post.title }, !postFavorite)
-      }
-      storyFavorite={storyFavorite}
-      onStoryFavoritePress={
-        story
-          ? () =>
-              setStoryFavorite(
-                source,
-                { storyId: story.storyId, title: story.title },
-                !storyFavorite,
-              )
-          : undefined
       }
     />
   );

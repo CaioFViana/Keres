@@ -45,7 +45,6 @@ const filter = (over: Partial<TimelineFilterState> = {}): TimelineFilterState =>
   onlyFavorites: false,
   pickedAuthors: [],
   pickedStories: [],
-  pickedPosts: [],
   ...over,
 });
 
@@ -63,14 +62,12 @@ describe('feedQueryForSource', () => {
         onlyFavorites: true,
         pickedAuthors: ['server:srv-1|ana', 'guest:https://guest.example|gia'],
         pickedStories: ['server:srv-1|story-9'],
-        pickedPosts: ['server:srv-1|post-1'],
       }),
       favoritesByOrigin,
     );
     expect(query).toEqual({
       authors: ['ana'],
       stories: ['story-9'],
-      posts: ['post-1'],
       favoritesOnly: true,
     });
   });
@@ -145,12 +142,6 @@ describe('buildTimelinePickOptions', () => {
     expect(options.stories).toEqual([
       { value: 'server:srv-1|story-1', label: 'One · Main', favorited: true },
       { value: 'server:srv-1|story-2', label: 'Story story-2 · Main', favorited: false },
-    ]);
-    // Loaded posts are pickable by id, and the favourited post-9 leads even though unloaded.
-    expect(options.posts).toEqual([
-      { value: 'server:srv-1|post-9', label: 'Nine · Main', favorited: true },
-      { value: 'server:srv-1|p-zoe-none', label: 'T · Main', favorited: false },
-      { value: 'server:srv-1|p-ana-story-2', label: 'T · Main', favorited: false },
     ]);
   });
 });

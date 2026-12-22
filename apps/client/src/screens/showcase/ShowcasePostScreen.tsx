@@ -34,9 +34,7 @@ import {
 import { useShowcaseSource } from './useShowcaseSource';
 import {
   reconcileTimelineFavorites,
-  setAuthorFavorite,
   setPostFavorite,
-  setStoryFavorite,
   timelineSourceUrl,
 } from './timelineFavorites';
 
@@ -79,12 +77,6 @@ const ShowcasePostScreen = () => {
     if (source) void reconcileTimelineFavorites(source);
   }, [hydrateFavorites, source]);
   const originKey = source ? favoriteOriginKey(timelineSourceUrl(source)) : null;
-  const favoriteAuthors = useTimelineFavoritesStore((state) =>
-    originKey ? state.byOrigin[originKey]?.authors : undefined,
-  );
-  const favoriteStories = useTimelineFavoritesStore((state) =>
-    originKey ? state.byOrigin[originKey]?.stories : undefined,
-  );
   const favoritePosts = useTimelineFavoritesStore((state) =>
     originKey ? state.byOrigin[originKey]?.posts : undefined,
   );
@@ -172,38 +164,6 @@ const ShowcasePostScreen = () => {
         <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
           {`#${post.author.tag}`}
         </Text>
-        {post.kind === 'user' ? (
-          <FavoriteStar
-            favorited={
-              favoriteAuthors?.some(
-                (author) => author.username.toLowerCase() === post.author.username.toLowerCase(),
-              ) ?? false
-            }
-            label={t(
-              favoriteAuthors?.some(
-                (author) => author.username.toLowerCase() === post.author.username.toLowerCase(),
-              )
-                ? 'news_unfavorite_author'
-                : 'news_favorite_author',
-              { name: post.author.username },
-            )}
-            onPress={() =>
-              setAuthorFavorite(
-                source,
-                { username: post.author.username, tag: post.author.tag },
-                !(
-                  favoriteAuthors?.some(
-                    (author) =>
-                      author.username.toLowerCase() === post.author.username.toLowerCase(),
-                  ) ?? false
-                ),
-              )
-            }
-            testID={`news-favorite-author-${post.id}`}
-            activeColor={colors.primary}
-            idleColor={colors.textSecondary}
-          />
-        ) : null}
         <View style={styles.metaRight}>
           {post.kind === 'user' ? (
             <FavoriteStar
@@ -254,38 +214,6 @@ const ShowcasePostScreen = () => {
               {`${t('news_story')}: ${post.referencedStory.title}`}
             </Text>
           )}
-          {post.kind === 'user' ? (
-            <FavoriteStar
-              favorited={
-                favoriteStories?.some((entry) => entry.storyId === post.referencedStory?.storyId) ??
-                false
-              }
-              label={t(
-                favoriteStories?.some((entry) => entry.storyId === post.referencedStory?.storyId)
-                  ? 'news_unfavorite_story'
-                  : 'news_favorite_story',
-                { title: post.referencedStory.title },
-              )}
-              onPress={() =>
-                post.referencedStory &&
-                setStoryFavorite(
-                  source,
-                  {
-                    storyId: post.referencedStory.storyId,
-                    title: post.referencedStory.title,
-                  },
-                  !(
-                    favoriteStories?.some(
-                      (entry) => entry.storyId === post.referencedStory?.storyId,
-                    ) ?? false
-                  ),
-                )
-              }
-              testID={`news-favorite-story-${post.id}`}
-              activeColor={colors.primary}
-              idleColor={colors.textSecondary}
-            />
-          ) : null}
         </View>
       ) : null}
 

@@ -114,23 +114,6 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
               onToggle={() => void favorites.togglePost({ postId: post.id, title: post.title })}
             />
           )}
-          {kind === 'user' && favorites.available && (
-            <FavoriteStar
-              favorited={favorites.isAuthorFavorite(post.author.username)}
-              label={t(
-                favorites.isAuthorFavorite(post.author.username)
-                  ? 'post.unfavoriteAuthor'
-                  : 'post.favoriteAuthor',
-                { name: post.author.username },
-              )}
-              onToggle={() =>
-                void favorites.toggleAuthor({
-                  username: post.author.username,
-                  tag: post.author.tag,
-                })
-              }
-            />
-          )}
           <span className="post-meta-right">
             {post.isNsfw && <span className="badge badge-adult">+18</span>}
             {post.isEdited && (
@@ -151,23 +134,6 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
               </Link>
             ) : (
               <span>{post.referencedStory.title}</span>
-            )}{' '}
-            {kind === 'user' && favorites.available && (
-              <FavoriteStar
-                favorited={favorites.isStoryFavorite(post.referencedStory.storyId)}
-                label={t(
-                  favorites.isStoryFavorite(post.referencedStory.storyId)
-                    ? 'post.unfavoriteStory'
-                    : 'post.favoriteStory',
-                  { title: post.referencedStory.title },
-                )}
-                onToggle={() =>
-                  void favorites.toggleStory({
-                    storyId: post.referencedStory!.storyId,
-                    title: post.referencedStory!.title,
-                  })
-                }
-              />
             )}
           </p>
         )}

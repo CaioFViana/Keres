@@ -2,7 +2,7 @@ import type { ShowcaseStoryDetail } from '@keres/shared';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
@@ -10,6 +10,7 @@ import {
   ScreenError,
   ScreenLoading,
 } from '@/src/components/common/feedback/ScreenState/ScreenState';
+import { FavoriteStar } from '@/src/components/features/showcase/NewsPostRow';
 import ShowcaseGuestBanner from '@/src/components/features/showcase/ShowcaseGuestBanner';
 import ShowcasePasswordGate from '@/src/components/features/showcase/ShowcasePasswordGate';
 import ShowcaseVersionRow from '@/src/components/features/showcase/ShowcaseVersionRow';
@@ -20,11 +21,20 @@ import type {
   ShowcaseSourceParams,
 } from '@/src/navigation/stacks/ShowcaseStack';
 import { showcaseSourceUrl, type ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
-import { type ThemeColors } from '@/src/theme';
+import {
+  favoriteOriginKey,
+  useTimelineFavoritesStore,
+} from '@/src/state/ui/timelineFavoritesStore';
+import { type ThemeColors, useTheme } from '@/src/theme';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { buildStoryPublicUrl } from '@/src/utils/format/showcaseUrls';
 import { groupShowcaseVersions } from '@/src/utils/format/showcaseVersions';
+import {
+  reconcileTimelineFavorites,
+  setStoryFavorite,
+  timelineSourceUrl,
+} from './timelineFavorites';
 import { useShowcaseSource } from './useShowcaseSource';
 import { useShowcaseStory } from './useShowcaseStory';
 import { useShowcaseVersionActions } from './useShowcaseVersionActions';
@@ -42,7 +52,11 @@ interface OpenStoryProps {
 /** A story that is open to read: what it is, and each of its versions with what can be done with them. */
 const OpenStory = ({ source, story, unlockToken, onReadInApp }: OpenStoryProps) => {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const originKey = favoriteOriginKey(timelineSourceUrl(source));
+  const favoriteStories = useTimelineFavoritesStore((state) => state.byOrigin[originKey]?.stories);
+  const storyFavorite = favoriteStories?.some((entry) => entry.storyId === story.storyId) ?? false;
   const actions = useShowcaseVersionActions({ source, story, unlockToken });
   const groups = useMemo(() => groupShowcaseVersions(story.versions), [story.versions]);
   const newestId = story.versions[0]?.id;
@@ -64,6 +78,22 @@ const OpenStory = ({ source, story, unlockToken, onReadInApp }: OpenStoryProps) 
           ? ` · ${t('showcase_author_credit', { name: snapshot.author })}`
           : ''}
       </Text>
+      <FavoriteStar
+        favorited={storyFavorite}
+        label={t(storyFavorite ? 'news_unfavorite_story' : 'news_favorite_story', {
+          title: snapshot.title,
+        })}
+        onPress={() =>
+          setStoryFavorite(
+            source,
+            { storyId: story.storyId, title: snapshot.title },
+            !storyFavorite,
+          )
+        }
+        testID={`showcase-story-favorite-${story.storyId}`}
+        activeColor={colors.primary}
+        idleColor={colors.textSecondary}
+      />
       <Text style={styles.facts}>{facts.join(' · ')}</Text>
       {snapshot.description ? <Text style={styles.description}>{snapshot.description}</Text> : null}
 
@@ -108,6 +138,13 @@ const ShowcaseStoryScreen = () => {
   const handle = useShowcaseStory(source, storyId);
   const styles = useThemedStyles(createStyles);
   const { state } = handle;
+
+  // Opening a story reconciles this server's favourites like the feed does.
+  const hydrateFavorites = useTimelineFavoritesStore((state) => state.hydrate);
+  useEffect(() => {
+    void hydrateFavorites();
+    if (source) void reconcileTimelineFavorites(source);
+  }, [hydrateFavorites, source]);
 
   const openInBrowser = source
     ? () => void Linking.openURL(buildStoryPublicUrl(showcaseSourceUrl(source), storyId))

@@ -25,15 +25,11 @@ interface NewsPostRowProps {
    */
   onStoryPress?: () => void;
   /**
-   * The Timeline favourite stars. Absent: no star is drawn - official News posts and surfaces
-   * outside the Timeline offer none. Present: the star by the author (and by the marked story)
-   * toggles that favourite, filled when it is one.
+   * This post's own favourite star, at the right of the byline. Absent: no star is drawn -
+   * official News posts and surfaces outside the Timeline offer none. Each thing is favourited
+   * from its own page - the author from theirs, the marked story from its page - so a row
+   * carries only the post it shows.
    */
-  authorFavorite?: boolean;
-  onAuthorFavoritePress?: () => void;
-  storyFavorite?: boolean;
-  onStoryFavoritePress?: () => void;
-  /** The star for this post itself, at the right of the byline; same absent-means-hidden rule. */
   postFavorite?: boolean;
   onPostFavoritePress?: () => void;
   onPress: () => void;
@@ -101,10 +97,6 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   serverName,
   onCoverPress,
   onStoryPress,
-  authorFavorite,
-  onAuthorFavoritePress,
-  storyFavorite,
-  onStoryFavoritePress,
   postFavorite,
   onPostFavoritePress,
   onPress,
@@ -154,18 +146,6 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
             <Text style={[styles.bylineText, { color: colors.textSecondary }]} numberOfLines={1}>
               {serverName}
             </Text>
-          ) : null}
-          {onAuthorFavoritePress ? (
-            <FavoriteStar
-              favorited={authorFavorite === true}
-              label={t(authorFavorite ? 'news_unfavorite_author' : 'news_favorite_author', {
-                name: post.author.username,
-              })}
-              onPress={onAuthorFavoritePress}
-              testID={`news-favorite-author-${post.id}`}
-              activeColor={colors.primary}
-              idleColor={colors.textSecondary}
-            />
           ) : null}
         </View>
         <View style={styles.bylineRight}>
@@ -234,18 +214,6 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
               {`${t('news_story')}: ${post.referencedStory.title}`}
             </Text>
           )}
-          {onStoryFavoritePress ? (
-            <FavoriteStar
-              favorited={storyFavorite === true}
-              label={t(storyFavorite ? 'news_unfavorite_story' : 'news_favorite_story', {
-                title: post.referencedStory.title,
-              })}
-              onPress={onStoryFavoritePress}
-              testID={`news-favorite-story-${post.id}`}
-              activeColor={colors.primary}
-              idleColor={colors.textSecondary}
-            />
-          ) : null}
         </View>
       ) : null}
       <ReactionBar

@@ -1822,7 +1822,6 @@
   "news_favorite_story": "Favorite story {{title}}",
   "news_filter_authors": "Authors",
   "news_filter_no_options": "Nothing to pick yet - posts and favorites appear here.",
-  "news_filter_posts": "Posts",
   "news_filter_stories": "Stories",
   "news_only_favorites": "Favorites only",
   "news_unfavorite_author": "Remove @{{name}} from favorites",

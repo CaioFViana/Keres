@@ -151,9 +151,7 @@ describe('NewsPostRow', () => {
     expect(view.getByText('news_story: The Valley')).toBeTruthy();
   });
 
-  it('offers favourite stars for the author, the marked story and the post itself only when asked', async () => {
-    const onAuthorFavoritePress = jest.fn();
-    const onStoryFavoritePress = jest.fn();
+  it('offers only this post’s favourite star, and only when asked', async () => {
     const onPostFavoritePress = jest.fn();
     const onPress = jest.fn();
     const view = await render(
@@ -162,27 +160,18 @@ describe('NewsPostRow', () => {
         coverUrl={null}
         canReact={false}
         onPress={onPress}
-        authorFavorite={false}
-        onAuthorFavoritePress={onAuthorFavoritePress}
-        storyFavorite
-        onStoryFavoritePress={onStoryFavoritePress}
-        postFavorite={false}
+        postFavorite
         onPostFavoritePress={onPostFavoritePress}
       />,
     );
 
-    const authorStar = view.getByTestId('news-favorite-author-post-1');
-    expect(authorStar.props.accessibilityState).toEqual({ selected: false });
-    await fireEvent.press(authorStar);
-    expect(onAuthorFavoritePress).toHaveBeenCalledTimes(1);
-
-    const storyStar = view.getByTestId('news-favorite-story-post-1');
-    expect(storyStar.props.accessibilityState).toEqual({ selected: true });
-    await fireEvent.press(storyStar);
-    expect(onStoryFavoritePress).toHaveBeenCalledTimes(1);
+    // Each thing is favourited from its own page: a row carries only its own post's star -
+    // neither the author's (their page) nor the marked story's (the story's page).
+    expect(view.queryByTestId('news-favorite-author-post-1')).toBeNull();
+    expect(view.queryByTestId('news-favorite-story-post-1')).toBeNull();
 
     const postStar = view.getByTestId('news-favorite-post-post-1');
-    expect(postStar.props.accessibilityState).toEqual({ selected: false });
+    expect(postStar.props.accessibilityState).toEqual({ selected: true });
     await fireEvent.press(postStar);
     expect(onPostFavoritePress).toHaveBeenCalledTimes(1);
     expect(onPress).not.toHaveBeenCalled();

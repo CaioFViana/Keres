@@ -79,21 +79,17 @@ export function PostCard({
   post,
   detailPath,
   onReact,
-  authorFavorite,
-  onToggleAuthorFavorite,
-  storyFavorite,
-  onToggleStoryFavorite,
   postFavorite,
   onTogglePostFavorite,
 }: {
   post: NewsPostSummary;
   detailPath: string;
   onReact?: (postId: string, reaction: PostReaction) => Promise<void>;
-  /** The Timeline favourite stars; absent (News, anonymous) draws none. */
-  authorFavorite?: boolean;
-  onToggleAuthorFavorite?: () => void;
-  storyFavorite?: boolean;
-  onToggleStoryFavorite?: () => void;
+  /**
+   * This post's own favourite star, at the right of the byline; absent (News, anonymous) draws
+   * none. Each thing is favourited from its own page - the author from theirs, the marked story
+   * from its page - so a card carries only the post it shows.
+   */
   postFavorite?: boolean;
   onTogglePostFavorite?: () => void;
 }) {
@@ -122,15 +118,6 @@ export function PostCard({
             <span className="post-author-name">{post.author.username}</span>
             <span className="post-author-tag">#{post.author.tag}</span>
           </Link>
-          {onToggleAuthorFavorite && (
-            <FavoriteStar
-              favorited={authorFavorite === true}
-              label={t(authorFavorite ? 'post.unfavoriteAuthor' : 'post.favoriteAuthor', {
-                name: post.author.username,
-              })}
-              onToggle={onToggleAuthorFavorite}
-            />
-          )}
           <span className="post-meta-right">
             {onTogglePostFavorite && (
               <FavoriteStar
@@ -159,15 +146,6 @@ export function PostCard({
               </Link>
             ) : (
               <span>{post.referencedStory.title}</span>
-            )}{' '}
-            {onToggleStoryFavorite && (
-              <FavoriteStar
-                favorited={storyFavorite === true}
-                label={t(storyFavorite ? 'post.unfavoriteStory' : 'post.favoriteStory', {
-                  title: post.referencedStory.title,
-                })}
-                onToggle={onToggleStoryFavorite}
-              />
             )}
           </p>
         )}

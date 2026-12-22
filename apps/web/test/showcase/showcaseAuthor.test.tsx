@@ -306,7 +306,7 @@ describe('the rest of the author pages', () => {
     await none.unmount();
   });
 
-  it('stars the author, the post and its story on the author page for a signed-in viewer', async () => {
+  it('stars the author in its header and each post on its card for a signed-in viewer', async () => {
     mocks.viewer = {
       userId: 'user-2',
       username: 'bia',
@@ -317,22 +317,17 @@ describe('the rest of the author pages', () => {
     mocks.fetchAuthorPosts.mockResolvedValue({ items: [authorPost], total: 1 });
     const { container, unmount } = await renderAt('/author/ana');
 
+    // Each thing is favourited from its own page: the author star lives in the header, each
+    // post card carries its own post's star, and the marked story is favourited from its page.
     const stars = Array.from(container.querySelectorAll('button.favorite-star'));
-    expect(stars).toHaveLength(3);
+    expect(stars).toHaveLength(2);
     const authorStar = stars.find((star) => star.getAttribute('aria-label')?.includes('@ana'));
-    const storyStar = stars.find((star) =>
-      star.getAttribute('aria-label')?.includes('O Vale Silencioso'),
-    );
     const postStar = stars.find((star) =>
       star.getAttribute('aria-label')?.startsWith('Favorite post'),
     );
     expect(authorStar).toBeDefined();
-    expect(storyStar).toBeDefined();
     expect(postStar).toBeDefined();
-
-    await click(storyStar!);
-    await flush();
-    expect(mocks.setTimelineFavoriteStory).toHaveBeenCalledWith('story-1', true);
+    expect(mocks.setTimelineFavoriteStory).not.toHaveBeenCalled();
 
     await click(postStar!);
     await flush();
@@ -344,7 +339,7 @@ describe('the rest of the author pages', () => {
     await unmount();
   });
 
-  it('shows a signed-in viewer’s posts without story stars when a post marks no story', async () => {
+  it('shows the author and post stars when a signed-in viewer’s post marks no story', async () => {
     mocks.viewer = {
       userId: 'user-2',
       username: 'bia',
@@ -360,9 +355,12 @@ describe('the rest of the author pages', () => {
 
     const stars = Array.from(container.querySelectorAll('button.favorite-star'));
     expect(stars).toHaveLength(2);
+    const authorStar = stars.find((star) => star.getAttribute('aria-label')?.includes('@ana'));
     const postStar = stars.find((star) =>
       star.getAttribute('aria-label')?.startsWith('Favorite post'),
     );
+    expect(authorStar).toBeDefined();
+    expect(postStar).toBeDefined();
     await click(postStar!);
     await flush();
     expect(mocks.setTimelineFavoritePost).toHaveBeenCalledWith('post-7', true);

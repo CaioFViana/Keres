@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { ProfileLink, ShowcaseAuthorPage } from '@keres/shared';
 import { fetchAuthor, fetchAuthorPosts } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { FavoriteStar } from '@/showcase/components/FavoriteStar';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PostCard } from '@/showcase/components/PostCard';
 import { StoryCard } from '@/showcase/components/StoryCard';
@@ -101,6 +102,20 @@ export function AuthorPage() {
         <p className="muted">
           #{owner.tag} · {storyCountLabel(t, stories.length)}
         </p>
+        {favorites.available && (
+          <FavoriteStar
+            favorited={favorites.isAuthorFavorite(owner.username)}
+            label={t(
+              favorites.isAuthorFavorite(owner.username)
+                ? 'post.unfavoriteAuthor'
+                : 'post.favoriteAuthor',
+              { name: owner.username },
+            )}
+            onToggle={() =>
+              void favorites.toggleAuthor({ username: owner.username, tag: owner.tag })
+            }
+          />
+        )}
         {biography && <p className="author-biography">{biography}</p>}
       </section>
 
@@ -156,32 +171,6 @@ export function AuthorPage() {
                 post={post}
                 detailPath={`/timeline/${encodeURIComponent(post.id)}`}
                 onReact={react}
-                authorFavorite={
-                  favorites.available ? favorites.isAuthorFavorite(post.author.username) : undefined
-                }
-                onToggleAuthorFavorite={
-                  favorites.available
-                    ? () =>
-                        void favorites.toggleAuthor({
-                          username: post.author.username,
-                          tag: post.author.tag,
-                        })
-                    : undefined
-                }
-                storyFavorite={
-                  favorites.available && post.referencedStory
-                    ? favorites.isStoryFavorite(post.referencedStory.storyId)
-                    : undefined
-                }
-                onToggleStoryFavorite={
-                  favorites.available && post.referencedStory
-                    ? () =>
-                        void favorites.toggleStory({
-                          storyId: post.referencedStory!.storyId,
-                          title: post.referencedStory!.title,
-                        })
-                    : undefined
-                }
                 postFavorite={favorites.available ? favorites.isPostFavorite(post.id) : undefined}
                 onTogglePostFavorite={
                   favorites.available

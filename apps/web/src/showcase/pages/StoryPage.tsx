@@ -9,6 +9,7 @@ import {
   unlockStory,
 } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { FavoriteStar } from '@/showcase/components/FavoriteStar';
 import { LoginDialog } from '@/showcase/components/LoginDialog';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PasswordGate } from '@/showcase/components/PasswordGate';
@@ -17,6 +18,7 @@ import { ThreadMark } from '@/showcase/components/ThreadMark';
 import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
 import { genreList } from '@keres/shared/utils/genreList';
 import { authorPath, formatBytes, formatDate } from '@/showcase/format';
+import { useTimelineFavorites } from '@/showcase/hooks/useTimelineFavorites';
 import { paletteDisplayName, paletteVars } from '@/showcase/theme/paletteVars';
 import { useShowcaseTheme } from '@/showcase/theme/ShowcaseThemeProvider';
 
@@ -25,6 +27,7 @@ export function StoryPage() {
   const { resolved } = useShowcaseTheme();
   const { t } = useTranslation('showcase');
   const { status: authStatus, seesNsfw, viewer } = useShowcaseAuth();
+  const favorites = useTimelineFavorites();
 
   const [detail, setDetail] = useState<ShowcaseStoryDetail | null>(null);
   const [locked, setLocked] = useState(false);
@@ -168,6 +171,20 @@ export function StoryPage() {
                 </span>
               </span>
             </Link>
+            {favorites.available && (
+              <FavoriteStar
+                favorited={favorites.isStoryFavorite(detail.storyId)}
+                label={t(
+                  favorites.isStoryFavorite(detail.storyId)
+                    ? 'post.unfavoriteStory'
+                    : 'post.favoriteStory',
+                  { title: snapshot.title },
+                )}
+                onToggle={() =>
+                  void favorites.toggleStory({ storyId: detail.storyId, title: snapshot.title })
+                }
+              />
+            )}
             {snapshot.description && <p className="story-description">{snapshot.description}</p>}
           </div>
           <StoryCover storyId={detail.storyId} hasCover={detail.hasCover} className="story-cover" />

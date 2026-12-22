@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { collectProblems, enterFirstTime } from './support/app';
+import { collectProblems, dismissTour, enterFirstTime } from './support/app';
 import {
   createOfficialPost,
   createAuthorPost,
@@ -263,7 +263,7 @@ test('a draft is nobody’s post until it is published, and a deleted post is go
   expect(detail.status()).toBe(404);
 });
 
-test('favouriting an author, a story and a post straight from the Timeline', async ({
+test('favouriting the post on the Timeline, its story and its author on their own pages', async ({
   baseURL,
   page,
   request,
@@ -314,6 +314,22 @@ test('favouriting an author, a story and a post straight from the Timeline', asy
 
   // The server's own word on what this account favourited, asked after every star.
   const token = (await loginApi(request, baseURL!, username, ROOT_PASSWORD)).accessToken;
+
+  // The sent story is only the author's private copy until published: put its publication on
+  // the showcase (public), so the story has a page of its own to be favourited from.
+  const fanHeaders = { Authorization: `Bearer ${token}` };
+  const storyExport = await request.get(`${origin}/api/stories/${storyId}/export`, {
+    headers: fanHeaders,
+  });
+  expect(storyExport.ok(), 'reading the story export version').toBeTruthy();
+  const { serverLastOperationVersion } = (await storyExport.json()) as {
+    serverLastOperationVersion: number;
+  };
+  const publication = await request.post(`${origin}/api/stories/${storyId}/publications`, {
+    headers: fanHeaders,
+    data: { operationVersion: serverLastOperationVersion, visibility: 'public' },
+  });
+  expect(publication.ok(), 'publishing the story').toBeTruthy();
   const readFavorites = async () => {
     const response = await request.get(`${origin}/api/public/timeline-favorites`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -330,43 +346,110 @@ test('favouriting an author, a story and a post straight from the Timeline', asy
   await showTimelineTab(page);
   await expect(page.getByTestId(`news-post-${postId}`)).toBeVisible({ timeout: 60_000 });
 
-  const star = (kind: 'author' | 'story' | 'post') =>
-    page.getByTestId(`news-favorite-${kind}-${postId}`);
+  // The card carries only this post's own star: the author is favourited from their own page
+  // and the marked story from its page.
+  await expect(page.getByTestId(`news-favorite-author-${postId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`news-favorite-story-${postId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`news-favorite-post-${postId}`)).toBeVisible();
 
-  await star('author').click();
-  await expect
-    .poll(async () => (await readFavorites()).authors.some((a) => a.username === username))
-    .toBeTruthy();
-
-  await star('story').click();
+  // The story is favourited from its own page, reached through the stories directory (the
+  // card's story mark is plain text for this reader - it does not link through).
+  await page.getByTestId('drawer-item-ShowcaseDrawer').click();
+  await dismissTour(page);
+  await page.getByTestId('showcase-tab-stories').click();
+  await dismissTour(page);
+  await page.getByTestId(`showcase-story-${storyId}`).click();
+  await expect(page.getByTestId(`showcase-story-favorite-${storyId}`)).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.getByTestId(`showcase-story-favorite-${storyId}`).click();
   await expect
     .poll(async () => (await readFavorites()).stories.some((s) => s.storyId === storyId))
     .toBeTruthy();
 
-  await star('post').click();
+  await openNewsFeed(page);
+  await page.getByRole('tab', { name: 'Timeline' }).click();
+  await dismissTour(page);
+
+  // The post's own star also stands on its detail page - and no author or story star does.
+  await page.getByRole('button', { name: 'Teaser of Favourite Story', exact: true }).click();
+  await expect(page.getByTestId('showcase-post')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId(`news-favorite-author-${postId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`news-favorite-story-${postId}`)).toHaveCount(0);
+  // By accessible name, not testID: the feed copy underneath carries the same testID.
+  await page
+    .getByRole('button', { name: 'Favorite post Teaser of Favourite Story', exact: true })
+    .click();
   await expect
     .poll(async () => (await readFavorites()).posts.some((p) => p.postId === postId))
     .toBeTruthy();
 
-  // Favorites only: the unrelated post goes away, the favourited one stays.
-  await page.getByTestId('list-filters-button').click();
-  await page.getByTestId('news-filter-favorites-only').click();
-  await page.getByTestId('news-filters-done').click();
-  await expect(page.getByText('Unrelated post')).toHaveCount(0);
-  await expect(page.getByTestId(`news-post-${postId}`)).toBeVisible();
+  // The author's star lives in their own page's header, reached through the authors directory
+  // like any reader would.
+  await page.getByTestId('drawer-item-ShowcaseDrawer').click();
+  await dismissTour(page);
+  await page.getByRole('tab', { name: 'Authors', exact: true }).click();
+  await dismissTour(page);
+  await page.getByRole('button', { name: username, exact: true }).click();
+  await page.getByTestId(`showcase-author-favorite-${username}`).click();
+  await expect
+    .poll(async () => (await readFavorites()).authors.some((a) => a.username === username))
+    .toBeTruthy();
 
-  // Unfavouriting the post alone removes just it; author and story stay favourited.
-  await star('post').click();
+  // By now the feed screen is retained mounted twice in the drawer tree, so its testIDs
+  // duplicate; role locators resolve only the copy on screen.
+  const feedRow = page.getByRole('button', { name: 'Teaser of Favourite Story', exact: true });
+  const unrelatedRow = page.getByRole('button', { name: 'Unrelated post', exact: true });
+  const filtersButton = page.getByRole('button', { name: /Filters/ });
+  const favoritesOnlySwitch = page.getByRole('switch', { name: 'Favorites only' });
+  const filtersDone = page.getByRole('button', { name: 'Show results' });
+
+  await openNewsFeed(page);
+  await page.getByRole('tab', { name: 'Timeline' }).click();
+  await dismissTour(page);
+  await expect(feedRow).toBeVisible({ timeout: 60_000 });
+
+  // Favorites only: the unrelated post goes away, the favourited one stays. Toggling the
+  // switch inside the modal must leave the modal itself standing (no redraw away).
+  await filtersButton.click();
+  await favoritesOnlySwitch.click();
+  await expect(filtersDone).toBeVisible();
+  await filtersDone.click();
+  await expect(unrelatedRow).toHaveCount(0);
+  await expect(feedRow).toBeVisible();
+
+  // Unfavouriting the post from its detail page alone removes just it; author and story stay.
+  // (The detail screen is also retained mounted from the first visit, so its testIDs duplicate;
+  // the star's own label - "Remove … from favorites" while favourited - resolves the live one.)
+  await feedRow.click();
+  const postStar = page.getByRole('button', {
+    name: 'Remove Teaser of Favourite Story from favorites',
+  });
+  await expect(postStar).toBeVisible({ timeout: 60_000 });
+  await postStar.click();
   await expect.poll(async () => (await readFavorites()).posts).toEqual([]);
   const remaining = await readFavorites();
   expect(remaining.authors).toHaveLength(1);
   expect(remaining.stories).toHaveLength(1);
 
-  // Favorites only off again: the unrelated post is back.
-  await page.getByTestId('list-filters-button').click();
-  await page.getByTestId('news-filter-favorites-only').click();
-  await page.getByTestId('news-filters-done').click();
-  await expect(page.getByText('Unrelated post')).toBeVisible({ timeout: 60_000 });
+  // Favorites only off again: the unrelated post is back. The retained feed copies make a
+  // single switch click unreliable here, so confirm through the chip it drives.
+  await openNewsFeed(page);
+  await page.getByRole('tab', { name: 'Timeline' }).click();
+  await dismissTour(page);
+  const favoritesChip = page.getByRole('button', { name: /Favorites only ×/ });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if ((await favoritesChip.count()) === 0) break;
+    await filtersButton.click();
+    await expect(favoritesOnlySwitch).toBeVisible();
+    if ((await favoritesOnlySwitch.getAttribute('aria-checked')) === 'true') {
+      await favoritesOnlySwitch.click();
+    }
+    await filtersDone.click();
+    await page.waitForTimeout(1_000);
+  }
+  await expect(favoritesChip).toHaveCount(0);
+  await expect(unrelatedRow).toBeVisible({ timeout: 60_000 });
 
   expect(problems).toEqual([]);
 });

@@ -367,30 +367,15 @@ describe('ShowcaseNewsBrowseScreen', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('stars an author on the Timeline, filing the favorite under their server', async () => {
+  it('offers only the post’s own favourite star on Timeline rows', async () => {
     const view = await render(<ShowcaseNewsBrowseScreen />);
     await view.findByTestId('news-post-p-a');
 
-    const star = view.getByTestId('news-favorite-author-p-a');
-    expect(star.props.accessibilityLabel).toBe('news_favorite_author');
-    await fireEvent.press(star);
-
-    expect(useTimelineFavoritesStore.getState().byOrigin['https://a.example']?.authors).toEqual([
-      { username: 'ana', tag: 'ana' },
-    ]);
-    await waitFor(() =>
-      expect(view.getByTestId('news-favorite-author-p-a').props.accessibilityLabel).toBe(
-        'news_unfavorite_author',
-      ),
-    );
-    // No session on this server in the test: nothing is mirrored to an account.
-    expect(mockSetTimelineFavoriteAuthor).not.toHaveBeenCalled();
-
-    await fireEvent.press(view.getByTestId('news-favorite-author-p-a'));
-    expect(useTimelineFavoritesStore.getState().byOrigin['https://a.example']?.authors).toEqual([]);
-    expect(
-      useTimelineFavoritesStore.getState().byOrigin['https://a.example']?.pendingAuthorRemovals,
-    ).toEqual(['ana']);
+    // Each thing is favourited from its own page: a feed row carries only its post's star -
+    // neither the author's (their page) nor a marked story's (the story's page).
+    expect(view.queryByTestId('news-favorite-author-p-a')).toBeNull();
+    expect(view.queryByTestId('news-favorite-story-p-a')).toBeNull();
+    expect(view.getByTestId('news-favorite-post-p-a')).toBeTruthy();
   });
 
   it('filters the Timeline by a picked author and by favorites only, through the server query', async () => {
@@ -412,8 +397,24 @@ describe('ShowcaseNewsBrowseScreen', () => {
     );
     expect(view.getByTestId('news-active-timeline-filters')).toBeTruthy();
 
-    // Starring Bob on his own server, then favorites-only, spells his device favourite out.
-    await fireEvent.press(view.getByTestId('news-favorite-author-p-b'));
+    // Bob is a device favourite on his own server (starred from his author page); favorites-only
+    // spells his device favourite out. Seeded into the store: the star press itself is covered
+    // by the author screen's test.
+    await act(async () => {
+      useTimelineFavoritesStore.setState((state) => ({
+        byOrigin: {
+          ...state.byOrigin,
+          'https://b.example': {
+            authors: [{ username: 'bob', tag: 'bob' }],
+            stories: [],
+            posts: [],
+            pendingAuthorRemovals: [],
+            pendingStoryRemovals: [],
+            pendingPostRemovals: [],
+          },
+        },
+      }));
+    });
     await fireEvent.press(view.getByTestId('list-filters-button'));
     await fireEvent.press(view.getByTestId('news-filter-favorites-only'));
     await fireEvent.press(view.getByTestId('news-filters-done'));
@@ -433,15 +434,27 @@ describe('ShowcaseNewsBrowseScreen', () => {
     );
   });
 
-  it('stars a post itself and spells it into favorites-only for a sessionless server', async () => {
+  it('spells a favourited post into favorites-only for a sessionless server', async () => {
     const view = await render(<ShowcaseNewsBrowseScreen />);
     await view.findByTestId('news-post-p-a');
 
-    await fireEvent.press(view.getByTestId('news-favorite-post-p-a'));
-    expect(useTimelineFavoritesStore.getState().byOrigin['https://a.example']?.posts).toEqual([
-      { postId: 'p-a', title: 'Post p-a' },
-    ]);
-    expect(mockSetTimelineFavoritePost).not.toHaveBeenCalled();
+    // The post is a device favourite (starred from its detail page; that press is the detail
+    // screen's own). As a guest the switch spells favourited posts out by id.
+    await act(async () => {
+      useTimelineFavoritesStore.setState((state) => ({
+        byOrigin: {
+          ...state.byOrigin,
+          'https://a.example': {
+            authors: [],
+            stories: [],
+            posts: [{ postId: 'p-a', title: 'Post p-a' }],
+            pendingAuthorRemovals: [],
+            pendingStoryRemovals: [],
+            pendingPostRemovals: [],
+          },
+        },
+      }));
+    });
 
     await fireEvent.press(view.getByTestId('list-filters-button'));
     await fireEvent.press(view.getByTestId('news-filter-favorites-only'));
@@ -458,13 +471,16 @@ describe('ShowcaseNewsBrowseScreen', () => {
     );
   });
 
-  it('offers no favourite stars on the News tab', async () => {
+  it('offers the post star only on the Timeline tab, never on News', async () => {
     const view = await render(<ShowcaseNewsBrowseScreen />);
     await view.findByTestId('news-post-p-a');
-    expect(view.getByTestId('news-favorite-author-p-a')).toBeTruthy();
+    expect(view.queryByTestId('news-favorite-author-p-a')).toBeNull();
+    expect(view.queryByTestId('news-favorite-story-p-a')).toBeNull();
+    expect(view.getByTestId('news-favorite-post-p-a')).toBeTruthy();
 
     await fireEvent.press(view.getByTestId('showcase-tab-news'));
     await waitFor(() => expect(view.queryByTestId('news-post-p-a')).toBeNull());
     expect(view.queryByTestId('news-favorite-author-p-a')).toBeNull();
+    expect(view.queryByTestId('news-favorite-post-p-a')).toBeNull();
   });
 });

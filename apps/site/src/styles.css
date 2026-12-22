@@ -274,7 +274,7 @@ a {
   background: var(--color-border);
 }
 
-.language-option[aria-current='true'] {
+.language-option[aria-current="true"] {
   font-weight: 700;
   color: var(--color-primary);
 }

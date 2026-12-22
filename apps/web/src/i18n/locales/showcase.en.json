@@ -18,8 +18,7 @@
     "username": "Username",
     "password": "Password",
     "loginFailed": "Could not sign in.",
-    "signInHint": "A site account unlocks the adults-only shelf when it is age-verified and adults-only content is turned on in its app profile. The session lives only in this tab.",
-    "unverified": "not verified"
+    "signInHint": "A site account unlocks the adults-only shelf when it is age-verified and adults-only content is turned on in its app profile. The session lives only in this tab."
   },
   "author": {
     "back": "← All authors",
@@ -98,7 +97,6 @@
     "label": "Language"
   },
   "nav": {
-    "home": "Home",
     "menu": "Menu",
     "stories": "Stories",
     "about": "About",

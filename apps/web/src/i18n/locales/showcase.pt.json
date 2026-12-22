@@ -18,8 +18,7 @@
     "username": "Nome de usuário",
     "password": "Senha",
     "loginFailed": "Não foi possível entrar.",
-    "signInHint": "Uma conta do site destrava a prateleira adulta quando verificada e com o conteúdo +18 ligado no perfil do app. A sessão vive só nesta aba.",
-    "unverified": "não verificado"
+    "signInHint": "Uma conta do site destrava a prateleira adulta quando verificada e com o conteúdo +18 ligado no perfil do app. A sessão vive só nesta aba."
   },
   "author": {
     "back": "← Todos os autores",
@@ -98,7 +97,6 @@
     "label": "Idioma"
   },
   "nav": {
-    "home": "Início",
     "menu": "Menu",
     "stories": "Histórias",
     "about": "Sobre",

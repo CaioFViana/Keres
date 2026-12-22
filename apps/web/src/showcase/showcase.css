@@ -1264,6 +1264,21 @@ a.download-button {
   transform: translateY(-1px);
 }
 
+/* The monogram of the platform a link lives on, in that platform's colour; generic links have none. */
+.author-link-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .author-link-label {
   font-weight: 600;
 }

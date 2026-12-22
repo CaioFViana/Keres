@@ -154,6 +154,26 @@ describe('the author page', () => {
     await unmount();
   });
 
+  it('draws a monogram chip and the platform name for a recognised platform link', async () => {
+    mocks.fetchAuthor.mockResolvedValue({
+      ...page,
+      links: [
+        { label: 'My archive', url: 'https://archiveofourown.org/users/ana', platform: 'ao3' },
+        { label: 'My site', url: 'https://www.example.com/ana' },
+      ],
+    });
+    const { container, unmount } = await renderAt('/author/ana');
+
+    const tiles = container.querySelectorAll('.author-links a');
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0].querySelector('.author-link-chip')?.textContent).toBe('AO3');
+    expect(tiles[0].querySelector('.author-link-host')?.textContent).toBe('Archive of Our Own');
+    // A link on no known platform keeps the host, and gets no chip.
+    expect(tiles[1].querySelector('.author-link-chip')).toBeNull();
+    expect(tiles[1].querySelector('.author-link-host')?.textContent).toBe('example.com');
+    await unmount();
+  });
+
   it('says so when the author has no stories and nothing posted yet', async () => {
     mocks.fetchAuthor.mockResolvedValue({ ...page, stories: [] });
     // fetchAuthorPosts defaults to an empty page in beforeEach.

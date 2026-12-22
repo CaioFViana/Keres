@@ -1,9 +1,11 @@
-import { isPublicWebUrl, type ProfileLink } from '@keres/shared';
+import { isPublicWebUrl, profileLinkPlatformForUrl, type ProfileLink } from '@keres/shared';
 
 /** A link row of the author-page form, as typed: either field may still be empty. */
 export interface LinkDraft {
   label: string;
   url: string;
+  /** The platform recognised for the address as typed, when there is one. */
+  platform?: string;
 }
 
 /**
@@ -34,7 +36,10 @@ export function cleanLinkDrafts(drafts: readonly LinkDraft[]): {
     if (!label && !url) continue;
     if (!label) return { links, problem: { index, field: 'label' } };
     if (!isPublicWebUrl(url)) return { links, problem: { index, field: 'url' } };
-    links.push({ label, url });
+    // The platform is recognised from the address here too, so what the form shows is what the
+    // server stores; the server re-derives it either way.
+    const platform = profileLinkPlatformForUrl(url);
+    links.push(platform ? { label, url, platform: platform.id } : { label, url });
   }
   return { links, problem: null };
 }

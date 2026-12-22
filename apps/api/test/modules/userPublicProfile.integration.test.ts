@@ -49,6 +49,27 @@ describe('the author page of an account', () => {
     expect((await read(ana.token)).data).toEqual(saved.data);
   });
 
+  it('derives each link platform from its address, whatever the client claimed', async () => {
+    const saved = await write(ana.token, {
+      links: [
+        { label: 'My archive', url: 'https://archiveofourown.org/users/ana' },
+        { label: 'Lies', url: 'https://example.com/me', platform: 'instagram' },
+        link,
+      ],
+    });
+    expect(saved.status).toBe(200);
+    expect(saved.data.links).toEqual([
+      {
+        label: 'My archive',
+        url: 'https://archiveofourown.org/users/ana',
+        platform: 'ao3',
+      },
+      // Claimed Instagram, really example.com: the address wins, and no platform is stored.
+      { label: 'Lies', url: 'https://example.com/me' },
+      link,
+    ]);
+  });
+
   it('leaves a field that was not sent as it was, and clears with null or an empty list', async () => {
     await write(ana.token, { biography: 'Hello', links: [link], theme: 'forest' });
 

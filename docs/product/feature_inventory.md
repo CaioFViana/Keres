@@ -338,7 +338,12 @@ Monorepo (`package.json`, v1.10.4, MPL-2.0):
 - **Author page texts** (`PUT /user/public-profile`, edited in the app under
   Manage Servers > Author page): biography (4000 characters), up to 8 links and a
   palette, apart from the short bio friends see; erased with the account, in the
-  LGPD export, and clearable by an administrator (audited).
+  LGPD export, and clearable by an administrator (audited). A link whose address lives on a
+  known platform (AO3, Pixiv, Instagram and peers in `PROFILE_LINK_PLATFORMS`) is recognised as
+  such - derived from the address on save, never trusted - and drawn with that platform's
+  monogram and name on both author surfaces; any other public address still works by its host.
+  The editor can also copy the page texts (biography, links, theme) from another server the
+  account is signed in on, into the draft.
 - **News and Timeline posts** (server posts, never synced): official posts (`kind=official`) written
   by administrators in the panel and user posts (`kind=user`) written in the app, in one table with
   drafts, publish, image attachments, a marked own story, a fixed-enum reaction set and moderation

@@ -3,6 +3,7 @@ import {
   PROFILE_LINK_LABEL_MAX_LENGTH,
   PROFILE_LINK_URL_MAX_LENGTH,
   PROFILE_LINKS_MAX,
+  profileLinkPlatformForUrl,
   themeDisplayOptions,
 } from '@keres/shared';
 import { useEffect, useState } from 'react';
@@ -35,7 +36,12 @@ import { type ThemeColors, useTheme } from '@/src/theme';
 import { getCommonContainerStyles, getCommonInputStyles } from '@/src/theme/commonStyles';
 import { space, typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import { cleanLinkDrafts, type LinkDraft, type LinkProblem } from '@/src/utils/format/profileLinks';
+import {
+  cleanLinkDrafts,
+  withScheme,
+  type LinkDraft,
+  type LinkProblem,
+} from '@/src/utils/format/profileLinks';
 import { buildAuthorPublicUrl } from '@/src/utils/format/showcaseUrls';
 import { logger } from '@/src/utils/logging/logger';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
@@ -71,6 +77,7 @@ const PublicProfileScreen = () => {
   const [biography, setBiography] = useState('');
   const [links, setLinks] = useState<LinkDraft[]>([]);
   const [theme, setTheme] = useState<string | null>(null);
+  const [otherServers, setOtherServers] = useState<ServerSelect[]>([]);
   const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [problem, setProblem] = useState<LinkProblem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -92,10 +99,11 @@ const PublicProfileScreen = () => {
           if (cancelled) return;
           setServer(fetchedServer);
 
-          const [profile, own, enabled] = await Promise.all([
+          const [profile, own, enabled, allServers] = await Promise.all([
             userApiService.getPublicProfile(fetchedServer),
             userApiService.getOwnProfile(fetchedServer),
             publicationApiService.isShowcaseEnabled(fetchedServer),
+            createServerService(drizzleDb).getAllServers(),
           ]);
           if (cancelled) return;
           setBiography(profile?.biography ?? '');
@@ -103,6 +111,8 @@ const PublicProfileScreen = () => {
           setTheme(profile?.theme ?? null);
           setUsername(own?.username ?? null);
           setShowcaseEnabled(enabled);
+          // The servers this account could copy its author page texts from: the others it is signed in on.
+          setOtherServers(allServers.filter((other) => other.id !== serverId && other.userName));
         } catch (err) {
           if (!cancelled) {
             logger.error('Failed to load the author page texts:', err);
@@ -124,6 +134,40 @@ const PublicProfileScreen = () => {
   const changeLink = (index: number, patch: Partial<LinkDraft>) => {
     setProblem(null);
     setLinks((current) => current.map((link, at) => (at === index ? { ...link, ...patch } : link)));
+  };
+
+  /**
+   * Fill the form with this account's author page texts from another server it is signed in on. The
+   * texts land in the draft only - Save is what sends them here - and a server that cannot be read
+   * leaves the form as it was.
+   */
+  const copyFromServer = (other: ServerSelect) => {
+    const serverName = other.userName ?? other.url;
+    AppAlert.alert(
+      t('author_page_copy_title'),
+      t('author_page_copy_confirm', { server: serverName }),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        {
+          text: t('author_page_copy_from', { server: serverName }),
+          onPress: () => {
+            void (async () => {
+              try {
+                const profile = await userApiService.getPublicProfile(other);
+                if (!profile) throw new Error('unreadable');
+                setBiography(profile.biography ?? '');
+                setLinks(profile.links.map((link) => ({ ...link })));
+                setTheme(profile.theme);
+                setProblem(null);
+                AppAlert.alert(t('author_page_copy_title'), t('author_page_copy_done'));
+              } catch {
+                AppAlert.alert(t('author_page_copy_title'), t('author_page_copy_failed'));
+              }
+            })();
+          },
+        },
+      ],
+    );
   };
 
   const handleSave = async () => {
@@ -251,6 +295,14 @@ const PublicProfileScreen = () => {
               />
             )}
           </FormField>
+          {(() => {
+            const detected = profileLinkPlatformForUrl(withScheme(link.url));
+            return detected ? (
+              <Text style={styles.platformHint} testID={`author-page-link-platform-${index}`}>
+                {t('author_page_link_platform', { platform: detected.label })}
+              </Text>
+            ) : null;
+          })()}
           <Button
             variant="danger"
             icon="trash-outline"
@@ -311,6 +363,25 @@ const PublicProfileScreen = () => {
         }}
         onClose={() => setThemePickerOpen(false)}
       />
+
+      {otherServers.length > 0 ? (
+        <>
+          <Text style={styles.sectionTitle}>{t('author_page_copy_title')}</Text>
+          <Text style={styles.hint}>{t('author_page_copy_hint')}</Text>
+          {otherServers.map((other) => (
+            <Button
+              key={other.id}
+              variant="secondary"
+              icon="copy-outline"
+              onPress={() => copyFromServer(other)}
+              style={styles.copyButton}
+              testID={`author-page-copy-${other.id}`}
+            >
+              {t('author_page_copy_from', { server: other.userName ?? other.url })}
+            </Button>
+          ))}
+        </>
+      ) : null}
 
       <Button
         onPress={handleSave}
@@ -375,6 +446,8 @@ const createStyles = (colors: ThemeColors, [scrollBottomPadding]: [number]) =>
     addLink: { marginTop: space.xs },
     themeValue: { ...typography.bodyLarge, color: colors.text, marginBottom: space.md },
     themeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
+    platformHint: { ...typography.hint, color: colors.primary, marginBottom: space.md },
+    copyButton: { marginBottom: space.md },
     saveButton: { marginTop: space.xxxl },
     viewPage: { marginTop: space.lg },
   });

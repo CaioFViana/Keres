@@ -6,7 +6,12 @@ import type {
   UserPreferencesType,
   UserPublicInfo,
 } from '@keres/shared';
-import { ACCOUNT_DELETION_GRACE_DAYS, deriveUserTag, normalizeUserTag } from '@keres/shared';
+import {
+  ACCOUNT_DELETION_GRACE_DAYS,
+  deriveUserTag,
+  normalizeUserTag,
+  profileLinkPlatformForUrl,
+} from '@keres/shared';
 import { randomUUID } from 'node:crypto';
 import { and, eq, lt, notLike, sql } from 'drizzle-orm';
 import { comparePassword, hashPassword } from '@/config/bcrypt';
@@ -272,7 +277,12 @@ export class UserService {
       changes.profileBiography = profile.biography?.replace(/\r\n?/g, '\n').trim() || null;
     }
     if (profile.links !== undefined) {
-      changes.profileLinks = profile.links;
+      // A link's platform is derived from its address here, never trusted from the client: the
+      // monogram a page draws must be the platform the address really lives on.
+      changes.profileLinks = profile.links.map((link) => {
+        const platform = profileLinkPlatformForUrl(link.url);
+        return platform ? { ...link, platform: platform.id } : { label: link.label, url: link.url };
+      });
     }
     if (profile.theme !== undefined) {
       changes.profileTheme = profile.theme;

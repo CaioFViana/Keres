@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { themes } from '../../theme/palettes/index';
+import { profileLinkPlatformById } from '../../entities/accounts/PublicProfile';
 
 export const PROFILE_BIOGRAPHY_MAX_LENGTH = 4000;
 export const PROFILE_LINKS_MAX = 8;
@@ -49,6 +50,12 @@ export const ProfileLinkSchema = z.object({
       `A link address cannot exceed ${PROFILE_LINK_URL_MAX_LENGTH} characters`,
     )
     .refine(isPublicWebUrl, 'A link must be an http or https address'),
+  /** The known platform of the address, when the client recognised one; the server re-derives it. */
+  platform: z
+    .string()
+    .max(32)
+    .refine((value) => profileLinkPlatformById(value) !== null, 'Unknown link platform')
+    .optional(),
 });
 
 export const OwnPublicProfileSchema = z.object({

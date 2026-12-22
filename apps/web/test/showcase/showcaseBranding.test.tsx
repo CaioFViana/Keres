@@ -160,6 +160,15 @@ describe('showcase branding', () => {
     await view.unmount();
   });
 
+  it('names an inner page after itself in the document title', async () => {
+    const view = await renderAt('/about');
+    await flush();
+    await flush();
+
+    expect(document.title).toBe('Acme Stories — About this page');
+    await view.unmount();
+  });
+
   it('applies the configured palette to the site frame', async () => {
     const view = await renderAt('/');
     await flush();

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { ShowcaseAuthorCard } from '@keres/shared';
 import { fetchAuthors } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { AuthorCard } from '@/showcase/components/AuthorCard';
 import { SearchInput } from '@/showcase/components/SearchInput';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
@@ -18,6 +19,7 @@ const TYPING_PAUSE_MS = 300;
 /** The people who published here, searchable by name. The search lives in the address, like the home page's. */
 export function AuthorsPage() {
   const { t } = useTranslation('showcase');
+  useDocumentTitle(t('authors.title'));
   const { status: authStatus } = useShowcaseAuth();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';

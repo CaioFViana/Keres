@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { fetchNews } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { PostCard } from '@/showcase/components/PostCard';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
 import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
@@ -9,6 +10,7 @@ import { usePostList } from '@/showcase/hooks/usePostList';
 /** The administrators' News: official posts of this server, newest first. */
 export function NewsPage() {
   const { t } = useTranslation('showcase');
+  useDocumentTitle(t('news.title'));
   const { seesNsfw } = useShowcaseAuth();
   const { posts, error, hasMore, showMore, react } = usePostList('news', (offset, limit) =>
     fetchNews(offset, limit),

@@ -13,6 +13,7 @@ import {
   type TimelineFilter,
 } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { Checkbox } from '@/components/Checkbox';
 import { PostCard } from '@/showcase/components/PostCard';
 import { SearchInput } from '@/showcase/components/SearchInput';
@@ -45,6 +46,7 @@ function PickChip({ label, onRemove }: { label: string; onRemove: () => void }) 
  */
 export function TimelinePage() {
   const { t } = useTranslation('showcase');
+  useDocumentTitle(t('timeline.title'));
   const { seesNsfw } = useShowcaseAuth();
   const favorites = useTimelineFavorites();
 

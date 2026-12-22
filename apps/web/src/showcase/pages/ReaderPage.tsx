@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import type { ShowcaseStoryDetail } from '@keres/shared';
 import { fetchReaderUrl, fetchStory, unlockStory } from '@/showcase/api/showcaseApi';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { PasswordGate } from '@/showcase/components/PasswordGate';
 import { useShowcaseTheme } from '@/showcase/theme/ShowcaseThemeProvider';
 import {
@@ -111,6 +112,8 @@ export function ReaderPage() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [storyId, publicationId]);
+
+  useDocumentTitle(detail?.snapshot.title ?? null);
 
   if (locked) {
     return (

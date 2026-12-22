@@ -9,6 +9,7 @@ import {
   unlockStory,
 } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { FavoriteCount, FavoriteStar } from '@/showcase/components/FavoriteStar';
 import { LoginDialog } from '@/showcase/components/LoginDialog';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
@@ -35,6 +36,7 @@ export function StoryPage() {
   const [downloading, setDownloading] = useState<string | null>(null);
   const [downloadingManuscript, setDownloadingManuscript] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  useDocumentTitle(detail?.snapshot.title ?? null);
 
   const load = useCallback(async () => {
     try {

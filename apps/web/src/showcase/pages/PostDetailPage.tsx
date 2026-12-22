@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { NewsPostDetail, NewsPostKind, PostReaction } from '@keres/shared';
 import { fetchPostDetail, reactToPost } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { useLiveReactionCounts } from '@/showcase/hooks/useLiveReactionCounts';
 import { useTimelineFavorites } from '@/showcase/hooks/useTimelineFavorites';
 import { FavoriteCount, FavoriteStar } from '@/showcase/components/FavoriteStar';
@@ -26,6 +27,7 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
   const favorites = useTimelineFavorites();
   const [post, setPost] = useState<NewsPostDetail | null>(null);
   const [failed, setFailed] = useState(false);
+  useDocumentTitle(post?.title ?? null);
 
   useEffect(() => {
     // What a post shows depends on who is looking (the adults-only shelf): a viewer change asks again.

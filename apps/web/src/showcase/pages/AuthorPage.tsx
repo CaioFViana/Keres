@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import type { ProfileLink, ShowcaseAuthorPage } from '@keres/shared';
+import {
+  profileLinkPlatformById,
+  profileLinkPlatformForUrl,
+} from '@keres/shared/entities/accounts/PublicProfile';
 import { fetchAuthor, fetchAuthorPosts } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
-import { useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
+import { useDocumentTitle, useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
 import { FavoriteCount, FavoriteStar } from '@/showcase/components/FavoriteStar';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PostCard } from '@/showcase/components/PostCard';
@@ -52,6 +56,7 @@ export function AuthorPage() {
     fetchAuthorPosts(username, offset, limit),
   );
   const favorites = useTimelineFavorites();
+  useDocumentTitle(page?.owner.username ?? null);
 
   useEffect(() => {
     // What an author shows depends on who is looking (an adults-only shelf): a viewer change asks again.
@@ -154,23 +159,38 @@ export function AuthorPage() {
           <section className="card author-links-block" data-thread-branch>
             <h2 data-thread-title>{t('author.linksTitle')}</h2>
             <ul className="author-links">
-              {links.map((link) => (
-                <li key={`${link.label}|${link.url}`}>
-                  {/* Written by the author, so: a new tab that knows nothing of this one, and no endorsement. */}
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow ugc"
-                    title={t('author.linkOpens')}
-                  >
-                    <span className="author-link-label">{link.label}</span>
-                    <span className="author-link-host">{hostOf(link)}</span>
-                    <span className="author-link-arrow" aria-hidden="true">
-                      ↗
-                    </span>
-                  </a>
-                </li>
-              ))}
+              {links.map((link) => {
+                const platform =
+                  profileLinkPlatformById(link.platform) ?? profileLinkPlatformForUrl(link.url);
+                return (
+                  <li key={`${link.label}|${link.url}`}>
+                    {/* Written by the author, so: a new tab that knows nothing of this one, and no endorsement. */}
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow ugc"
+                      title={t('author.linkOpens')}
+                    >
+                      {platform && (
+                        <span
+                          className="author-link-chip"
+                          style={{ backgroundColor: platform.color }}
+                          aria-hidden="true"
+                        >
+                          {platform.initials}
+                        </span>
+                      )}
+                      <span className="author-link-label">{link.label}</span>
+                      <span className="author-link-host">
+                        {platform ? platform.label : hostOf(link)}
+                      </span>
+                      <span className="author-link-arrow" aria-hidden="true">
+                        ↗
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         </ThreadFork>

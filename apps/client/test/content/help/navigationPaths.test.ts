@@ -31,7 +31,7 @@ function menuLabels(language: string): string[] {
     t: (key) => translations[key] ?? key,
     term: (key) => translations[terms[key]] ?? key,
     showLiteraryDevices: true,
-    hasStoryServer: true,
+    showStoryServerReLogin: true,
   });
   return [
     ...menu.groups.map((group) => translations[group.labelKey]),

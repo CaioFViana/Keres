@@ -46,15 +46,18 @@ export interface MainDrawerMenuInput {
   t: (key: string) => string;
   term: (key: 'Character' | 'Location' | 'Item', plural: boolean) => string;
   showLiteraryDevices: boolean;
-  /** A story with no server linked has no session to renew, so the re-login entry is not offered. */
-  hasStoryServer: boolean;
+  /**
+   * Offered only while the story's server session needs signing in again: a story with no
+   * server linked has no session to renew, and a living session needs no way back in.
+   */
+  showStoryServerReLogin: boolean;
 }
 
 export function buildMainDrawerMenu({
   t,
   term,
   showLiteraryDevices,
-  hasStoryServer,
+  showStoryServerReLogin,
 }: MainDrawerMenuInput): MainDrawerMenuModel {
   const groups: MenuGroup<MenuGroupId>[] = [
     {
@@ -247,7 +250,7 @@ export function buildMainDrawerMenu({
       icon: 'settings-outline',
     },
     { id: 'HelpDrawer', route: 'HelpDrawer', label: t('help_title'), icon: 'help-circle-outline' },
-    ...(hasStoryServer
+    ...(showStoryServerReLogin
       ? [
           {
             id: 'StoryServerReLoginDrawer',

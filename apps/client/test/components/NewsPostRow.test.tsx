@@ -177,6 +177,22 @@ describe('NewsPostRow', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  it('offers the author’s name as a link only when asked', async () => {
+    const onAuthorPress = jest.fn();
+    const view = await render(
+      <NewsPostRow
+        post={post}
+        coverUrl={null}
+        canReact={false}
+        onAuthorPress={onAuthorPress}
+        onPress={jest.fn()}
+      />,
+    );
+
+    await fireEvent.press(view.getByTestId('news-author-post-1'));
+    expect(onAuthorPress).toHaveBeenCalledTimes(1);
+  });
+
   it('draws no favourite star without the callbacks', async () => {
     const view = await render(
       <NewsPostRow post={post} coverUrl={null} canReact={false} onPress={() => {}} />,

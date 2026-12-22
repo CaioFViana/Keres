@@ -133,6 +133,23 @@ const ShowcaseNewsBrowseScreen = () => {
     [navigation],
   );
 
+  // The author's name opens their page the same way, on the post's own server.
+  const openAuthorInShowcase = useCallback(
+    (item: AggregatedNewsItem) => {
+      navigation.getParent()?.navigate('ShowcaseDrawer', {
+        screen: 'ShowcaseAuthor',
+        params: {
+          ...(item.source.kind === 'server'
+            ? { serverId: item.source.server.id }
+            : { guestOrigin: item.source.origin }),
+          username: item.post.author.username,
+        },
+        initial: false,
+      });
+    },
+    [navigation],
+  );
+
   const subscriptions = useMemo<EntityEventSubscription[]>(
     () => [
       {
@@ -481,6 +498,7 @@ const ShowcaseNewsBrowseScreen = () => {
             onReact={(reaction) => void react(item, reaction)}
             onZoomImage={setZoomUri}
             onOpenStory={openStoryInShowcase}
+            onOpenAuthor={openAuthorInShowcase}
             favoritesEnabled={tab === 'timeline'}
           />
         )}

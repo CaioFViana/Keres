@@ -367,6 +367,20 @@ describe('ShowcaseNewsBrowseScreen', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
+  it('opens the author’s page when their name is pressed on a row', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    await fireEvent.press(view.getByTestId('news-author-p-a'));
+
+    expect(mockNavigateParent).toHaveBeenCalledWith('ShowcaseDrawer', {
+      screen: 'ShowcaseAuthor',
+      params: { serverId: 'srv-1', username: 'ana' },
+      initial: false,
+    });
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
   it('offers only the post’s own favourite star on Timeline rows', async () => {
     const view = await render(<ShowcaseNewsBrowseScreen />);
     await view.findByTestId('news-post-p-a');

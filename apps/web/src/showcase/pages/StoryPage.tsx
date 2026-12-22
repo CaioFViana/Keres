@@ -171,8 +171,13 @@ export function StoryPage() {
                 </span>
               </span>
             </Link>
-            {favorites.available && (
+            {snapshot.description && <p className="story-description">{snapshot.description}</p>}
+          </div>
+          <StoryCover storyId={detail.storyId} hasCover={detail.hasCover} className="story-cover" />
+          {favorites.available &&
+            viewer?.username.toLowerCase() !== owner.username.toLowerCase() && (
               <FavoriteStar
+                large
                 favorited={favorites.isStoryFavorite(detail.storyId)}
                 label={t(
                   favorites.isStoryFavorite(detail.storyId)
@@ -185,9 +190,6 @@ export function StoryPage() {
                 }
               />
             )}
-            {snapshot.description && <p className="story-description">{snapshot.description}</p>}
-          </div>
-          <StoryCover storyId={detail.storyId} hasCover={detail.hasCover} className="story-cover" />
         </header>
       </section>
 

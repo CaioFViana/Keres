@@ -233,15 +233,15 @@ describe('ShowcaseAuthorScreen', () => {
     });
   });
 
-  it("offers the author's page in the browser, in the header and at the foot", async () => {
+  it("offers the author's page in the browser, in the header only", async () => {
     const view = await render(<ShowcaseAuthorScreen />);
     await waitFor(() => expect(view.getByText('ana')).toBeTruthy());
 
     mockHeader.mock.calls.at(-1)![0].actions[0].onPress();
-    await fireEvent.press(view.getByTestId('showcase-author-browser'));
 
-    expect(openUrl).toHaveBeenCalledTimes(2);
+    expect(openUrl).toHaveBeenCalledTimes(1);
     expect(openUrl).toHaveBeenCalledWith('https://keres.example/showcase/author/ana');
+    expect(view.queryByTestId('showcase-author-browser')).toBeNull();
   });
 
   it('offers nothing to open in the browser before it knows whose site this is', async () => {
@@ -319,5 +319,13 @@ describe('ShowcaseAuthorScreen', () => {
     expect(
       useTimelineFavoritesStore.getState().byOrigin['https://keres.example']?.pendingAuthorRemovals,
     ).toEqual(['ana']);
+  });
+
+  it('offers no star on the author’s own page', async () => {
+    mockGetServerById.mockResolvedValue({ ...server, userName: 'ana' });
+    const view = await render(<ShowcaseAuthorScreen />);
+    await waitFor(() => expect(view.getByText('ana')).toBeTruthy());
+
+    expect(view.queryByTestId('showcase-author-favorite-ana')).toBeNull();
   });
 });

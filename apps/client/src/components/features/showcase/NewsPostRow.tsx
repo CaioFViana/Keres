@@ -25,6 +25,11 @@ interface NewsPostRowProps {
    */
   onStoryPress?: () => void;
   /**
+   * Called when the author's name is tapped, to open their page like the marked story's. Only
+   * ever offered where that page is reachable (the feed); the author's own page passes none.
+   */
+  onAuthorPress?: () => void;
+  /**
    * This post's own favourite star, at the right of the byline. Absent: no star is drawn -
    * official News posts and surfaces outside the Timeline offer none. Each thing is favourited
    * from its own page - the author from theirs, the marked story from its page - so a row
@@ -44,6 +49,7 @@ export function FavoriteStar({
   testID,
   activeColor,
   idleColor,
+  size = 18,
 }: {
   favorited: boolean;
   label: string;
@@ -51,6 +57,8 @@ export function FavoriteStar({
   testID: string;
   activeColor: string;
   idleColor: string;
+  /** Profile stars stand alone beside a name, so their pages ask for a larger one. */
+  size?: number;
 }) {
   return (
     <Pressable
@@ -64,7 +72,7 @@ export function FavoriteStar({
     >
       <Ionicons
         name={favorited ? 'star' : 'star-outline'}
-        size={18}
+        size={size}
         color={favorited ? activeColor : idleColor}
       />
     </Pressable>
@@ -97,6 +105,7 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   serverName,
   onCoverPress,
   onStoryPress,
+  onAuthorPress,
   postFavorite,
   onPostFavoritePress,
   onPress,
@@ -136,9 +145,23 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
               {t('news_admin_badge')}
             </Text>
           ) : null}
-          <Text style={[styles.authorName, { color: colors.text }]} numberOfLines={1}>
-            {post.author.username}
-          </Text>
+          {onAuthorPress ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={post.author.username}
+              testID={`news-author-${post.id}`}
+              onPress={onAuthorPress}
+              hitSlop={4}
+            >
+              <Text style={[styles.authorName, { color: colors.text }]} numberOfLines={1}>
+                {post.author.username}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text style={[styles.authorName, { color: colors.text }]} numberOfLines={1}>
+              {post.author.username}
+            </Text>
+          )}
           <Text style={[styles.bylineText, { color: colors.textSecondary }]} numberOfLines={1}>
             {`#${post.author.tag}`}
           </Text>
@@ -149,6 +172,18 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
           ) : null}
         </View>
         <View style={styles.bylineRight}>
+          {post.isNsfw ? (
+            <Text style={[styles.badge, { color: colors.error, borderColor: colors.error }]}>
+              {t('showcase_adults_only')}
+            </Text>
+          ) : null}
+          {post.isEdited ? (
+            <Text style={[styles.bylineText, { color: colors.textSecondary }]}>
+              {t('news_edited')}
+            </Text>
+          ) : null}
+          <Text style={[styles.bylineText, { color: colors.textSecondary }]}>{date}</Text>
+          {/* After the date, so the star sits in the same place on every row - badges before it change, it does not. */}
           {onPostFavoritePress ? (
             <FavoriteStar
               favorited={postFavorite === true}
@@ -161,17 +196,6 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
               idleColor={colors.textSecondary}
             />
           ) : null}
-          {post.isNsfw ? (
-            <Text style={[styles.badge, { color: colors.error, borderColor: colors.error }]}>
-              {t('showcase_adults_only')}
-            </Text>
-          ) : null}
-          {post.isEdited ? (
-            <Text style={[styles.bylineText, { color: colors.textSecondary }]}>
-              {t('news_edited')}
-            </Text>
-          ) : null}
-          <Text style={[styles.bylineText, { color: colors.textSecondary }]}>{date}</Text>
         </View>
       </View>
       <Text style={[styles.title, { color: colors.text }]} numberOfLines={3}>

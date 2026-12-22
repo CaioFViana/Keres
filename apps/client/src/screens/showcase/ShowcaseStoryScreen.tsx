@@ -5,7 +5,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Button from '@/src/components/common/controls/Button/Button';
 import {
   ScreenError,
   ScreenLoading,
@@ -61,6 +60,9 @@ const OpenStory = ({ source, story, unlockToken, onReadInApp }: OpenStoryProps) 
   const groups = useMemo(() => groupShowcaseVersions(story.versions), [story.versions]);
   const newestId = story.versions[0]?.id;
   const { snapshot, owner } = story;
+  const isOwnStory =
+    source.kind === 'server' &&
+    source.server.userName?.toLowerCase() === owner.username.toLowerCase();
   const facts = [
     snapshot.genre,
     snapshot.language,
@@ -69,31 +71,38 @@ const OpenStory = ({ source, story, unlockToken, onReadInApp }: OpenStoryProps) 
 
   return (
     <>
-      <Text style={styles.title} accessibilityRole="header">
-        {snapshot.title}
-      </Text>
-      <Text style={styles.byline}>
-        {t('showcase_published_by', { name: owner.username, tag: owner.tag })}
-        {snapshot.author && snapshot.author !== owner.username
-          ? ` · ${t('showcase_author_credit', { name: snapshot.author })}`
-          : ''}
-      </Text>
-      <FavoriteStar
-        favorited={storyFavorite}
-        label={t(storyFavorite ? 'news_unfavorite_story' : 'news_favorite_story', {
-          title: snapshot.title,
-        })}
-        onPress={() =>
-          setStoryFavorite(
-            source,
-            { storyId: story.storyId, title: snapshot.title },
-            !storyFavorite,
-          )
-        }
-        testID={`showcase-story-favorite-${story.storyId}`}
-        activeColor={colors.primary}
-        idleColor={colors.textSecondary}
-      />
+      <View style={styles.headRow}>
+        <View style={styles.headText}>
+          <Text style={styles.title} accessibilityRole="header">
+            {snapshot.title}
+          </Text>
+          <Text style={styles.byline}>
+            {t('showcase_published_by', { name: owner.username, tag: owner.tag })}
+            {snapshot.author && snapshot.author !== owner.username
+              ? ` · ${t('showcase_author_credit', { name: snapshot.author })}`
+              : ''}
+          </Text>
+        </View>
+        {!isOwnStory ? (
+          <FavoriteStar
+            favorited={storyFavorite}
+            label={t(storyFavorite ? 'news_unfavorite_story' : 'news_favorite_story', {
+              title: snapshot.title,
+            })}
+            onPress={() =>
+              setStoryFavorite(
+                source,
+                { storyId: story.storyId, title: snapshot.title },
+                !storyFavorite,
+              )
+            }
+            testID={`showcase-story-favorite-${story.storyId}`}
+            activeColor={colors.primary}
+            idleColor={colors.textSecondary}
+            size={26}
+          />
+        ) : null}
+      </View>
       <Text style={styles.facts}>{facts.join(' · ')}</Text>
       {snapshot.description ? <Text style={styles.description}>{snapshot.description}</Text> : null}
 
@@ -214,18 +223,6 @@ const ShowcaseStoryScreen = () => {
           }
         />
       )}
-      {openInBrowser ? (
-        <View style={styles.footer}>
-          <Button
-            variant="secondary"
-            icon="open-outline"
-            onPress={openInBrowser}
-            testID="showcase-story-browser"
-          >
-            {t('showcase_open_in_browser')}
-          </Button>
-        </View>
-      ) : null}
     </ScrollView>
   );
 };
@@ -236,6 +233,8 @@ const createStyles = (colors: ThemeColors) =>
     content: { padding: 20, paddingBottom: 60 },
     title: { fontSize: 26, fontWeight: 'bold', color: colors.text },
     byline: { fontSize: 14, color: colors.textSecondary, marginTop: 4 },
+    headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    headText: { flex: 1, minWidth: 0 },
     facts: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
     description: { fontSize: 15, lineHeight: 22, color: colors.text, marginTop: 14 },
     sectionTitle: {

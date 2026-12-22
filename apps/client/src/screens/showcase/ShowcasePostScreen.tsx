@@ -158,9 +158,28 @@ const ShowcasePostScreen = () => {
           seed={post.author.username}
           size={28}
         />
-        <Text style={[styles.authorName, { color: colors.text }]} numberOfLines={1}>
-          {post.author.username}
-        </Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={post.author.username}
+          testID={`news-author-${post.id}`}
+          onPress={() =>
+            navigation.getParent()?.navigate('ShowcaseDrawer', {
+              screen: 'ShowcaseAuthor',
+              params: {
+                ...(source.kind === 'server'
+                  ? { serverId: source.server.id }
+                  : { guestOrigin: source.origin }),
+                username: post.author.username,
+              },
+              initial: false,
+            })
+          }
+          hitSlop={4}
+        >
+          <Text style={[styles.authorName, { color: colors.text }]} numberOfLines={1}>
+            {post.author.username}
+          </Text>
+        </Pressable>
         <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
           {`#${post.author.tag}`}
         </Text>

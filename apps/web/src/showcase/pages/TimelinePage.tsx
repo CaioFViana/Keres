@@ -14,6 +14,7 @@ import {
 } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
 import { PostCard } from '@/showcase/components/PostCard';
+import { SearchInput } from '@/showcase/components/SearchInput';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
 import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
 import { usePostList } from '@/showcase/hooks/usePostList';
@@ -155,9 +156,8 @@ export function TimelinePage() {
             <label className="timeline-picker-label" htmlFor="timeline-author-search">
               {t('timeline.filterAuthors')}
             </label>
-            <input
+            <SearchInput
               id="timeline-author-search"
-              type="search"
               value={authorQuery}
               placeholder={t('timeline.searchAuthor')}
               onChange={(event) => setAuthorQuery(event.target.value)}
@@ -215,9 +215,8 @@ export function TimelinePage() {
             <label className="timeline-picker-label" htmlFor="timeline-story-search">
               {t('timeline.filterStories')}
             </label>
-            <input
+            <SearchInput
               id="timeline-story-search"
-              type="search"
               value={storyQuery}
               placeholder={t('timeline.searchStory')}
               onChange={(event) => setStoryQuery(event.target.value)}

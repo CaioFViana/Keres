@@ -152,7 +152,11 @@ const ShowcaseAuthorScreen = () => {
             {`@${owner.tag} · ${t('showcase_story_count', { count: page.stories.length })}`}
           </Text>
         </View>
-        {source ? (
+        {source &&
+        !(
+          source.kind === 'server' &&
+          source.server.userName?.toLowerCase() === owner.username.toLowerCase()
+        ) ? (
           <FavoriteStar
             favorited={
               favoriteAuthors?.some(
@@ -181,6 +185,7 @@ const ShowcaseAuthorScreen = () => {
             testID={`showcase-author-favorite-${owner.username}`}
             activeColor={colors.primary}
             idleColor={colors.textSecondary}
+            size={26}
           />
         ) : null}
       </View>
@@ -281,19 +286,6 @@ const ShowcaseAuthorScreen = () => {
             testID="showcase-author-posts-more"
           >
             {t('showcase_show_more')}
-          </Button>
-        </View>
-      ) : null}
-
-      {openInBrowser ? (
-        <View style={styles.footer}>
-          <Button
-            variant="secondary"
-            icon="open-outline"
-            onPress={openInBrowser}
-            testID="showcase-author-browser"
-          >
-            {t('showcase_open_in_browser')}
           </Button>
         </View>
       ) : null}

@@ -929,7 +929,7 @@ describe('showcase post detail', () => {
   });
 
   it('stars the story from its own page for a signed-in viewer', async () => {
-    mocks.viewer = adultViewer;
+    mocks.viewer = { ...adultViewer, username: 'me' };
     mocks.fetchStory.mockResolvedValue({
       storyId: 'story 1',
       snapshot: {
@@ -959,6 +959,30 @@ describe('showcase post detail', () => {
     await flush();
     expect(mocks.setTimelineFavoriteStory).toHaveBeenCalledWith('story 1', true);
     expect(star!.getAttribute('aria-pressed')).toBe('true');
+    await view.unmount();
+  });
+
+  it('offers no star on the author’s own story page', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchStory.mockResolvedValue({
+      storyId: 'story 1',
+      snapshot: {
+        title: 'My story',
+        description: 'A story.',
+        genre: 'Fantasy',
+        language: 'en',
+        author: 'Ana',
+        type: 'linear',
+        theme: 'twilight',
+      },
+      owner: { username: 'ana', tag: '0042', avatarColor: null, avatarIcon: null },
+      versions: [],
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    const view = await renderAt('/story/story%201');
+    await flush();
+    expect(view.container.textContent).toContain('My story');
+    expect(view.container.querySelectorAll('button.favorite-star')).toHaveLength(0);
     await view.unmount();
   });
 

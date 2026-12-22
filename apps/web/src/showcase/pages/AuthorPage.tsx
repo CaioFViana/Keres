@@ -35,7 +35,7 @@ export function AuthorPage() {
   const { username = '' } = useParams();
   const { t } = useTranslation('showcase');
   const { resolved } = useShowcaseTheme();
-  const { status: authStatus } = useShowcaseAuth();
+  const { status: authStatus, viewer } = useShowcaseAuth();
   const [page, setPage] = useState<ShowcaseAuthorPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The author's own timeline: their user posts only (never the official ones), newest first.
@@ -102,8 +102,9 @@ export function AuthorPage() {
         <p className="muted">
           #{owner.tag} · {storyCountLabel(t, stories.length)}
         </p>
-        {favorites.available && (
+        {favorites.available && viewer?.username.toLowerCase() !== owner.username.toLowerCase() && (
           <FavoriteStar
+            large
             favorited={favorites.isAuthorFavorite(owner.username)}
             label={t(
               favorites.isAuthorFavorite(owner.username)

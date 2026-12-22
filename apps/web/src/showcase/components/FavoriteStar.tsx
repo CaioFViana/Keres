@@ -6,15 +6,18 @@ export function FavoriteStar({
   favorited,
   label,
   onToggle,
+  large = false,
 }: {
   favorited: boolean;
   label: string;
   onToggle: () => void;
+  /** Profile stars stand alone beside a name, so their pages ask for a larger one. */
+  large?: boolean;
 }) {
   return (
     <button
       type="button"
-      className="favorite-star"
+      className={large ? 'favorite-star favorite-star-lg' : 'favorite-star'}
       aria-pressed={favorited}
       aria-label={label}
       title={label}

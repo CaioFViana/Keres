@@ -11,6 +11,7 @@ import { useStoryStore } from '@/src/state/story/storyStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme } from '@/src/theme';
 import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
+import { useServersNeedingReLogin } from '@/src/screens/enter-stack/servers/useServersNeedingReLogin';
 import GroupedDrawerMenu from '@/src/components/common/navigation/GroupedDrawerMenu/GroupedDrawerMenu';
 
 interface MainDrawerMenuProps {
@@ -40,13 +41,22 @@ const MainDrawerMenu: React.FC<MainDrawerMenuProps> = ({
   const { term } = useStoryVocabulary();
   const showLiteraryDevices = useUserSettingsStore((settings) => settings.suggestLiteraryDevices);
   const storyId = useStoryStore((current) => current.selectedStory?.id);
-  const hasStoryServer = useStoryStore((current) => current.selectedStory?.serverId != null);
+  const storyServerId = useStoryStore((current) => current.selectedStory?.serverId ?? null);
+  const needingReLogin = useServersNeedingReLogin();
+  const showStoryServerReLogin =
+    storyServerId != null && needingReLogin.some((server) => server.id === storyServerId);
   const { route: focusedRoute, focus } = nestedFocusOf(state);
   const badges = useStoryMenuBadges(storyId, `${focusedRoute}:${focus.screen ?? ''}`);
 
   const menu = useMemo(
-    () => buildMainDrawerMenu({ t: (key) => t(key), term, showLiteraryDevices, hasStoryServer }),
-    [t, term, showLiteraryDevices, hasStoryServer],
+    () =>
+      buildMainDrawerMenu({
+        t: (key) => t(key),
+        term,
+        showLiteraryDevices,
+        showStoryServerReLogin,
+      }),
+    [t, term, showLiteraryDevices, showStoryServerReLogin],
   );
 
   const styles = useMemo(

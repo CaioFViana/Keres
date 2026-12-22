@@ -1294,6 +1294,16 @@ a.download-button {
   color: var(--color-text-secondary);
 }
 
+.favorite-star-lg {
+  font-size: 1.6rem;
+}
+
+/* The author's star sits at the right of her head block, like the app's profile row. */
+.author-head .favorite-star {
+  display: block;
+  margin-left: auto;
+}
+
 .favorite-star[aria-pressed="true"] {
   color: var(--color-primary);
 }

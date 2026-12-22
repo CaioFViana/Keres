@@ -6,12 +6,12 @@ import {
   type MenuLeaf,
 } from '@/src/navigation/drawer/mainDrawerMenu';
 
-const build = (showLiteraryDevices = false, hasStoryServer = true) =>
+const build = (showLiteraryDevices = false, showStoryServerReLogin = true) =>
   buildMainDrawerMenu({
     t: (key) => key,
     term: (key) => `term:${key}`,
     showLiteraryDevices,
-    hasStoryServer,
+    showStoryServerReLogin,
   });
 
 const leavesOf = (groupId: string) =>
@@ -84,7 +84,7 @@ describe('the story menu model', () => {
     expect(labels.slice(0, 3)).toEqual(['term:Character', 'term:Location', 'term:Item']);
   });
 
-  it('offers the re-login only when the story is linked to a server', () => {
+  it('offers the re-login only while the story server needs signing in again', () => {
     expect(build().footer.map((leaf) => leaf.id)).toContain('StoryServerReLoginDrawer');
     expect(build(false, false).footer.map((leaf) => leaf.id)).not.toContain(
       'StoryServerReLoginDrawer',

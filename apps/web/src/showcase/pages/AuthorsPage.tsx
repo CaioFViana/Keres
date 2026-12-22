@@ -5,6 +5,7 @@ import type { ShowcaseAuthorCard } from '@keres/shared';
 import { fetchAuthors } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
 import { AuthorCard } from '@/showcase/components/AuthorCard';
+import { SearchInput } from '@/showcase/components/SearchInput';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
 import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
 
@@ -78,9 +79,7 @@ export function AuthorsPage() {
         </div>
 
         <form className="story-filters" role="search" onSubmit={(event) => event.preventDefault()}>
-          <input
-            type="search"
-            className="filter-search"
+          <SearchInput
             aria-label={t('authors.search')}
             placeholder={t('authors.searchPlaceholder')}
             value={draft}

@@ -367,6 +367,23 @@ describe('the rest of the author pages', () => {
     await unmount();
   });
 
+  it('offers no author star on the author’s own page, though her posts keep theirs', async () => {
+    mocks.viewer = {
+      userId: 'user-1',
+      username: 'ana',
+      tag: '0042',
+      isAdultVerified: true,
+      showNsfw: true,
+    };
+    mocks.fetchAuthorPosts.mockResolvedValue({ items: [authorPost], total: 1 });
+    const { container, unmount } = await renderAt('/author/ana');
+
+    const stars = Array.from(container.querySelectorAll('button.favorite-star'));
+    expect(stars).toHaveLength(1);
+    expect(stars[0]!.getAttribute('aria-label')).toContain('Favorite post');
+    await unmount();
+  });
+
   it('offers no stars to an anonymous visitor, and loads more of the author’s posts', async () => {
     mocks.fetchAuthorPosts.mockResolvedValue({ items: [authorPost], total: 5 });
     const { container, unmount } = await renderAt('/author/ana');

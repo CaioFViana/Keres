@@ -23,6 +23,7 @@ export function NewsFeedRow({
   onReact,
   onZoomImage,
   onOpenStory,
+  onOpenAuthor,
 }: {
   item: AggregatedNewsItem;
   serverName: string;
@@ -34,6 +35,7 @@ export function NewsFeedRow({
   onReact: (reaction: PostReaction) => void;
   onZoomImage: (uri: string) => void;
   onOpenStory: (item: AggregatedNewsItem) => void;
+  onOpenAuthor: (item: AggregatedNewsItem) => void;
 }) {
   const coverUrl = useNewsPostCoverUrl(item.source, item.post);
   const originKey = favoriteOriginKey(timelineSourceUrl(item.source));
@@ -51,6 +53,7 @@ export function NewsFeedRow({
       onReact={onReact}
       onCoverPress={coverUrl ? () => onZoomImage(coverUrl) : undefined}
       onStoryPress={item.post.referencedStory?.linkable ? () => onOpenStory(item) : undefined}
+      onAuthorPress={() => onOpenAuthor(item)}
       postFavorite={postFavorite}
       onPostFavoritePress={
         favoritesEnabled

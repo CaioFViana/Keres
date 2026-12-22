@@ -247,6 +247,14 @@ describe('ShowcaseStoryScreen', () => {
     ).toEqual(['S1']);
   });
 
+  it('offers no star on the author’s own story page', async () => {
+    mockGetServerById.mockResolvedValue({ ...server, userName: 'ana' });
+    const view = await render(<ShowcaseStoryScreen />);
+    await openStory(view);
+
+    expect(view.queryByTestId('showcase-story-favorite-S1')).toBeNull();
+  });
+
   it('groups the versions of a work under its title, after those of the whole universe', async () => {
     const work = {
       id: 'W1',
@@ -677,17 +685,17 @@ describe('ShowcaseStoryScreen', () => {
     });
   });
 
-  it("offers the story's page in the browser, in the header and at the foot", async () => {
+  it("offers the story's page in the browser, in the header only", async () => {
     const view = await render(<ShowcaseStoryScreen />);
     await openStory(view);
 
     const header = mockHeader.mock.calls.at(-1)![0];
     expect(header.actions[0]).toMatchObject({ id: 'open-in-browser', visible: true });
     header.actions[0].onPress();
-    await fireEvent.press(view.getByTestId('showcase-story-browser'));
 
-    expect(openUrl).toHaveBeenCalledTimes(2);
+    expect(openUrl).toHaveBeenCalledTimes(1);
     expect(openUrl).toHaveBeenCalledWith('https://keres.example/showcase/story/S1');
+    expect(view.queryByTestId('showcase-story-browser')).toBeNull();
   });
 
   it('offers nothing to open in the browser before it knows whose site this is', async () => {

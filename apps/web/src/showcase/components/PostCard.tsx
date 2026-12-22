@@ -119,6 +119,10 @@ export function PostCard({
             <span className="post-author-tag">#{post.author.tag}</span>
           </Link>
           <span className="post-meta-right">
+            {post.isNsfw && <span className="badge badge-adult">+18</span>}
+            {post.isEdited && <span className="muted">{t('post.edited')}</span>}
+            <span className="muted">{date}</span>
+            {/* After the date, so the star sits in the same place on every card. */}
             {onTogglePostFavorite && (
               <FavoriteStar
                 favorited={postFavorite === true}
@@ -128,9 +132,6 @@ export function PostCard({
                 onToggle={onTogglePostFavorite}
               />
             )}
-            {post.isNsfw && <span className="badge badge-adult">+18</span>}
-            {post.isEdited && <span className="muted">{t('post.edited')}</span>}
-            <span className="muted">{date}</span>
           </span>
         </div>
         <h3 className="entry-title">

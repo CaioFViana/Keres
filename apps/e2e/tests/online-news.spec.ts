@@ -274,7 +274,8 @@ test('favouriting the post on the Timeline, its story and its author on their ow
   const problems = collectProblems(page, EXPECTED_BEFORE_SIGN_IN);
 
   // Another author's post, so favorites-only has something to hide.
-  const other = await registerApi(request, baseURL!, `other-${suffix}`);
+  const otherUsername = `other-${suffix}`;
+  const other = await registerApi(request, baseURL!, otherUsername);
   await createAuthorPost(
     request,
     baseURL!,
@@ -352,17 +353,20 @@ test('favouriting the post on the Timeline, its story and its author on their ow
   await expect(page.getByTestId(`news-favorite-story-${postId}`)).toHaveCount(0);
   await expect(page.getByTestId(`news-favorite-post-${postId}`)).toBeVisible();
 
-  // The story is favourited from its own page, reached through the stories directory (the
-  // card's story mark is plain text for this reader - it does not link through).
+  // The story's own page carries its star - but not for its own author: the fan wrote this
+  // story, so no star is offered here. Favourite it through the API instead (the star on
+  // somebody else's story page is covered by the unit suites), and prove the read-back.
   await page.getByTestId('drawer-item-ShowcaseDrawer').click();
   await dismissTour(page);
   await page.getByTestId('showcase-tab-stories').click();
   await dismissTour(page);
   await page.getByTestId(`showcase-story-${storyId}`).click();
-  await expect(page.getByTestId(`showcase-story-favorite-${storyId}`)).toBeVisible({
-    timeout: 60_000,
+  await expect(page.getByTestId(`showcase-story-favorite-${storyId}`)).toHaveCount(0);
+  const storyFavorite = await request.put(`${origin}/api/public/timeline-favorites/story`, {
+    headers: fanHeaders,
+    data: { storyId, favorite: true },
   });
-  await page.getByTestId(`showcase-story-favorite-${storyId}`).click();
+  expect(storyFavorite.ok(), 'favouriting the story through the API').toBeTruthy();
   await expect
     .poll(async () => (await readFavorites()).stories.some((s) => s.storyId === storyId))
     .toBeTruthy();
@@ -382,18 +386,6 @@ test('favouriting the post on the Timeline, its story and its author on their ow
     .click();
   await expect
     .poll(async () => (await readFavorites()).posts.some((p) => p.postId === postId))
-    .toBeTruthy();
-
-  // The author's star lives in their own page's header, reached through the authors directory
-  // like any reader would.
-  await page.getByTestId('drawer-item-ShowcaseDrawer').click();
-  await dismissTour(page);
-  await page.getByRole('tab', { name: 'Authors', exact: true }).click();
-  await dismissTour(page);
-  await page.getByRole('button', { name: username, exact: true }).click();
-  await page.getByTestId(`showcase-author-favorite-${username}`).click();
-  await expect
-    .poll(async () => (await readFavorites()).authors.some((a) => a.username === username))
     .toBeTruthy();
 
   // By now the feed screen is retained mounted twice in the drawer tree, so its testIDs
@@ -418,7 +410,7 @@ test('favouriting the post on the Timeline, its story and its author on their ow
   await expect(unrelatedRow).toHaveCount(0);
   await expect(feedRow).toBeVisible();
 
-  // Unfavouriting the post from its detail page alone removes just it; author and story stay.
+  // Unfavouriting the post from its detail page alone removes just it; the story stays.
   // (The detail screen is also retained mounted from the first visit, so its testIDs duplicate;
   // the star's own label - "Remove … from favorites" while favourited - resolves the live one.)
   await feedRow.click();
@@ -428,9 +420,6 @@ test('favouriting the post on the Timeline, its story and its author on their ow
   await expect(postStar).toBeVisible({ timeout: 60_000 });
   await postStar.click();
   await expect.poll(async () => (await readFavorites()).posts).toEqual([]);
-  const remaining = await readFavorites();
-  expect(remaining.authors).toHaveLength(1);
-  expect(remaining.stories).toHaveLength(1);
 
   // Favorites only off again: the unrelated post is back. The retained feed copies make a
   // single switch click unreliable here, so confirm through the chip it drives.
@@ -450,6 +439,22 @@ test('favouriting the post on the Timeline, its story and its author on their ow
   }
   await expect(favoritesChip).toHaveCount(0);
   await expect(unrelatedRow).toBeVisible({ timeout: 60_000 });
+
+  // Last, the other author's star from their own page's header (the fan's own page offers
+  // none - she is its author). Done after the filter segment so favouriting him cannot let
+  // his post through "favorites only" above.
+  await page.getByTestId('drawer-item-ShowcaseDrawer').click();
+  await dismissTour(page);
+  await page.getByRole('tab', { name: 'Authors', exact: true }).click();
+  await dismissTour(page);
+  await page.getByRole('button', { name: otherUsername, exact: true }).click();
+  await page.getByTestId(`showcase-author-favorite-${otherUsername}`).click();
+  await expect
+    .poll(async () => (await readFavorites()).authors.some((a) => a.username === otherUsername))
+    .toBeTruthy();
+  const remaining = await readFavorites();
+  expect(remaining.authors).toHaveLength(1);
+  expect(remaining.stories).toHaveLength(1);
 
   expect(problems).toEqual([]);
 });

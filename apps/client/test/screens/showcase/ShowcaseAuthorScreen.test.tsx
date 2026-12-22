@@ -273,6 +273,25 @@ describe('ShowcaseAuthorScreen', () => {
     expect(view.queryByTestId('showcase-author-browser')).toBeNull();
   });
 
+  it('offers editing the page in the header when it is the signed-in author viewing it', async () => {
+    mockGetServerById.mockResolvedValue({
+      id: 'srv-1',
+      name: 'Main',
+      url: 'https://keres.example',
+      userName: 'ana',
+    });
+    const view = await render(<ShowcaseAuthorScreen />);
+    await view.findByText('Comics about small towns.');
+
+    const edit = mockHeader.mock.calls.at(-1)![0].actions[1];
+    expect(edit).toMatchObject({ id: 'edit-author-page', visible: true });
+    edit.onPress();
+    expect(mockParentNavigate).toHaveBeenCalledWith('ServerManagementDrawer', {
+      screen: 'PublicProfile',
+      params: { serverId: 'srv-1' },
+    });
+  });
+
   it('offers nothing to open in the browser before it knows whose site this is', async () => {
     mockGetServerById.mockReturnValue(new Promise(() => {}));
     await render(<ShowcaseAuthorScreen />);

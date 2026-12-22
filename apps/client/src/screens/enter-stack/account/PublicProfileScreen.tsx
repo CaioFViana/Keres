@@ -364,11 +364,15 @@ const PublicProfileScreen = () => {
         onClose={() => setThemePickerOpen(false)}
       />
 
-      {otherServers.length > 0 ? (
-        <>
-          <Text style={styles.sectionTitle}>{t('author_page_copy_title')}</Text>
-          <Text style={styles.hint}>{t('author_page_copy_hint')}</Text>
-          {otherServers.map((other) => (
+      <>
+        <Text style={styles.sectionTitle}>{t('author_page_copy_title')}</Text>
+        <Text style={styles.hint}>{t('author_page_copy_hint')}</Text>
+        {otherServers.length === 0 ? (
+          <Text style={styles.hint} testID="author-page-copy-none">
+            {t('author_page_copy_none')}
+          </Text>
+        ) : (
+          otherServers.map((other) => (
             <Button
               key={other.id}
               variant="secondary"
@@ -379,9 +383,9 @@ const PublicProfileScreen = () => {
             >
               {t('author_page_copy_from', { server: other.userName ?? other.url })}
             </Button>
-          ))}
-        </>
-      ) : null}
+          ))
+        )}
+      </>
 
       <Button
         onPress={handleSave}

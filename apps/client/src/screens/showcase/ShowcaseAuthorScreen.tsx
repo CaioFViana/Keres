@@ -101,6 +101,12 @@ const ShowcaseAuthorScreen = () => {
   const openInBrowser = source
     ? () => void Linking.openURL(buildAuthorPublicUrl(showcaseSourceUrl(source), username))
     : undefined;
+  const ownServerId =
+    source?.kind === 'server' &&
+    !!source.server.userName &&
+    source.server.userName.toLowerCase() === username.toLowerCase()
+      ? source.server.id
+      : null;
   useScreenHeader({
     target: 'parent',
     // The header carries the author's own name once their page is read; until then the route's username.
@@ -112,6 +118,17 @@ const ShowcaseAuthorScreen = () => {
         label: t('showcase_open_in_browser'),
         onPress: () => openInBrowser?.(),
         visible: !!openInBrowser,
+      },
+      {
+        id: 'edit-author-page',
+        icon: 'pencil-outline',
+        label: t('server_action_author_page'),
+        onPress: () =>
+          navigation.getParent()?.navigate('ServerManagementDrawer', {
+            screen: 'PublicProfile',
+            params: { serverId: ownServerId! },
+          }),
+        visible: ownServerId !== null,
       },
     ],
   });

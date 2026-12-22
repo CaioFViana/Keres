@@ -187,6 +187,12 @@ describe('PublicProfileScreen', () => {
     expect(view.queryByTestId('author-page-theme-clear')).toBeNull();
   });
 
+  it('says where to copy from when signed in on no other server', async () => {
+    const view = await render(<PublicProfileScreen />);
+    expect(await view.findByTestId('author-page-copy-none')).toBeTruthy();
+    expect(view.getByText('author_page_copy_none')).toBeTruthy();
+  });
+
   it('is empty too on a server that does not know the route', async () => {
     mockGetPublicProfile.mockResolvedValue(undefined);
     const view = await render(<PublicProfileScreen />);

@@ -243,6 +243,7 @@
   "author_page_copy_confirm": "Replace what is written here with your author page from {{server}}? Nothing is saved until you press Save.",
   "author_page_copy_done": "Copied. Review it here, then press Save.",
   "author_page_copy_failed": "Could not copy from that server.",
+  "author_page_copy_none": "Sign in on another server first — its author page texts then show here to copy from.",
   "author_page_load_failed": "Could not load your author page.",
   "author_page_remove_link": "Remove link",
   "author_page_save_failed": "Could not update your author page.",

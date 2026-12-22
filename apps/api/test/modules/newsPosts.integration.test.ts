@@ -1519,6 +1519,33 @@ describe('favourites totals', () => {
     expect(opened.data[0].favoritesCount).toBe(1);
   });
 
+  it('never favourites an official News post, and carries no total on one', async () => {
+    const official = await createOfficial();
+    await publishOfficial(official.id);
+
+    // News has no favourite star by design: the API refuses to add one, like a missing post.
+    const added = await request('PUT', '/public/timeline-favorites/post', {
+      token: bia.token,
+      body: { postId: official.id, favorite: true },
+    });
+    expect(added.status).toBe(404);
+
+    // Removing one always works (and is a quiet no-op when there is nothing to remove).
+    const removed = await request('PUT', '/public/timeline-favorites/post', {
+      token: bia.token,
+      body: { postId: official.id, favorite: false },
+    });
+    expect(removed.status).toBe(200);
+    expect(removed.data).toMatchObject({ favorited: false });
+
+    // Even with the counts opened up, an official summary carries no total - not even a zero.
+    await setCountsPublic(true);
+    const news = await request<NewsPostDetail[]>('GET', '/public/news');
+    expect(news.data.find((item) => item.id === official.id)?.favoritesCount).toBeUndefined();
+    const favorites = await request('GET', '/public/timeline-favorites', { token: bia.token });
+    expect(favorites.data.posts).toEqual([]);
+  });
+
   it('shows a story total on its card and page only to its owner while private', async () => {
     await publishStory();
     expect((await favoriteStory(storyId)).status).toBe(200);

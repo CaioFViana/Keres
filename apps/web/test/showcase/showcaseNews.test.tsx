@@ -495,6 +495,31 @@ describe('showcase Timeline feed', () => {
     await view.unmount();
   });
 
+  it('does not move the opened post favourites total when the write fails', async () => {
+    mocks.viewer = adultViewer;
+    mocks.fetchPostDetail.mockResolvedValue({
+      ...userPost,
+      favoritesCount: 3,
+      body: 'Teaser body.',
+      attachments: [],
+    });
+    mocks.setTimelineFavoritePost.mockRejectedValue(new Error('expired session'));
+    const view = await renderAt('/timeline/post-1');
+    await flush();
+    expect(view.container.querySelector('.favorite-count')?.textContent).toContain('3');
+
+    const star = Array.from(view.container.querySelectorAll('button.favorite-star')).find((node) =>
+      node.getAttribute('aria-label')?.startsWith('Favorite post'),
+    );
+    await click(star!);
+    await flush();
+
+    // The star rolls back and the total never moved: the server counted nothing.
+    expect(star!.getAttribute('aria-pressed')).toBe('false');
+    expect(view.container.querySelector('.favorite-count')?.textContent).toContain('3');
+    await view.unmount();
+  });
+
   it('filters by favorites only and by a picked favorite author', async () => {
     mocks.viewer = adultViewer;
     mocks.fetchTimelineFavorites.mockResolvedValue({

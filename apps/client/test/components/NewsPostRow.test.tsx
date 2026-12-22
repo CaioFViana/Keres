@@ -86,6 +86,42 @@ describe('NewsPostRow', () => {
     await withoutTotal.unmount();
   });
 
+  it('moves the favourites total only when the server confirms the star', async () => {
+    // A guest's device favourite (or a write the server never answered): the star is pressed
+    // through the handler, the total does not move - it counts server favourites only.
+    const unconfirmed = jest.fn(async () => false);
+    const guestView = await render(
+      <NewsPostRow
+        post={{ ...post, favoritesCount: 3 }}
+        coverUrl={null}
+        canReact={false}
+        onPress={() => {}}
+        postFavorite={false}
+        onPostFavoritePress={unconfirmed}
+      />,
+    );
+    await fireEvent.press(guestView.getByTestId('news-favorite-post-post-1'));
+    expect(unconfirmed).toHaveBeenCalledTimes(1);
+    expect(guestView.getByText('★ 3')).toBeTruthy();
+    await guestView.unmount();
+
+    // The server took it: the total follows at once.
+    const confirmed = jest.fn(async () => true);
+    const memberView = await render(
+      <NewsPostRow
+        post={{ ...post, favoritesCount: 3 }}
+        coverUrl={null}
+        canReact={false}
+        onPress={() => {}}
+        postFavorite={false}
+        onPostFavoritePress={confirmed}
+      />,
+    );
+    await fireEvent.press(memberView.getByTestId('news-favorite-post-post-1'));
+    expect(memberView.getByText('★ 4')).toBeTruthy();
+    await memberView.unmount();
+  });
+
   it('draws the cover the screen resolved for it', async () => {
     const view = await render(
       <NewsPostRow

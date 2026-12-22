@@ -28,61 +28,73 @@ const originOf = (current: ReturnType<typeof useTimelineFavoritesStore.getState>
  * Favourites an author from a post, on this device first. A signed-in server is told at once
  * (absolute, never a toggle); if that cannot reach it, the local set stands and the next
  * reconcile carries the change - an addition by being local-only, a removal by its pending mark.
+ * Resolves whether the server holds it now, as `setPostFavorite` does.
  */
-export function setAuthorFavorite(
+export async function setAuthorFavorite(
   source: ShowcaseSource,
   author: FavoriteAuthorEntry,
   favorite: boolean,
-): void {
+): Promise<boolean> {
   const url = timelineSourceUrl(source);
   useTimelineFavoritesStore.getState().setAuthorFavorite(url, author, favorite);
-  if (!timelineSourceSignedIn(source)) return;
-  void showcaseApiService
-    .setTimelineFavoriteAuthor(source, author.username, favorite)
-    .then(() => {
-      if (!favorite) {
-        useTimelineFavoritesStore.getState().dropPendingRemovals(url, [author.username], [], []);
-      }
-    })
-    .catch((error) => logger.debug('timelineFavorites: setting an author favorite failed.', error));
+  if (!timelineSourceSignedIn(source)) return false;
+  try {
+    await showcaseApiService.setTimelineFavoriteAuthor(source, author.username, favorite);
+    if (!favorite) {
+      useTimelineFavoritesStore.getState().dropPendingRemovals(url, [author.username], [], []);
+    }
+    return true;
+  } catch (error) {
+    logger.debug('timelineFavorites: setting an author favorite failed.', error);
+    return false;
+  }
 }
 
 /** Favourites a marked story from a post, on this device first; the account is told when there is one. */
-export function setStoryFavorite(
+export async function setStoryFavorite(
   source: ShowcaseSource,
   story: FavoriteStoryEntry,
   favorite: boolean,
-): void {
+): Promise<boolean> {
   const url = timelineSourceUrl(source);
   useTimelineFavoritesStore.getState().setStoryFavorite(url, story, favorite);
-  if (!timelineSourceSignedIn(source)) return;
-  void showcaseApiService
-    .setTimelineFavoriteStory(source, story.storyId, favorite)
-    .then(() => {
-      if (!favorite) {
-        useTimelineFavoritesStore.getState().dropPendingRemovals(url, [], [story.storyId], []);
-      }
-    })
-    .catch((error) => logger.debug('timelineFavorites: setting a story favorite failed.', error));
+  if (!timelineSourceSignedIn(source)) return false;
+  try {
+    await showcaseApiService.setTimelineFavoriteStory(source, story.storyId, favorite);
+    if (!favorite) {
+      useTimelineFavoritesStore.getState().dropPendingRemovals(url, [], [story.storyId], []);
+    }
+    return true;
+  } catch (error) {
+    logger.debug('timelineFavorites: setting a story favorite failed.', error);
+    return false;
+  }
 }
 
-/** Favourites one post itself, on this device first; the account is told when there is one. */
-export function setPostFavorite(
+/**
+ * Favourites one post itself, on this device first; the account is told when there is one.
+ * Resolves whether the server holds the change now: a guest's device favourite (and a write
+ * the server never answered, expired session included) resolves false, however firmly the
+ * local star stands - totals count server favourites only, so callers move them on false never.
+ */
+export async function setPostFavorite(
   source: ShowcaseSource,
   post: FavoritePostEntry,
   favorite: boolean,
-): void {
+): Promise<boolean> {
   const url = timelineSourceUrl(source);
   useTimelineFavoritesStore.getState().setPostFavorite(url, post, favorite);
-  if (!timelineSourceSignedIn(source)) return;
-  void showcaseApiService
-    .setTimelineFavoritePost(source, post.postId, favorite)
-    .then(() => {
-      if (!favorite) {
-        useTimelineFavoritesStore.getState().dropPendingRemovals(url, [], [], [post.postId]);
-      }
-    })
-    .catch((error) => logger.debug('timelineFavorites: setting a post favorite failed.', error));
+  if (!timelineSourceSignedIn(source)) return false;
+  try {
+    await showcaseApiService.setTimelineFavoritePost(source, post.postId, favorite);
+    if (!favorite) {
+      useTimelineFavoritesStore.getState().dropPendingRemovals(url, [], [], [post.postId]);
+    }
+    return true;
+  } catch (error) {
+    logger.debug('timelineFavorites: setting a post favorite failed.', error);
+    return false;
+  }
 }
 
 const inFlight = new Map<string, Promise<void>>();

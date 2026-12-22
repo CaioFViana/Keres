@@ -1,6 +1,6 @@
 import type { NewsPostSummary, PostReaction } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/src/theme';
@@ -36,7 +36,12 @@ interface NewsPostRowProps {
    * carries only the post it shows.
    */
   postFavorite?: boolean;
-  onPostFavoritePress?: () => void;
+  /**
+   * Resolves true only when the server holds the new state now. A guest's device favourite and
+   * a write the server never answered resolve false: the star (drawn from the device set) still
+   * fills, but the favourites total - server favourites only - must not move for either.
+   */
+  onPostFavoritePress?: () => void | Promise<boolean>;
   onPress: () => void;
   onReact?: (reaction: PostReaction) => void;
 }
@@ -114,25 +119,25 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [coverFailed, setCoverFailed] = useState(false);
-  // The total shown follows the star: a press moves it by one at once, and a fresh payload (a
-  // refetch that already counted the press) replaces it instead of moving it twice.
+  // The total shown follows the server-confirmed star only: a press moves it by one when the
+  // write landed (see onPostFavoritePress), and a fresh payload replaces it when it arrives.
+  // The device favourite alone never moves it - a guest's star is gathered on this device and
+  // counted nowhere, and an unanswered write counted nothing either.
   const [shownCount, setShownCount] = useState(post.favoritesCount);
-  const seen = useRef({ favorite: postFavorite, count: post.favoritesCount });
-  useEffect(() => {
-    const previous = seen.current;
-    seen.current = { favorite: postFavorite, count: post.favoritesCount };
-    if (post.favoritesCount !== previous.count) {
-      setShownCount(post.favoritesCount);
-    } else if (
-      previous.favorite !== undefined &&
-      postFavorite !== undefined &&
-      previous.favorite !== postFavorite
-    ) {
+  const [baseCount, setBaseCount] = useState(post.favoritesCount);
+  if (post.favoritesCount !== baseCount) {
+    setBaseCount(post.favoritesCount);
+    setShownCount(post.favoritesCount);
+  }
+  const pressFavorite = async () => {
+    if (!onPostFavoritePress) return;
+    const was = postFavorite === true;
+    if ((await onPostFavoritePress()) === true) {
       setShownCount((current) =>
-        current === undefined ? current : Math.max(0, current + (postFavorite ? 1 : -1)),
+        current === undefined ? current : Math.max(0, current + (was ? -1 : 1)),
       );
     }
-  }, [post.favoritesCount, postFavorite]);
+  };
   const date = usePostDate(post.publishedAt);
   const showCover = !!coverUrl && !coverFailed;
   const coverImage = showCover ? (
@@ -209,7 +214,7 @@ const NewsPostRow: React.FC<NewsPostRowProps> = ({
               label={t(postFavorite ? 'news_unfavorite_post' : 'news_favorite_post', {
                 title: post.title,
               })}
-              onPress={onPostFavoritePress}
+              onPress={() => void pressFavorite()}
               testID={`news-favorite-post-${post.id}`}
               activeColor={colors.primary}
               idleColor={colors.textSecondary}

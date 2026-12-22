@@ -25,11 +25,12 @@ import {
 
 /**
  * Favourites totals end to end, in a real browser against a real server: two fans star an
- * author's post, their story and the author (and the server's official post); the author sees
- * the exact totals everywhere (feed, story, author page), a signed-in fan and a guest see no
- * total at all while which the counts are private; the admin then opens the counts and the
- * same totals appear to guests in the app, on the showcase cards and on the landing's News;
- * one fan unstars the post and every surface drops to the new total.
+ * author's post, their story and the author; the author sees the exact totals everywhere
+ * (feed, story, author page), a signed-in fan and a guest see no total at all while the
+ * counts are private; the admin then opens the counts and the same totals appear to guests
+ * in the app and on the showcase cards; one fan unstars the post and every surface drops to
+ * the new total. The server's official News post is the control: by design it cannot be
+ * favourited at all (the API refuses it) and its landing card carries no total.
  */
 
 test.setTimeout(600_000);
@@ -134,13 +135,20 @@ test('favourites totals show only to their owner until the host opens them', asy
   });
   expect(publication.ok(), 'publishing the story').toBeTruthy();
 
-  // Both fans star everything: the post, the story, the author and the official post.
+  // Both fans star everything a star exists for: the post, the story and the author.
   for (const fan of [fan1, fan2]) {
     await setFavorite(request, origin, 'post', { postId }, fan.accessToken, true);
     await setFavorite(request, origin, 'story', { storyId }, fan.accessToken, true);
     await setFavorite(request, origin, 'author', { username: authorName }, fan.accessToken, true);
-    await setFavorite(request, origin, 'post', { postId: officialPostId }, fan.accessToken, true);
   }
+
+  // The official News post has no favourite star by design: even asked directly, the API
+  // refuses to add one.
+  const officialFavorite = await request.put(`${origin}/api/public/timeline-favorites/post`, {
+    headers: bearer(fan1.accessToken),
+    data: { postId: officialPostId, favorite: true },
+  });
+  expect(officialFavorite.status()).toBe(404);
 
   // The server's own word, as the owner reads it: the totals are 2 before any browser looks.
   const ownerView = await request.get(`${origin}/api/public/timeline/${postId}`, {
@@ -223,11 +231,11 @@ test('favourites totals show only to their owner until the host opens them', asy
     timeout: 60_000,
   });
 
+  // The landing's official News card carries no total: News is never favourited.
   await guestPage.goto(`${origin}/news`);
   const landingCard = guestPage.locator('.news-card', { hasText: officialTitle });
-  await expect(landingCard.locator('.news-favorites-count')).toContainText('★ 2', {
-    timeout: 60_000,
-  });
+  await expect(landingCard).toBeVisible({ timeout: 60_000 });
+  await expect(landingCard.locator('.news-favorites-count')).toHaveCount(0);
 
   // Phase three: one fan unstars the post. The total follows everywhere it is read - the
   // author's API word and the anonymous showcase card agree on 1, while the author total

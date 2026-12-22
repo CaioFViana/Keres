@@ -121,17 +121,19 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
                     favorites.isPostFavorite(post.id) ? 'post.unfavoritePost' : 'post.favoritePost',
                     { title: post.title },
                   )}
-                  onToggle={() => {
+                  onToggle={async () => {
                     const was = favorites.isPostFavorite(post.id);
-                    void favorites.togglePost({ postId: post.id, title: post.title });
-                    setPost((current) =>
-                      current && current.favoritesCount !== undefined
-                        ? {
-                            ...current,
-                            favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
-                          }
-                        : current,
-                    );
+                    // The total moves only when the server took the star (see StoryPage).
+                    if (await favorites.togglePost({ postId: post.id, title: post.title })) {
+                      setPost((current) =>
+                        current && current.favoritesCount !== undefined
+                          ? {
+                              ...current,
+                              favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
+                            }
+                          : current,
+                      );
+                    }
                   }}
                 />
               )}

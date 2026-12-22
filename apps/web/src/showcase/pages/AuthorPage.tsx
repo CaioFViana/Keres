@@ -124,17 +124,19 @@ export function AuthorPage() {
                     : 'post.favoriteAuthor',
                   { name: owner.username },
                 )}
-                onToggle={() => {
+                onToggle={async () => {
                   const was = favorites.isAuthorFavorite(owner.username);
-                  void favorites.toggleAuthor({ username: owner.username, tag: owner.tag });
-                  setPage((current) =>
-                    current && current.favoritesCount !== undefined
-                      ? {
-                          ...current,
-                          favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
-                        }
-                      : current,
-                  );
+                  // The total moves only when the server took the star (see StoryPage).
+                  if (await favorites.toggleAuthor({ username: owner.username, tag: owner.tag })) {
+                    setPage((current) =>
+                      current && current.favoritesCount !== undefined
+                        ? {
+                            ...current,
+                            favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
+                          }
+                        : current,
+                    );
+                  }
                 }}
               />
             )}

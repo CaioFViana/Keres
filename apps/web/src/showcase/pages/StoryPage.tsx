@@ -185,20 +185,25 @@ export function StoryPage() {
                     : 'post.favoriteStory',
                   { title: snapshot.title },
                 )}
-                onToggle={() => {
+                onToggle={async () => {
                   const was = favorites.isStoryFavorite(detail.storyId);
-                  void favorites.toggleStory({
-                    storyId: detail.storyId,
-                    title: snapshot.title,
-                  });
-                  setDetail((current) =>
-                    current && current.favoritesCount !== undefined
-                      ? {
-                          ...current,
-                          favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
-                        }
-                      : current,
-                  );
+                  // The total moves only when the server took the star: a write it never
+                  // answered (expired session included) counted nothing, rollback or not.
+                  if (
+                    await favorites.toggleStory({
+                      storyId: detail.storyId,
+                      title: snapshot.title,
+                    })
+                  ) {
+                    setDetail((current) =>
+                      current && current.favoritesCount !== undefined
+                        ? {
+                            ...current,
+                            favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
+                          }
+                        : current,
+                    );
+                  }
                 }}
               />
             )}

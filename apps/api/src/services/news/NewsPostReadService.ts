@@ -423,9 +423,11 @@ export class NewsPostReadService {
     ]);
     // Totals are the author's to see (or everyone's, when the host opened them up): counted only
     // for the posts this viewer may see a total of, and attached only there - absent elsewhere.
+    // Official News posts are never favourited (by design, see NewsPostFavoriteService.setPost),
+    // so they carry no total either - not even a zero.
     const countsPublic = (await showcaseSettingsService.getOrCreate()).isFavoriteCountsPublic;
     const countable = rows
-      .filter((row) => countsPublic || viewerId === row.authorUserId)
+      .filter((row) => row.kind === 'user' && (countsPublic || viewerId === row.authorUserId))
       .map((row) => row.id);
     const favorites = await favoriteCountsService.forPosts(countable);
     return rows.map((row) => {

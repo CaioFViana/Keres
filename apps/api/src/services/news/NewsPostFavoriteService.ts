@@ -44,6 +44,7 @@ export class NewsPostFavoriteService {
           postId: timelineFavorites.postId,
           title: newsPosts.title,
           deleted: newsPosts.isDeleted,
+          kind: newsPosts.kind,
         })
         .from(timelineFavorites)
         .leftJoin(newsPosts, eq(newsPosts.id, timelineFavorites.postId))
@@ -55,8 +56,12 @@ export class NewsPostFavoriteService {
       stories: storyRows.flatMap(({ storyId, title, deleted }) =>
         storyId ? [{ storyId, title: deleted === true ? null : (title ?? null) }] : [],
       ),
-      posts: postRows.flatMap(({ postId, title, deleted }) =>
-        postId ? [{ postId, title: deleted === true ? null : (title ?? null) }] : [],
+      // Official News posts carry no favourites (see setPost): a row naming one, made before
+      // that rule, is not listed - unfavouriting it is how it goes away for good.
+      posts: postRows.flatMap(({ postId, title, deleted, kind }) =>
+        postId && kind !== 'official'
+          ? [{ postId, title: deleted === true ? null : (title ?? null) }]
+          : [],
       ),
     };
   }
@@ -100,15 +105,30 @@ export class NewsPostFavoriteService {
     return { favorited: favorite };
   }
 
-  /** favorites (or not) one post, by its id. Only a post published and visible to this viewer can be added. */
+  /**
+   * favorites (or not) one Timeline post, by its id. Only a user post published and visible to
+   * this viewer can be added. Official News posts are never favourited - no surface offers a
+   * star for them, by design - so adding one answers like a missing post; removing one always
+   * works, which is also how a row made before this rule is cleaned up.
+   */
   async setPost(
     userId: string,
     postId: string,
     favorite: boolean,
     includeNsfw: boolean,
   ): Promise<{ favorited: boolean }> {
-    if (!(await newsPostReadService.isVisible(postId, includeNsfw))) {
-      if (favorite) throw new AppError(404, 'Post not found.');
+    const visible = await newsPostReadService.isVisible(postId, includeNsfw);
+    if (favorite) {
+      const post = visible
+        ? await db.query.newsPosts.findFirst({
+            where: eq(newsPosts.id, postId),
+            columns: { kind: true },
+          })
+        : null;
+      if (!visible || !post || post.kind !== 'user') {
+        throw new AppError(404, 'Post not found.');
+      }
+    } else if (!visible) {
       return { favorited: false };
     }
     await this.setRow(userId, { postId }, favorite);

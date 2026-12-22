@@ -80,7 +80,8 @@ export interface NewsPostSummary {
   /**
    * How many accounts favourited this post itself on the Timeline. Present only when this viewer
    * may see totals - its author, or everyone when the server opened the counts up; absent
-   * otherwise, never a guessed zero.
+   * otherwise, never a guessed zero. Official News posts are never favourited (no star exists
+   * for them, by design) and never carry one.
    */
   favoritesCount?: number;
 }

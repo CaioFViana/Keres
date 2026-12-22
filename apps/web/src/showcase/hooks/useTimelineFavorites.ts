@@ -23,9 +23,10 @@ export interface TimelineFavoritesControls {
   isAuthorFavorite: (username: string) => boolean;
   isStoryFavorite: (storyId: string) => boolean;
   isPostFavorite: (postId: string) => boolean;
-  toggleAuthor: (author: TimelineFavoriteAuthor) => Promise<void>;
-  toggleStory: (story: TimelineFavoriteStory) => Promise<void>;
-  togglePost: (post: TimelineFavoritePost) => Promise<void>;
+  /** Each toggle resolves whether the server holds the new state now (false when it rolled back). */
+  toggleAuthor: (author: TimelineFavoriteAuthor) => Promise<boolean>;
+  toggleStory: (story: TimelineFavoriteStory) => Promise<boolean>;
+  togglePost: (post: TimelineFavoritePost) => Promise<boolean>;
 }
 
 const sameAuthor = (a: TimelineFavoriteAuthor, username: string) =>
@@ -75,7 +76,7 @@ export function useTimelineFavorites(): TimelineFavoritesControls {
 
   const toggleAuthor = useCallback(
     async (author: TimelineFavoriteAuthor) => {
-      if (!favorites) return;
+      if (!favorites) return false;
       const next = !favorites.authors.some((entry) => sameAuthor(entry, author.username));
       const previous = favorites;
       setFavorites({
@@ -86,8 +87,10 @@ export function useTimelineFavorites(): TimelineFavoritesControls {
       });
       try {
         await setTimelineFavoriteAuthor(author.username, next);
+        return true;
       } catch {
         setFavorites(previous);
+        return false;
       }
     },
     [favorites],
@@ -95,7 +98,7 @@ export function useTimelineFavorites(): TimelineFavoritesControls {
 
   const toggleStory = useCallback(
     async (story: TimelineFavoriteStory) => {
-      if (!favorites) return;
+      if (!favorites) return false;
       const next = !favorites.stories.some((entry) => entry.storyId === story.storyId);
       const previous = favorites;
       setFavorites({
@@ -106,8 +109,10 @@ export function useTimelineFavorites(): TimelineFavoritesControls {
       });
       try {
         await setTimelineFavoriteStory(story.storyId, next);
+        return true;
       } catch {
         setFavorites(previous);
+        return false;
       }
     },
     [favorites],
@@ -115,7 +120,7 @@ export function useTimelineFavorites(): TimelineFavoritesControls {
 
   const togglePost = useCallback(
     async (post: TimelineFavoritePost) => {
-      if (!favorites) return;
+      if (!favorites) return false;
       const next = !favorites.posts.some((entry) => entry.postId === post.postId);
       const previous = favorites;
       setFavorites({
@@ -126,8 +131,10 @@ export function useTimelineFavorites(): TimelineFavoritesControls {
       });
       try {
         await setTimelineFavoritePost(post.postId, next);
+        return true;
       } catch {
         setFavorites(previous);
+        return false;
       }
     },
     [favorites],

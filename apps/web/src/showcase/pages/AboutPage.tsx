@@ -1,4 +1,5 @@
 import { Trans, useTranslation } from 'react-i18next';
+import { isOfficialShowcaseHost } from '@/showcase/components/Layout';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
 import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
 import { useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
@@ -8,6 +9,9 @@ export function AboutPage() {
   const { t } = useTranslation('showcase');
   const config = useShowcaseConfig();
   const version = config?.serverVersion ?? null;
+  // Same treatment as the footer: on Keres's own host the no-affiliation sentence would be false.
+  const officialHost =
+    typeof window !== 'undefined' && isOfficialShowcaseHost(window.location.hostname);
 
   return (
     <ThreadPage className="about-page">
@@ -38,6 +42,7 @@ export function AboutPage() {
       <section className="prose thread-col">
         <h2 data-thread-end>{t('about.responsibilityTitle')}</h2>
         <p>{t('about.responsibilityBody')}</p>
+        {!officialHost && <p>{t('about.responsibilityNoAffiliation')}</p>}
         {version && <p className="muted">{t('about.serverVersion', { version })}</p>}
       </section>
     </ThreadPage>

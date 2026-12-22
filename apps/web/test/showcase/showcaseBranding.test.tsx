@@ -233,6 +233,31 @@ describe('showcase branding', () => {
     }
   });
 
+  it('gives the about page the same treatment: no-affiliation off the official host only', async () => {
+    const offOfficial = await renderAt('/about');
+    await flush();
+    await flush();
+    expect(offOfficial.container.textContent).toContain('takes no position on them');
+    await offOfficial.unmount();
+
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: new URL('https://keres.me/'),
+    });
+    try {
+      const onOfficial = await renderAt('/about');
+      await flush();
+      await flush();
+
+      expect(onOfficial.container.textContent).not.toContain('takes no position on them');
+      expect(onOfficial.container.textContent).toContain('belong to the people who published them');
+      await onOfficial.unmount();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    }
+  });
+
   it('falls back to the Keres header, eyebrow and palette when the config cannot be read', async () => {
     mocks.fetchConfig.mockRejectedValue(new Error('down'));
     const view = await renderAt('/');

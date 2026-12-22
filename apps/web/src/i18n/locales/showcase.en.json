@@ -7,7 +7,8 @@
     "importBody": "Open a package in Keres through <strong>Import / Export</strong>. Importing makes a separate copy on your device; it does not join the author's story or send anything back to them.",
     "manuscriptBody": "Some versions carry the story's manuscript - the readable text, in the format its author chose - to download, alongside or instead of the package. Some can also be read online, right here.",
     "responsibilityTitle": "Who is responsible for what",
-    "responsibilityBody": "The stories here belong to the people who published them, and this server is run by whoever chose to run it. Keres, the application, is not affiliated with either, does not host or moderate these stories, and takes no position on them.",
+    "responsibilityBody": "The stories here belong to the people who published them, and this server is run by whoever chose to run it.",
+    "responsibilityNoAffiliation": "Keres, the application, is not affiliated with either, does not host or moderate these stories, and takes no position on them.",
     "serverVersion": "Server version {{version}}"
   },
   "auth": {

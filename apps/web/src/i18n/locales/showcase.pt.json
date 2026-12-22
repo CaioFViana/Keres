@@ -7,7 +7,8 @@
     "importBody": "Abra um pacote no Keres por <strong>Importar / Exportar</strong>. Importar cria uma cópia separada no seu aparelho; não entra na história de quem publicou nem envia nada de volta para ela.",
     "manuscriptBody": "Algumas versões trazem o manuscrito da história - o texto legível, no formato escolhido por quem publicou - para baixar, junto com o pacote ou no lugar dele. Algumas também podem ser lidas online, aqui mesmo.",
     "responsibilityTitle": "De quem é a responsabilidade",
-    "responsibilityBody": "As histórias aqui pertencem a quem as publicou, e este servidor é mantido por quem escolheu mantê-lo. O Keres, o aplicativo, não tem vínculo com nenhum dos dois, não hospeda nem modera estas histórias e não toma posição sobre elas.",
+    "responsibilityBody": "As histórias aqui pertencem a quem as publicou, e este servidor é mantido por quem escolheu mantê-lo.",
+    "responsibilityNoAffiliation": "O Keres, o aplicativo, não tem vínculo com nenhum dos dois, não hospeda nem modera estas histórias e não toma posição sobre elas.",
     "serverVersion": "Versão do servidor {{version}}"
   },
   "auth": {

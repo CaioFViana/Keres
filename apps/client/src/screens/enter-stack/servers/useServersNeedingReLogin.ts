@@ -4,8 +4,13 @@ import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
 import { useEntityInitialLoad } from '@/src/hooks/lists/useEntityRefreshLifecycle';
 import { authTokenManager } from '@/src/services/auth/AuthTokenManager';
+import { probeHostedSession } from '@/src/services/auth/HostedCookieSession';
 import type { AuthTokens } from '@/src/services/auth/TokenVault';
-import { usesHttpOnlyCookieSession } from '@/src/services/auth/browserCookieSession';
+import {
+  canRefreshSessionWithCookie,
+  hostedApiOrigin,
+  usesHttpOnlyCookieSession,
+} from '@/src/services/auth/browserCookieSession';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { isJwtExpired } from '@/src/utils/auth/jwtUtils';
@@ -19,7 +24,9 @@ const REFRESH_INTERVAL_MS = 7000;
  * Whether the saved session of a server can no longer be renewed on its own: no tokens at all
  * (a rejected refresh clears them), or both tokens expired. An expired access token with a
  * living refresh token is *not* this - the next sync renews it by itself. The hosted web
- * client's session is a cookie the vault does not hold, so it is never judged here.
+ * client's origin server is judged by probing instead (see the hook): the vault does not hold
+ * its cookie, so this token verdict never applies to it. `cookieSession` stays as a guard for
+ * callers that cannot tell the servers apart.
  */
 export function sessionNeedsReLogin(tokens: AuthTokens | null, cookieSession: boolean): boolean {
   if (cookieSession) return false;
@@ -28,10 +35,13 @@ export function sessionNeedsReLogin(tokens: AuthTokens | null, cookieSession: bo
 }
 
 /**
- * The registered servers whose session needs signing in again, for the story list's card.
- * Read locally (servers + vault), so the answer is the same offline as online: what the card
- * says - "sign in again" - is true either way. Re-read on a connection change (a re-login just
- * landed, or a refresh was just refused and cleared the tokens) and while the list is focused.
+ * The registered servers whose session needs signing in again, for the story list's card and
+ * the server rows. Token servers are read locally (servers + vault), so the answer is the same
+ * offline as online. The hosted web client's origin server holds its session in a cookie the
+ * vault cannot read, so it is judged by asking the server (`GET /auth/me`): only an explicit
+ * refusal counts - unreachable or 5xx claims nothing, so an offline device never cries re-login.
+ * Re-read on a connection change (a re-login just landed, or a refresh was just refused and
+ * cleared the tokens) and while the list is focused.
  */
 export function useServersNeedingReLogin(): ServerSelect[] {
   const drizzleDb = useDrizzle();
@@ -42,12 +52,18 @@ export function useServersNeedingReLogin(): ServerSelect[] {
   const load = useCallback(async () => {
     try {
       const saved = await serverService.getAllServers();
-      const cookieSession = usesHttpOnlyCookieSession();
+      const origin = usesHttpOnlyCookieSession() ? hostedApiOrigin() : null;
       const settled = await Promise.all(
-        saved.map(async (server) => ({
-          server,
-          needs: sessionNeedsReLogin(await authTokenManager.getTokens(server.id), cookieSession),
-        })),
+        saved.map(async (server) => {
+          if (origin && canRefreshSessionWithCookie(server.url)) {
+            const probe = await probeHostedSession(origin);
+            return { server, needs: probe.status === 'invalid' };
+          }
+          return {
+            server,
+            needs: sessionNeedsReLogin(await authTokenManager.getTokens(server.id), false),
+          };
+        }),
       );
       setServers(settled.filter((entry) => entry.needs).map((entry) => entry.server));
     } catch (err) {

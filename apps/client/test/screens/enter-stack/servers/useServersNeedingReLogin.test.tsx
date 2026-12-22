@@ -8,7 +8,8 @@ import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 const mockDrizzle = {};
 const mockGetAllServers = jest.fn();
 const mockGetTokens = jest.fn();
-const mockCookie = { hosted: false };
+const mockProbe = jest.fn();
+const mockCookie = { hosted: false, origin: 'https://srv-1.example' };
 
 jest.mock('@/src/db', () => ({
   useDrizzle: () => mockDrizzle,
@@ -32,6 +33,13 @@ jest.mock('@/src/services/auth/AuthTokenManager', () => ({
 
 jest.mock('@/src/services/auth/browserCookieSession', () => ({
   usesHttpOnlyCookieSession: () => mockCookie.hosted,
+  hostedApiOrigin: () => mockCookie.origin,
+  canRefreshSessionWithCookie: (url: string | null | undefined) =>
+    mockCookie.hosted && !!url && url.replace(/\/+$/, '') === mockCookie.origin,
+}));
+
+jest.mock('@/src/services/auth/HostedCookieSession', () => ({
+  probeHostedSession: (...args: unknown[]) => mockProbe(...args),
 }));
 
 const jwt = (exp: number) =>
@@ -104,8 +112,32 @@ describe('useServersNeedingReLogin', () => {
     await waitFor(() => expect(result.current.map((entry) => entry.id)).toEqual(['srv-1']));
   });
 
-  it('lists none on the hosted cookie session', async () => {
+  it('probes the hosted origin server and lists it when the server refuses the cookie', async () => {
     mockCookie.hosted = true;
+    mockProbe.mockResolvedValue({ status: 'invalid' });
+    const { result } = await renderHook(() => useServersNeedingReLogin());
+
+    // srv-1 is the origin server (cookie); srv-2 keeps the token verdict (valid tokens).
+    await waitFor(() => expect(result.current.map((entry) => entry.id)).toEqual(['srv-1']));
+    expect(mockProbe).toHaveBeenCalledWith('https://srv-1.example');
+  });
+
+  it('lists none on the hosted cookie session while the probe finds it living', async () => {
+    mockCookie.hosted = true;
+    mockProbe.mockResolvedValue({
+      status: 'valid',
+      me: { userId: 'user-1', username: 'alice', tag: 'alice' },
+    });
+    const { result } = await renderHook(() => useServersNeedingReLogin());
+
+    await waitFor(() => expect(mockGetAllServers).toHaveBeenCalled());
+    await act(async () => {});
+    expect(result.current).toEqual([]);
+  });
+
+  it('claims nothing on the hosted cookie session when the probe cannot answer', async () => {
+    mockCookie.hosted = true;
+    mockProbe.mockResolvedValue({ status: 'unknown' });
     const { result } = await renderHook(() => useServersNeedingReLogin());
 
     await waitFor(() => expect(mockGetAllServers).toHaveBeenCalled());

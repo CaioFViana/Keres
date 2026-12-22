@@ -8,7 +8,7 @@ export interface ShowcaseSettings {
   isLandingEnabled: boolean;
   /** Absent on servers that predate it: counts read as private. */
   isFavoriteCountsPublic?: boolean;
-  /** Absent on servers that predate it: posts read as open, as they were. */
+  /** Absent on servers that predate it: posts read as login-required, the server default. */
   isNewsTimelineLoginRequired?: boolean;
   siteName: string;
   sitePalette: string;

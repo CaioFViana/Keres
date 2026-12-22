@@ -1,8 +1,8 @@
 import { Elysia } from 'elysia';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, statSync } from 'fs';
 import { desktopIconPath } from '@/config/resourceRoot';
 import { isApiOrLegacyApiPath } from '@/api';
-import { deliverDistFile } from '@/services/static-delivery/distStaticDelivery';
+import { deliverDistFile, distDelivery } from '@/services/static-delivery/distStaticDelivery';
 import {
   HOSTED_CLIENT_PATH_PREFIX,
   hostedClientRelativePath,
@@ -38,12 +38,29 @@ function redirect(set: Reply, location: string): void {
   set.headers.location = location;
 }
 
-/** An HTML entry page, with the headers every co-hosted page carries. */
-function servePage(set: Reply, surface: WebSurface): string {
+/**
+ * An HTML entry page, with the headers every co-hosted page carries. Delivered like a dist file
+ * (compression, `ETag`, a bodiless `304` when the browser comes back with its tag), but revalidated
+ * on every visit: the page names its bundle by hash, so a kept copy would go on asking for the
+ * previous build - whose hashed files a rebuild may have removed. The hashed files themselves are
+ * kept for a year (see `distFileCacheControl`).
+ */
+async function servePage(set: Reply, surface: WebSurface, request: Request): Promise<Served> {
   applyAdminUiSecurityHeaders(set);
-  set.headers['content-type'] = 'text/html; charset=utf-8';
-  // Node/Vitest has no `Bun.file`; the HTML is tiny so a sync read is fine.
-  return readFileSync(surface.indexPath, 'utf8');
+  const stats = statSync(surface.indexPath);
+  const delivery = await distDelivery.deliver({
+    key: surface.indexPath,
+    version: `${stats.mtimeMs}-${stats.size}`,
+    contentType: 'text/html; charset=utf-8',
+    cacheControl: 'no-cache',
+    // Node/Vitest has no `Bun.file`; the HTML is tiny so a sync read is fine.
+    load: () => new Uint8Array(readFileSync(surface.indexPath)),
+    request: {
+      acceptEncoding: request.headers.get('accept-encoding'),
+      ifNoneMatch: request.headers.get('if-none-match'),
+    },
+  });
+  return sendStaticDelivery(set, delivery);
 }
 
 /**
@@ -73,7 +90,7 @@ async function serveAdminUi(
   const file = await deliverDistFile(admin.distPath, requestPath.slice('/admin'.length), request);
   if (file) return sendStaticDelivery(set, file);
   // ...otherwise, the SPA fallback.
-  return servePage(set, admin);
+  return servePage(set, admin, request);
 }
 
 /**
@@ -139,10 +156,14 @@ function prefixedStatics(surface: WebSurface, prefix: string) {
 }
 
 /** The landing page for one of its own paths (`/terms`, `/privacy`): only while the landing is built and switched on. */
-async function serveLandingDocument(landing: WebSurface, set: Reply): Promise<Served> {
+async function serveLandingDocument(
+  landing: WebSurface,
+  set: Reply,
+  request: Request,
+): Promise<Served> {
   const settings = await showcaseSettingsService.getOrCreate().catch(() => null);
   if (landing.available && (settings?.isLandingEnabled ?? false)) {
-    return servePage(set, landing);
+    return servePage(set, landing, request);
   }
   return notFound(set);
 }
@@ -165,12 +186,12 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
     new Elysia()
       .get(
         '/',
-        async ({ set }) => {
+        async ({ set, request }) => {
           const settings = await showcaseSettingsService.getOrCreate().catch(() => null);
           const landingEnabled = settings?.isLandingEnabled ?? false;
           const hostedClientEnabled = settings?.isHostedClientEnabled ?? true;
           if (landing.available && landingEnabled) {
-            return servePage(set, landing);
+            return servePage(set, landing, request);
           }
           if (client.available && hostedClientEnabled) {
             return redirect(set, `${HOSTED_CLIENT_PATH_PREFIX}/`);
@@ -205,7 +226,7 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
       // The landing's own pages - the server's terms and its privacy policy. They are the landing's single page, which
       // reads its path and shows the document; with no landing there is no such page, so they answer 404 instead of
       // sending the visitor somewhere that does not say what they asked for.
-      .get('/terms', ({ set }) => serveLandingDocument(landing, set), {
+      .get('/terms', ({ set, request }) => serveLandingDocument(landing, set, request), {
         detail: {
           summary: 'Terms of service page of the landing',
           description:
@@ -213,7 +234,7 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
           tags: ['Client'],
         },
       })
-      .get('/privacy', ({ set }) => serveLandingDocument(landing, set), {
+      .get('/privacy', ({ set, request }) => serveLandingDocument(landing, set, request), {
         detail: {
           summary: 'Privacy policy page of the landing',
           description:
@@ -223,7 +244,7 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
       })
       // The landing's blog: list and post detail are the same single page reading its path,
       // like the legal documents. Registered before the API fallback would redirect a reload to /.
-      .get('/news', ({ set }) => serveLandingDocument(landing, set), {
+      .get('/news', ({ set, request }) => serveLandingDocument(landing, set, request), {
         detail: {
           summary: 'News list page of the landing',
           description:
@@ -231,7 +252,7 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
           tags: ['Client'],
         },
       })
-      .get('/news/*', ({ set }) => serveLandingDocument(landing, set), {
+      .get('/news/*', ({ set, request }) => serveLandingDocument(landing, set, request), {
         detail: {
           summary: 'News post page of the landing',
           description:
@@ -277,11 +298,11 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
 export function webPageRoutes(surfaces: WebSurfaces) {
   const { admin, showcase, landing, client } = surfaces;
 
-  const serveShowcase = async ({ set }: { set: Reply }) => {
+  const serveShowcase = async ({ set, request }: { set: Reply; request: Request }) => {
     if (!showcase.available || !(await showcaseSettingsService.isEnabled())) {
       return notFound(set);
     }
-    return servePage(set, showcase);
+    return servePage(set, showcase, request);
   };
 
   return (

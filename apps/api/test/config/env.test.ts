@@ -168,6 +168,15 @@ describe('env', () => {
     await expect(loadEnv({ MEDIA_MAX_BYTES: 'not-a-number' })).rejects.toThrow();
   });
 
+  it('defaults the registration ceiling to ten an hour and coerces an override', async () => {
+    expect((await loadEnv()).REGISTRATION_ATTEMPTS_PER_HOUR).toBe(10);
+    expect(
+      (await loadEnv({ REGISTRATION_ATTEMPTS_PER_HOUR: '10000' })).REGISTRATION_ATTEMPTS_PER_HOUR,
+    ).toBe(10000);
+    await expect(loadEnv({ REGISTRATION_ATTEMPTS_PER_HOUR: '0' })).rejects.toThrow();
+    await expect(loadEnv({ REGISTRATION_ATTEMPTS_PER_HOUR: 'not-a-number' })).rejects.toThrow();
+  });
+
   it('rejects a root admin password below the minimum, so boot fails loudly', async () => {
     await expect(
       loadEnv({ ROOT_ADMIN_USERNAME: 'root', ROOT_ADMIN_PASSWORD: 'short' }),

@@ -108,6 +108,12 @@ const envSchema = z.object({
    * the ceiling only stops a runaway client. Raised for load and convergence tests.
    */
   SYNC_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().optional().default(120),
+  /**
+   * Registration attempts one client address may make per hour. Ten stops a script from filling the
+   * pending queue in verification-required mode; raised for suites that register many accounts from
+   * one loopback address (the e2e harness).
+   */
+  REGISTRATION_ATTEMPTS_PER_HOUR: z.coerce.number().int().positive().optional().default(10),
   ROOT_ADMIN_PASSWORD: z.string().min(8).optional(),
   /** How many days the admin's activity record keeps its lines; older ones are dropped once a day. */
   AUDIT_RETENTION_DAYS: z.coerce.number().int().min(1).optional().default(365),

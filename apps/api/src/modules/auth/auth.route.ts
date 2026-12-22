@@ -40,13 +40,13 @@ const loginAttemptLimiter = createPersistentAttemptLimiter('login', {
 });
 
 /**
- * Registrations one client address may attempt an hour, in both modes. In `required` mode each one is a sending at the
- * verification service and a pending account for the reviewers, so a script must not be able to fill that queue. Every
- * attempt counts, successes included: the helper's atomic step counts calls, and a count of accounts made alone would be
- * a read then a write that a burst gets past.
+ * Registrations one client address may attempt an hour (`REGISTRATION_ATTEMPTS_PER_HOUR`, ten by default), in both
+ * modes. In `required` mode each one is a sending at the verification service and a pending account for the reviewers,
+ * so a script must not be able to fill that queue. Every attempt counts, successes included: the helper's atomic step
+ * counts calls, and a count of accounts made alone would be a read then a write that a burst gets past.
  */
 const registrationLimiter = createPersistentAttemptLimiter('register', {
-  maxAttempts: 10,
+  maxAttempts: env.REGISTRATION_ATTEMPTS_PER_HOUR,
   windowMs: 60 * 60 * 1000,
 });
 

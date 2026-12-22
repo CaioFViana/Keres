@@ -25,6 +25,9 @@ const server: ChildProcess = spawn('bun', ['run', 'src/server.ts'], {
     DATABASE_DRIVER: 'sqlite',
     DATABASE_URL: `file:${join(workDirectory, 'keres.db').replaceAll('\\', '/')}`,
     MEDIA_STORAGE_PATH: join(workDirectory, 'media'),
+    // The whole suite registers its accounts from this one loopback address, far past the
+    // per-address hourly ceiling a real deployment keeps (10); the throwaway database is the guard here.
+    REGISTRATION_ATTEMPTS_PER_HOUR: '10000',
     JWT_SECRET: 'e2e-jwt-secret-that-is-at-least-thirty-two-chars',
     JWT_SECRET_REFRESH: 'e2e-refresh-secret-that-is-at-least-thirty-two',
     // The reconciled root admin the news journey signs in as to switch the public site on and

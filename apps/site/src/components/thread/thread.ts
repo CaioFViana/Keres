@@ -69,6 +69,8 @@ function append<K extends 'path' | 'circle'>(
 export function createThread(frame: HTMLElement, svg: SVGSVGElement, content: HTMLElement): Thread {
   let parts: Part[] = [];
   let dots: Dot[] = [];
+  /** What the drawing currently in the SVG was measured from; the same measure again leaves it be. */
+  let drawnShape: string | null = null;
   let frameId = 0;
   const reduced = prefersReducedMotion();
 
@@ -88,6 +90,52 @@ export function createThread(frame: HTMLElement, svg: SVGSVGElement, content: HT
     const rail = parseFloat(getComputedStyle(frame).getPropertyValue('--thread-rail')) || 0;
     const narrow = typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches;
     const bow = narrow ? 3 : 7;
+
+    const markers = content.querySelectorAll(
+      '[data-thread-origin],[data-thread-knot],[data-thread-fork],[data-thread-end]',
+    );
+    // Everything the drawing depends on, measured: the frame, the rail and each marker's place. A change
+    // inside the page that moves none of these (a carousel advancing, a list re-rendering in place) leaves
+    // the drawing as it is - recreating it would blink nodes already lit.
+    const measure = (element: Element) => {
+      const r = rel(element);
+      return [r.x, r.y, r.w, r.h].map((n) => Math.round(n * 100) / 100).join(',');
+    };
+    const rounded = (n: number) => Math.round(n * 100) / 100;
+    const shape = [
+      rounded(box.width),
+      rounded(box.height),
+      rail,
+      narrow ? 1 : 0,
+      ...[...markers].flatMap((element) => {
+        const at = measure(element);
+        if (element.hasAttribute('data-thread-origin')) {
+          const data = (element as HTMLElement).dataset;
+          return [`origin:${at}:${data.ox ?? ''}:${data.oy ?? ''}`];
+        }
+        if (element.hasAttribute('data-thread-knot')) {
+          const data = (element as HTMLElement).dataset;
+          return [
+            `knot:${at}:${rounded(knotY(element))}:${data.threadTint ?? ''}:${
+              element.hasAttribute('data-thread-branching') ? 1 : 0
+            }`,
+          ];
+        }
+        if (element.hasAttribute('data-thread-fork')) {
+          const branches = [...element.querySelectorAll('[data-thread-branch]')].map(
+            (branch) =>
+              `${measure(branch)}:${rounded(knotY(branch.querySelector('[data-thread-title]') ?? branch))}`,
+          );
+          return [`fork:${at}:${branches.join(';')}`];
+        }
+        return [`end:${at}:${rounded(knotY(element))}`];
+      }),
+    ].join('|');
+    if (shape === drawnShape) {
+      paint();
+      return;
+    }
+    drawnShape = shape;
 
     parts = [];
     dots = [];
@@ -110,9 +158,6 @@ export function createThread(frame: HTMLElement, svg: SVGSVGElement, content: HT
     const dotAt = (x: number, y: number, radius: number, tint: string | null, small: boolean) =>
       dots.push({ x, y, radius, tint, small });
 
-    const markers = content.querySelectorAll(
-      '[data-thread-origin],[data-thread-knot],[data-thread-fork],[data-thread-end]',
-    );
     for (const element of markers) {
       if (element.hasAttribute('data-thread-origin')) {
         const r = rel(element);

@@ -224,6 +224,10 @@ describe('showcase News feed', () => {
       'Sign in to react',
     );
     expect(view.container.textContent).toContain('turn on adults-only content');
+    // Like a story in the home listing, each post is a node the thread passes through.
+    expect(
+      view.container.querySelectorAll('.post-card .entry-title[data-thread-knot]'),
+    ).toHaveLength(1);
     await view.unmount();
   });
 
@@ -275,6 +279,10 @@ describe('showcase Timeline feed', () => {
 
     expect(view.container.textContent).toContain('Teaser of my story');
     expect(view.container.textContent).toContain('Edited');
+    // Like a story in the home listing, each post is a node the thread passes through.
+    expect(
+      view.container.querySelectorAll('.post-card .entry-title[data-thread-knot]'),
+    ).toHaveLength(1);
     const storyLink = Array.from(view.container.querySelectorAll('a')).find((link) =>
       link.textContent?.includes('My story'),
     );

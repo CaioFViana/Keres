@@ -88,6 +88,8 @@ describe('the landing blog', () => {
     expect(container.querySelector('.badge-admin')?.textContent).toBe(siteEn.news.adminBadge);
     expect(container.querySelector('.news-reaction-chip')?.textContent).toContain('3');
     expect(container.querySelector('[data-testid="nav-news"]')?.getAttribute('href')).toBe('/news');
+    // Each post is a node the thread passes through, like a section heading elsewhere.
+    expect(container.querySelectorAll('.news-card h3[data-thread-knot]')).toHaveLength(1);
     await unmount();
   });
 

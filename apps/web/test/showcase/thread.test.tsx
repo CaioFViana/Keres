@@ -190,6 +190,25 @@ describe('the thread', () => {
     expect(() => window.dispatchEvent(new Event('scroll'))).not.toThrow();
   });
 
+  it('keeps the drawn nodes when the page changes without moving anything', async () => {
+    const { container, unmount } = await render(<Page />);
+    const svg = container.querySelector('svg.thread')!;
+    const dot = svg.querySelector('.thread-dot');
+    expect(dot).not.toBeNull();
+
+    // A carousel changing slides moves classes around inside the content and remounts a span, but no
+    // marker moves: redrawing then would recreate every node and make the lit ones blink.
+    await act(async () => {
+      container.querySelector('[data-thread-knot]')?.classList.add('is-changed');
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    });
+
+    expect(svg.contains(dot)).toBe(true);
+    expect(svg.querySelector('.thread-dot')).toBe(dot);
+    await unmount();
+  });
+
   it('carries the page class and style it is given, which is how a palette tints the thread', async () => {
     const { container, unmount } = await render(
       <ThreadPage

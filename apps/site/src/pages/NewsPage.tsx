@@ -106,7 +106,7 @@ export function NewsPage() {
                 </a>
               )}
               <p className="card-number">{formatNewsDate(post.publishedAt, i18n.language)}</p>
-              <h3>
+              <h3 data-thread-knot>
                 <a href={newsPath(post.id)}>{post.title}</a>
               </h3>
               <p>{post.excerpt}</p>

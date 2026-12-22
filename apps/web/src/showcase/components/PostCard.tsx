@@ -72,8 +72,9 @@ export function PostImage({
 }
 
 /**
- * A post as a feed card: cover, title, excerpt, who wrote it and when, the story it marks when
- * there is one, and its reactions. Official posts carry the Admin badge beside the author.
+ * A post as a feed card: a node on the thread, like a story, with its cover, title, excerpt, who
+ * wrote it and when, the story it marks when there is one, and its reactions. Official posts carry
+ * the Admin badge beside the author.
  */
 export function PostCard({
   post,
@@ -137,7 +138,7 @@ export function PostCard({
             </span>
           </span>
         </div>
-        <h3 className="entry-title">
+        <h3 className="entry-title" data-thread-knot>
           <Link to={detailPath}>{post.title}</Link>
         </h3>
         <p className="story-card-desc">{post.excerpt}</p>

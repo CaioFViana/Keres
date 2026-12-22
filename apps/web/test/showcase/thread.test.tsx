@@ -118,10 +118,26 @@ describe('the thread', () => {
     // Stacked, the branches are one under another.
     const { container, unmount } = await render(<Page stacked />);
 
-    const elbows = [...container.querySelectorAll('.thread-base')].filter((path) =>
-      /\sQ\d/.test(path.getAttribute('d') ?? ''),
+    const paths = [...container.querySelectorAll('.thread-base')].map(
+      (path) => path.getAttribute('d') ?? '',
     );
+    // An elbow ends at its node's place, clear of the branch edge (branches sit at x=76, node at 70).
+    const elbows = paths.filter((d) => / 56,[\d.]+ 70,[\d.]+$/.test(d));
     expect(elbows).toHaveLength(3);
+    // Each elbow leaves the rail on the bowed stretch itself (within the narrow bow of the rail),
+    // so the two meet instead of the elbow starting beside the rail.
+    const elbowStartX = Number(/^M([\d.]+),/.exec(elbows[0] ?? '')?.[1]);
+    expect(Math.abs(elbowStartX - 40)).toBeLessThanOrEqual(3);
+    expect(paths.some((d) => d.startsWith('M40,306 '))).toBe(true);
+    // Stacked, nothing leaves the rail at the fork's entry (y=306) or join (y=594), so neither gets a
+    // node; each branch's node ends its elbow clear of the branch's edge (branches sit at x=76).
+    const dots = [...container.querySelectorAll('.thread-dot')];
+    expect(dots).toHaveLength(6);
+    expect(dots.some((dot) => dot.getAttribute('cx') === '70')).toBe(true);
+
+    expect(
+      dots.some((dot) => dot.getAttribute('cy') === '306' || dot.getAttribute('cy') === '594'),
+    ).toBe(false);
     await unmount();
   });
 

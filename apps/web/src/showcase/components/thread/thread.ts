@@ -192,12 +192,13 @@ export function createThread(frame: HTMLElement, svg: SVGSVGElement, content: HT
         const entry = f.y + (narrow ? 6 : 12);
         const join = f.y + f.h - (narrow ? 6 : 12);
         stretch(current ?? entry, entry);
-        dotAt(rail, entry, 4.5, null, true);
         const branches = [...element.querySelectorAll('[data-thread-branch]')];
         if (branches.length > 0) {
           const first = rel(branches[0] as Element);
           const sameRow = (branch: Element) => Math.abs(rel(branch).y - first.y) < 4;
           if (branches.length > 1 && branches.every(sameRow)) {
+            // The strands leave the rail here and gather again at the bottom: both junctions get a node.
+            dotAt(rail, entry, 4.5, null, true);
             for (const branch of branches) {
               const r = rel(branch);
               const cx = r.x + r.w / 2;
@@ -217,17 +218,62 @@ export function createThread(frame: HTMLElement, svg: SVGSVGElement, content: HT
               dotAt(cx, r.y, 4.5, null, true);
               dotAt(cx, bottom, 4.5, null, true);
             }
+            dotAt(rail, join, 4.5, null, true);
           } else {
+            // Stacked, the thread never leaves the rail, so entry and join mark nothing: no nodes there.
+            // Each elbow leaves the rail at the bowed stretch's own point and tangent there, so the
+            // two meet without a kink; it ends clear of its branch's edge, where its node is not half
+            // covered by the branch.
+            const b = bow * flip;
+            const onStretch = (target: number) => {
+              const k = (join - entry) / 3;
+              const clamped = Math.max(entry, Math.min(join, target));
+              let lo = 0;
+              let hi = 1;
+              for (let i = 0; i < 24; i++) {
+                const mid = (lo + hi) / 2;
+                const yAt =
+                  (1 - mid) ** 3 * entry +
+                  3 * (1 - mid) ** 2 * mid * (entry + k) +
+                  3 * (1 - mid) * mid ** 2 * (entry + 2 * k) +
+                  mid ** 3 * join;
+                if (yAt < clamped) lo = mid;
+                else hi = mid;
+              }
+              const t = (lo + hi) / 2;
+              const x =
+                (1 - t) ** 3 * rail +
+                3 * (1 - t) ** 2 * t * (rail + b) +
+                3 * (1 - t) * t ** 2 * (rail - b) +
+                t ** 3 * rail;
+              const y =
+                (1 - t) ** 3 * entry +
+                3 * (1 - t) ** 2 * t * (entry + k) +
+                3 * (1 - t) * t ** 2 * (entry + 2 * k) +
+                t ** 3 * join;
+              const dx = 3 * (1 - t) ** 2 * b + 6 * (1 - t) * t * (-2 * b) + 3 * t ** 2 * b;
+              const dy = 3 * (1 - t) ** 2 * k + 6 * (1 - t) * t * k + 3 * t ** 2 * k;
+              const length = Math.hypot(dx, dy) || 1;
+              return { x, y, tx: dx / length, ty: dy / length };
+            };
             stretch(entry, join);
             for (const branch of branches) {
               const r = rel(branch);
               const y = knotY(branch.querySelector('[data-thread-title]') ?? branch);
-              part(`M${rail},${y - 18} Q${rail},${y} ${rail + 18},${y} H${r.x}`, y - 18, y);
-              dotAt(r.x, y, 4, null, true);
+              const at = onStretch(y - 18);
+              const endX = r.x - 6;
+              part(
+                `M${at.x},${at.y} C${at.x + at.tx * 16},${at.y + at.ty * 16} ${endX - 14},${y} ${endX},${y}`,
+                y - 18,
+                y,
+              );
+              dotAt(endX, y, 4, null, true);
             }
           }
+        } else {
+          dotAt(rail, entry, 4.5, null, true);
+          dotAt(rail, join, 4.5, null, true);
         }
-        dotAt(rail, join, 4.5, null, true);
         current = join;
       } else if (element.hasAttribute('data-thread-end')) {
         const y = knotY(element);

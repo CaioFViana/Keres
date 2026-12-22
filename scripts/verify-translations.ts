@@ -357,10 +357,14 @@ function scanFile(filePath: string): ScanResult {
       // An empty literal is the absence of a label (a MultiSelectPill's single group has no header),
       // never a key: `t('')` does not exist, and treating it as one only produces a "Missing key ''"
       // that cannot be fixed in the locale.
-      // Nor is a label that cannot be one (the `½` or `2` on a note-length button): keys are identifiers.
+      // Nor is a label that cannot be one: keys handed down this way are snake_case with at least one
+      // underscore (`gallery_add_playable`, `field_name`), while display labels are proper nouns
+      // (`X`, `Wattpad`, `itch.io`), single words (`tags`) or symbols (`½`, `2`). The shape before
+      // this was `/^[A-Za-z_][w.]*$/` - a missing backslash made the class literal `w` and `.`, so
+      // real keys never matched and the only label in the repo it caught was the one-letter `X`.
       if (
         (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) &&
-        /^[A-Za-z_][w.]*$/.test(init.text)
+        /^[a-z_][a-z0-9_]*(_[a-z0-9_]+)+$/.test(init.text)
       ) {
         exactUsages.push({
           key: init.text,

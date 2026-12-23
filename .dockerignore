@@ -3,7 +3,6 @@
 
 .git
 .vscode
-. [removido]
 docs
 
 # Build artifacts - regenerated in-container (apps/admin/dist is built by the admin-build stage).

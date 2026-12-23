@@ -8,9 +8,12 @@ COPY packages/shared/package.json packages/shared/package.json
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
 # The workspace closure of the three above: shared depends on @keres/charon, and the API on the
-# two Charon Drizzle adapters it runs over. bun install refuses a pruned checkout that lacks a
-# workspace one of the copied workspaces depends on (it is in bun.lock but not on disk).
+# two Charon Drizzle adapters it runs over (which peer-depend on the shared Drizzle core). bun
+# install refuses a pruned checkout that lacks a workspace one of the copied workspaces depends
+# on (it is in bun.lock but not on disk) - and without it on disk it goes to the registry for
+# @keres/charon-drizzle-core, which is unpublished.
 COPY packages/charon/package.json packages/charon/package.json
+COPY packages/charon-drizzle-core/package.json packages/charon-drizzle-core/package.json
 COPY packages/charon-drizzle-postgres/package.json packages/charon-drizzle-postgres/package.json
 COPY packages/charon-drizzle-sqlite/package.json packages/charon-drizzle-sqlite/package.json
 # patchedDependencies (root package.json) applies repo-wide during install, regardless of
@@ -55,6 +58,7 @@ COPY apps/client/package.json apps/client/package.json
 # The client's workspace closure, same pruned-checkout rule as the deps stage: shared and client
 # both depend on @keres/charon, and the client also on the SQLite Charon adapter.
 COPY packages/charon/package.json packages/charon/package.json
+COPY packages/charon-drizzle-core/package.json packages/charon-drizzle-core/package.json
 COPY packages/charon-drizzle-sqlite/package.json packages/charon-drizzle-sqlite/package.json
 COPY patches patches
 # --linker=hoisted: o Metro resolve `zod` (e o resto) subindo de
@@ -63,6 +67,7 @@ COPY patches patches
 RUN bun install --production --linker=hoisted
 COPY packages/shared packages/shared
 COPY packages/charon packages/charon
+COPY packages/charon-drizzle-core packages/charon-drizzle-core
 COPY packages/charon-drizzle-sqlite packages/charon-drizzle-sqlite
 COPY apps/client apps/client
 # Metro no Bun infla demais; o CLI do Expo é `#!/usr/bin/env node`. Um worker
@@ -113,6 +118,7 @@ COPY package.json ./
 COPY packages/shared/package.json packages/shared/package.json
 COPY apps/api/package.json apps/api/package.json
 COPY packages/charon/package.json packages/charon/package.json
+COPY packages/charon-drizzle-core/package.json packages/charon-drizzle-core/package.json
 COPY packages/charon-drizzle-postgres/package.json packages/charon-drizzle-postgres/package.json
 COPY packages/charon-drizzle-sqlite/package.json packages/charon-drizzle-sqlite/package.json
 COPY patches patches
@@ -131,6 +137,7 @@ COPY package.json bun.lock ./
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY packages/shared packages/shared
 COPY packages/charon packages/charon
+COPY packages/charon-drizzle-core packages/charon-drizzle-core
 COPY packages/charon-drizzle-postgres packages/charon-drizzle-postgres
 COPY packages/charon-drizzle-sqlite packages/charon-drizzle-sqlite
 COPY apps/api/package.json apps/api/tsconfig.json ./apps/api/

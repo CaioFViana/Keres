@@ -3,7 +3,6 @@
 
 .git
 .vscode
-. [removido]
 docs
 
 # Build artifacts - regenerated in-container (apps/web/dist is built by the web-build stage).

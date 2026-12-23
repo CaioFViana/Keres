@@ -155,6 +155,16 @@ describe('manuscript EPUB', () => {
     expect(await build()).toEqual(await build());
   });
 
+  it('stamps every entry, folders included, with the modified date', async () => {
+    const zip = await JSZip.loadAsync(
+      await buildManuscriptEpubBytes(manuscript, labels, {}, { modified: MODIFIED }),
+    );
+    // DOS time carries whole seconds only, so the stamp reads back without the milliseconds.
+    for (const entry of Object.values(zip.files)) {
+      expect(entry.date.toISOString()).toBe('2026-09-27T12:34:56.000Z');
+    }
+  });
+
   it('groups consecutive items into one list element', () => {
     const listed = compileLinearManuscript({
       title: 'Lists',

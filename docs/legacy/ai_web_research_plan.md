@@ -4,7 +4,7 @@
 document is implemented by recording it here.
 **Scope:** a research chatbot inside the existing Android/desktop client whose only job is answering
 from web search results, under a user-configured domain whitelist, through the user's own provider
-keys (Gemini,  [removido] or Grok, called directly), with no file-system access for the model at all.
+keys (Gemini or Grok, called directly), with no file-system access for the model at all.
 **Discussion amendments recorded in this plan:** hybrid search works as a cascade (§6.2); the
 adequate spend balance is 0-or-1 LLM calls per answered turn with deterministic evidence work in
 the client (§9); web-search requests are budgeted and priced separately from LLM tokens (§8.3,
@@ -62,7 +62,7 @@ already has a place that forgets outside-database state (`LocalDataReset.ts`).
 
 - A chat that answers **only** from 3–5 short, clean search excerpts fetched that turn, cited by
   number, with every displayed link traceable to a result the app itself returned that turn.
-- **BYOK:** Gemini,  [removido] and Grok over their direct HTTPS APIs, keys supplied and paid for by the
+- **BYOK:** Gemini and Grok over their direct HTTPS APIs, keys supplied and paid for by the
   user, stored outside the database, never sent to a Keres server.
 - **Deterministic trust:** a user-configured domain whitelist enforced in app code before and after
   the model call, in strict or hybrid mode (§6) — never delegated to the model's judgement.
@@ -121,7 +121,7 @@ already has a place that forgets outside-database state (`LocalDataReset.ts`).
    file is ever serialised into a prompt. The single input channels are: the user's typed message,
    the short history window of that same conversation, and the filtered excerpts of that turn.
 
-4. **BYOK, direct API, thin adapters, no SDKs.** One internal port, three small HTTP adapters
+4. **BYOK, direct API, thin adapters, no SDKs.** One internal port, two small HTTP adapters
    (§8.1) built on an injectable `fetch`. Keys live in the vault pattern of `TokenVault`
    (§10.3) — never in SQLite, `AsyncStorage`, logs, exports or sync payloads.
 
@@ -429,7 +429,7 @@ upgrade to fetching full pages.
 
 ### 8.1 Model port and thin adapters
 
-One port, three adapters, no SDK dependency in any of them (a declared dependency must earn its
+One port, two adapters, no SDK dependency in any of them (a declared dependency must earn its
 place under `knip` and the single-version audit; direct `fetch` through an injectable port is
 testable without network and keeps provider quirks in one small file each):
 
@@ -458,7 +458,7 @@ type ResearchProviderErrorKind =
   | 'timeout' | 'network' | 'provider_error';
 
 interface ResearchModelPort {
-  readonly id: 'gemini' | ' [removido]' | 'grok';
+  readonly id: 'gemini' | 'grok';
   complete(request: ResearchCompletionRequest): Promise<{ text: string }>;
 }
 ```
@@ -466,10 +466,9 @@ interface ResearchModelPort {
 | Adapter | Direct API shape (to re-verify in the spike) | Quirks the adapter owns |
 | --- | --- | --- |
 | Gemini | `generativelanguage.googleapis.com`, key in `x-goog-api-key` header (never `?key=` in a URL that can land in logs) | Header auth; output-token cap field name; error body mapping |
-|  [removido] | `api. [removido].com` Messages, `x-api-key` + ` [removido]-version` | ` [removido]-dangerous-direct-browser-access: true` is required for browser-origin calls — Android/Electron/web behave differently, spike decides per platform |
 | Grok (xAI) | `api.x.ai/v1` chat completions, `Authorization: Bearer` | Reports on browser CORS conflict; spike verifies from the actual origins the app runs on before promising web/Electron support |
 
-Common rules for all three: HTTPS hosts are constants in the adapter (no user-editable base URL in
+Common rules for all providers: HTTPS hosts are constants in the adapter (no user-editable base URL in
 v1 — a custom endpoint is a proxy-shaped hole); the key is attached at call time from the vault and
 appears in no error message, log line or thrown value (errors map to `ResearchProviderErrorKind`
 plus a provider status code, with the body discarded or truncated-redacted); `n = 1` single
@@ -485,15 +484,14 @@ id is an editable text field with suggested presets, not a closed enum — a wro
 
 ### 8.2 Why provider-native web search is not v1
 
-Gemini grounding,  [removido] `web_search` and Grok search all exist, and  [removido]'s even accepts an
-`allowed_domains` list. They are still rejected for v1, on this feature's own terms:
+Gemini grounding and Grok search both exist. They are still rejected for v1, on this feature's own terms:
 
 - They hand the model a **server-side tool** — the model decides queries and reads results inside
   the provider. That contradicts frozen decision 2 (no tools, app-side orchestration) and removes
   the pre-filter this design is built around: the app no longer chooses the 3–5 excerpts, caps
   their length, or snapshots them before the call.
 - Domain control is uneven: Gemini grounding offers domain *exclusion* (a blocklist capped at
-  2 000), which cannot express a whitelist;  [removido] caps `allowed_domains` at 64 entries.
+  2 000), which cannot express a whitelist.
 - Total external cost becomes provider-opaque (searches and any page processing run inside the
   request, metered by the provider), against §9's explicit per-request budgets.
 
@@ -737,7 +735,7 @@ a hook next to its only consumer, nothing screen-facing in `components/` fetchin
 | Home | Contents |
 | --- | --- |
 | `apps/client/src/utils/research/` | Pure core, no I/O: `hostWhitelist.ts` (§6.1 normalise + match), `citationPostFilter.ts` (`[n]` parsing/resolution), `turnBudget.ts` (window slicing, cascade gate, caps of §9), `sourceRanking.ts` (canonical dedupe, per-host cap, trust ordering), `answerProvenance.ts` (§6.3 summary + uncited-paragraph hints), `researchPrompts.ts` (system prompt + source-block rendering) |
-| `apps/client/src/services/research/` | `ResearchChatService.ts` (the §7 pipeline), `ResearchSettingsService.ts` (settings, whitelist edits, manual domain promotion, key removal), `ResearchKeyVault.ts` (§10.3), `providers/` (`GeminiResearchProvider.ts`, ` [removido]ResearchProvider.ts`, `GrokResearchProvider.ts` behind `ResearchModelPort`), `search/` (`ResearchSearchService.ts`, `ResearchImageSearchService.ts` + the §8.3 implementation behind `ResearchSearchPort`/`ResearchImagePort`) |
+| `apps/client/src/services/research/` | `ResearchChatService.ts` (the §7 pipeline), `ResearchSettingsService.ts` (settings, whitelist edits, manual domain promotion, key removal), `ResearchKeyVault.ts` (§10.3), `providers/` (`GeminiResearchProvider.ts`, `GrokResearchProvider.ts` behind `ResearchModelPort`), `search/` (`ResearchSearchService.ts`, `ResearchImageSearchService.ts` + the §8.3 implementation behind `ResearchSearchPort`/`ResearchImagePort`) |
 | `apps/client/src/db/schemas/` | `researchConversations.ts`, `researchMessages.ts`, `researchCitations.ts`, `researchImages.ts`, `researchSettings.ts`, exported from `schemas/index.ts`; migrations via the client's normal `db:generate` + generated index flow |
 | `apps/client/src/state/research/` | `researchChatStore.ts` (Zustand, current conversation + in-flight turn state). Registered in `resetAllClientStores.ts` in the same change, as every DB-bound store is. |
 | `apps/client/src/screens/research/` | `ResearchChatScreen.tsx` (conversation list + chat, or one screen with a list pane — spike/UI phase decides) with its source panel, provenance summary and image grid as screen-local components (e.g. `ResearchSourcePanel.tsx`, `ResearchImageGrid.tsx` beside the screen, lazy `expo-image` thumbnails per §8.5), `ResearchSettingsScreen.tsx` (LLM provider/model/key, search provider/key, mode/profile, whitelist editor + seed/preset checklists). Hooks used by one screen live here. |
@@ -791,7 +789,7 @@ are treated with rank-2 (permissions/auth) seriousness even though no server is 
   (asserted: no binary/blob column is written and no image field appears in any model request).
 - **Provider adapter contract tests**: one recorded/fixture request+response per provider through
   an injected fake `fetch` (no live keys in CI, no network): correct host/auth header shape,
-  `x-goog-api-key` not `?key=`,  [removido] browser header present where required, no `tools` key in
+  `x-goog-api-key` not `?key=`, no `tools` key in
   any serialised body, error mapping (401→`invalid_key`, 404→`model_not_found`, 429→
   `rate_limited`/`quota`, abort→`timeout`), and **the key string appears in no thrown error, log
   or result**.
@@ -826,11 +824,11 @@ leaves a half-wired screen reachable from navigation.
 
 | Phase | Work | Exit |
 | --- | --- | --- |
-| **0 — Spike (no product code; may run before the gate)** | Verify §8 with real keys on real origins: search-backend candidates against the §8.3 criteria **on the §8.4 corpus** (per-question strict yield, excerpt fact presence, cascade behaviour, image yield for the two visual questions, per-request price/free allowance including empty-search and image-request metering, CORS from Android + web + Electron); provider direct-call feasibility per platform ( [removido] browser header, Gemini header auth, Grok CORS — reports conflict, measure it) and reasoning-effort knobs; `HEAD` feasibility per platform. Record answers by amending §8/§9/§16 of this document. | Every §16 question answered or explicitly deferred with a v1 consequence; search backend (incl. image capability), per-platform transports and §9 numbers chosen or bounded |
+| **0 — Spike (no product code; may run before the gate)** | Verify §8 with real keys on real origins: search-backend candidates against the §8.3 criteria **on the §8.4 corpus** (per-question strict yield, excerpt fact presence, cascade behaviour, image yield for the two visual questions, per-request price/free allowance including empty-search and image-request metering, CORS from Android + web + Electron); provider direct-call feasibility per platform (Gemini header auth, Grok CORS — reports conflict, measure it) and reasoning-effort knobs; `HEAD` feasibility per platform. Record answers by amending §8/§9/§16 of this document. | Every §16 question answered or explicitly deferred with a v1 consequence; search backend (incl. image capability), per-platform transports and §9 numbers chosen or bounded |
 | **Gate** | Sync extraction phases 6–8 complete (`sync_engine_extraction_plan.md` §12 exit criteria, `test:report` includes the sync family). **Passed:** the extraction is complete (phases 0–8). | Gate in the header passes — satisfied |
 | **1 — Pure core** | `utils/research/`: whitelist (§6.1), citation post-filter, turn budget/window + cascade gate (§6.2/§9), source ranking/dedupe, provenance computation (§6.3), prompt rendering; full §13 unit tables. No I/O, no UI. | Tests green; functions are pure (no imports beyond types) |
 | **2 — Storage & settings** | §10.1 tables (incl. `research_images`) + migrations + generated indexes; `ResearchSettingsService` (incl. domain promotion path); `ResearchKeyVault` with separate LLM/search namespaces (native + Electron bridge if desktop spike required it); settings round-trip on `testDb`; reset clears both key kinds (§13). No screen yet. | Migration applies on a fresh `testDb`; reset test green |
-| **3 — Provider adapters** | `ResearchModelPort` + Gemini/ [removido]/Grok thin adapters (single completion only, reasoning knob where supported); fixture contract tests incl. no-key-in-error and no-`tools`-in-body assertions. | One fake-transport turn per provider green in tests; no live call in CI |
+| **3 — Provider adapters** | `ResearchModelPort` + Gemini/Grok thin adapters (single completion only, reasoning knob where supported); fixture contract tests incl. no-key-in-error and no-`tools`-in-body assertions. | One fake-transport turn per provider green in tests; no live call in CI |
 | **4 — Search + orchestration** | §8.3 winner behind `ResearchSearchPort` (+ image port per §8.5); `ResearchChatService` implementing §7.1–7.2 end-to-end: cascade gate, evidence gate (0 sources ⇒ 0 LLM calls), strict per-question expansion, advisory `HEAD` with platform fallback to `unverified`; service tests with fake ports counting every external call. | A full fake turn persists correctly under the §9 call caps; strict-empty, expanded-strict and provider-failure paths tested |
 | **5 — UI** | `screens/research/` chat + settings (LLM provider/model/key, search provider/key, mode/profile, whitelist editor + seed/preset checklists with §6.1 validation), source panel/provenance summary, strict expansion action, manual domain promotion, on-demand image grid; store, navigation entry, `en`/`pt` locales, help page, first-use disclosure (§10.3). Explicitly **not** in this phase: token-estimate UI, in-chat provider switching, edit/regenerate affordances (§2). Screens call hooks only. | Manual pass on Android + desktop/web builds incl. one visual corpus question; locales audit green; no screen imports db/network/vault directly |
 | **6 — Hardening audit** | §13 architecture tests added and green; injection fixture set (excerpts containing instruction-shaped text, fake "add domain" requests, invented citations, hostile image-result metadata) run through the full fake pipeline; log/export/reset greps; key-redaction check across LLM *and* search adapter error paths. | All §13 items green; findings fixed or recorded here |
@@ -843,14 +841,14 @@ leaves a half-wired screen reachable from navigation.
 | Risk | Mitigation |
 | --- | --- |
 | No search backend passes §8.3 (snippets + domain restriction + BYOK + CORS). | Phase 0 exists to discover this before any product code. Fallbacks in order: backend with weak restriction but high result volume (app-side filter still enforces, strict may often be empty — then strict mode must say so honestly); user-configured SearXNG URL in settings; provider-native search as a *new decision* reopening §5/§8.2. Shipping strict mode that secretly falls back to open web is not an option. |
-| A provider blocks browser/Electron origins (conflicting reports for Grok;  [removido] needs its opt-in header). | Measured per platform in Phase 0. Android native fetch is the floor platform; web/desktop support is promised per-provider only where measured. A fixed-host Electron forwarder (§12) is the escape hatch, never a general proxy. |
+| A provider blocks browser/Electron origins (conflicting reports for Grok). | Measured per platform in Phase 0. Android native fetch is the floor platform; web/desktop support is promised per-provider only where measured. A fixed-host Electron forwarder (§12) is the escape hatch, never a general proxy. |
 | Users must obtain a second key (search) and bounce off the feature. | Criteria §8.3.4 weighs this up front; settings treats search config with the same disclosure/vault discipline as model keys. Free monthly allowances (§8.3) are part of the Phase 0 choice, not an afterthought. |
 | Search spend surprises (empty searches billed, fallback/image requests stacking, a free allowance silently exhausted). | §9 caps requests per turn before any call is made, basic tier only, no automatic retries; search-quota failures map to their own error kind and never fall through to an LLM call (§13). | List prices move and free allowances reset monthly; Phase 0 records the chosen backend's current terms and Phase 7 docs repeat them as measured, not as promises. |
 | Snippets too shallow for a class of questions (visual, procedural, normative — §8.4 #2/#6/#7). | Corpus-driven decision in Phase 0: richer provider excerpts or a second deterministic search are tried before any reconsideration of page fetching; answers stay at honest orientation level with source links (§7.3). | Some questions will remain "start here, open the source" results. That is a stated limit of v1, not a defect to hide. |
 | No candidate backend passes the image criterion (§8.3.7). | Ship text-only v1 with source cards linking out (§8.5 tier 3 rejected); image support becomes a later, separate decision against a proven backend. | Visual questions answer in words only until then. |
 | Whitelist seed/presets are wrong for someone (too narrow → empty strict answers; too broad → false trust; a promoted domain later changes hands). | Seed and presets are editable user configuration shown as checklists before adding (§6.3), strict-empty is an explainable answer with a per-question expansion escape (§6.2/§7.1), and promotion is always a deliberate tap naming the domain. Nothing is remote-managed. |
 | `HEAD` checks mislead (403 bot walls read as "dead"; CORS reads as "unverified" on some platforms). | Three-state advisory badge (§7.2): `blocked` and `unverified` are first-class, never displayed as failure of the source. |
-| Provider APIs/pricing/model ids churn (all three named providers changed surfaces recently). | Thin adapters isolate churn to one file each; model id is user input, not an enum; error-kind mapping absorbs renames. |
+| Provider APIs/pricing/model ids churn (both named providers changed surfaces recently). | Thin adapters isolate churn to one file each; model id is user input, not an enum; error-kind mapping absorbs renames. |
 | Key leaks via a future "export everything" or backup feature. | Local-only tables + vault-only keys (§10) make the safe shape the default; §13 export test guards it. Any future backup feature must re-argue §4's key row. |
 | Scope creep toward a general assistant (story Q&A is the obvious next ask). | §2 non-goals + §5 architecture tests: story data entering a prompt would require imports the tests forbid, so the change would be visible as a deliberate decision, not a drift. |
 | Feature lands while sync extraction shims still move client services. | The header gate. Phase 0 (probes/docs) is the only pre-gate work. |
@@ -863,8 +861,7 @@ leaves a half-wired screen reachable from navigation.
    quality and image yield on the §8.4 corpus inside a strict whitelist, and what exactly is
    billed for empty/failed requests, for >10 results and for image requests?
 2. Per provider × per platform (Android, hosted web, Electron): does a direct call succeed from
-   the app's real origin, with which headers? Specifically:  [removido]'s browser-access header
-   requirement off-browser, Gemini key-in-header acceptance on current endpoints, Grok CORS
+   the app's real origin, with which headers? Specifically: Gemini key-in-header acceptance on current endpoints, Grok CORS
    (published reports conflict).
 3. `HEAD` from web/Electron renderers: allowed by target CORS or not? If not, is `unverified`
    acceptable for v1 on those platforms, or is a fixed-host Electron `HEAD` helper (§12) worth it?
@@ -938,7 +935,6 @@ leaves a half-wired screen reachable from navigation.
 - Sync boundary relied on: [`sync_engine_extraction_plan.md`](sync_engine_extraction_plan.md)
   §1.1 (kinds of tables), §11 (behaviour that must not regress), §12 (phases 6–8 gate).
 - Provider surfaces to re-verify in Phase 0 (checked at planning time; APIs move):
-   [removido] web-search/domain-filter docs (<https://platform. [removido].com/docs/en/agents-and-tools/tool-use/web-search-tool>),
   Gemini grounding docs (<https://aistudio.google.com/docs/google-search> — note domain
   *exclusion* only, §8.2), Grok API docs (<https://docs.grok.com>).
 - Search pricing/metering checked at planning time for §8.3 (re-verify in Phase 0):

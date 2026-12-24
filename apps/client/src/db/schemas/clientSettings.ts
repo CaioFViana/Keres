@@ -41,7 +41,9 @@ export const clientSettings = sqliteTable('client_settings', {
   /** JSON notification preferences: per-category switches and the digest interval in minutes. */
   notificationSettings: text('notification_settings')
     .notNull()
-    .default('{"version":1,"stories":true,"news":true,"timeline":true,"social":true,"intervalMinutes":10}'),
+    .default(
+      '{"version":1,"stories":true,"news":true,"timeline":true,"social":true,"intervalMinutes":10}',
+    ),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
   version: integer('version').notNull(),

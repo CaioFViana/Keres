@@ -14,6 +14,7 @@ import { createFriendshipService } from '@/src/services/social/FriendshipService
 import { createStoryInvitationService } from '@/src/services/social/StoryInvitationService';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { useFlushDraftsOnBackground } from '@/src/hooks/sync/useFlushDraftsOnBackground';
+import { useNotifications } from '@/src/hooks/notifications/useNotifications';
 import { usePaymentDueWatcher } from '@/src/hooks/billing/usePaymentDueWatcher';
 import { usePlanUsageWatcher } from '@/src/hooks/billing/usePlanUsageWatcher';
 import { ServerRealtimeService } from '@/src/services/servers/ServerRealtimeService';
@@ -54,6 +55,8 @@ const SyncInitializer: React.FC<SyncInitializerProps> = ({ children }) => {
   // How close the open story is to its plan: the editor's indicator and the alert notification read it.
   usePlanUsageWatcher(drizzleClient, selectedStory);
   useFlushDraftsOnBackground();
+  // Category notifications while the app is occluded: the digest center over the same sockets.
+  useNotifications();
   // A paid plan about to run out, said once and only if the user allowed it (see the setting).
   usePaymentDueWatcher(drizzleClient, userId);
   const realtimeByServerRef = useRef(new Map<string, ServerRealtimeService>());

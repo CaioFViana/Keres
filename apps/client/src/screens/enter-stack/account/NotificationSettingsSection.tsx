@@ -1,0 +1,92 @@
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+import ThemedSwitch from '@/src/components/common/controls/ThemedSwitch/ThemedSwitch';
+import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
+import SettingsGroup from '@/src/components/features/app/SettingsGroup';
+import SettingsRow from '@/src/components/features/app/SettingsRow';
+import { getNotificationAdapter } from '@/src/services/notifications/notificationAdapters';
+import type { NotificationCategory } from '@/src/services/notifications/notificationPort';
+import { DIGEST_INTERVALS, type NotificationSettings } from '@/src/utils/ui/notificationSettings';
+import { fireAndLog } from '@/src/utils/logging/fireAndLog';
+import { useThemedStyles } from '@/src/theme/useThemedStyles';
+
+const CATEGORIES: NotificationCategory[] = ['stories', 'news', 'timeline', 'social'];
+
+const categoryIcon = (category: NotificationCategory) =>
+  category === 'stories'
+    ? 'book-outline'
+    : category === 'news'
+      ? 'newspaper-outline'
+      : category === 'timeline'
+        ? 'time-outline'
+        : 'people-outline';
+
+/**
+ * The notification preferences section of App Settings: which categories may
+ * reach this device (for every server at once) and how often the occluded
+ * digest is flushed. Turning a category on is the gesture the web adapter
+ * asks notification permission with.
+ */
+const NotificationSettingsSection = ({
+  notificationSettings,
+  onChange,
+}: {
+  notificationSettings: NotificationSettings;
+  onChange: (patch: Partial<NotificationSettings>) => void;
+}) => {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+
+  const handleToggle = (category: NotificationCategory, value: boolean) => {
+    onChange({ [category]: value });
+    if (value) fireAndLog(getNotificationAdapter().requestPermission(), 'notification permission');
+  };
+
+  const handleIntervalChange = (value: string | null) => {
+    const minutes = DIGEST_INTERVALS.find((interval) => String(interval) === value);
+    if (minutes) onChange({ intervalMinutes: minutes });
+  };
+
+  return (
+    <SettingsGroup title={t('settings_section_notifications')}>
+      {CATEGORIES.map((category) => (
+        <SettingsRow
+          key={category}
+          icon={categoryIcon(category)}
+          label={t(`notification_category_${category}`)}
+          control={
+            <ThemedSwitch
+              value={notificationSettings[category]}
+              onValueChange={(value) => handleToggle(category, value)}
+              testID={`settings-notification-${category}`}
+            />
+          }
+        />
+      ))}
+      <SettingsRow
+        icon="timer-outline"
+        label={t('notification_interval_label')}
+        below={
+          <View style={styles.select}>
+            <SingleSelectPill
+              options={DIGEST_INTERVALS.map((minutes) => ({
+                label: t('notification_interval_minutes', { count: minutes }),
+                value: String(minutes),
+              }))}
+              value={String(notificationSettings.intervalMinutes)}
+              onValueChange={handleIntervalChange}
+              placeholder={t('notification_interval_label')}
+            />
+          </View>
+        }
+      />
+    </SettingsGroup>
+  );
+};
+
+const createStyles = () =>
+  StyleSheet.create({
+    select: { marginLeft: 52 },
+  });
+
+export default NotificationSettingsSection;

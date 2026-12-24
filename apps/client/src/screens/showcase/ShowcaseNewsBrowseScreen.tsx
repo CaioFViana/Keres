@@ -22,6 +22,7 @@ import { NEWS_CHANGED, NEWS_REACTION_CHANGED } from '@/src/state/events/entityEv
 import ImageZoomViewer from '@/src/components/features/media/MediaPlayer/ImageZoomViewer';
 import { useTimelineFavoritesStore } from '@/src/state/ui/timelineFavoritesStore';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
+import { useUnseenTimelineStore } from '@/src/state/ui/unseenTimelineStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
@@ -205,6 +206,12 @@ const ShowcaseNewsBrowseScreen = () => {
     void markSeen();
   }, [markSeen]);
 
+  // Opening the Timeline tab is what clears its unseen checkpoint, the same rule as News.
+  const markTimelineSeen = useUnseenTimelineStore((state) => state.markSeen);
+  useEffect(() => {
+    if (tab === 'timeline') void markTimelineSeen();
+  }, [markTimelineSeen, tab]);
+
   // The drawer probe may still be in flight when this screen mounts (a slow server): whatever
   // official posts the feed itself has loaded are seen too, so the probe landing a moment later
   // cannot resurrect the dot over news the person is reading right now.
@@ -220,6 +227,19 @@ const ShowcaseNewsBrowseScreen = () => {
   useEffect(() => {
     if (newestOfficialAt) void markSeen(newestOfficialAt);
   }, [markSeen, newestOfficialAt]);
+
+  const newestTimelineAt = useMemo(() => {
+    let newest: string | null = null;
+    for (const item of feed.items) {
+      if (item.post.kind === 'user' && (newest === null || item.post.publishedAt > newest)) {
+        newest = item.post.publishedAt;
+      }
+    }
+    return newest;
+  }, [feed.items]);
+  useEffect(() => {
+    if (tab === 'timeline' && newestTimelineAt) void markTimelineSeen(newestTimelineAt);
+  }, [markTimelineSeen, newestTimelineAt, tab]);
 
   const sourceLabel = useCallback(
     (source: ShowcaseSource): string =>

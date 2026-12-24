@@ -95,6 +95,12 @@ export interface OtherEventPayloads {
   story_collaborators_changed: [storyId: string, serverId: string];
   /** The person lost access to a story, which was removed from this device. */
   story_access_lost: [storyId: string];
+  /**
+   * A server revoked access to one of this person's stories, with its title and server named -
+   * emitted at the moment the revocation arrives, before the local copy is dropped, so a
+   * listener can still say what was lost (the drop itself follows on `story_access_lost`).
+   */
+  story_access_revoked: [storyId: string, storyTitle: string, serverId: string];
   /** The app is being reset: listeners finish their work before the database is wiped. */
   application_resetting: [];
   /** A story's published versions changed. */

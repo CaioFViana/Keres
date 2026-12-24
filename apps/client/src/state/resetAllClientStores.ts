@@ -22,6 +22,7 @@ import { useTagStore } from './story/tagStore';
 import { useUnseenMessagesStore } from './ui/unseenMessagesStore';
 import { useTimelineFavoritesStore } from './ui/timelineFavoritesStore';
 import { useUnseenNewsStore } from './ui/unseenNewsStore';
+import { useUnseenTimelineStore } from './ui/unseenTimelineStore';
 import { useWorldRuleStore } from './story/worldRuleStore';
 
 /** Clears every store that can retain data tied to the SQLite database being reset. */
@@ -39,6 +40,7 @@ export function resetAllClientStores(): void {
   useGuideStore.getState().reset();
   useUnseenMessagesStore.getState().reset();
   useUnseenNewsStore.getState().reset();
+  useUnseenTimelineStore.getState().reset();
   useTimelineFavoritesStore.getState().reset();
   useMusicToolsStore.getState().reset();
   usePlanUsageStore.getState().clear();

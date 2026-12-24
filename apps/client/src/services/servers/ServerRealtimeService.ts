@@ -271,6 +271,14 @@ export class ServerRealtimeService {
       // `dropRevokedServerStories`): the reason is noted so the drop explains itself with the
       // story's title instead of the generic access-lost message.
       noteAccessRevocation(event.storyId, event.reason);
+      // Announced while the copy still exists, so an occluded notification can name what was
+      // lost before the drop takes it away.
+      entityEventEmitter.emit(
+        'story_access_revoked',
+        event.storyId,
+        event.storyTitle,
+        this.server.id,
+      );
     } else if (event.type === 'stories.catalog-changed') {
       // A grant or revocation only takes effect on this socket's subscriptions at open: without a
       // fresh connection the socket keeps receiving nudges for stories it can no longer read (each

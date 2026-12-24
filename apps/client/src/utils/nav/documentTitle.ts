@@ -13,9 +13,24 @@ import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
  * navigation transition - isn't reliably picked up by that listener. Calling this directly, right
  * after `setOptions`, guarantees `document.title` matches what's actually shown.
  */
+/**
+ * The unseen count the title carries as `(N)` while the tab is in the background - set by the
+ * notification center from the unseen stores, read here so every screen's own title call composes
+ * with it instead of overwriting it. Zero (or unset) shows no prefix, exactly as before.
+ */
+let titleBadge = 0;
+
+export function setTitleBadge(count: number) {
+  titleBadge = Math.max(0, count);
+  if (!isWebPlatform()) return;
+  const current = document.title.replace(/^\(\d+\)\s*/, '');
+  document.title = titleBadge > 0 ? `(${titleBadge}) ${current}` : current;
+}
+
 export function setDocumentTitle(title: string) {
   if (!isWebPlatform()) return;
-  document.title = title ? `Keres: ${title}` : 'Keres';
+  const base = title ? `Keres: ${title}` : 'Keres';
+  document.title = titleBadge > 0 ? `(${titleBadge}) ${base}` : base;
 }
 
 /**

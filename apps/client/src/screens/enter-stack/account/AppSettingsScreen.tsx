@@ -1,5 +1,4 @@
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import Button from '@/src/components/common/controls/Button/Button';
 import ThemedSwitch from '@/src/components/common/controls/ThemedSwitch/ThemedSwitch';
 import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
@@ -24,7 +23,7 @@ import { useResponsiveLayout } from '@/src/hooks/ui/useResponsiveLayout';
 import { StackActions, useNavigation } from '@react-navigation/native'; // Import useNavigation and StackActions
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { APP_RELEASE } from '@keres/shared';
@@ -32,14 +31,11 @@ import type { GregorianDateDisplayFormat } from '@keres/shared';
 import type { MapExportFormat } from '@keres/shared/entities/accounts/ClientSettings';
 import { useDrizzle } from '@/src/db';
 import type { SettingsStackParamList } from '@/src/navigation/stacks/SettingsStack';
-import {
-  CJK_PACK_SIZE_LABEL,
-  cjkPackState,
-  deleteCjkPack,
-  downloadCjkPack,
-} from '@/src/services/platform-web/cjkFontPack';
+import CjkFontSettingsSection from '@/src/screens/enter-stack/account/CjkFontSettingsSection';
 import { useGuideStore } from '@/src/state/ui/guideStore';
+import NotificationSettingsSection from '@/src/screens/enter-stack/account/NotificationSettingsSection';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
+import type { NotificationSettings } from '@/src/utils/ui/notificationSettings';
 import { useThemeStore } from '@/src/state/ui/themeStore';
 import { useMusicTools } from '@/src/hooks/music/useMusicTools';
 import { useMusicToolsStore } from '@/src/state/drafts/musicToolsStore';
@@ -87,6 +83,7 @@ const SettingsScreen = () => {
     showTutorials,
     warnPaymentDue,
     allowCommunityServers,
+    notificationSettings,
     setUsername,
     setLanguage,
     setUse24HourTime,
@@ -97,6 +94,7 @@ const SettingsScreen = () => {
     setShowTutorials,
     setWarnPaymentDue,
     setAllowCommunityServers,
+    setNotificationSettings,
     resetSeenTutorials,
     resetSettings,
   } = useUserSettingsStore();
@@ -161,48 +159,8 @@ const SettingsScreen = () => {
     fireAndLog(setAllowCommunityServers(drizzleClient, value), 'setAllowCommunityServers');
   };
 
-  // The downloadable CJK serif for PDF exports: app-private fonts dir on
-  // native (in memory on web), managed here instead of hiding inside the
-  // export flow.
-  const [cjkPack, setCjkPack] = useState<'missing' | 'ready' | 'working'>('missing');
-  useEffect(() => {
-    fireAndLog(
-      cjkPackState().then((state) => setCjkPack(state)),
-      'cjkPackState',
-    );
-  }, []);
-
-  const handleCjkInstall = async () => {
-    setCjkPack('working');
-    showNotification(t('export_manuscript_cjk_downloading', { size: CJK_PACK_SIZE_LABEL }), 'info');
-    try {
-      await downloadCjkPack();
-      setCjkPack('ready');
-      showNotification(t('export_manuscript_cjk_ready'), 'success');
-    } catch (error) {
-      setCjkPack('missing');
-      showNotification(
-        t('export_manuscript_cjk_failed', {
-          reason: (error as Error)?.message ?? 'unknown error',
-        }),
-        'error',
-      );
-    }
-  };
-
-  const handleCjkDelete = () => {
-    AppAlert.alert(t('settings_cjk_delete_title'), t('settings_cjk_delete_message'), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('settings_cjk_delete'),
-        style: 'destructive',
-        onPress: async () => {
-          await deleteCjkPack();
-          setCjkPack('missing');
-          showNotification(t('settings_cjk_deleted'), 'success');
-        },
-      },
-    ]);
+  const handleNotificationSettingsChange = (patch: Partial<NotificationSettings>) => {
+    fireAndLog(setNotificationSettings(drizzleClient, patch), 'setNotificationSettings');
   };
 
   const handleResetSeenTutorials = async () => {
@@ -458,26 +416,16 @@ const SettingsScreen = () => {
               )}
             </SettingsGroup>
 
-            <SettingsGroup title={t('settings_section_exports')}>
-              <SettingsRow
-                icon="text-outline"
-                label={t('settings_cjk_title')}
-                hint={
-                  cjkPack === 'ready'
-                    ? t('settings_cjk_installed', { size: CJK_PACK_SIZE_LABEL })
-                    : t('settings_cjk_missing')
-                }
-                control={
-                  cjkPack === 'ready' ? (
-                    <Button onPress={handleCjkDelete}>{t('settings_cjk_delete')}</Button>
-                  ) : (
-                    <Button onPress={handleCjkInstall} disabled={cjkPack === 'working'}>
-                      {t('settings_cjk_install')}
-                    </Button>
-                  )
-                }
+            {/* Notifications summarize what arrived on every server while the app was not being
+                looked at; a build with no servers has nothing to summarize. */}
+            {isServerless() ? null : (
+              <NotificationSettingsSection
+                notificationSettings={notificationSettings}
+                onChange={handleNotificationSettingsChange}
               />
-            </SettingsGroup>
+            )}
+
+            <CjkFontSettingsSection />
 
             <SettingsGroup title={t('settings_section_data')}>
               <SettingsRow

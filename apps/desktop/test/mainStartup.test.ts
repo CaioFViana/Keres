@@ -14,6 +14,7 @@ vi.mock('fs/promises', () => ({
 vi.mock('electron', () => ({
   app: {
     setName: vi.fn(),
+    setAppUserModelId: vi.fn(),
     requestSingleInstanceLock: vi.fn(() => true),
     commandLine: { appendSwitch: vi.fn() },
     isPackaged: false,

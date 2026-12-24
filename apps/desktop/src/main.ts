@@ -39,6 +39,12 @@ export { focusRunningInstance } from './window';
 // "Access denied" on .../File System/Origins/LOCK). Must be set before app.whenReady().
 app.setName('Keres');
 
+// Windows toast identity: without an explicit AppUserModelId the notification is attributed to
+// the running process — the Electron binary itself when launched unpackaged (`desktop:start`
+// showed the Electron icon). This matches electron-builder.yml's appId, which the installed
+// shortcut registers, so dev and packaged builds announce as Keres either way.
+app.setAppUserModelId('com.keres.desktop');
+
 /**
  * One running instance per profile. The profile (`userData`) holds the client's SQLite database (OPFS, in a
  * worker) and the token vault, and Chromium locks that storage for whoever opened it first: a second instance

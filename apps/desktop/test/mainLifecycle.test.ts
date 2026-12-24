@@ -44,6 +44,7 @@ const electronMocks = vi.hoisted(() => {
 vi.mock('electron', () => ({
   app: {
     setName: vi.fn(),
+    setAppUserModelId: vi.fn(),
     requestSingleInstanceLock: vi.fn(() => true),
     commandLine: { appendSwitch: vi.fn() },
     isPackaged: false,
@@ -88,6 +89,10 @@ beforeAll(async () => {
 });
 
 describe('desktop startup', () => {
+  it('registers the Windows AppUserModelId so notifications announce as Keres, not Electron', () => {
+    expect(electron.app.setAppUserModelId as Mock).toHaveBeenCalledWith('com.keres.desktop');
+  });
+
   it('registers the secure app protocol and clears stale client caches before opening the window', () => {
     expect(electronMocks.registerSchemesAsPrivileged).toHaveBeenCalledWith([
       expect.objectContaining({

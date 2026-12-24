@@ -10,7 +10,7 @@ export class WebNotificationAdapter implements NotificationAdapter {
   private windowFocused = typeof document === 'undefined' ? true : document.hasFocus();
 
   constructor() {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     window.addEventListener('focus', this.onFocus);
     window.addEventListener('blur', this.onBlur);
   }

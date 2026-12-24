@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu, protocol, session } from 'electron';
 import { registerAuthIpcHandlers } from './authIpc';
 import { registerMediaIpcHandlers } from './mediaIpc';
+import { registerNotifyIpcHandlers } from './notifyIpc';
 import { APP_ICON, SCHEME } from './shellConfig';
 import { handleBeforeQuit, registerProcessSignalHandlers } from './vault';
 import { focusRunningInstance, handleAppRequest, launchWindow } from './window';
@@ -18,6 +19,7 @@ export {
 } from './capture';
 export { registerAuthIpcHandlers } from './authIpc';
 export { registerMediaIpcHandlers } from './mediaIpc';
+export { registerNotifyIpcHandlers } from './notifyIpc';
 export {
   flushVaultWrites,
   handleBeforeQuit,
@@ -97,6 +99,7 @@ app.whenReady().then(async () => {
   protocol.handle(SCHEME, handleAppRequest);
   registerMediaIpcHandlers();
   registerAuthIpcHandlers();
+  registerNotifyIpcHandlers();
   // BrowserWindow's `icon` option (set in createWindow) is a Windows/Linux-only concept -
   // macOS has one dock icon per app, not per window, and packaged .app icons come from
   // mac.icon in electron-builder.yml regardless. This only matters for `bun run start`'s

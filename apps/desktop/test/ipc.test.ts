@@ -26,6 +26,7 @@ const electronMocks = vi.hoisted(() => ({
   })),
   handle: vi.fn(),
   openPath: vi.fn(async () => ''),
+  notifications: [] as { title: string; body: string; clickHandler?: () => void; shown: boolean }[],
 }));
 
 vi.mock('electron', () => ({
@@ -41,7 +42,25 @@ vi.mock('electron', () => ({
     on: vi.fn(),
     quit: vi.fn(),
   },
-  BrowserWindow: vi.fn(),
+  BrowserWindow: Object.assign(vi.fn(), { getAllWindows: vi.fn(() => []) }),
+  Notification: class MockNotification {
+    static isSupported() {
+      return true;
+    }
+    shown = false;
+    clickHandler?: () => void;
+    constructor(public options: { title: string; body: string }) {
+      electronMocks.notifications.push(
+        Object.assign(this, { title: options.title, body: options.body }),
+      );
+    }
+    on(_event: string, handler: () => void) {
+      this.clickHandler = handler;
+    }
+    show() {
+      this.shown = true;
+    }
+  },
   ipcMain: { handle: electronMocks.handle },
   Menu: { setApplicationMenu: vi.fn() },
   net: { fetch: vi.fn() },
@@ -78,6 +97,7 @@ beforeAll(async () => {
   main = await import('../src/main');
   main.registerAuthIpcHandlers();
   main.registerMediaIpcHandlers();
+  main.registerNotifyIpcHandlers();
 });
 
 beforeEach(async () => {
@@ -113,6 +133,7 @@ describe('registered channels', () => {
     'media:delete-directory',
     'media:list-all',
     'media:open',
+    'notify:show',
   ])('registers %s', (channel) => {
     expect(handlers.has(channel)).toBe(true);
   });
@@ -424,6 +445,54 @@ describe('media channels', () => {
     await expect(invoke('media:write', trustedEvent, '../escapou.png', BYTES)).rejects.toThrow();
 
     await expect(fs.access(path.join(USER_DATA, 'escapou.png'))).rejects.toThrow();
+  });
+});
+
+describe('notify channels', () => {
+  beforeEach(() => {
+    electronMocks.notifications.length = 0;
+  });
+
+  it('rejects notify:show coming from an untrusted origin', async () => {
+    await expect(
+      invoke('notify:show', untrustedEvent, { title: 'Keres', body: 'digest' }),
+    ).rejects.toThrow('Unauthorized IPC sender.');
+    expect(electronMocks.notifications).toHaveLength(0);
+  });
+
+  it('shows the notification the renderer asked for', async () => {
+    await expect(
+      invoke('notify:show', trustedEvent, { title: 'Keres updates', body: 'Stories: 2' }),
+    ).resolves.toBe(true);
+
+    expect(electronMocks.notifications).toHaveLength(1);
+    expect(electronMocks.notifications[0]).toMatchObject({
+      title: 'Keres updates',
+      body: 'Stories: 2',
+      shown: true,
+    });
+  });
+
+  it('quietly refuses an empty payload instead of showing a blank notification', async () => {
+    await expect(invoke('notify:show', trustedEvent, { title: '  ', body: 'x' })).resolves.toBe(
+      false,
+    );
+    await expect(invoke('notify:show', trustedEvent, undefined)).resolves.toBe(false);
+    expect(electronMocks.notifications).toHaveLength(0);
+  });
+
+  it('focuses the running window when the notification is clicked', async () => {
+    const focus = vi.fn();
+    const fakeWindow = { isMinimized: () => false, restore: vi.fn(), focus };
+    const { BrowserWindow } = await import('electron');
+    (BrowserWindow as unknown as { getAllWindows: () => unknown[] }).getAllWindows = () => [
+      fakeWindow,
+    ];
+    await invoke('notify:show', trustedEvent, { title: 'Keres', body: 'digest' });
+
+    electronMocks.notifications[0].clickHandler?.();
+
+    expect(focus).toHaveBeenCalledOnce();
   });
 });
 

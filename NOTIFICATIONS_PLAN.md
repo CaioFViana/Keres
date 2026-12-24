@@ -1,6 +1,6 @@
 # Notifications plan
 
-Status: Phase 0 (core + web) implemented; Phase 1 (desktop) next; mobile
+Status: Phase 0 (core + web) and Phase 1 (desktop) implemented; mobile
 ports only. Negotiated decisions are recorded in the implementation log at
 the end.
 
@@ -240,4 +240,18 @@ client-flavor detection (the same shape as the media store's two backends):
   event from the realtime service before the local copy is dropped.
 - Verified: typecheck + lint (client), center/settings/store/browse tests,
   locales audit.
+
+### Phase 1 — desktop (done)
+
+- Preload bridge `keresNotify` (same contextBridge pattern as media/auth)
+  → main-process handler `notify:show` in `notifyIpc.ts`: trusted-renderer
+  check like every channel, one `Notification` per ask, click focuses the
+  running window (restored if minimized). Empty payloads are a quiet
+  `false`, never a blank notification.
+- Client `DesktopNotificationAdapter` preferred by the factory whenever the
+  bridge exists, ahead of the web adapter; occlusion tracked from window
+  focus plus document visibility. No tray and no hide-on-close: by design
+  this only notifies while the app is open (focused-away or minimized).
+- Verified: desktop typecheck + lint + full suite (139), preload/IPC
+  coverage for the new channel, client typecheck + lint + adapter tests.
 

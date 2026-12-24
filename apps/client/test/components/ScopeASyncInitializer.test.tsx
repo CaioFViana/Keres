@@ -159,6 +159,7 @@ const mockUserSettings: {
       news: boolean;
       timeline: boolean;
       social: boolean;
+      unfocusedStories: boolean;
       intervalMinutes: number;
     };
     clearActiveServer: jest.Mock;
@@ -173,6 +174,7 @@ const mockUserSettings: {
       news: true,
       timeline: true,
       social: true,
+      unfocusedStories: false,
       intervalMinutes: 10,
     },
     clearActiveServer: jest.fn(),
@@ -227,6 +229,7 @@ beforeEach(() => {
       news: true,
       timeline: true,
       social: true,
+      unfocusedStories: false,
       intervalMinutes: 10,
     },
     clearActiveServer: jest.fn(),

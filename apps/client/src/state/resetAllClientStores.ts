@@ -19,6 +19,7 @@ import { useStoryStore } from './story/storyStore';
 import { useSummaryStore } from './story/summaryStore';
 import { useSyncConflictStore } from './sync/syncConflictStore';
 import { useTagStore } from './story/tagStore';
+import { useStoryPendingStore } from './ui/storyPendingStore';
 import { useUnseenMessagesStore } from './ui/unseenMessagesStore';
 import { useTimelineFavoritesStore } from './ui/timelineFavoritesStore';
 import { useUnseenNewsStore } from './ui/unseenNewsStore';
@@ -38,6 +39,7 @@ export function resetAllClientStores(): void {
   useNotificationStore.getState().clearAll();
   useGalleryMediaViewerStore.getState().close();
   useGuideStore.getState().reset();
+  useStoryPendingStore.getState().reset();
   useUnseenMessagesStore.getState().reset();
   useUnseenNewsStore.getState().reset();
   useUnseenTimelineStore.getState().reset();

@@ -30,7 +30,7 @@ const WATCHDOG_MS = 15_000;
 const SILENCE_LIMIT_MS = 75_000;
 
 type ServerEvent =
-  | { type: 'story.changed'; storyId: string }
+  | { type: 'story.changed'; storyId: string; maxOperationVersion?: number }
   | { type: 'friendships.changed' }
   | { type: 'stories.catalog-changed' }
   | {
@@ -216,6 +216,27 @@ export class ServerRealtimeService {
               ),
             ),
         );
+        // And the story versions: nudges emitted while this client was disconnected are never
+        // redelivered, so each preview's server version is re-observed here — whoever counts
+        // unfocused stories (the notification digest) recomputes its pendings from these.
+        this.track(
+          (async () => {
+            const previews = (await this.syncEngine.fetchServerStoryPreviews(this.server)) ?? [];
+            for (const preview of previews) {
+              entityEventEmitter.emit(
+                'story_remote_changed',
+                preview.storyId,
+                this.server.id,
+                preview.lastOperationVersion,
+              );
+            }
+          })().catch((error) =>
+            logger.debug(
+              'Realtime story-version refresh failed:',
+              (error as Error)?.message || error,
+            ),
+          ),
+        );
       };
       socket.onmessage = (event) => {
         this.lastMessageAt = Date.now();
@@ -259,6 +280,14 @@ export class ServerRealtimeService {
       return;
     }
     if (event.type === 'story.changed') {
+      // Announced before the sync request: the request only pulls the open story, so a listener
+      // that cares about the rest (the notification digest, opt-in) needs the nudge itself.
+      entityEventEmitter.emit(
+        'story_remote_changed',
+        event.storyId,
+        this.server.id,
+        event.maxOperationVersion,
+      );
       this.syncEngine.requestSync('websocket');
     } else if (event.type === 'friendships.changed') {
       await createFriendshipService(this.db).syncFriendshipsWithServer(this.userId, this.server);

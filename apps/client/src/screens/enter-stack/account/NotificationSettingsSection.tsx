@@ -43,9 +43,17 @@ const NotificationSettingsSection = ({
   // A not-yet-hydrated (or older) settings shape reads as the defaults.
   const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...notificationSettings };
 
+  const askPermission = () =>
+    fireAndLog(getNotificationAdapter().requestPermission(), 'notification permission');
+
   const handleToggle = (category: NotificationCategory, value: boolean) => {
     onChange({ [category]: value });
-    if (value) fireAndLog(getNotificationAdapter().requestPermission(), 'notification permission');
+    if (value) askPermission();
+  };
+
+  const handleUnfocusedToggle = (value: boolean) => {
+    onChange({ unfocusedStories: value });
+    if (value) askPermission();
   };
 
   const handleIntervalChange = (value: string | null) => {
@@ -69,6 +77,18 @@ const NotificationSettingsSection = ({
           }
         />
       ))}
+      <SettingsRow
+        icon="notifications-outline"
+        label={t('notification_unfocused_stories')}
+        hint={t('notification_unfocused_stories_hint')}
+        control={
+          <ThemedSwitch
+            value={settings.unfocusedStories}
+            onValueChange={handleUnfocusedToggle}
+            testID="settings-notification-unfocused-stories"
+          />
+        }
+      />
       <SettingsRow
         icon="timer-outline"
         label={t('notification_interval_label')}

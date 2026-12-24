@@ -9,6 +9,8 @@ import { getServerAccessToken } from '@/src/services/api/apiClient';
 import {
   NotificationCenter,
   buildDigestBody,
+  digestNotificationTitle,
+  pendingStoryUpdates,
   unseenBadgeCount,
   type DigestLine,
 } from '@/src/services/notifications/notificationCenter';
@@ -19,7 +21,11 @@ import {
   createStoryInvitationService,
   STORY_INVITATIONS_CHANGED,
 } from '@/src/services/social/StoryInvitationService';
+import { syncEngine } from '@/src/services/sync/appSyncEngine';
+import { useNotificationStore } from '@/src/state/ui/notificationStore';
+import { useStoryPendingStore } from '@/src/state/ui/storyPendingStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
+import { useStoryStore } from '@/src/state/story/storyStore';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { useUnseenMessagesStore } from '@/src/state/ui/unseenMessagesStore';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
@@ -139,6 +145,9 @@ export function useNotifications(): void {
   const knownInvitations = useRef<Set<string> | null>(null);
   const knownFriendships = useRef<Set<string> | null>(null);
   const storyServerCache = useRef(new Map<string, string | null>());
+  /** Latest server operation version observed per story, from nudges and previews. */
+  const latestStoryVersion = useRef(new Map<string, number>());
+  const previewTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const serverNameOf = useCallback(
     async (serverId: string): Promise<string> => {
@@ -151,6 +160,93 @@ export function useNotifications(): void {
     },
     [db, t],
   );
+
+  /**
+   * One pending count, two readers: the digest center (gated by the opt-in) and the story-list
+   * badge store (always — it mirrors sync state, it does not deliver anything).
+   */
+  const recordPending = useCallback(
+    (serverId: string, storyId: string, title: string, pending: number) => {
+      center.trackUnfocusedStory(serverId, storyId, title, pending);
+      useStoryPendingStore.getState().setPending(storyId, pending);
+    },
+    [center],
+  );
+
+  /**
+   * One observation of a story's server version (a nudge or a preview): remembers the newest
+   * version seen and retracks the story's pending count (server version minus the local pull
+   * cursor) in the center. The open story is never tracked here — applied pulls own it — and
+   * observing it clears any pending an earlier moment recorded.
+   */
+  const observeStoryVersion = useCallback(
+    async (serverId: string, storyId: string, serverVersion: number): Promise<void> => {
+      const version = Math.max(latestStoryVersion.current.get(storyId) ?? 0, serverVersion);
+      latestStoryVersion.current.set(storyId, version);
+      if (storyId === useStoryStore.getState().selectedStory?.id) {
+        recordPending(serverId, storyId, '', 0);
+        return;
+      }
+      const row = await db
+        .select({
+          title: stories.title,
+          serverId: stories.serverId,
+          cursor: stories.lastServerSyncedLog,
+        })
+        .from(stories)
+        .where(eq(stories.id, storyId))
+        .get();
+      if (!row?.serverId || row.serverId !== serverId) return;
+      recordPending(serverId, storyId, row.title, pendingStoryUpdates(version, row.cursor));
+    },
+    [db, recordPending],
+  );
+
+  /** Reads one server's previews (its stories' versions) into the tracker; returns pending titles. */
+  const observeServerPreviews = useCallback(
+    async (serverId: string): Promise<string[]> => {
+      const server = await db.select().from(servers).where(eq(servers.id, serverId)).get();
+      if (!server) return [];
+      const previews = (await syncEngine.fetchServerStoryPreviews(server)) ?? [];
+      for (const preview of previews) {
+        await observeStoryVersion(serverId, preview.storyId, preview.lastOperationVersion);
+      }
+      return center
+        .pendingStoriesSnapshot()
+        .filter((pending) => pending.serverId === serverId)
+        .map((pending) => pending.title);
+    },
+    [center, db, observeStoryVersion],
+  );
+
+  // Startup backlog: stories already ahead of this device's cursor when the app opens are
+  // summarized in ONE in-app notice (when looked at right now) instead of one per story. When
+  // occluded they simply ride the next digest flush as per-story lines.
+  useEffect(() => {
+    const startupSettings = notificationSettingsOf();
+    if (!startupSettings.unfocusedStories || !startupSettings.stories) return;
+    let cancelled = false;
+    void (async () => {
+      const serverRows = await createServerService(db)
+        .getAllServers()
+        .catch(
+          () => [] as Awaited<ReturnType<ReturnType<typeof createServerService>['getAllServers']>>,
+        );
+      const titles: string[] = [];
+      for (const server of serverRows) {
+        titles.push(...(await observeServerPreviews(server.id).catch(() => [] as string[])));
+      }
+      if (cancelled || titles.length === 0 || adapter.isOccluded()) return;
+      const shown = titles.slice(0, 3).join(', ');
+      const suffix = titles.length > 3 ? ` +${titles.length - 3}` : '';
+      useNotificationStore
+        .getState()
+        .showNotification(t('notification_backlog_updates', { stories: shown + suffix }), 'info');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [adapter, db, observeServerPreviews, t]);
 
   // The title badge follows the unseen stores (gated by the category toggles).
   useEffect(() => {
@@ -210,8 +306,11 @@ export function useNotifications(): void {
 
   // Event sources: applied remote sync changes, social diffs, revocations.
   useEffect(() => {
+    const previewTimersMap = previewTimers.current;
     const onSyncApplied = (change: { storyId: string; source?: string }) => {
       if (change.source !== 'sync') return;
+      // This device just applied the story's remote changes: its list badge has nothing pending.
+      useStoryPendingStore.getState().setPending(change.storyId, 0);
       void (async () => {
         let serverId = storyServerCache.current.get(change.storyId);
         if (serverId === undefined) {
@@ -256,8 +355,9 @@ export function useNotifications(): void {
         for (const [serverId, count] of perServer) center.accumulateSocial(serverId, count);
       })();
     };
-    const onRevoked = (_storyId: string, storyTitle: string, serverId: string) => {
+    const onRevoked = (storyId: string, storyTitle: string, serverId: string) => {
       const revoked = center.revoke(serverId, storyTitle);
+      useStoryPendingStore.getState().setPending(storyId, 0);
       if (!revoked || !adapter.isOccluded()) return;
       void (async () => {
         const server = await serverNameOf(serverId);
@@ -267,17 +367,47 @@ export function useNotifications(): void {
         });
       })();
     };
+    // A server version observed for a story (a nudge, or the previews re-read on (re)connect):
+    // retracked as that story's pending count — only when the person opted in (the center
+    // re-checks the switch and the stories category). The open story keeps counting through
+    // applied pulls alone. Which stack or screen is showing does not matter: the sockets and
+    // this hook live at the root.
+    const onRemoteStoryChanged = (
+      storyId: string,
+      serverId: string,
+      maxOperationVersion?: number,
+    ) => {
+      if (typeof maxOperationVersion === 'number') {
+        void observeStoryVersion(serverId, storyId, maxOperationVersion);
+        return;
+      }
+      // An older server's nudge carries no version: read that server's previews instead,
+      // debounced so a burst of nudges costs one request.
+      const existing = previewTimersMap.get(serverId);
+      if (existing) clearTimeout(existing);
+      previewTimersMap.set(
+        serverId,
+        setTimeout(() => {
+          previewTimersMap.delete(serverId);
+          void observeServerPreviews(serverId);
+        }, 2000),
+      );
+    };
     entityEventEmitter.on('story_data_changed', onSyncApplied);
+    entityEventEmitter.on('story_remote_changed', onRemoteStoryChanged);
     entityEventEmitter.on(STORY_INVITATIONS_CHANGED, onInvitationsChanged);
     entityEventEmitter.on('friendship_changed', onFriendshipsChanged);
     entityEventEmitter.on('story_access_revoked', onRevoked);
     return () => {
       entityEventEmitter.off('story_data_changed', onSyncApplied);
+      entityEventEmitter.off('story_remote_changed', onRemoteStoryChanged);
       entityEventEmitter.off(STORY_INVITATIONS_CHANGED, onInvitationsChanged);
       entityEventEmitter.off('friendship_changed', onFriendshipsChanged);
       entityEventEmitter.off('story_access_revoked', onRevoked);
+      for (const timer of previewTimersMap.values()) clearTimeout(timer);
+      previewTimersMap.clear();
     };
-  }, [adapter, center, db, serverNameOf, t]);
+  }, [adapter, center, db, observeServerPreviews, observeStoryVersion, serverNameOf, t]);
 
   const flush = useCallback(async () => {
     if (!adapter.isOccluded()) {
@@ -312,6 +442,35 @@ export function useNotifications(): void {
       probed.push(...result.lines);
       for (const [key, name] of result.names) names.set(key, name);
     }
+    // Unfocused pendings are recomputed against the CURRENT cursor: a story opened and synced
+    // during the window reaches zero here and drops out instead of announcing stale debt.
+    for (const tracked of center.pendingStoriesSnapshot()) {
+      if (tracked.storyId === useStoryStore.getState().selectedStory?.id) {
+        recordPending(tracked.serverId, tracked.storyId, tracked.title, 0);
+        continue;
+      }
+      const version = latestStoryVersion.current.get(tracked.storyId);
+      if (version === undefined) continue;
+      const row = await db
+        .select({
+          title: stories.title,
+          serverId: stories.serverId,
+          cursor: stories.lastServerSyncedLog,
+        })
+        .from(stories)
+        .where(eq(stories.id, tracked.storyId))
+        .get();
+      if (!row?.serverId || row.serverId !== tracked.serverId) {
+        recordPending(tracked.serverId, tracked.storyId, tracked.title, 0);
+        continue;
+      }
+      recordPending(
+        tracked.serverId,
+        tracked.storyId,
+        row.title,
+        pendingStoryUpdates(version, row.cursor),
+      );
+    }
     const lines = center.takeLines(probed);
     if (lines.length === 0 || !adapter.isOccluded()) return;
     for (const line of lines) {
@@ -319,10 +478,10 @@ export function useNotifications(): void {
     }
     const body = buildDigestBody(lines, t, (serverId) => names.get(serverId) ?? serverId);
     fireAndLog(
-      adapter.notify({ title: t('notification_digest_title'), body }),
+      adapter.notify({ title: digestNotificationTitle(lines, t), body }),
       'notification digest',
     );
-  }, [adapter, center, db, serverNameOf, t]);
+  }, [adapter, center, db, recordPending, serverNameOf, t]);
 
   // The digest window is a setting; changing it re-arms the timer from now.
   useEffect(() => {

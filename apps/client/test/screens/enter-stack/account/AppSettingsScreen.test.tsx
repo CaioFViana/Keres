@@ -49,6 +49,7 @@ const mockUserSettings = {
     news: true,
     timeline: true,
     social: true,
+    unfocusedStories: false,
     intervalMinutes: 10,
   },
   setUsername: (...args: unknown[]) => mockSetUsername(...args),
@@ -401,8 +402,8 @@ describe('AppSettingsScreen', () => {
     const view = await render(<SettingsScreen />);
     await view.findByText('dark_mode');
     const switches = view.getAllByRole('switch');
-    // Eight long-standing toggles, then the four notification categories.
-    expect(switches).toHaveLength(12);
+    // Eight long-standing toggles, then the four notification categories and the unfocused-stories one.
+    expect(switches).toHaveLength(13);
     await act(async () => {
       useMusicToolsStore.setState({ enabled: false });
     });
@@ -424,6 +425,10 @@ describe('AppSettingsScreen', () => {
     expect(mockSetAllowCommunityServers).toHaveBeenCalledWith(mockDrizzle, true);
     await fireEvent.press(switches[8]);
     expect(mockSetNotificationSettings).toHaveBeenCalledWith(mockDrizzle, { stories: false });
+    await fireEvent.press(switches[12]);
+    expect(mockSetNotificationSettings).toHaveBeenCalledWith(mockDrizzle, {
+      unfocusedStories: true,
+    });
   });
 
   it('offers the community servers switch, off at first, with what it means', async () => {

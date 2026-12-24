@@ -17,9 +17,17 @@ describe('notificationSettings', () => {
       news: true,
       timeline: false,
       social: true,
+      unfocusedStories: true,
       intervalMinutes: 30 as const,
     };
     expect(parseNotificationSettings(encodeNotificationSettings(saved))).toEqual(saved);
+  });
+
+  it('keeps unfocused-story notices off unless explicitly turned on', () => {
+    // A string stored before the option existed must not change the pull-only behaviour.
+    expect(parseNotificationSettings('{"stories":true}').unfocusedStories).toBe(false);
+    expect(parseNotificationSettings('{"unfocusedStories":false}').unfocusedStories).toBe(false);
+    expect(parseNotificationSettings('{"unfocusedStories":true}').unfocusedStories).toBe(true);
   });
 
   it('falls back to the default window for an unoffered interval', () => {

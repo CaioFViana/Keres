@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { NotificationSettings } from '@/src/utils/ui/notificationSettings';
 import type { NotificationCategory } from './notificationPort';
 
@@ -6,6 +7,26 @@ export interface DigestLine {
   category: NotificationCategory;
   serverId: string;
   count: number;
+  /** Stories lines traced to one unfocused story: which story, and its display title. */
+  storyId?: string;
+  storyTitle?: string;
+}
+
+/** One tracked unfocused story: where it lives and how many of its operations are not applied here. */
+export interface PendingStory {
+  storyId: string;
+  serverId: string;
+  title: string;
+  pending: number;
+}
+
+/**
+ * How many of a story's server operations this device has not applied yet: the server's
+ * operation counter minus the local pull cursor (the last synchronized version, persisted on
+ * the story row). Never negative — a cursor ahead of the counter is a resumed sync, not debt.
+ */
+export function pendingStoryUpdates(serverVersion: number, syncedCursor: number): number {
+  return Math.max(0, serverVersion - syncedCursor);
 }
 
 /**
@@ -24,6 +45,7 @@ export interface DigestLine {
  */
 export class NotificationCenter {
   private readonly storyIdsByServer = new Map<string, Set<string>>();
+  private readonly pendingStories = new Map<string, PendingStory>();
   private readonly socialByServer = new Map<string, number>();
   private announcedAt: Record<'news' | 'timeline', string | null> = {
     news: null,
@@ -31,6 +53,27 @@ export class NotificationCenter {
   };
 
   constructor(private readonly settings: () => NotificationSettings) {}
+
+  /**
+   * Records how many operations of one unfocused story are pending on its server (see
+   * `pendingStoryUpdates`) — replacing whatever was recorded before, so a later observation
+   * (or a sync that caught up, pending 0) always wins. Only when the person opted in; the
+   * stories category switch is re-checked at flush. The local copy is not pulled by a nudge;
+   * it catches up when the story is opened, like any other background change.
+   */
+  trackUnfocusedStory(serverId: string, storyId: string, title: string, pending: number): void {
+    if (pending <= 0) {
+      this.pendingStories.delete(storyId);
+      return;
+    }
+    if (!this.settings().unfocusedStories) return;
+    this.pendingStories.set(storyId, { storyId, serverId, title, pending });
+  }
+
+  /** The unfocused stories currently carrying a pending count, for flush-time recomputation. */
+  pendingStoriesSnapshot(): PendingStory[] {
+    return [...this.pendingStories.values()];
+  }
 
   /** Notes a story changed by a remote pull; the same story counts once per window. */
   accumulateStory(serverId: string, storyId: string): void {
@@ -64,6 +107,7 @@ export class NotificationCenter {
   /** Drops everything pending without showing it (the person came back to look). */
   discardPending(): void {
     this.storyIdsByServer.clear();
+    this.pendingStories.clear();
     this.socialByServer.clear();
   }
 
@@ -78,6 +122,17 @@ export class NotificationCenter {
     for (const [serverId, storyIds] of this.storyIdsByServer) {
       if (settings.stories && storyIds.size > 0) {
         lines.push({ category: 'stories', serverId, count: storyIds.size });
+      }
+    }
+    if (settings.stories && settings.unfocusedStories) {
+      for (const pending of this.pendingStories.values()) {
+        lines.push({
+          category: 'stories',
+          serverId: pending.serverId,
+          count: pending.pending,
+          storyId: pending.storyId,
+          storyTitle: pending.title,
+        });
       }
     }
     for (const [serverId, count] of this.socialByServer) {
@@ -119,10 +174,21 @@ export function unseenBadgeCount(
   );
 }
 
+/**
+ * The digest notification's title: the one category it is about ("Story updates", "News
+ * updates", …) when every line shares it, the generic name for a mixed digest.
+ */
+export function digestNotificationTitle(lines: readonly DigestLine[], t: TFunction): string {
+  const categories = new Set(lines.map((line) => line.category));
+  return categories.size === 1
+    ? t(`notification_title_${[...categories][0]}`)
+    : t('notification_digest_title');
+}
+
 /** The digest body: one line per category/server group, in a stable category order. */
 export function buildDigestBody(
   lines: readonly DigestLine[],
-  t: (key: string) => string,
+  t: TFunction,
   serverName: (serverId: string) => string,
 ): string {
   const order: NotificationCategory[] = ['stories', 'news', 'timeline', 'social'];
@@ -135,8 +201,16 @@ export function buildDigestBody(
   const parts: string[] = [];
   for (const category of order) {
     for (const line of byCategory.get(category) ?? []) {
+      // An unfocused story is named with its own pending count; the pulled stories keep the
+      // per-server aggregate above (their count is stories, not operations).
       parts.push(
-        `${serverName(line.serverId)} · ${t(`notification_category_${category}`)}: ${line.count}`,
+        line.storyTitle
+          ? t('notification_digest_story', {
+              title: line.storyTitle,
+              count: line.count,
+              server: serverName(line.serverId),
+            })
+          : `${serverName(line.serverId)} · ${t(`notification_category_${category}`)}: ${line.count}`,
       );
     }
   }

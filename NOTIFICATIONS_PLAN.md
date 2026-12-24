@@ -36,6 +36,18 @@ digest or stay immediate is an open point below.
   on one-summary vs per-category notifications.
 - Becoming focused again discards the pending digest silently: the person is
   looking at the app, and the dots/toasts already said everything.
+- Stories count **applied pulls** by default — in practice the open story, the
+  only scope the sync engine pulls (and it counts instantly, in-app, never by
+  digest). An opt-in settings toggle (“Notify unfocused stories”, off by
+  default) also counts stories that are not the open one, **without pulling
+  them**: per story, the digest line is the pending operations on its server
+  (`lastOperationVersion` from the nudge/previews minus the local pull
+  cursor), named with the story title and server — “{title} · {X} updates ·
+  {server}” — recomputed at flush so a story opened and synced in the window
+  drops out. At startup a backlog of such stories is summarized in one notice
+  (“Updates in X, Y and Z”) instead of one per story. From any stack or
+  screen, since the sockets live at the app root. No background pull: the
+  local copy catches up when the story is opened, as before.
 - The 10–15 minute window fits the existing sync cadence: live sockets relax
   the sync timer to 5 minutes (`LIVE_SYNC_INTERVAL_MS`), so by flush time the
   local database already holds the changes being summarized. Hidden-page

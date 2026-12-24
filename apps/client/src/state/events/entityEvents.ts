@@ -89,6 +89,12 @@ export interface OtherEventPayloads {
   server_connection_changed: [];
   /** A pull applied remote changes to a story: what and from where. */
   story_data_changed: [change: StoryDataChange];
+  /**
+   * A server nudged that a story changed remotely (story id, server id) — the socket event itself,
+   * before any pull: listeners decide what a nudge alone is worth (the notification digest counts
+   * it for stories that are not the open one, when the person opted in).
+   */
+  story_remote_changed: [storyId: string, serverId: string, maxOperationVersion?: number];
   /** The signed-in user's role in a story changed. */
   scope_role_changed: [storyId: string];
   /** Collaborators of a story changed, on the given server. */

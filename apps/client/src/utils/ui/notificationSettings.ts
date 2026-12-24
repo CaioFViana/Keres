@@ -11,6 +11,12 @@ export interface NotificationSettings {
   news: boolean;
   timeline: boolean;
   social: boolean;
+  /**
+   * Also summarize remote changes to stories that are not the open one on this device. Off by
+   * default: the digest then only counts stories this device actually pulled (the open story),
+   * exactly as before the option existed.
+   */
+  unfocusedStories: boolean;
   intervalMinutes: DigestIntervalMinutes;
 }
 
@@ -23,6 +29,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   news: true,
   timeline: true,
   social: true,
+  unfocusedStories: false,
   intervalMinutes: 10,
 };
 
@@ -38,6 +45,9 @@ export function parseNotificationSettings(raw: string | null | undefined): Notif
       news: parsed.news !== false,
       timeline: parsed.timeline !== false,
       social: parsed.social !== false,
+      // Opt-in: only an explicit true turns it on, so a stored string from before the option
+      // existed (or from a build that never had it) keeps the pull-only behaviour.
+      unfocusedStories: parsed.unfocusedStories === true,
       intervalMinutes: interval,
     };
   } catch {

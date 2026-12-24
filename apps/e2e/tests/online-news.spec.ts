@@ -7,8 +7,8 @@ import {
   ensurePostsAllowed,
   listPublic,
   loginApi,
-  openMyPosts,
   openNewsFeed,
+  openTimelineComposer,
   ROOT_PASSWORD,
   ROOT_USERNAME,
   registerApi,
@@ -58,9 +58,7 @@ test('an author writes a teaser from the app, marking their story, and readers f
   await createAndOpenStory(page, 'Teaser Story');
   await sendStoryToServer(page, origin);
 
-  await openMyPosts(page, origin);
-  await expect(page.getByTestId('news-my-new')).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId('news-my-new').click();
+  await openTimelineComposer(page);
   await page.getByTestId('news-editor-title').fill('Teaser of Teaser Story');
   await page.getByTestId('news-editor-body').fill('Something is coming in Teaser Story.');
   // The story choices load with the editor; the chip is the editor's own testID namespace, which
@@ -72,9 +70,8 @@ test('an author writes a teaser from the app, marking their story, and readers f
   await storyChip.click();
   await page.getByTestId('news-editor-publish').click();
 
-  // Back on My posts, published.
+  // Back on the Timeline, published and already in the feed.
   await expect(page.getByText('Teaser of Teaser Story').first()).toBeVisible({ timeout: 60_000 });
-  await expect(shown(page, 'Published')).toBeVisible();
 
   // The News tab holds only the officials; the author's post lives in the Timeline.
   await openNewsFeed(page);
@@ -290,8 +287,7 @@ test('favouriting the post on the Timeline, its story and its author on their ow
   await createAccount(page, username);
   await createAndOpenStory(page, 'Favourite Story');
   await sendStoryToServer(page, origin);
-  await openMyPosts(page, origin);
-  await page.getByTestId('news-my-new').click();
+  await openTimelineComposer(page);
   await page.getByTestId('news-editor-title').fill('Teaser of Favourite Story');
   await page.getByTestId('news-editor-body').fill('Something is coming in Favourite Story.');
   const storyChip = page

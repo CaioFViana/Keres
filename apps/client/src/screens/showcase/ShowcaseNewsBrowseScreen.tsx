@@ -11,7 +11,7 @@ import NewsFiltersModal from '@/src/components/features/showcase/NewsFiltersModa
 import ShowcaseTabs from '@/src/components/features/showcase/ShowcaseTabs';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { NewsStackParamList } from '@/src/navigation/stacks/NewsStack';
+import type { TimelineStackParamList } from '@/src/navigation/stacks/TimelineStack';
 import { getServerAccessToken } from '@/src/services/api/apiClient';
 import { showcaseApiService, type ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
 import {
@@ -43,7 +43,7 @@ import {
 import { NewsFeedRow } from './NewsFeedRow';
 import { reconcileTimelineFavorites } from './timelineFavorites';
 
-type Navigation = NativeStackNavigationProp<NewsStackParamList, 'NewsBrowse'>;
+type Navigation = NativeStackNavigationProp<TimelineStackParamList, 'TimelineBrowse'>;
 
 /** The News tab reads without a Timeline narrowing; one shared empty record keeps the read's identity. */
 const NO_FILTERS: Record<string, never> = {};
@@ -66,9 +66,31 @@ const ShowcaseNewsBrowseScreen = () => {
   const { servers, guestServers } = useShowcaseSources();
   const sources = useMemo(() => showcaseSourcesOf(servers, guestServers), [servers, guestServers]);
 
-  useScreenHeader({ target: 'parent', title: t('news_title') });
-
   const [tab, setTab] = useState<AggregatedNewsTab>('timeline');
+  // The drawer header names what is on show: the Timeline tab, or the official News behind it. Only
+  // the Timeline carries the create action, and only with a server this device is signed in to -
+  // posting is signing in somewhere first. The header hook swaps just the title and the action row.
+  const loggedServers = useMemo(
+    () => servers.filter((server) => Boolean(getServerAccessToken(server.id))),
+    [servers],
+  );
+  useScreenHeader({
+    target: 'parent',
+    title: tab === 'timeline' ? t('timeline_title') : t('news_title'),
+    actions: [
+      {
+        id: 'timeline-new-post',
+        icon: 'add',
+        label: t('news_new_post'),
+        visible: tab === 'timeline' && loggedServers.length > 0,
+        onPress: () =>
+          navigation.navigate(
+            'TimelinePostCreate',
+            loggedServers.length === 1 ? { serverId: loggedServers[0].id } : undefined,
+          ),
+      },
+    ],
+  });
   const [authorQuery, setAuthorQuery] = useState('');
   const settledQuery = useDebouncedValue(authorQuery.trim().toLowerCase(), 300);
   const [selectedSources, setSelectedSources] = useState<string[] | null>(null);

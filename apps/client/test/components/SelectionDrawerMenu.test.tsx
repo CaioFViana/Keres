@@ -64,7 +64,7 @@ describe('SelectionDrawerMenu', () => {
     expect(mockGroupedProps.badges).toEqual({
       ServerManagementDrawer: { kind: 'dot' },
       FriendshipDrawer: undefined,
-      NewsDrawer: undefined,
+      TimelineDrawer: undefined,
     });
   });
 
@@ -75,7 +75,7 @@ describe('SelectionDrawerMenu', () => {
     expect(mockGroupedProps.badges).toEqual({
       ServerManagementDrawer: undefined,
       FriendshipDrawer: { kind: 'dot' },
-      NewsDrawer: undefined,
+      TimelineDrawer: undefined,
     });
   });
 
@@ -86,7 +86,7 @@ describe('SelectionDrawerMenu', () => {
     expect(mockGroupedProps.badges).toEqual({
       ServerManagementDrawer: undefined,
       FriendshipDrawer: undefined,
-      NewsDrawer: { kind: 'dot' },
+      TimelineDrawer: { kind: 'dot' },
     });
   });
 

@@ -158,6 +158,8 @@ export function TiersPage() {
       form.maxMessagesPerDay,
       form.maxNewsPostsPerDay,
       form.maxNewsImagesPerPost,
+      form.maxNewsMediaBytesPerPost,
+      form.maxNewsStorageBytesTotal,
     ];
     if (
       ceilings.some(

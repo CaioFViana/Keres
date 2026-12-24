@@ -6,8 +6,8 @@ import {
   ensurePostsAllowed,
   listPublic,
   loginApi,
-  openMyPosts,
   openNewsFeed,
+  openTimelineComposer,
   registerApi,
   ROOT_PASSWORD,
   ROOT_USERNAME,
@@ -98,9 +98,7 @@ test('favourites totals show only to their owner until the host opens them', asy
   await acknowledge(authorPage);
   await createAndOpenStory(authorPage, 'Counted Story');
   await sendStoryToServer(authorPage, origin);
-  await openMyPosts(authorPage, origin);
-  await expect(authorPage.getByTestId('news-my-new')).toBeVisible({ timeout: 60_000 });
-  await authorPage.getByTestId('news-my-new').click();
+  await openTimelineComposer(authorPage);
   await authorPage.getByTestId('news-editor-title').fill('Counted teaser');
   await authorPage.getByTestId('news-editor-body').fill('Something is coming in Counted Story.');
   const storyChip = authorPage

@@ -35,7 +35,10 @@ import {
   ShowcaseStackNavigator,
   type ShowcaseStackParamList,
 } from '@/src/navigation/stacks/ShowcaseStack';
-import { NewsStackNavigator, type NewsStackParamList } from '@/src/navigation/stacks/NewsStack';
+import {
+  TimelineStackNavigator,
+  type TimelineStackParamList,
+} from '@/src/navigation/stacks/TimelineStack';
 import {
   SettingsStackNavigator,
   type SettingsStackParamList,
@@ -44,7 +47,7 @@ import {
 /**
  * The story-selection drawer: one entry per subflow, each subflow its own stack module beside
  * this file (`ServerManagementStack`, `FriendshipStack`, `PacksStack`, `ShowcaseStack`,
- * `NewsStack`, `SettingsStack`, `StorySelectionMainStack`). What stays here is the drawer
+ * `TimelineStack`, `SettingsStack`, `StorySelectionMainStack`). What stays here is the drawer
  * itself: its param list, the root-screen set the header reads, and the drawer chrome.
  */
 export type StorySelectionDrawerParamList = {
@@ -55,7 +58,7 @@ export type StorySelectionDrawerParamList = {
   ExampleStories: undefined;
   PacksDrawer: NavigatorScreenParams<PacksStackParamList>;
   ShowcaseDrawer: NavigatorScreenParams<ShowcaseStackParamList>;
-  NewsDrawer: NavigatorScreenParams<NewsStackParamList>;
+  TimelineDrawer: NavigatorScreenParams<TimelineStackParamList>;
   Settings: NavigatorScreenParams<SettingsStackParamList>;
   HelpDrawer: NavigatorScreenParams<HelpStackParamList>;
 };
@@ -68,7 +71,7 @@ const storySelectionStackRootScreens = new Set([
   'FriendshipList',
   'PackList',
   'ShowcaseBrowse',
-  'NewsBrowse',
+  'TimelineBrowse',
   // The same reason as the story's drawer: the root of a stack opened from the menu shows no arrow.
   'HelpIndex',
   // The settings stack's own root: the drawer entry it sits behind is called `Settings`.
@@ -171,14 +174,14 @@ const StorySelectionNavigator = () => {
               listeners={drawerItemListeners('ShowcaseDrawer', 'ShowcaseBrowse')}
             />
             <Drawer.Screen
-              name="NewsDrawer"
-              component={NewsStackNavigator}
+              name="TimelineDrawer"
+              component={TimelineStackNavigator}
               options={{
-                title: t('news_title'),
-                drawerLabel: t('news_title'),
+                title: t('timeline_title'),
+                drawerLabel: t('timeline_title'),
                 drawerIcon: drawerIcon('newspaper-outline'),
               }}
-              listeners={drawerItemListeners('NewsDrawer', 'NewsBrowse')}
+              listeners={drawerItemListeners('TimelineDrawer', 'TimelineBrowse')}
             />
             <Drawer.Screen
               name="FriendshipDrawer"

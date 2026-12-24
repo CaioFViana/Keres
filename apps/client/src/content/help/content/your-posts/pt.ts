@@ -1,7 +1,7 @@
 import type { HelpPage } from '@/src/content/help/types';
 const page: HelpPage = {
   id: 'your-posts',
-  title: 'Notícias e seus posts',
+  title: 'Linha do tempo, Notícias e seus posts',
   summary:
     'Leia as notícias oficiais de um servidor e os posts dos autores, reaja a eles e escreva posts seus.',
   keywords: [
@@ -18,7 +18,7 @@ const page: HelpPage = {
     { type: 'heading', level: 2, text: 'O que é' },
     {
       type: 'paragraph',
-      text: 'Um servidor tem dois tipos de posts. As Notícias são escritas por seus administradores: anúncios do próprio servidor, marcados com o selo Admin. A Linha do tempo é escrita pelos autores: teasers de uma história, trabalho em andamento ou uma palavra aos seus leitores. Ambos vivem na área de Notícias do app, em duas abas, e no site público de um servidor.',
+      text: 'Um servidor tem dois tipos de posts. As Notícias são escritas por seus administradores: anúncios do próprio servidor, marcados com o selo Admin. A Linha do tempo é escrita pelos autores: teasers de uma história, trabalho em andamento ou uma palavra aos seus leitores. Ambos vivem na área de Linha do tempo do app, em duas abas, e no site público de um servidor.',
     },
     { type: 'heading', level: 2, text: 'Para que serve' },
     {
@@ -28,11 +28,11 @@ const page: HelpPage = {
     },
     { type: 'heading', level: 2, text: 'Como fazer' },
     { type: 'paragraph', text: 'Para ler os posts de um servidor que você registrou:' },
-    { type: 'path', segments: ['Menu principal', 'Notícias'] },
+    { type: 'path', segments: ['Menu principal', 'Linha do tempo'] },
     {
       type: 'list',
       items: [
-        'Notícias abre os posts oficiais dos administradores; Linha do tempo abre os posts de todos os autores naquele servidor.',
+        'A aba Linha do tempo abre os posts de todos os autores; a aba Notícias abre os posts oficiais dos administradores.',
         'A página de um autor também lista apenas os posts dele.',
         'Para reagir, entre primeiro na sua conta naquele servidor. Um emote por conta e post: reagir de novo com outro o substitui, com o mesmo o remove.',
       ],
@@ -41,20 +41,11 @@ const page: HelpPage = {
       type: 'paragraph',
       text: 'Para escrever um post seu, você precisa de uma conta naquele servidor e de um plano que permita posts:',
     },
-    {
-      type: 'path',
-      segments: [
-        'Menu principal',
-        'Gerenciar Servidores',
-        'Seu servidor',
-        'Sua página pública',
-        'Meus posts',
-      ],
-    },
+    { type: 'path', segments: ['Menu principal', 'Linha do tempo'] },
     {
       type: 'steps',
       items: [
-        'Novo post abre o editor. Um post pode ficar como rascunho até estar pronto; publicar o coloca na sua Linha do tempo, do mais novo para o mais antigo.',
+        'O + no cabeçalho da Linha do tempo abre o editor (entre primeiro em um servidor). Escolha o servidor, escreva o título e o texto e ligue a mídia só se o post tiver imagens. Um post pode ficar como rascunho até estar pronto; publicar o coloca na sua Linha do tempo, do mais novo para o mais antigo.',
         'Marcar uma de suas histórias liga o post a ela, como teaser. O post é independente: não sincroniza com a história e não conta para nenhum limite dela.',
         'Quando uma história é marcada, a sua marca de conteúdo adulto é lida ao vivo e decide a do post. Sem história marcada, vale o interruptor de conteúdo adulto do editor.',
         'Seu plano decide quantos posts você pode publicar por dia, quantas imagens um post pode ter e quão grandes elas podem ser. O editor avisa quando um limite seria ultrapassado.',

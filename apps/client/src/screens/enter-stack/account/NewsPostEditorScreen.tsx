@@ -1,19 +1,11 @@
-import type { NewsPostAttachmentInput } from '@keres/shared';
+import type { NewsPostAttachmentInput, OwnNewsPost } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { and, eq, inArray } from 'drizzle-orm';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { AppAlert } from '@/src/state/ui/AppAlert';
@@ -28,7 +20,6 @@ import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { newsPostApiService, type StagedNewsImage } from '@/src/services/api/NewsPostApiService';
-import { showcasePostMediaUrl } from '@/src/services/api/ShowcaseApiService';
 import { UnsupportedMediaError, mediaFileService } from '@/src/services/media/MediaFileService';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
@@ -36,7 +27,15 @@ import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { filterStoriesByQuery, storyOwnerName } from './storyChoiceLabel';
-import { isOfflineError } from '@/src/services/api/apiClient';
+import NewsPostImagesSection, { type ExistingAttachment } from './NewsPostImagesSection';
+import NewsPostPlanQuota from './NewsPostPlanQuota';
+import NewsPostStoryPicker from './NewsPostStoryPicker';
+import { newsPostPlanLimits } from './newsPostPlanLimits';
+import { useNewsPostPlan } from './useNewsPostPlan';
+import { getServerAccessToken, isOfflineError } from '@/src/services/api/apiClient';
+import { entityEventEmitter } from '@/src/state/events/EventEmitter';
+import { NEWS_CHANGED } from '@/src/state/events/entityEvents';
+import { serverDisplayName } from '@/src/utils/auth/defaultServer';
 import { logger } from '@/src/utils/logging/logger';
 
 type Route = RouteProp<ServerManagementStackParamList, 'NewsPostEditor'>;
@@ -45,29 +44,26 @@ type Navigation = NativeStackNavigationProp<ServerManagementStackParamList, 'New
 /** The staging folder picked images wait in before their upload; not a story, never synced. */
 const STAGING_ID = 'news-posts';
 
-interface ExistingAttachment {
-  hash: string;
-  mimeType: string;
-  sizeBytes: number;
-  caption: string | null;
-}
-
 /**
- * Writing a Timeline post: text, the story it marks when there is one, its images, and whether it
- * is drafted or published. The post lives only on the server - saving goes draft-first, then the
- * missing image bytes follow, then publishing. The adults-only flag is manual until a story is
- * marked, then inherited from that story and locked.
+ * Writing a Timeline post: which signed-in server it goes to, the text, the story it marks when
+ * there is one, its images, and whether it is drafted or published. Opened from My posts (one
+ * server, already chosen) and from the Timeline `+` (picked here). Draft-first, then the missing
+ * image bytes, then publishing. The selected server's plan is asked first and shapes the media
+ * toggle, the image count and publishing; the server enforces every ceiling regardless. The
+ * adults-only flag is manual until a story is marked, then inherited from that story and locked.
  */
 const NewsPostEditorScreen = () => {
   const { t } = useTranslation();
   useBackButtonHandler({ showWebBackButton: true });
   const navigation = useNavigation<Navigation>();
   const route = useRoute<Route>();
-  const { serverId, postId } = route.params;
+  // The Timeline `+` may open the composer with no server picked yet: params are then absent.
+  const { serverId: routeServerId, postId } = route.params ?? {};
   const db = useDrizzle();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
+  const [servers, setServers] = useState<ServerSelect[]>([]);
   const [server, setServer] = useState<ServerSelect | null>(null);
   const [serverMissing, setServerMissing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -81,6 +77,8 @@ const NewsPostEditorScreen = () => {
   const [manualNsfw, setManualNsfw] = useState(false);
   const [existing, setExisting] = useState<ExistingAttachment[]>([]);
   const [staged, setStaged] = useState<StagedNewsImage[]>([]);
+  const [addMedia, setAddMedia] = useState(false);
+  const [postStatus, setPostStatus] = useState<OwnNewsPost['status'] | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -88,6 +86,11 @@ const NewsPostEditorScreen = () => {
     target: 'parent',
     title: postId ? t('news_editor_edit_title') : t('news_editor_new_title'),
   });
+
+  // The selected server's plan, asked before the form is judged against it. Only the plan section
+  // below reads this: switching servers keeps the typed title, body and staged images as they are.
+  const { plan, loaded: planLoaded } = useNewsPostPlan(server);
+  const limits = newsPostPlanLimits(plan);
 
   const stagedRef = useRef<StagedNewsImage[]>([]);
   useEffect(() => {
@@ -103,61 +106,94 @@ const NewsPostEditorScreen = () => {
     [],
   );
 
+  // Which servers may be posted to: the ones this device is signed in to (a routed one is kept
+  // even without a live token, as the management flow opened it deliberately). The routed server
+  // is only the starting selection - creating from the Timeline may start with none picked.
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const fetched = await createServerService(db).getServerById(serverId);
+      setLocalUsername(useUserSettingsStore.getState().username);
+      const all = await createServerService(db).getAllServers();
       if (!alive) return;
-      if (!fetched) {
+      const logged = all.filter((candidate) => Boolean(getServerAccessToken(candidate.id)));
+      const routed = routeServerId
+        ? all.find((candidate) => candidate.id === routeServerId)
+        : undefined;
+      if (routeServerId && !routed) {
         setServerMissing(true);
         return;
       }
-      setServer(fetched);
+      const initial = routed ?? logged[0];
+      if (!initial) {
+        setServerMissing(true);
+        return;
+      }
+      setServers(
+        logged.some((candidate) => candidate.id === initial.id) ? logged : [initial, ...logged],
+      );
+      setServer(initial);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [db, routeServerId]);
+
+  // What belongs to the selected server: its markable stories, and (once) the post being edited.
+  // Changing the server re-runs this alone - the title, body and staged images above are not
+  // touched, and nothing here remounts the screen: only the story choices and the plan re-read.
+  const loadedPostRef = useRef(false);
+  useEffect(() => {
+    if (!server) return;
+    let alive = true;
+    void (async () => {
       // Own stories of this server: written here under the local account's id, or pulled from the
       // server under the server account's id. A collaborator's story carries neither - and the
       // server revalidates ownership on save either way.
       const localUserId = useUserSettingsStore.getState().userId;
-      if (alive) setLocalUsername(useUserSettingsStore.getState().username);
-      const ownerIds = [...new Set([localUserId, fetched.idUser].filter(Boolean))] as string[];
-      const base = and(eq(stories.serverId, fetched.id), eq(stories.isDeleted, false));
-      const [choiceRows] = await Promise.all([
-        db
-          .select()
-          .from(stories)
-          .where(ownerIds.length > 0 ? and(base, inArray(stories.userId, ownerIds)) : base),
-      ]);
+      const ownerIds = [...new Set([localUserId, server.idUser].filter(Boolean))] as string[];
+      const base = and(eq(stories.serverId, server.id), eq(stories.isDeleted, false));
+      const choiceRows = await db
+        .select()
+        .from(stories)
+        .where(ownerIds.length > 0 ? and(base, inArray(stories.userId, ownerIds)) : base);
       if (!alive) return;
       setStoryChoices(choiceRows);
-      if (postId) {
-        try {
-          const post = await newsPostApiService.getMine(fetched, postId);
-          if (!alive) return;
-          setTitle(post.title);
-          setBody(post.body);
-          setStoryId(post.referencedStoryId);
-          // The stored flag is the manual one; with a story marked the effective value is the story's.
-          setManualNsfw(post.isNsfw);
-          setExisting(
-            post.attachments.map((attachment) => ({
-              hash: attachment.hash,
-              mimeType: attachment.mimeType,
-              sizeBytes: attachment.sizeBytes,
-              caption: attachment.caption,
-            })),
-          );
-          setLoadedPostId(post.id);
-        } catch (error) {
-          logger.error('NewsPostEditorScreen: failed to load the post.', error);
-          if (alive) setLoadFailed(true);
-        }
-      } else {
+      if (!postId) {
+        // A story marked on another server does not belong to this one.
+        setStoryId(null);
         setLoadedPostId('new');
+        return;
+      }
+      if (loadedPostRef.current) return;
+      loadedPostRef.current = true;
+      try {
+        const post = await newsPostApiService.getMine(server, postId);
+        if (!alive) return;
+        setTitle(post.title);
+        setBody(post.body);
+        setStoryId(post.referencedStoryId);
+        setPostStatus(post.status);
+        // The stored flag is the manual one; with a story marked the effective value is the story's.
+        setManualNsfw(post.isNsfw);
+        setExisting(
+          post.attachments.map((attachment) => ({
+            hash: attachment.hash,
+            mimeType: attachment.mimeType,
+            sizeBytes: attachment.sizeBytes,
+            caption: attachment.caption,
+          })),
+        );
+        if (post.attachments.length > 0) setAddMedia(true);
+        setLoadedPostId(post.id);
+      } catch (error) {
+        logger.error('NewsPostEditorScreen: failed to load the post.', error);
+        if (alive) setLoadFailed(true);
       }
     })();
     return () => {
       alive = false;
     };
-  }, [db, serverId, postId]);
+  }, [db, server, postId]);
 
   const selectedStory = useMemo(
     () => storyChoices.find((story) => story.id === storyId) ?? null,
@@ -184,8 +220,23 @@ const NewsPostEditorScreen = () => {
 
   const source = server ? ({ kind: 'server', server } as const) : null;
 
+  const publishBlocked = limits.publishLimitReached && postStatus !== 'published';
+
+  // Turning media off drops the staged copies with it: what is not shown must not be uploaded.
+  const toggleMedia = (value: boolean) => {
+    if (!value) {
+      for (const image of staged) mediaFileService.deleteLocal(image.localPath);
+      setStaged([]);
+    }
+    setAddMedia(value);
+  };
+
   const pickImages = async () => {
     if (busy) return;
+    if (!limits.imagesAllowed) {
+      setFormError(t('news_editor_no_images_in_plan'));
+      return;
+    }
     try {
       const assets = await mediaFileService.pickImages();
       if (!assets) return;
@@ -201,7 +252,31 @@ const NewsPostEditorScreen = () => {
           previewUri: asset.uri,
         });
       }
-      setStaged((current) => [...current, ...picked]);
+      // The plan the server reported shapes what may be staged, before anything is uploaded:
+      // the count and the per-post media bytes. The server re-judges both on save regardless.
+      const room =
+        limits.maxImagesPerPost === null
+          ? picked.length
+          : Math.max(0, limits.maxImagesPerPost - existing.length - staged.length);
+      const accepted = picked.slice(0, room);
+      for (const image of picked.slice(room)) mediaFileService.deleteLocal(image.localPath);
+      if (accepted.length < picked.length) {
+        setFormError(
+          t('news_editor_images_limit', {
+            count: limits.maxImagesPerPost ?? picked.length,
+          }),
+        );
+      }
+      const bytesChosen =
+        existing.reduce((sum, attachment) => sum + attachment.sizeBytes, 0) +
+        staged.reduce((sum, image) => sum + image.sizeBytes, 0) +
+        accepted.reduce((sum, image) => sum + image.sizeBytes, 0);
+      if (limits.maxMediaBytesPerPost !== null && bytesChosen > limits.maxMediaBytesPerPost) {
+        for (const image of accepted) mediaFileService.deleteLocal(image.localPath);
+        setFormError(t('news_editor_media_too_large'));
+        return;
+      }
+      setStaged((current) => [...current, ...accepted]);
     } catch (error) {
       if (error instanceof UnsupportedMediaError) {
         AppAlert.alert(t('news_editor_new_title'), t('news_editor_unsupported_image'));
@@ -216,6 +291,10 @@ const NewsPostEditorScreen = () => {
     if (!server || busy) return;
     if (!title.trim() || !body.trim()) {
       setFormError(t('news_editor_required'));
+      return;
+    }
+    if (publish && publishBlocked) {
+      setFormError(t('news_editor_posts_limit_reached', { limit: limits.maxPostsPerDay ?? 0 }));
       return;
     }
     setFormError(null);
@@ -262,6 +341,9 @@ const NewsPostEditorScreen = () => {
 
       if (publish) {
         await newsPostApiService.publish(server, saved.id);
+        // The feed behind this screen re-reads just this server's posts, as a remote
+        // publication would tell it to.
+        entityEventEmitter.emit(NEWS_CHANGED, server.id);
       }
       navigation.goBack();
     } catch (error) {
@@ -317,6 +399,43 @@ const NewsPostEditorScreen = () => {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
+      {!postId && servers.length > 0 ? (
+        <>
+          <Text style={styles.label}>{t('news_editor_server_label')}</Text>
+          <View style={styles.chips}>
+            {servers.map((candidate) => {
+              const selected = candidate.id === server.id;
+              return (
+                <Pressable
+                  key={candidate.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  testID={`news-editor-server-${candidate.id}`}
+                  disabled={busy}
+                  onPress={() => setServer(candidate)}
+                  style={({ pressed }) => [
+                    styles.chip,
+                    { borderColor: selected ? colors.primary : colors.border },
+                    selected && { backgroundColor: colors.primary },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}
+                  >
+                    {serverDisplayName(candidate, t)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+
+      {planLoaded && plan ? (
+        <NewsPostPlanQuota limits={limits} publishBlocked={publishBlocked} />
+      ) : null}
+
       <Text style={styles.label}>{t('news_editor_title_label')}</Text>
       <TextInput
         style={styles.input}
@@ -341,69 +460,16 @@ const NewsPostEditorScreen = () => {
         editable={!busy}
       />
 
-      <Text style={styles.label}>{t('news_editor_story_label')}</Text>
-      {storyChoices.length > 0 ? (
-        <TextInput
-          value={storyQuery}
-          onChangeText={setStoryQuery}
-          placeholder={t('news_editor_story_search_placeholder')}
-          placeholderTextColor={colors.textSecondary}
-          accessibilityLabel={t('news_editor_story_search_placeholder')}
-          accessibilityRole="search"
-          autoCapitalize="none"
-          autoCorrect={false}
-          testID="news-editor-story-search"
-          editable={!busy}
-          style={styles.input}
-        />
-      ) : null}
-      <View style={styles.chips}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: storyId === null }}
-          testID="news-editor-story-none"
-          onPress={() => setStoryId(null)}
-          style={({ pressed }) => [
-            styles.chip,
-            { borderColor: storyId === null ? colors.primary : colors.border },
-            storyId === null && { backgroundColor: colors.primary },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text
-            style={[styles.chipText, { color: storyId === null ? colors.onPrimary : colors.text }]}
-          >
-            {t('news_editor_story_none')}
-          </Text>
-        </Pressable>
-        {filteredStoryChoices.map((story) => {
-          const selected = storyId === story.id;
-          return (
-            <Pressable
-              key={story.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              testID={`news-editor-story-${story.id}`}
-              onPress={() => setStoryId(story.id)}
-              style={({ pressed }) => [
-                styles.chip,
-                { borderColor: selected ? colors.primary : colors.border },
-                selected && { backgroundColor: colors.primary },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}>
-                {ownerNameFor(story) ? `${story.title} (@${ownerNameFor(story)})` : story.title}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {storyChoices.length === 0 ? (
-        <Text style={styles.hint}>{t('news_editor_story_none_hint')}</Text>
-      ) : filteredStoryChoices.length === 0 ? (
-        <Text style={styles.hint}>{t('news_editor_story_search_empty')}</Text>
-      ) : null}
+      <NewsPostStoryPicker
+        storyChoices={storyChoices}
+        filteredStoryChoices={filteredStoryChoices}
+        storyId={storyId}
+        storyQuery={storyQuery}
+        busy={busy}
+        ownerNameFor={ownerNameFor}
+        onStoryQueryChange={setStoryQuery}
+        onSelectStory={setStoryId}
+      />
 
       <Text style={styles.label}>{t('news_editor_adult_label')}</Text>
       <Pressable
@@ -433,70 +499,24 @@ const NewsPostEditorScreen = () => {
         </Text>
       </Pressable>
 
-      <Text style={styles.label}>{t('news_editor_images_label')}</Text>
-      <View style={styles.previewRow}>
-        {existing.map((attachment) =>
-          source ? (
-            <View key={attachment.hash} style={styles.preview}>
-              <Image
-                source={{
-                  uri: showcasePostMediaUrl(
-                    source,
-                    loadedPostId === 'new' ? '' : loadedPostId,
-                    attachment.hash,
-                  ),
-                }}
-                style={styles.previewImage}
-                resizeMode="cover"
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('news_editor_remove_image')}
-                testID={`news-editor-remove-existing-${attachment.hash}`}
-                onPress={() =>
-                  setExisting((current) => current.filter((item) => item.hash !== attachment.hash))
-                }
-                style={styles.removeBadge}
-              >
-                <Ionicons name="close-circle" size={22} color={colors.error} />
-              </Pressable>
-            </View>
-          ) : null,
-        )}
-        {staged.map((image) => (
-          <View key={`${image.hash}|${image.localPath}`} style={styles.preview}>
-            <Image
-              source={{ uri: image.previewUri }}
-              style={styles.previewImage}
-              resizeMode="cover"
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('news_editor_remove_image')}
-              testID={`news-editor-remove-staged-${image.hash}`}
-              onPress={() => {
-                mediaFileService.deleteLocal(image.localPath);
-                setStaged((current) =>
-                  current.filter((item) => item.localPath !== image.localPath),
-                );
-              }}
-              style={styles.removeBadge}
-            >
-              <Ionicons name="close-circle" size={22} color={colors.error} />
-            </Pressable>
-          </View>
-        ))}
-      </View>
-      <Button
-        variant="secondary"
-        icon="image-outline"
-        onPress={() => void pickImages()}
-        testID="news-editor-add-image"
-      >
-        {t('news_editor_add_image')}
-      </Button>
-      <Text style={styles.hint}>{t('news_editor_images_hint')}</Text>
-
+      <NewsPostImagesSection
+        existing={existing}
+        staged={staged}
+        source={source}
+        loadedPostId={loadedPostId}
+        addMedia={addMedia}
+        imagesAllowed={limits.imagesAllowed}
+        busy={busy}
+        onToggleMedia={toggleMedia}
+        onRemoveExisting={(hash) =>
+          setExisting((current) => current.filter((item) => item.hash !== hash))
+        }
+        onRemoveStaged={(localPath) => {
+          mediaFileService.deleteLocal(localPath);
+          setStaged((current) => current.filter((item) => item.localPath !== localPath));
+        }}
+        onPick={() => void pickImages()}
+      />
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
       <View style={styles.actions}>
@@ -508,7 +528,11 @@ const NewsPostEditorScreen = () => {
         >
           {t('news_editor_save_draft')}
         </Button>
-        <Button onPress={() => void save(true)} disabled={busy} testID="news-editor-publish">
+        <Button
+          onPress={() => void save(true)}
+          disabled={busy || publishBlocked}
+          testID="news-editor-publish"
+        >
           {t('news_editor_publish')}
         </Button>
       </View>
@@ -554,7 +578,6 @@ const createStyles = (colors: ThemeColors) =>
     },
     chipText: { fontSize: 14, fontWeight: '600' },
     pressed: { opacity: 0.7 },
-    hint: { fontSize: 13, color: colors.textSecondary, marginTop: 8 },
     toggleRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -564,10 +587,6 @@ const createStyles = (colors: ThemeColors) =>
       padding: 12,
     },
     toggleText: { fontSize: 15 },
-    previewRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10 },
-    preview: { position: 'relative' },
-    previewImage: { width: 96, height: 96, borderRadius: 8 },
-    removeBadge: { position: 'absolute', top: -8, right: -8 },
     formError: { color: colors.error, fontSize: 14, marginTop: 16 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24, marginBottom: 12 },
     busy: { marginVertical: 8 },

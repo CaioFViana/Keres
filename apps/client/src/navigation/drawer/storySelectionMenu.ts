@@ -73,9 +73,9 @@ export function buildStorySelectionMenu({
           icon: 'storefront-outline',
         },
         {
-          id: 'NewsDrawer',
-          route: 'NewsDrawer',
-          label: t('news_title'),
+          id: 'TimelineDrawer',
+          route: 'TimelineDrawer',
+          label: t('timeline_title'),
           icon: 'newspaper-outline',
         },
         {

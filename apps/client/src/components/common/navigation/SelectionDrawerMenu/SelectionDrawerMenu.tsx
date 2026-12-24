@@ -43,7 +43,7 @@ const SelectionDrawerMenu: React.FC<SelectionDrawerMenuProps> = ({
     () => ({
       ServerManagementDrawer: unseenAdmin ? { kind: 'dot' } : undefined,
       FriendshipDrawer: unseenMessages ? { kind: 'dot' } : undefined,
-      NewsDrawer: unseenNews ? { kind: 'dot' } : undefined,
+      TimelineDrawer: unseenNews ? { kind: 'dot' } : undefined,
     }),
     [unseenAdmin, unseenMessages, unseenNews],
   );

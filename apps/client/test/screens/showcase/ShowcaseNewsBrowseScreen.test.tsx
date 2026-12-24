@@ -8,6 +8,8 @@ const mockNavigate = jest.fn();
 const mockListTimeline = jest.fn();
 const mockListNews = jest.fn();
 const mockMarkSeen = jest.fn();
+const mockUseScreenHeader = jest.fn();
+const mockGetServerAccessToken = jest.fn((): string | null => null);
 const mockListTimelineFavorites = jest.fn();
 const mockSetTimelineFavoriteAuthor = jest.fn();
 const mockSetTimelineFavoriteStory = jest.fn();
@@ -61,7 +63,9 @@ jest.mock('@/src/theme', () => {
     useTheme: () => ({ isDarkMode: false, setTheme: jest.fn(), colors: mockColors }),
   };
 });
-jest.mock('@/src/hooks/nav/useScreenHeader', () => ({ useScreenHeader: () => {} }));
+jest.mock('@/src/hooks/nav/useScreenHeader', () => ({
+  useScreenHeader: (options: unknown) => mockUseScreenHeader(options),
+}));
 jest.mock('@/src/hooks/nav/useBackButtonHandler', () => ({ useBackButtonHandler: () => {} }));
 jest.mock('@/src/hooks/ui/useDebouncedValue', () => ({
   useDebouncedValue: (value: unknown) => value,
@@ -104,7 +108,7 @@ jest.mock('@/src/state/ui/unseenNewsStore', () => ({
   useHasUnseenNews: () => false,
 }));
 jest.mock('@/src/services/api/apiClient', () => ({
-  getServerAccessToken: () => null,
+  getServerAccessToken: (...args: unknown[]) => mockGetServerAccessToken(...(args as [])),
   isOfflineError: () => false,
 }));
 const mockCoverUrl = jest.fn((..._args: unknown[]): string | null => null);
@@ -175,6 +179,7 @@ const page = (items: ReturnType<typeof post>[]) => ({ items, total: items.length
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGetServerAccessToken.mockReturnValue(null);
   useTimelineFavoritesStore.getState().reset();
   mockListTimelineFavorites.mockResolvedValue({ authors: [], stories: [], posts: [] });
   mockSetTimelineFavoriteAuthor.mockResolvedValue({ favorited: true });
@@ -213,6 +218,41 @@ describe('ShowcaseNewsBrowseScreen', () => {
       selected: true,
     });
     expect(mockMarkSeen).toHaveBeenCalled();
+  });
+
+  it('names the header after the tab and offers a new post only on the Timeline, signed in', async () => {
+    mockGetServerAccessToken.mockReturnValue('token');
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    const headerOf = () =>
+      mockUseScreenHeader.mock.calls.at(-1)?.[0] as {
+        title: string;
+        actions: { icon: string; visible?: boolean; onPress: () => void }[];
+      };
+    expect(headerOf().title).toBe('timeline_title');
+    expect(headerOf().actions[0]).toMatchObject({ icon: 'add', visible: true });
+
+    await fireEvent.press(view.getByTestId('showcase-tab-news'));
+    await view.findByTestId('news-empty');
+    expect(headerOf().title).toBe('news_title');
+    expect(headerOf().actions[0].visible).toBe(false);
+
+    await fireEvent.press(view.getByTestId('showcase-tab-timeline'));
+    await view.findByTestId('news-post-p-a');
+    headerOf().actions[0].onPress();
+    // Two signed-in servers: the composer opens with none pre-picked, to be chosen there.
+    expect(mockNavigate).toHaveBeenCalledWith('TimelinePostCreate', undefined);
+  });
+
+  it('offers no new post while signed in nowhere', async () => {
+    const view = await render(<ShowcaseNewsBrowseScreen />);
+    await view.findByTestId('news-post-p-a');
+
+    const header = mockUseScreenHeader.mock.calls.at(-1)?.[0] as {
+      actions: { visible?: boolean }[];
+    };
+    expect(header.actions[0].visible).toBe(false);
   });
 
   it('opens a post on the server it came from', async () => {

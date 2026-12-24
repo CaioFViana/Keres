@@ -253,5 +253,6 @@ client-flavor detection (the same shape as the media store's two backends):
   focus plus document visibility. No tray and no hide-on-close: by design
   this only notifies while the app is open (focused-away or minimized).
 - Verified: desktop typecheck + lint + full suite (139), preload/IPC
-  coverage for the new channel, client typecheck + lint + adapter tests.
+  coverage for the new channel, client typecheck + lint + adapter tests,
+  repo-wide `knip` clean.
 

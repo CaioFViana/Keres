@@ -96,9 +96,3 @@ export const useUnseenTimelineStore = create<UnseenTimelineState>((set, get) => 
     );
   },
 }));
-
-/** Whether a timeline post arrived that the Timeline tab has not opened since. */
-export const useHasUnseenTimeline = (): boolean =>
-  useUnseenTimelineStore(
-    (state) => state.latestAt !== null && (state.seenAt === null || state.latestAt > state.seenAt),
-  );

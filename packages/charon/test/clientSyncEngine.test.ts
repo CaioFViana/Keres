@@ -378,7 +378,16 @@ describe('ClientSyncEngine', () => {
       throw new Error(message);
     });
     await engine.syncScopeNow('story-1');
-    if (note) expect(notifier.calls).toContainEqual([note]);
+    if (note === 'syncFailed') {
+      expect(notifier.calls).toContainEqual([
+        'syncFailed',
+        expect.objectContaining({
+          phase: 'pull',
+          scopeId: 'story-1',
+          message: expect.stringContaining('boom'),
+        }),
+      ]);
+    } else if (note) expect(notifier.calls).toContainEqual([note]);
     else
       expect(notifier.calls.map((call) => call[0])).not.toEqual(
         expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'scopeNotFound']),
@@ -430,7 +439,16 @@ describe('ClientSyncEngine', () => {
       throw new Error(message);
     }) as never;
     await engine.syncScopeNow('story-1');
-    if (note) expect(notifier.calls).toContainEqual([note]);
+    if (note === 'pushFailed') {
+      expect(notifier.calls).toContainEqual([
+        'pushFailed',
+        expect.objectContaining({
+          phase: 'push',
+          scopeId: 'story-1',
+          message: expect.stringContaining('boom'),
+        }),
+      ]);
+    } else if (note) expect(notifier.calls).toContainEqual([note]);
     else
       expect(notifier.calls.map((call) => call[0])).not.toEqual(
         expect.arrayContaining(['protocolMismatch', 'syncFailed', 'pushFailed', 'scopeNotFound']),
@@ -473,7 +491,16 @@ describe('ClientSyncEngine', () => {
     await outer.bindDatabase(throwingDatabase);
     await outer.activateScope('story-1', { id: 'server-1', url: 'http://server.test' });
     await outer.syncScopeNow('story-1');
-    if (note) expect(notifier.calls).toContainEqual([note]);
+    if (note === 'syncFailed') {
+      expect(notifier.calls).toContainEqual([
+        'syncFailed',
+        expect.objectContaining({
+          phase: 'cycle',
+          scopeId: 'story-1',
+          message: expect.stringContaining('boom'),
+        }),
+      ]);
+    } else if (note) expect(notifier.calls).toContainEqual([note]);
   });
 
   it('syncScopeNow returns empty when the cycle itself blows up', async () => {

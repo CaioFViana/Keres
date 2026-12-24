@@ -6,6 +6,7 @@ import {
   silentClientSyncLogger,
   type ClientSyncContext,
   type ClientSyncLogger,
+  type SyncFailureDetail,
 } from './ClientSyncContext';
 import { SyncPull } from './Pull';
 import { SyncPullApply } from './PullApply';
@@ -32,6 +33,23 @@ export type {
   SyncMediaHook,
   SyncScopeTarget,
 } from './ClientSyncEngineTypes';
+
+/**
+ * The words a shown failure carries: the HTTP status when the error has one, then its own
+ * message, bounded so a verbose transport error cannot flood a toast.
+ */
+function failureDetail(
+  phase: SyncFailureDetail['phase'],
+  scopeId: string,
+  error: unknown,
+): SyncFailureDetail {
+  const status =
+    (error as { response?: { status?: unknown } } | null)?.response?.status ??
+    (error as { status?: unknown } | null)?.status;
+  const message = String(detailOf(error) ?? error);
+  const text = status ? `HTTP ${String(status)}: ${message}` : message;
+  return { phase, scopeId, message: text.length > 200 ? `${text.slice(0, 197)}…` : text };
+}
 
 export class ClientSyncEngine<
   TExtras = unknown,
@@ -522,8 +540,9 @@ export class ClientSyncEngine<
             `Pull deferred for scope ${scopeId}: ${detailOf(pullError) ?? pullError}`,
           );
         } else {
-          this.logger.debug('Error during sync pull phase:', detailOf(pullError) ?? pullError);
-          this.deps.notifier.syncFailed?.();
+          const detail = failureDetail('pull', scopeId, pullError);
+          this.logger.error(`Sync pull failed for scope ${scopeId}:`, detail.message);
+          this.deps.notifier.syncFailed?.(detail);
         }
         pullFailed = true;
       }
@@ -567,11 +586,9 @@ export class ClientSyncEngine<
             `Push deferred for scope ${scopeId}: ${detailOf(pushError) ?? pushError}`,
           );
         } else {
-          this.logger.debug(
-            `Error pushing local operations for scope ${scopeId}:`,
-            detailOf(pushError) ?? pushError,
-          );
-          this.deps.notifier.pushFailed?.();
+          const detail = failureDetail('push', scopeId, pushError);
+          this.logger.error(`Sync push failed for scope ${scopeId}:`, detail.message);
+          this.deps.notifier.pushFailed?.(detail);
         }
       }
 
@@ -621,8 +638,9 @@ export class ClientSyncEngine<
         this.logger.debug(`Sync held for scope ${scopeId}: the classifier reported a policy hold.`);
         return 'failed';
       }
-      this.logger.debug('Error during sync operation:', detailOf(error) ?? error);
-      this.deps.notifier.syncFailed?.();
+      const detail = failureDetail('cycle', scopeId, error);
+      this.logger.error(`Sync cycle failed for scope ${scopeId}:`, detail.message);
+      this.deps.notifier.syncFailed?.(detail);
       return 'failed';
     } finally {
       if (this.cycleBinding === binding) {

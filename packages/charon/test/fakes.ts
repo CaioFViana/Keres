@@ -13,6 +13,7 @@ import type {
   ClientNotifierPort,
   ClientSyncContext,
   ClientSyncLogger,
+  SyncFailureDetail,
 } from '../client/ClientSyncContext';
 import { createConflictCoordinator } from '../client/ConflictCoordinator';
 import { parseJson } from '../core/conflictSnapshot';
@@ -563,11 +564,11 @@ export class FakeNotifier implements ClientNotifierPort {
   public scopeNotFound(): void {
     this.calls.push(['scopeNotFound']);
   }
-  public syncFailed(): void {
-    this.calls.push(['syncFailed']);
+  public syncFailed(detail?: SyncFailureDetail): void {
+    this.calls.push(['syncFailed', detail]);
   }
-  public pushFailed(): void {
-    this.calls.push(['pushFailed']);
+  public pushFailed(detail?: SyncFailureDetail): void {
+    this.calls.push(['pushFailed', detail]);
   }
   public protocolMismatch(): void {
     this.calls.push(['protocolMismatch']);

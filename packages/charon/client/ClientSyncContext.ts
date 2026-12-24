@@ -16,6 +16,17 @@ export const silentClientSyncLogger: ClientSyncLogger = {
 };
 
 /**
+ * What went wrong in one failed sync phase, in the engine's own vocabulary: where it failed,
+ * for which scope, and the failure's own words (HTTP status when the error carries one).
+ * A failure the host shows always carries this — never a bare "failed".
+ */
+export interface SyncFailureDetail {
+  phase: 'pull' | 'push' | 'cycle';
+  scopeId: string;
+  message: string;
+}
+
+/**
  * Presentation boundary for the client cycle: the engine reports what happened, the host
  * decides how it reaches the user. Every method is optional; a headless host stays silent.
  */
@@ -26,8 +37,8 @@ export interface ClientNotifierPort {
   pushedUpdates?(count: number): void;
   protocolMismatch?(): void;
   scopeNotFound?(): void;
-  syncFailed?(): void;
-  pushFailed?(): void;
+  syncFailed?(detail?: SyncFailureDetail): void;
+  pushFailed?(detail?: SyncFailureDetail): void;
 }
 
 /** UI refresh events after applying remote changes. Event names are the host's vocabulary. */

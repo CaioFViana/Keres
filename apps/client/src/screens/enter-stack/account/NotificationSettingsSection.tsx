@@ -6,7 +6,11 @@ import SettingsGroup from '@/src/components/features/app/SettingsGroup';
 import SettingsRow from '@/src/components/features/app/SettingsRow';
 import { getNotificationAdapter } from '@/src/services/notifications/notificationAdapters';
 import type { NotificationCategory } from '@/src/services/notifications/notificationPort';
-import { DIGEST_INTERVALS, type NotificationSettings } from '@/src/utils/ui/notificationSettings';
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  DIGEST_INTERVALS,
+  type NotificationSettings,
+} from '@/src/utils/ui/notificationSettings';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 
@@ -36,6 +40,8 @@ const NotificationSettingsSection = ({
 }) => {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
+  // A not-yet-hydrated (or older) settings shape reads as the defaults.
+  const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...notificationSettings };
 
   const handleToggle = (category: NotificationCategory, value: boolean) => {
     onChange({ [category]: value });
@@ -56,7 +62,7 @@ const NotificationSettingsSection = ({
           label={t(`notification_category_${category}`)}
           control={
             <ThemedSwitch
-              value={notificationSettings[category]}
+              value={settings[category]}
               onValueChange={(value) => handleToggle(category, value)}
               testID={`settings-notification-${category}`}
             />
@@ -73,7 +79,7 @@ const NotificationSettingsSection = ({
                 label: t('notification_interval_minutes', { count: minutes }),
                 value: String(minutes),
               }))}
-              value={String(notificationSettings.intervalMinutes)}
+              value={String(settings.intervalMinutes)}
               onValueChange={handleIntervalChange}
               placeholder={t('notification_interval_label')}
             />

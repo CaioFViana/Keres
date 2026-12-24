@@ -75,6 +75,10 @@ const mockPaymentDueWatcher = jest.fn();
 jest.mock('@/src/hooks/billing/usePaymentDueWatcher', () => ({
   usePaymentDueWatcher: (...args: unknown[]) => mockPaymentDueWatcher(...args),
 }));
+const mockNotifications = jest.fn();
+jest.mock('@/src/hooks/notifications/useNotifications', () => ({
+  useNotifications: (...args: unknown[]) => mockNotifications(...args),
+}));
 jest.mock('@/src/services/servers/ServerRealtimeService', () => ({
   get ServerRealtimeService() {
     return mockRealtimeClass;
@@ -150,6 +154,13 @@ const mockUserSettings: {
   current: {
     userId: string | null;
     activeServer: null;
+    notificationSettings: {
+      stories: boolean;
+      news: boolean;
+      timeline: boolean;
+      social: boolean;
+      intervalMinutes: number;
+    };
     clearActiveServer: jest.Mock;
     setActiveServer: jest.Mock;
   };
@@ -157,6 +168,13 @@ const mockUserSettings: {
   current: {
     userId: 'user-1',
     activeServer: null,
+    notificationSettings: {
+      stories: true,
+      news: true,
+      timeline: true,
+      social: true,
+      intervalMinutes: 10,
+    },
     clearActiveServer: jest.fn(),
     setActiveServer: jest.fn(),
   },
@@ -204,6 +222,13 @@ beforeEach(() => {
   mockUserSettings.current = {
     userId: 'user-1',
     activeServer: null,
+    notificationSettings: {
+      stories: true,
+      news: true,
+      timeline: true,
+      social: true,
+      intervalMinutes: 10,
+    },
     clearActiveServer: jest.fn(),
     setActiveServer: jest.fn(),
   };
@@ -250,6 +275,12 @@ describe('SyncInitializer', () => {
     await render(<SyncInitializer>{null}</SyncInitializer>);
 
     expect(mockPaymentDueWatcher).toHaveBeenCalledWith(expect.anything(), expect.any(String));
+  });
+
+  it('wires the notification digest', async () => {
+    await render(<SyncInitializer>{null}</SyncInitializer>);
+
+    expect(mockNotifications).toHaveBeenCalled();
   });
 
   it('skips reconciliation without a signed-in user', async () => {

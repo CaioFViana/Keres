@@ -30,6 +30,7 @@ const mockSetExportFormat = jest.fn();
 const mockSetShowTutorials = jest.fn();
 const mockSetWarnPaymentDue = jest.fn();
 const mockSetAllowCommunityServers = jest.fn();
+const mockSetNotificationSettings = jest.fn();
 const mockResetSeenTutorials = jest.fn();
 const mockResetSettings = jest.fn();
 const mockUserSettings = {
@@ -43,6 +44,13 @@ const mockUserSettings = {
   showTutorials: true,
   warnPaymentDue: true,
   allowCommunityServers: false,
+  notificationSettings: {
+    stories: true,
+    news: true,
+    timeline: true,
+    social: true,
+    intervalMinutes: 10,
+  },
   setUsername: (...args: unknown[]) => mockSetUsername(...args),
   setLanguage: (...args: unknown[]) => mockSetLanguage(...args),
   setUse24HourTime: (...args: unknown[]) => mockSetUse24HourTime(...args),
@@ -53,6 +61,7 @@ const mockUserSettings = {
   setShowTutorials: (...args: unknown[]) => mockSetShowTutorials(...args),
   setWarnPaymentDue: (...args: unknown[]) => mockSetWarnPaymentDue(...args),
   setAllowCommunityServers: (...args: unknown[]) => mockSetAllowCommunityServers(...args),
+  setNotificationSettings: (...args: unknown[]) => mockSetNotificationSettings(...args),
   resetSeenTutorials: (...args: unknown[]) => mockResetSeenTutorials(...args),
   resetSettings: (...args: unknown[]) => mockResetSettings(...args),
 };
@@ -284,6 +293,7 @@ describe('AppSettingsScreen', () => {
       'settings_section_appearance',
       'settings_section_assistance',
       'settings_section_legal_servers',
+      'settings_section_notifications',
       'settings_section_exports',
       'settings_section_data',
     ]);
@@ -391,7 +401,8 @@ describe('AppSettingsScreen', () => {
     const view = await render(<SettingsScreen />);
     await view.findByText('dark_mode');
     const switches = view.getAllByRole('switch');
-    expect(switches).toHaveLength(8);
+    // Eight long-standing toggles, then the four notification categories.
+    expect(switches).toHaveLength(12);
     await act(async () => {
       useMusicToolsStore.setState({ enabled: false });
     });
@@ -411,6 +422,8 @@ describe('AppSettingsScreen', () => {
     expect(mockSetWarnPaymentDue).toHaveBeenCalledWith(mockDrizzle, false);
     await fireEvent.press(switches[7]);
     expect(mockSetAllowCommunityServers).toHaveBeenCalledWith(mockDrizzle, true);
+    await fireEvent.press(switches[8]);
+    expect(mockSetNotificationSettings).toHaveBeenCalledWith(mockDrizzle, { stories: false });
   });
 
   it('offers the community servers switch, off at first, with what it means', async () => {

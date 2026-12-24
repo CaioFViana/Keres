@@ -33,8 +33,23 @@ import {
 import { normalizeServerUrl } from '@/src/utils/auth/serverUrl';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import { logger } from '@/src/utils/logging/logger';
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  type NotificationSettings,
+} from '@/src/utils/ui/notificationSettings';
 
 type ProbeKind = 'news' | 'timeline';
+
+/**
+ * The stored preferences, completed with the defaults: a store that has not
+ * been hydrated (or an older persisted shape) must never read as a crash.
+ */
+function notificationSettingsOf(): NotificationSettings {
+  return {
+    ...DEFAULT_NOTIFICATION_SETTINGS,
+    ...useUserSettingsStore.getState().notificationSettings,
+  };
+}
 
 function sourceSignedIn(source: ShowcaseSource): boolean {
   return source.kind === 'server' && Boolean(getServerAccessToken(source.server.id));
@@ -114,11 +129,11 @@ export function useNotifications(): void {
   const db = useDrizzle();
   const { t } = useTranslation();
   const intervalMinutes = useUserSettingsStore(
-    (state) => state.notificationSettings.intervalMinutes,
+    (state) => state.notificationSettings?.intervalMinutes,
   );
   const [wiring] = useState(() => ({
     adapter: getNotificationAdapter(),
-    center: new NotificationCenter(() => useUserSettingsStore.getState().notificationSettings),
+    center: new NotificationCenter(notificationSettingsOf),
   }));
   const { adapter, center } = wiring;
   const knownInvitations = useRef<Set<string> | null>(null);
@@ -151,7 +166,7 @@ export function useNotifications(): void {
           news.latestAt !== null && (news.seenAt === null || news.latestAt > news.seenAt),
           timeline.latestAt !== null &&
             (timeline.seenAt === null || timeline.latestAt > timeline.seenAt),
-          useUserSettingsStore.getState().notificationSettings,
+          notificationSettingsOf(),
         ),
       );
     };
@@ -269,7 +284,7 @@ export function useNotifications(): void {
       center.discardPending();
       return;
     }
-    const settings = useUserSettingsStore.getState().notificationSettings;
+    const settings = notificationSettingsOf();
     if (!settings.stories && !settings.news && !settings.timeline && !settings.social) return;
     const names = new Map<string, string>();
     const nameOf = (source: ShowcaseSource): string =>
@@ -311,7 +326,8 @@ export function useNotifications(): void {
 
   // The digest window is a setting; changing it re-arms the timer from now.
   useEffect(() => {
-    const timer = setInterval(() => void flush(), intervalMinutes * 60_000);
+    const minutes = intervalMinutes ?? DEFAULT_NOTIFICATION_SETTINGS.intervalMinutes;
+    const timer = setInterval(() => void flush(), minutes * 60_000);
     return () => clearInterval(timer);
   }, [flush, intervalMinutes]);
 }

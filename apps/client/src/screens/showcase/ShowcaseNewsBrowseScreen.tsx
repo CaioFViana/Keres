@@ -1,7 +1,7 @@
 import type { NewsPostReactionSummary, PostReaction } from '@keres/shared';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
@@ -200,6 +200,19 @@ const ShowcaseNewsBrowseScreen = () => {
     [patchReactions, reloadFeed, sourceServerIds],
   );
   useEntityEventSubscriptions(subscriptions);
+
+  // Coming back to the feed re-reads it: totals (favourites, reactions) move on the server while
+  // this screen sits mounted behind another drawer section, and nothing else re-reads them. The
+  // first focus is the mount read itself, so only a focus after a blur reloads.
+  const blurredSinceMount = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (blurredSinceMount.current) reloadFeed();
+      return () => {
+        blurredSinceMount.current = true;
+      };
+    }, [reloadFeed]),
+  );
 
   const markSeen = useUnseenNewsStore((state) => state.markSeen);
   useEffect(() => {

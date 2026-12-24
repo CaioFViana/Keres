@@ -155,7 +155,11 @@ test('favourites totals show only to their owner until the host opens them', asy
   expect(((await ownerView.json()) as { favoritesCount?: number }).favoritesCount).toBe(2);
 
   // Phase one: counts are private. The author sees 2 on the post, the story and themself;
-  // a fan and a guest see the same rows with no total at all.
+  // a fan and a guest see the same rows with no total at all. The author left the feed while
+  // the fans starred (the publish flow ends there) and comes back to it now: re-entering the
+  // feed is what re-reads the totals.
+  await authorPage.getByTestId('drawer-item-ShowcaseDrawer').click();
+  await dismissTour(authorPage);
   await openNewsFeed(authorPage);
   await showTimelineTab(authorPage);
   const authorRow = authorPage.getByTestId(`news-post-${postId}`);

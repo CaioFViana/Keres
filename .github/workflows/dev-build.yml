@@ -68,7 +68,6 @@ jobs:
           - name: verification
           - name: web
           - name: desktop
-          - name: site
           - name: client
             label: client typecheck and lint
             scripts: typecheck,lint

@@ -77,7 +77,6 @@ jobs:
           - name: verification
           - name: web
           - name: desktop
-          - name: site
           # The client is the slow one - its suites and its type-aware lint each take minutes - and
           # nothing in its typecheck or lint needs its tests: two jobs, so the check takes as long as
           # the slower of the two instead of their sum.

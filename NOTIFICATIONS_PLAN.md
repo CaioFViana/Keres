@@ -14,8 +14,14 @@ lets the person turn each category on or off:
 1. **Stories** — content updates arriving through sync (remote operations
    pulled from a server: a collaborator edited, a chapter changed, and so on).
    Never individual notifications: aggregated into a digest (see below).
-2. **News** — official posts published by a server's administrators.
-3. **Timeline** — authors' posts published on a server.
+   Only for a favourited story, or a story by a favourited author.
+2. **News** — official posts published by a server's administrators. Always
+   announced: official posts are the important exception to the favourites gate.
+3. **Timeline** — authors' posts published on a server. Only posts by a
+   favourited author, or posts marking a favourited story (a teaser by a
+   favourited author counts — it is their post marking their work). The
+   in-app sync toast for the open story and the story-list pending badge are
+   sync feedback/state, not notifications: they stay ungated.
 4. **Social** — friendship changes and story invitations (being added as a
    reader or writer of a story).
 
@@ -267,4 +273,21 @@ client-flavor detection (the same shape as the media store's two backends):
 - Verified: desktop typecheck + lint + full suite (139), preload/IPC
   coverage for the new channel, client typecheck + lint + adapter tests,
   repo-wide `knip` clean.
+
+### Favourites gate (done)
+
+- Only favourited authors and favourited stories announce: the Timeline probe
+  asks with the feed's own favourites narrowing (`feedQueryForSource`), and
+  the Stories surfaces (applied pulls, unfocused pendings, startup backlog)
+  ask `isNotifyWorthyWork` before feeding the center. News always announces.
+  The story-list pending badge and the open story's sync toast stay ungated —
+  they mirror sync state instead of delivering a notification.
+- The author's works match on the account id: `TimelineFavoriteAuthor` gained
+  an optional `userId` (the account's own favourites list), carried into the
+  device set, because publications and synced stories name their owner by id.
+  A favourited author's teaser post announces through the Timeline probe —
+  his post marking his not-yet-published work — collaborator or not.
+- The account favourites are reconciled at the app root
+  (`useNotifications`), not only where the feed reads, or favourites made on
+  another device would gate nothing until the feed opened.
 

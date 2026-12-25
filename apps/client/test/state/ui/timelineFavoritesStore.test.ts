@@ -3,6 +3,9 @@ import {
   applyPostChange,
   applyStoryChange,
   emptyOriginFavorites,
+  isFavoritedAuthor,
+  isFavoritedStory,
+  isNotifyWorthyWork,
   mergeFavorites,
   useTimelineFavoritesStore,
 } from '@/src/state/ui/timelineFavoritesStore';
@@ -56,12 +59,52 @@ describe('applyAuthorChange / applyStoryChange', () => {
     expect(removed.pendingStoryRemovals).toEqual(['s1']);
   });
 
+  it('keeps the account id a server list provided when a surface relabels the author without one', () => {
+    const withId = applyAuthorChange(
+      emptyOriginFavorites(),
+      { username: 'Ana', tag: 'ana1', userId: 'user-ana' },
+      true,
+    );
+    const relabelled = applyAuthorChange(withId, { username: 'ana', tag: 'ana2' }, true);
+    expect(relabelled.authors).toEqual([{ username: 'ana', tag: 'ana2', userId: 'user-ana' }]);
+  });
+
   it('tracks one post favourite by id, like a story', () => {
     const added = applyPostChange(emptyOriginFavorites(), { postId: 'p1', title: 'One' }, true);
     expect(added.posts).toEqual([{ postId: 'p1', title: 'One' }]);
     const removed = applyPostChange(added, { postId: 'p1', title: 'One' }, false);
     expect(removed.posts).toEqual([]);
     expect(removed.pendingPostRemovals).toEqual(['p1']);
+  });
+});
+
+describe('the notification favourites gate predicates', () => {
+  const favorites = {
+    ...emptyOriginFavorites(),
+    authors: [
+      { username: 'Ana', tag: 'ana1', userId: 'user-ana' },
+      { username: 'guest', tag: null },
+    ],
+    stories: [{ storyId: 's1', title: 'One' }],
+  };
+
+  it('matches an author by account id, and by username case-insensitively when no id is known', () => {
+    expect(isFavoritedAuthor(favorites, { userId: 'user-ana' })).toBe(true);
+    expect(isFavoritedAuthor(favorites, { userId: 'user-other' })).toBe(false);
+    expect(isFavoritedAuthor(favorites, { username: 'ANA' })).toBe(true);
+    expect(isFavoritedAuthor(favorites, { username: 'Guest' })).toBe(true);
+    expect(isFavoritedAuthor(favorites, {})).toBe(false);
+    expect(isFavoritedAuthor(undefined, { username: 'Ana' })).toBe(false);
+  });
+
+  it('asks about a work once: the work favourited, or its owner', () => {
+    expect(isFavoritedStory(favorites, 's1')).toBe(true);
+    expect(isFavoritedStory(favorites, 's2')).toBe(false);
+    expect(isNotifyWorthyWork(favorites, { storyId: 's1' })).toBe(true);
+    expect(isNotifyWorthyWork(favorites, { storyId: 's2', ownerUserId: 'user-ana' })).toBe(true);
+    expect(isNotifyWorthyWork(favorites, { storyId: 's2', ownerUsername: 'guest' })).toBe(true);
+    expect(isNotifyWorthyWork(favorites, { storyId: 's2', ownerUserId: 'user-other' })).toBe(false);
+    expect(isNotifyWorthyWork(undefined, { storyId: 's1' })).toBe(false);
   });
 });
 

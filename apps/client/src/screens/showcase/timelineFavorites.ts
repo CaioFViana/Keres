@@ -155,7 +155,7 @@ async function reconcile(source: ShowcaseSource): Promise<void> {
   const merged = mergeFavorites(local, {
     authors: server.authors
       .filter((author) => !pendingAuthors.has(author.username.toLowerCase()))
-      .map((author) => ({ username: author.username, tag: author.tag })),
+      .map((author) => ({ username: author.username, tag: author.tag, userId: author.userId })),
     stories: server.stories
       .filter((story) => !pendingStories.has(story.storyId))
       .map((story) => ({ storyId: story.storyId, title: story.title })),

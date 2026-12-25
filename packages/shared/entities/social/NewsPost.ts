@@ -28,10 +28,16 @@ export interface NewsPostReference {
   linkable: boolean;
 }
 
-/** One author the viewer favourited from the Timeline, to pin their posts. `username` is unique on a server. */
+/**
+ * One author the viewer favourited from the Timeline, to pin their posts. `username` is unique on a server.
+ * `userId` is the account id behind the username, present only on the account's own favourites list
+ * (absent from older servers): it is what lets a surface match the author's works — publications and
+ * synced stories name their owner by id, never by username.
+ */
 export interface TimelineFavoriteAuthor {
   username: string;
   tag: string;
+  userId?: string;
 }
 
 /** One story the viewer favourited from the Timeline, to pin posts that mark it. `title` may be `null` when the story is gone. */

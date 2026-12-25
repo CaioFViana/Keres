@@ -5,10 +5,15 @@ import { logger } from '@/src/utils/logging/logger';
 
 const STORAGE_KEY = '@keres/timeline-favorites';
 
-/** One favourited author, as the device remembers them: the unique username, and the tag when known. */
+/**
+ * One favourited author, as the device remembers them: the unique username, the tag when known, and
+ * the account id when a server list provided it (absent for guest-gathered entries). The id is what
+ * matches the author's works — publications and synced stories name their owner by id.
+ */
 export interface FavoriteAuthorEntry {
   username: string;
   tag: string | null;
+  userId?: string;
 }
 
 /** One favourited story, as the device remembers it: its id, and its title when known. */
@@ -59,6 +64,50 @@ export function favoriteOriginKey(serverUrl: string): string {
 
 const sameUsername = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
+/** One origin's set, as every reader of the store addresses it. */
+export function originFavoritesOf(
+  byOrigin: Record<string, OriginFavorites>,
+  originUrl: string,
+): OriginFavorites | undefined {
+  return byOrigin[favoriteOriginKey(originUrl)];
+}
+
+/** Whether an author is favourited, by account id when both sides know it, else by unique username. */
+export function isFavoritedAuthor(
+  favorites: OriginFavorites | undefined | null,
+  ref: { userId?: string | null; username?: string | null },
+): boolean {
+  if (!favorites) return false;
+  return favorites.authors.some(
+    (author) =>
+      (ref.userId != null && author.userId != null && author.userId === ref.userId) ||
+      (ref.username != null && sameUsername(author.username, ref.username)),
+  );
+}
+
+/** Whether a story (work) is favourited on this origin, by its id. */
+export function isFavoritedStory(
+  favorites: OriginFavorites | undefined | null,
+  storyId: string,
+): boolean {
+  return favorites?.stories.some((story) => story.storyId === storyId) ?? false;
+}
+
+/**
+ * Whether activity on one work may notify the person: the work itself is favourited, or its owner
+ * is. This is the one predicate every notification surface shares — a post, a synced update and a
+ * new publication all ask it the same way, about the work they found.
+ */
+export function isNotifyWorthyWork(
+  favorites: OriginFavorites | undefined | null,
+  ref: { storyId: string; ownerUserId?: string | null; ownerUsername?: string | null },
+): boolean {
+  return (
+    isFavoritedStory(favorites, ref.storyId) ||
+    isFavoritedAuthor(favorites, { userId: ref.ownerUserId, username: ref.ownerUsername })
+  );
+}
+
 /** Applies one author favourite change to an origin's set, tracking a removal the server still owes. */
 export function applyAuthorChange(
   current: OriginFavorites,
@@ -72,7 +121,11 @@ export function applyAuthorChange(
       ...current,
       authors: known
         ? current.authors.map((entry) =>
-            sameUsername(entry.username, author.username) ? author : entry,
+            // A relabel from a surface that does not know the account id must not drop the one a
+            // server list already provided.
+            sameUsername(entry.username, author.username)
+              ? { ...author, userId: author.userId ?? entry.userId }
+              : entry,
           )
         : [...current.authors, author],
       pendingAuthorRemovals: current.pendingAuthorRemovals.filter(
@@ -243,6 +296,7 @@ function sanitizeOrigin(value: unknown): OriginFavorites {
         authors.push({
           username: entry.username,
           tag: typeof entry.tag === 'string' ? entry.tag : null,
+          ...(typeof entry.userId === 'string' && entry.userId ? { userId: entry.userId } : {}),
         });
       }
     }
@@ -293,7 +347,7 @@ const persist = (state: Persisted) => {
  * The Timeline favourites gathered on this device, per server - kept on this device only, the same
  * arrangement as the unseen-news mark, because a guest visit has no account to hold them. Signed-in
  * servers mirror them to the account (and an upgrade to signed-in ports them there); the mirror is
- * reconciled where the feed reads, never by a background sync.
+ * reconciled where the feed reads and at the app root, where the notification gates read them.
  */
 export const useTimelineFavoritesStore = create<TimelineFavoritesState>((set, get) => {
   const updateOrigin = (

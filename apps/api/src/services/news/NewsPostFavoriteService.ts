@@ -18,7 +18,7 @@ export class NewsPostFavoriteService {
   async list(userId: string): Promise<TimelineFavorites> {
     const [authorRows, storyRows, postRows] = await Promise.all([
       db
-        .select({ username: users.username, tag: users.tag })
+        .select({ username: users.username, tag: users.tag, userId: users.id })
         .from(timelineFavorites)
         .innerJoin(users, eq(users.id, timelineFavorites.authorUserId))
         .where(

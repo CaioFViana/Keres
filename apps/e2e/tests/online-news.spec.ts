@@ -333,7 +333,7 @@ test('favouriting the post on the Timeline, its story and its author on their ow
     });
     expect(response.ok()).toBeTruthy();
     return (await response.json()) as {
-      authors: { username: string }[];
+      authors: { username: string; userId?: string }[];
       stories: { storyId: string }[];
       posts: { postId: string }[];
     };
@@ -451,6 +451,50 @@ test('favouriting the post on the Timeline, its story and its author on their ow
   const remaining = await readFavorites();
   expect(remaining.authors).toHaveLength(1);
   expect(remaining.stories).toHaveLength(1);
+  // The account id rides along since the favourites gate: publications and synced stories name
+  // their owner by id, so this is what lets a favourited author's works announce (below).
+  expect(remaining.authors[0]).toMatchObject({ username: otherUsername, userId: other.userId });
+
+  // The notification probe's own question, asked of the server word for word: at flush time the
+  // Timeline probe reads the favourites-only feed, so this list is exactly what may announce —
+  // by a favourited author, or marking a favourited story. A third author nobody favourited
+  // publishes too, and stays out of it while the unfiltered Timeline carries his post.
+  const third = await registerApi(request, baseURL!, `third-${suffix}`);
+  await createAuthorPost(
+    request,
+    baseURL!,
+    third.accessToken,
+    'Unrelated new post',
+    'Nobody favourited this author.',
+    true,
+  );
+  await createAuthorPost(
+    request,
+    baseURL!,
+    other.accessToken,
+    'New post by the favourite',
+    'A favourited author\u2019s newest post.',
+    true,
+  );
+  const favoritesOnlyFeed = async (token?: string) =>
+    listPublic(request, baseURL!, '/api/public/timeline?favoritesOnly=true&limit=50', token);
+  await expect
+    .poll(async () =>
+      (await favoritesOnlyFeed(token)).items.some(
+        (post) => post.title === 'New post by the favourite',
+      ),
+    )
+    .toBeTruthy();
+  const announced = await favoritesOnlyFeed(token);
+  expect(announced.items.some((post) => post.title === 'Unrelated new post')).toBeFalsy();
+  // The teaser still announces through its favourited story, though the post itself was
+  // unfavourited above.
+  expect(announced.items.some((post) => post.title === 'Teaser of Favourite Story')).toBeTruthy();
+  // Asked anonymously the same query matches nothing: there is no account whose favourites it
+  // could be, which is why the probe only ever asks it signed in (or spell the names out, guest).
+  expect((await favoritesOnlyFeed()).items).toHaveLength(0);
+  const unfiltered = await listPublic(request, baseURL!, '/api/public/timeline?limit=50');
+  expect(unfiltered.items.some((post) => post.title === 'Unrelated new post')).toBeTruthy();
 
   expect(problems).toEqual([]);
 });

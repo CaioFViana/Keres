@@ -22,8 +22,23 @@ import {
   STORY_INVITATIONS_CHANGED,
 } from '@/src/services/social/StoryInvitationService';
 import { syncEngine } from '@/src/services/sync/appSyncEngine';
+import {
+  emptyTimelineFilter,
+  feedQueryForSource,
+  type TimelineFilterState,
+} from '@/src/screens/showcase/timelineFeedFilter';
+import {
+  reconcileTimelineFavorites,
+  timelineSourceSignedIn,
+} from '@/src/screens/showcase/timelineFavorites';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
 import { useStoryPendingStore } from '@/src/state/ui/storyPendingStore';
+import {
+  isNotifyWorthyWork,
+  originFavoritesOf,
+  useTimelineFavoritesStore,
+  type OriginFavorites,
+} from '@/src/state/ui/timelineFavoritesStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
@@ -45,6 +60,12 @@ import {
 } from '@/src/utils/ui/notificationSettings';
 
 type ProbeKind = 'news' | 'timeline';
+
+/** The Timeline probe asks only for favourited authors' posts and posts marking favourited stories. */
+const FAVORITES_ONLY_FILTER: TimelineFilterState = {
+  ...emptyTimelineFilter(),
+  onlyFavorites: true,
+};
 
 /**
  * The stored preferences, completed with the defaults: a store that has not
@@ -78,6 +99,7 @@ async function probeKindCounts(
   threshold: string | null,
   baselined: boolean,
   serverName: (source: ShowcaseSource) => string,
+  favoritesByOrigin: Record<string, OriginFavorites> = {},
 ): Promise<{ lines: DigestLine[]; newestAt: string | null; names: Map<string, string> }> {
   const [registered, visited] = await Promise.all([
     createServerService(db).getAllServers(),
@@ -104,10 +126,26 @@ async function probeKindCounts(
       const config = await showcaseApiService.getConfig(source);
       if (!config?.newsPosts) continue;
       if (config.newsTimelineLoginRequired && !sourceSignedIn(source)) continue;
-      const page =
-        kind === 'news'
-          ? await showcaseApiService.listNews(source, { limit: 50, offset: 0 })
-          : await showcaseApiService.listTimeline(source, { limit: 50, offset: 0 });
+      let page: Awaited<ReturnType<typeof showcaseApiService.listNews>>;
+      if (kind === 'news') {
+        page = await showcaseApiService.listNews(source, { limit: 50, offset: 0 });
+      } else {
+        // Timeline only ever announces favourited authors and favourited stories (a teaser post
+        // by a favourited author counts: it is their post marking their work). Official News is
+        // the exception above — always announced.
+        const query = feedQueryForSource(source, FAVORITES_ONLY_FILTER, favoritesByOrigin);
+        // A guest with no favourites spells an empty query, which the server reads as unfiltered:
+        // this source simply has nothing to announce.
+        if (
+          !timelineSourceSignedIn(source) &&
+          !query.authors?.length &&
+          !query.stories?.length &&
+          !query.posts?.length
+        ) {
+          continue;
+        }
+        page = await showcaseApiService.listTimeline(source, { ...query, limit: 50, offset: 0 });
+      }
       const key = sourceKeyOf(source);
       names.set(key, serverName(source));
       const newest = page.items[0]?.publishedAt ?? null;
@@ -144,7 +182,10 @@ export function useNotifications(): void {
   const { adapter, center } = wiring;
   const knownInvitations = useRef<Set<string> | null>(null);
   const knownFriendships = useRef<Set<string> | null>(null);
-  const storyServerCache = useRef(new Map<string, string | null>());
+  const storyInfoCache = useRef(
+    new Map<string, { serverId: string | null; ownerUserId: string | null }>(),
+  );
+  const serverUrlCache = useRef(new Map<string, string | null>());
   /** Latest server operation version observed per story, from nudges and previews. */
   const latestStoryVersion = useRef(new Map<string, number>());
   const previewTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -161,13 +202,48 @@ export function useNotifications(): void {
     [db, t],
   );
 
+  /** A registered server's address by id — the origin its Timeline favourites are filed under. */
+  const serverUrlOf = useCallback(
+    async (serverId: string): Promise<string | null> => {
+      const cached = serverUrlCache.current.get(serverId);
+      if (cached !== undefined) return cached;
+      const row = await db
+        .select({ url: servers.url })
+        .from(servers)
+        .where(eq(servers.id, serverId))
+        .get();
+      const url = row?.url ?? null;
+      serverUrlCache.current.set(serverId, url);
+      return url;
+    },
+    [db],
+  );
+
   /**
-   * One pending count, two readers: the digest center (gated by the opt-in) and the story-list
-   * badge store (always — it mirrors sync state, it does not deliver anything).
+   * Whether updates of one work may reach the person at all: the work is favourited on its server,
+   * or its owner is. Every story surface below asks this before feeding the digest center.
+   */
+  const workNotifyWorthy = useCallback(
+    async (serverId: string, storyId: string, ownerUserId?: string | null): Promise<boolean> => {
+      const url = await serverUrlOf(serverId);
+      if (!url) return false;
+      await useTimelineFavoritesStore.getState().hydrate();
+      return isNotifyWorthyWork(
+        originFavoritesOf(useTimelineFavoritesStore.getState().byOrigin, url),
+        { storyId, ownerUserId },
+      );
+    },
+    [serverUrlOf],
+  );
+
+  /**
+   * One pending count, two readers with different rules: the story-list badge store always (it
+   * mirrors sync state, it does not deliver anything), and the digest center only when the work
+   * is favourited — an unfavourited observation clears whatever an earlier one tracked.
    */
   const recordPending = useCallback(
-    (serverId: string, storyId: string, title: string, pending: number) => {
-      center.trackUnfocusedStory(serverId, storyId, title, pending);
+    (serverId: string, storyId: string, title: string, pending: number, notify = true) => {
+      center.trackUnfocusedStory(serverId, storyId, title, notify ? pending : 0);
       useStoryPendingStore.getState().setPending(storyId, pending);
     },
     [center],
@@ -191,15 +267,18 @@ export function useNotifications(): void {
         .select({
           title: stories.title,
           serverId: stories.serverId,
+          userId: stories.userId,
           cursor: stories.lastServerSyncedLog,
         })
         .from(stories)
         .where(eq(stories.id, storyId))
         .get();
       if (!row?.serverId || row.serverId !== serverId) return;
-      recordPending(serverId, storyId, row.title, pendingStoryUpdates(version, row.cursor));
+      const pending = pendingStoryUpdates(version, row.cursor);
+      const worthy = pending > 0 && (await workNotifyWorthy(serverId, storyId, row.userId));
+      recordPending(serverId, storyId, row.title, pending, worthy);
     },
-    [db, recordPending],
+    [db, recordPending, workNotifyWorthy],
   );
 
   /** Reads one server's previews (its stories' versions) into the tracker; returns pending titles. */
@@ -248,10 +327,27 @@ export function useNotifications(): void {
     };
   }, [adapter, db, observeServerPreviews, t]);
 
+  // The favourites gate reads the local set, so each signed-in server's account set is brought
+  // here at the root — favourites made on another device must count before the feed is opened.
+  // The reconcile itself is a no-op for sources without a session.
+  useEffect(() => {
+    void (async () => {
+      const serverRows = await createServerService(db)
+        .getAllServers()
+        .catch(
+          () => [] as Awaited<ReturnType<ReturnType<typeof createServerService>['getAllServers']>>,
+        );
+      for (const server of serverRows) {
+        await reconcileTimelineFavorites({ kind: 'server', server });
+      }
+    })();
+  }, [db]);
+
   // The title badge follows the unseen stores (gated by the category toggles).
   useEffect(() => {
     void useUnseenNewsStore.getState().hydrate();
     void useUnseenTimelineStore.getState().hydrate();
+    void useTimelineFavoritesStore.getState().hydrate();
     void useUnseenMessagesStore.getState().hydrate();
     const update = () => {
       const news = useUnseenNewsStore.getState();
@@ -312,17 +408,22 @@ export function useNotifications(): void {
       // This device just applied the story's remote changes: its list badge has nothing pending.
       useStoryPendingStore.getState().setPending(change.storyId, 0);
       void (async () => {
-        let serverId = storyServerCache.current.get(change.storyId);
-        if (serverId === undefined) {
+        let info = storyInfoCache.current.get(change.storyId);
+        if (!info) {
           const row = await db
-            .select({ serverId: stories.serverId })
+            .select({ serverId: stories.serverId, userId: stories.userId })
             .from(stories)
             .where(eq(stories.id, change.storyId))
             .get();
-          serverId = row?.serverId ?? null;
-          storyServerCache.current.set(change.storyId, serverId);
+          info = { serverId: row?.serverId ?? null, ownerUserId: row?.userId ?? null };
+          storyInfoCache.current.set(change.storyId, info);
         }
-        if (serverId) center.accumulateStory(serverId, change.storyId);
+        if (
+          info.serverId &&
+          (await workNotifyWorthy(info.serverId, change.storyId, info.ownerUserId))
+        ) {
+          center.accumulateStory(info.serverId, change.storyId);
+        }
       })();
     };
     const onInvitationsChanged = () => {
@@ -407,7 +508,16 @@ export function useNotifications(): void {
       for (const timer of previewTimersMap.values()) clearTimeout(timer);
       previewTimersMap.clear();
     };
-  }, [adapter, center, db, observeServerPreviews, observeStoryVersion, serverNameOf, t]);
+  }, [
+    adapter,
+    center,
+    db,
+    observeServerPreviews,
+    observeStoryVersion,
+    serverNameOf,
+    t,
+    workNotifyWorthy,
+  ]);
 
   const flush = useCallback(async () => {
     if (!adapter.isOccluded()) {
@@ -434,9 +544,17 @@ export function useNotifications(): void {
     if (settings.timeline) {
       const store = useUnseenTimelineStore.getState();
       await store.hydrate();
+      await useTimelineFavoritesStore.getState().hydrate();
       const threshold =
         [store.seenAt, center.getAnnouncedAt('timeline')].filter(Boolean).sort().at(-1) ?? null;
-      const result = await probeKindCounts(db, 'timeline', threshold, store.baselined, nameOf);
+      const result = await probeKindCounts(
+        db,
+        'timeline',
+        threshold,
+        store.baselined,
+        nameOf,
+        useTimelineFavoritesStore.getState().byOrigin,
+      );
       void store.observe(result.newestAt);
       if (result.lines.length > 0) center.noteAnnounced('timeline', result.newestAt);
       probed.push(...result.lines);
@@ -455,6 +573,7 @@ export function useNotifications(): void {
         .select({
           title: stories.title,
           serverId: stories.serverId,
+          userId: stories.userId,
           cursor: stories.lastServerSyncedLog,
         })
         .from(stories)
@@ -464,12 +583,11 @@ export function useNotifications(): void {
         recordPending(tracked.serverId, tracked.storyId, tracked.title, 0);
         continue;
       }
-      recordPending(
-        tracked.serverId,
-        tracked.storyId,
-        row.title,
-        pendingStoryUpdates(version, row.cursor),
-      );
+      const pending = pendingStoryUpdates(version, row.cursor);
+      // Re-asked at flush: un-favouriting inside the window drops the line like a settings change.
+      const worthy =
+        pending > 0 && (await workNotifyWorthy(tracked.serverId, tracked.storyId, row.userId));
+      recordPending(tracked.serverId, tracked.storyId, row.title, pending, worthy);
     }
     const lines = center.takeLines(probed);
     if (lines.length === 0 || !adapter.isOccluded()) return;
@@ -481,7 +599,7 @@ export function useNotifications(): void {
       adapter.notify({ title: digestNotificationTitle(lines, t), body }),
       'notification digest',
     );
-  }, [adapter, center, db, recordPending, serverNameOf, t]);
+  }, [adapter, center, db, recordPending, serverNameOf, t, workNotifyWorthy]);
 
   // The digest window is a setting; changing it re-arms the timer from now.
   useEffect(() => {

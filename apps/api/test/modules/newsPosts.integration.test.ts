@@ -1268,7 +1268,9 @@ describe('timeline favorites and filters', () => {
 
     const list = await request('GET', '/public/timeline-favorites', { token: bia.token });
     expect(list.status).toBe(200);
-    expect(list.data.authors).toEqual([{ username: 'ana', tag: expect.any(String) }]);
+    expect(list.data.authors).toEqual([
+      { username: 'ana', tag: expect.any(String), userId: expect.any(String) },
+    ]);
     expect(list.data.stories).toEqual([{ storyId, title: expect.any(String) }]);
 
     // Another account's list is its own.

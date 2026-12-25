@@ -4,7 +4,7 @@ import {
   KERES_OFFICIAL_CLIENT_URL,
   KERES_OFFICIAL_URL,
 } from '@/site/content/links';
-import { isOfficialSite, siteText } from '@/site/variant';
+import { isOfficialSite, siteText } from '@/site/official';
 
 /**
  * Elsewhere this presents keres.me as the official server. On keres.me itself it presents the page's own

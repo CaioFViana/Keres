@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { SiteApp } from '@/site/App';
 import { FEATURE_GROUPS, PLATFORMS } from '@/site/content/catalog';
-import { GITHUB_RELEASES_URL, GITHUB_REPO_URL, WEB_CLIENT_URL } from '@/site/content/links';
+import { GITHUB_RELEASES_URL, GITHUB_REPO_URL, HOSTED_CLIENT_URL } from '@/site/content/links';
 import i18n, { SITE_LANGUAGE_KEY } from '@/site/i18n';
 import siteEn from '@/site/i18n/locales/site.en.json';
 import sitePt from '@/site/i18n/locales/site.pt.json';
@@ -18,17 +18,14 @@ afterEach(async () => {
 });
 
 describe('landing page', () => {
-  it('offers the serverless client right in the hero, at the client/ folder beside the page', async () => {
+  it('offers this server client right in the hero, at /client of the same origin', async () => {
     const { container, unmount } = await render(<SiteApp />);
 
     const link = container.querySelector<HTMLAnchorElement>('[data-testid="try-web-client"]')!;
-    expect(link.querySelector('h3')?.textContent).toBe(siteEn.hero.ctaTry);
-    expect(link.getAttribute('href')).toBe(WEB_CLIENT_URL);
-    // Under the site's own base path, so it follows the repository name the workflow injects.
-    expect(WEB_CLIENT_URL).toBe(`${import.meta.env.BASE_URL}client/`);
-    expect(WEB_CLIENT_URL.endsWith('/client/')).toBe(true);
-    // What it is, and what it is not: no server, nothing leaves the device.
-    expect(container.textContent).toContain(siteEn.hero.tryNote);
+    expect(link.querySelector('h3')?.textContent).toBe(siteEn.hero.landingCtaTry);
+    expect(link.getAttribute('href')).toBe(HOSTED_CLIENT_URL);
+    expect(HOSTED_CLIENT_URL).toBe('/client/');
+    expect(container.textContent).toContain(siteEn.hero.landingTryNote);
 
     await unmount();
   });
@@ -38,9 +35,9 @@ describe('landing page', () => {
     const { container, unmount } = await render(<SiteApp />);
 
     expect(container.querySelector('[data-testid="try-web-client"] h3')!.textContent).toBe(
-      sitePt.hero.ctaTry,
+      sitePt.hero.landingCtaTry,
     );
-    expect(container.textContent).toContain(sitePt.hero.tryNote);
+    expect(container.textContent).toContain(sitePt.hero.landingTryNote);
 
     await unmount();
   });
@@ -137,26 +134,25 @@ describe('landing page', () => {
     vi.unstubAllGlobals();
   });
 
-  it('carries no server-backed sections in the Pages build', async () => {
+  it('carries the server-backed sections and links them from the nav', async () => {
     const { container, unmount } = await render(<SiteApp />);
 
-    expect(container.querySelector('#tiers')).toBeNull();
-    expect(container.querySelector('#contact')).toBeNull();
-    expect(container.querySelector('#official')).toBeNull();
+    expect(container.querySelector('#tiers')).not.toBeNull();
+    expect(container.querySelector('#contact')).not.toBeNull();
+    expect(container.querySelector('#official')).not.toBeNull();
     const navHrefs = [...container.querySelectorAll('#site-nav-links a')].map((anchor) =>
       anchor.getAttribute('href'),
     );
-    expect(navHrefs).not.toContain('#tiers');
-    expect(navHrefs).not.toContain('#contact');
+    expect(navHrefs).toContain('#tiers');
+    expect(navHrefs).toContain('#contact');
 
     await unmount();
   });
 
-  it('keeps the how-it-is-built section and the project-page answers', async () => {
+  it('points the showcase answer at this server and has no how-it-is-built section', async () => {
     const { container, unmount } = await render(<SiteApp />);
 
-    const stack = container.querySelector('#stack');
-    expect(stack?.textContent).toContain(siteEn.stack.title);
+    expect(container.querySelector('#stack')).toBeNull();
 
     const answerOf = (question: string): string | null => {
       const row = [...container.querySelectorAll('#faq details.faq-item')].find(
@@ -164,7 +160,7 @@ describe('landing page', () => {
       );
       return row?.querySelector('p')?.textContent ?? null;
     };
-    expect(answerOf(siteEn.faq.items.showcase.q)).toBe(siteEn.faq.items.showcase.a);
+    expect(answerOf(siteEn.faq.items.showcase.q)).toBe(siteEn.faq.items.showcase.aLanding);
     expect(answerOf(siteEn.faq.items.editor.q)).toContain('export');
 
     await unmount();

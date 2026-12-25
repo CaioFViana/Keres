@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LandingApiError, sendContactMessage } from '@/site/api/landing';
-import { siteText } from '@/site/variant';
+import { siteText } from '@/site/official';
 
 const BODY_LIMIT = 5000;
 

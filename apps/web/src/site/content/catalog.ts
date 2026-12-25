@@ -3,9 +3,7 @@
  * come from here, so the page and the tests assert the same list.
  */
 
-export const NAV_SECTIONS = ['product', 'universe', 'platforms', 'download'] as const;
-
-/** The landing build additionally links its server-backed sections. */
+/** The nav sections, server-backed ones (tiers, contact) included. */
 export const LANDING_NAV_SECTIONS = [
   'product',
   'universe',

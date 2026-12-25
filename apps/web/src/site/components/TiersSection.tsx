@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchLandingTiers, type LandingTier, type LandingTiersResponse } from '@/site/api/landing';
 import { formatBytes, formatPrice, yearlyDiscountPercent } from '@/site/content/pricing';
-import { siteText } from '@/site/variant';
+import { siteText } from '@/site/official';
 
 type TiersState =
   | { status: 'loading' }

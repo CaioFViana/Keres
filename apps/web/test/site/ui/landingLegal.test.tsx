@@ -46,13 +46,12 @@ function serveLegal(): void {
 }
 
 /**
- * The landing build opened at an address: the variant flag is read at module load, so the app is re-imported fresh
- * after stubbing it, and the address bar is set the way a visit would.
+ * The landing opened at an address: the app is re-imported fresh and the address bar is
+ * set the way a visit would.
  */
 async function renderAt(path: string) {
   window.history.replaceState(null, '', path);
   vi.resetModules();
-  vi.stubEnv('VITE_SITE_VARIANT', 'landing');
   const { SiteApp } = await import('@/site/App');
   const { render } = await import('@test/site/helpers/react');
   const view = await render(<SiteApp />);
@@ -285,19 +284,6 @@ describe('the legal entry of the menu', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
     expect(container.querySelector('.nav-menu-list')).toBeNull();
-
-    await unmount();
-  });
-
-  it('is not in the project site, which has no legal documents', async () => {
-    window.history.replaceState(null, '', '/');
-    vi.resetModules();
-    vi.stubEnv('VITE_SITE_VARIANT', 'pages');
-    const { SiteApp } = await import('@/site/App');
-    const { render } = await import('@test/site/helpers/react');
-    const { container, unmount } = await render(<SiteApp />);
-
-    expect(container.querySelector('.nav-menu')).toBeNull();
 
     await unmount();
   });

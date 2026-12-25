@@ -52,13 +52,10 @@ function serveNews(): void {
   });
 }
 
-/** The landing build opened at an address, the way the legal test does it. */
-async function renderAt(path: string, variant = 'landing') {
+/** The landing opened at an address, the way the legal test does it. */
+async function renderAt(path: string) {
   window.history.replaceState(null, '', path);
   vi.resetModules();
-  if (variant) {
-    vi.stubEnv('VITE_SITE_VARIANT', variant);
-  }
   const { SiteApp } = await import('@/site/App');
   const { render } = await import('@test/site/helpers/react');
   const view = await render(<SiteApp />);
@@ -324,18 +321,6 @@ describe('the landing blog', () => {
     await flush();
 
     expect(container.querySelector('.news-body')?.textContent).toContain('Second paragraph.');
-    await unmount();
-  });
-
-  it('has no blog on the project site build', async () => {
-    const { container, unmount } = await renderAt('/news', '');
-    await flush();
-
-    expect(container.querySelector('[data-testid="nav-news"]')).toBeNull();
-    expect(container.querySelector('.news-card')).toBeNull();
-    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/public/news'))).toBe(
-      false,
-    );
     await unmount();
   });
 });

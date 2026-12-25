@@ -9,19 +9,18 @@ import { HomePage } from './pages/HomePage';
 import { NewsDetailPage } from './pages/NewsDetailPage';
 import { NewsPage } from './pages/NewsPage';
 import { SiteThemeProvider } from './theme/SiteThemeProvider';
-import { isLandingBuild, siteText } from './variant';
+import { siteText } from './official';
 
 export function SiteApp() {
   const { t, i18n } = useTranslation();
-  // The legal documents have pages of their own, on the landing only: the project site presents no server's policy.
-  const legal = isLandingBuild ? legalPageOfPath(window.location.pathname) : null;
-  // The blog has a page of its own, on the landing only too: its posts are this server's, and the
-  // project site has no server behind it to ask for them.
-  const news = isLandingBuild ? newsRouteOfPath(window.location.pathname) : null;
+  // The legal documents have pages of their own.
+  const legal = legalPageOfPath(window.location.pathname);
+  // The blog has a page of its own too: its posts are this server's.
+  const news = newsRouteOfPath(window.location.pathname);
 
   // The old addresses, `/#privacy` and `/#terms` (the Play listing's among them), go to the page of their document.
   useEffect(() => {
-    if (!isLandingBuild || legal !== null) return;
+    if (legal !== null) return;
     const page = legalPageOfHash(window.location.hash);
     if (page !== null) window.location.replace(legalPath(page));
   }, [legal]);

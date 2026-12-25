@@ -37,15 +37,10 @@ function emitAsIndexHtml(): Plugin {
  * under `/_showcase/`: mounting the static files directly at `/` would shadow the API
  * routes (see apps/api/src/web/webRoutes.ts).
  *
- * `VITE_SITE_VARIANT` is a `define`, not a shell env var, so the build needs no shell
- * features (`VAR=value vite build` does not work in PowerShell/cmd).
  */
 export const landingConfig = defineConfig(({ command }) => ({
   resolve: { alias: adminAliases },
   plugins: [react(), emitAsIndexHtml(), keresFavicon(), keresLogo()],
-  define: {
-    'import.meta.env.VITE_SITE_VARIANT': JSON.stringify('landing'),
-  },
   base: command === 'build' ? '/_landing/' : '/',
   // The landing's own screenshots; keeping them out of the default public dir keeps them
   // out of the panel and showcase bundles.

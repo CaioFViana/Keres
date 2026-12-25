@@ -22,7 +22,6 @@ async function flush(): Promise<void> {
 
 async function renderLanding() {
   vi.resetModules();
-  vi.stubEnv('VITE_SITE_VARIANT', 'landing');
   const { SiteApp } = await import('@/site/App');
   const { render } = await import('@test/site/helpers/react');
   const view = await render(<SiteApp />);

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import keresLogoUrl from 'virtual:keres-logo';
-import { LANDING_NAV_SECTIONS, NAV_SECTIONS } from '@/site/content/catalog';
+import { LANDING_NAV_SECTIONS } from '@/site/content/catalog';
 import { LEGAL_PAGES, legalPath } from '@/site/content/legalPages';
 import { GITHUB_README_URL, GITHUB_REPO_URL, HOSTED_SHOWCASE_URL } from '@/site/content/links';
 import { useShowcaseAvailable } from './ShowcaseAvailability';
-import { isLandingBuild } from '@/site/variant';
 import {
   LANGUAGE_LABELS,
   SITE_LANGUAGE_KEY,
@@ -185,7 +184,7 @@ export function Layout({ children, home = true }: { children: ReactNode; home?: 
               {t('nav.menu')}
             </button>
             <div id="site-nav-links" className={menuOpen ? 'nav-links is-open' : 'nav-links'}>
-              {(isLandingBuild ? LANDING_NAV_SECTIONS : NAV_SECTIONS).map((section) => (
+              {LANDING_NAV_SECTIONS.map((section) => (
                 <a
                   key={section}
                   href={`${home ? '' : '/'}#${section}`}
@@ -194,12 +193,10 @@ export function Layout({ children, home = true }: { children: ReactNode; home?: 
                   {t(`nav.${section}`)}
                 </a>
               ))}
-              {isLandingBuild && (
-                <a href="/news" data-testid="nav-news" onClick={() => setMenuOpen(false)}>
-                  {t('nav.news')}
-                </a>
-              )}
-              {isLandingBuild && <LegalMenu onNavigate={() => setMenuOpen(false)} />}
+              <a href="/news" data-testid="nav-news" onClick={() => setMenuOpen(false)}>
+                {t('nav.news')}
+              </a>
+              <LegalMenu onNavigate={() => setMenuOpen(false)} />
               {showcaseAvailable && (
                 <a href={HOSTED_SHOWCASE_URL} data-testid="nav-showcase">
                   {t('nav.showcase')}
@@ -232,22 +229,16 @@ export function Layout({ children, home = true }: { children: ReactNode; home?: 
             <a href={GITHUB_README_URL} rel="noreferrer" target="_blank">
               {t('footer.docs')}
             </a>
-            {/* The legal page exists only on the landing: the project site presents
-                no server's policy as its own. */}
-            {isLandingBuild && (
+            {showcaseAvailable && (
               <>
-                {showcaseAvailable && (
-                  <>
-                    <span aria-hidden="true"> · </span>
-                    <a href={HOSTED_SHOWCASE_URL}>{t('footer.showcase')}</a>
-                  </>
-                )}
                 <span aria-hidden="true"> · </span>
-                <a href={legalPath('terms')}>{t('footer.terms')}</a>
-                <span aria-hidden="true"> · </span>
-                <a href={legalPath('privacy')}>{t('footer.privacy')}</a>
+                <a href={HOSTED_SHOWCASE_URL}>{t('footer.showcase')}</a>
               </>
             )}
+            <span aria-hidden="true"> · </span>
+            <a href={legalPath('terms')}>{t('footer.terms')}</a>
+            <span aria-hidden="true"> · </span>
+            <a href={legalPath('privacy')}>{t('footer.privacy')}</a>
           </p>
         </div>
       </footer>

@@ -22,13 +22,11 @@ async function submitForm(form: HTMLFormElement): Promise<void> {
 }
 
 /**
- * The landing build with a stubbed server: the variant flag is read at module load, so the
- * app is re-imported fresh after stubbing it. Kept in this file (fresh module registry per
- * test file) so the Pages tests keep the default variant.
+ * The landing with a stubbed server: the app is re-imported fresh per render so the
+ * availability fetch inside the provider runs again for each scenario.
  */
 async function renderLanding() {
   vi.resetModules();
-  vi.stubEnv('VITE_SITE_VARIANT', 'landing');
   const { SiteApp } = await import('@/site/App');
   const { render } = await import('@test/site/helpers/react');
   const view = await render(<SiteApp />);
@@ -170,20 +168,6 @@ describe('landing build', () => {
       await flush();
       expect(showcaseLinks(failed.container)).toHaveLength(0);
       await failed.unmount();
-    });
-
-    it('is never asked about on the project site, which has no server', async () => {
-      vi.resetModules();
-      vi.stubEnv('VITE_SITE_VARIANT', 'pages');
-      const { SiteApp } = await import('@/site/App');
-      const { render } = await import('@test/site/helpers/react');
-      const { container, unmount } = await render(<SiteApp />);
-      await flush();
-
-      expect(fetchMock).not.toHaveBeenCalledWith('/api/public/config', expect.anything());
-      expect(showcaseLinks(container)).toHaveLength(0);
-
-      await unmount();
     });
   });
 

@@ -12,9 +12,8 @@ import {
   GITHUB_REPO_URL,
   HOSTED_CLIENT_URL,
   HOSTED_SHOWCASE_URL,
-  WEB_CLIENT_URL,
 } from '@/site/content/links';
-import { isLandingBuild, siteText } from '@/site/variant';
+import { siteText } from '@/site/official';
 import keresLogoUrl from 'virtual:keres-logo';
 
 const DOWNLOAD_HREFS: Record<(typeof DOWNLOADS)[number], string> = {
@@ -32,7 +31,7 @@ const DOWNLOAD_HREFS: Record<(typeof DOWNLOADS)[number], string> = {
 export function HomePage() {
   const { t } = useTranslation();
   const showcaseAvailable = useShowcaseAvailable();
-  const clientUrl = isLandingBuild ? HOSTED_CLIENT_URL : WEB_CLIENT_URL;
+  const clientUrl = HOSTED_CLIENT_URL;
   const choices = showcaseAvailable ? 3 : 2;
 
   return (
@@ -69,8 +68,8 @@ export function HomePage() {
           <span className="card-number" aria-hidden="true">
             01
           </span>
-          <h3 data-thread-title>{isLandingBuild ? t('hero.landingCtaTry') : t('hero.ctaTry')}</h3>
-          <p>{isLandingBuild ? siteText(t, 'hero.landingTryNote') : t('hero.tryNote')}</p>
+          <h3 data-thread-title>{t('hero.landingCtaTry')}</h3>
+          <p>{siteText(t, 'hero.landingTryNote')}</p>
         </a>
         {showcaseAvailable && (
           <a
@@ -95,7 +94,7 @@ export function HomePage() {
         </a>
       </ThreadFork>
 
-      {isLandingBuild && <OfficialSection />}
+      <OfficialSection />
 
       <section className="band" id="product">
         <div className="section-inner">
@@ -172,7 +171,7 @@ export function HomePage() {
         ))}
       </ThreadFork>
 
-      {isLandingBuild && <TiersSection />}
+      <TiersSection />
 
       <section className="band" id="download">
         <div className="section-inner">
@@ -205,35 +204,6 @@ export function HomePage() {
         </p>
       </div>
 
-      {/* Developer internals: only the GitHub Pages project site names the monorepo pieces. */}
-      {!isLandingBuild && (
-        <section className="band" id="stack">
-          <div className="section-inner">
-            <header className="section-head">
-              <h2 data-thread-knot>{t('stack.title')}</h2>
-              <p>{t('stack.lead')}</p>
-            </header>
-            <ul className="stack-list">
-              <li>
-                <strong>apps/client.</strong> {t('stack.client')}
-              </li>
-              <li>
-                <strong>apps/desktop.</strong> {t('stack.desktop')}
-              </li>
-              <li>
-                <strong>apps/api.</strong> {t('stack.api')}
-              </li>
-              <li>
-                <strong>apps/web.</strong> {t('stack.admin')}
-              </li>
-              <li>
-                <strong>packages/shared.</strong> {t('stack.shared')}
-              </li>
-            </ul>
-          </div>
-        </section>
-      )}
-
       <section className="band" id="faq">
         <div className="section-inner">
           <header className="section-head">
@@ -246,7 +216,7 @@ export function HomePage() {
                 {/* The landing page is served by a Keres Server, so its showcase answer
                     points at this server's own /showcase instead of someone else's. */}
                 <p>
-                  {item === 'showcase' && isLandingBuild
+                  {item === 'showcase'
                     ? siteText(t, 'faq.items.showcase.aLanding')
                     : t(`faq.items.${item}.a`)}
                 </p>
@@ -256,7 +226,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {isLandingBuild && <ContactSection />}
+      <ContactSection />
 
       <section className="band end" id="end">
         <div className="section-inner">
@@ -264,7 +234,7 @@ export function HomePage() {
           <p className="end-lead">{t('end.lead')}</p>
           <div className="hero-actions">
             <a className="button button-primary" href={clientUrl}>
-              {isLandingBuild ? t('hero.landingCtaTry') : t('hero.ctaTry')}
+              {t('hero.landingCtaTry')}
             </a>
             {showcaseAvailable && (
               <a className="button button-ghost" href={HOSTED_SHOWCASE_URL}>

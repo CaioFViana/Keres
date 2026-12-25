@@ -7,12 +7,11 @@ import sitePt from '@/site/i18n/locales/site.pt.json';
 const fetchMock = vi.fn();
 
 /**
- * The landing build opened on keres.me (the environment's URL, above): the variant and the host are read
- * at module load, so the app is re-imported fresh after stubbing the variant.
+ * The landing opened on keres.me (the environment's URL, above): the host is read at
+ * module load, so the app is re-imported fresh per render.
  */
-async function renderOfficial(variant: 'landing' | 'pages' = 'landing') {
+async function renderOfficial() {
   vi.resetModules();
-  vi.stubEnv('VITE_SITE_VARIANT', variant);
   const { SiteApp } = await import('@/site/App');
   const { render } = await import('@test/site/helpers/react');
   const view = await render(<SiteApp />);
@@ -40,8 +39,7 @@ afterEach(() => {
 describe('landing build served from keres.me', () => {
   it('is the official site, and speaks of Keres where other landings say "this server"', async () => {
     vi.resetModules();
-    vi.stubEnv('VITE_SITE_VARIANT', 'landing');
-    expect((await import('@/site/variant')).isOfficialSite).toBe(true);
+    expect((await import('@/site/official')).isOfficialSite).toBe(true);
 
     const { container, unmount } = await renderOfficial();
     const text = container.textContent ?? '';
@@ -82,15 +80,6 @@ describe('landing build served from keres.me', () => {
     await unmount();
   });
 
-  it('is not official when the build is the Pages site, whatever its address', async () => {
-    vi.resetModules();
-    vi.stubEnv('VITE_SITE_VARIANT', 'pages');
-    const variant = await import('@/site/variant');
-
-    expect(variant.isOfficialSite).toBe(false);
-    expect(variant.SITE_TEXT_CONTEXT).toBeUndefined();
-  });
-
   it('has the official wording in Portuguese as well', () => {
     expect(sitePt.official.title_official).toBeTruthy();
     expect(sitePt.hero.landingTryNote_official).toBeTruthy();
@@ -100,7 +89,7 @@ describe('landing build served from keres.me', () => {
 describe('which hosts are official', () => {
   it('takes keres.me, with or without www, and nothing that only resembles it', async () => {
     vi.resetModules();
-    const { isOfficialHost } = await import('@/site/variant');
+    const { isOfficialHost } = await import('@/site/official');
 
     expect(isOfficialHost('keres.me')).toBe(true);
     expect(isOfficialHost('www.keres.me')).toBe(true);

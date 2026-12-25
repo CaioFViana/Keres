@@ -16,7 +16,7 @@ const LAYERS = [
   'theme',
   'i18n',
   'content',
-  'variant',
+  'official',
   'api',
   'components',
   'pages',

@@ -45,6 +45,21 @@ describe('GET /api/kerescheck', () => {
     expect(response.status).toBe(404);
   });
 
+  it('marks the hosted client entry and the admin panel noindex, never the showcase', async () => {
+    const app = await createApp();
+
+    const client = await app.handle(new Request('http://localhost/client/'));
+    expect(client.status).toBe(200);
+    expect(client.headers.get('x-robots-tag')).toContain('noindex');
+
+    const admin = await app.handle(new Request('http://localhost/admin'));
+    expect(admin.status).toBe(200);
+    expect(admin.headers.get('x-robots-tag')).toContain('noindex');
+
+    const showcase = await app.handle(new Request('http://localhost/showcase'));
+    expect(showcase.headers.get('x-robots-tag')).toBeNull();
+  });
+
   it('returns a controlled response before accessing the database for protected routes', async () => {
     const app = await createApp();
 

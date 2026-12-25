@@ -19,6 +19,7 @@ import { sendStaticDelivery } from '@/services/static-delivery/staticDelivery';
 import {
   applyAdminUiSecurityHeaders,
   applyClientAppIsolationHeaders,
+  applyRobotsNoindexHeader,
 } from '@/services/static-delivery/uiSecurityHeaders';
 import { buildRobotsTxt } from '@/services/showcase/robotsTxt';
 import { sitemapService } from '@/services/showcase/SitemapService';
@@ -129,6 +130,11 @@ async function serveHostedClient(
     },
   });
   applyClientAppIsolationHeaders(set);
+  // Only the entry page is marked: assets carry no indexable content, and the panel gets
+  // the same header from the after-handle hook below (docs/structure/seo.md, decision 4).
+  if (resolved.html) {
+    applyRobotsNoindexHeader(set);
+  }
   return sendStaticDelivery(set, delivery);
 }
 
@@ -369,6 +375,9 @@ export function webPageRoutes(surfaces: WebSurfaces) {
           pathname.startsWith('/_landing')
         ) {
           applyAdminUiSecurityHeaders(set);
+        }
+        if (pathname.startsWith('/admin')) {
+          applyRobotsNoindexHeader(set);
         }
       })
       // No compatibility shim: before the panel fallback could return its HTML, the old

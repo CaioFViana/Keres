@@ -16,7 +16,7 @@ import { StoryCard } from '@/showcase/components/StoryCard';
 import { usePostList } from '@/showcase/hooks/usePostList';
 import { useTimelineFavorites } from '@/showcase/hooks/useTimelineFavorites';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadFork, ThreadPage } from '@/thread/ThreadPage';
 import { storyCountLabel } from '@/showcase/format';
 import { paletteVars } from '@/showcase/theme/paletteVars';
 import { useShowcaseTheme } from '@/showcase/theme/ShowcaseThemeProvider';

@@ -8,7 +8,7 @@ import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { AuthorCard } from '@/showcase/components/AuthorCard';
 import { SearchInput } from '@/showcase/components/SearchInput';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 
 /** How many authors a page of the directory holds; "show more" asks for another one on top. */
 const AUTHOR_PAGE_SIZE = 48;

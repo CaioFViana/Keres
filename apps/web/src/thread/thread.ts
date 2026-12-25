@@ -1,8 +1,8 @@
 /**
  * The thread: one line that runs through a page like the map of a branching story.
  *
- * This file is the same in the landing (`src/site`) and the showcase (`src/showcase`) - the two builds
- * share no code, so the copy is kept identical by a test. It reads markers the page carries and draws one SVG under the content:
+ * One copy, shared by the showcase and landing builds - each page provides its own tokens and, on a
+ * tinted page, its palette. It reads markers the page carries and draws one SVG under the content:
  *
  *   [data-thread-origin]   where the thread starts; `data-ox` / `data-oy` are fractions of the element's box
  *   [data-thread-knot]     a heading the thread passes through; `data-thread-tint` colours its node and

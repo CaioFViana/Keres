@@ -3,7 +3,7 @@ import { ContactSection } from '@/site/components/ContactSection';
 import { OfficialSection } from '@/site/components/OfficialSection';
 import { Showcase } from '@/site/components/Showcase';
 import { useShowcaseAvailable } from '@/site/components/ShowcaseAvailability';
-import { ThreadFork, ThreadPage } from '@/site/components/thread/ThreadPage';
+import { ThreadFork, ThreadPage } from '@/thread/ThreadPage';
 import { TiersSection } from '@/site/components/TiersSection';
 import { DOWNLOADS, FAQ_ITEMS, FEATURE_GROUPS, PILLARS, PLATFORMS } from '@/site/content/catalog';
 import {
@@ -26,7 +26,7 @@ const DOWNLOAD_HREFS: Record<(typeof DOWNLOADS)[number], string> = {
 /**
  * The landing page, as one thread: it leaves the hair of the Keres mark, passes through every heading and splits
  * wherever the page offers choices - how to start, the three pillars, the four fronts of the product, the platforms
- * and the ways to download - and it is cut at the end. See `components/thread`.
+ * and the ways to download - and it is cut at the end. See `src/thread`.
  */
 export function HomePage() {
   const { t } = useTranslation();

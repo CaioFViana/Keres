@@ -5,7 +5,7 @@ import { fetchPacks } from '@/showcase/api/showcaseApi';
 import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { PackCard } from '@/showcase/components/PackCard';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 
 export function PacksPage() {
   const { t } = useTranslation('showcase');

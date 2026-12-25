@@ -8,7 +8,7 @@ import {
   type LandingNewsDetail,
 } from '@/site/api/landing';
 import { NewsReactionCounts } from '@/site/components/NewsReactionCounts';
-import { ThreadPage } from '@/site/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 import { HOSTED_SHOWCASE_URL } from '@/site/content/links';
 import { NEWS_PATH } from '@/site/content/newsPages';
 

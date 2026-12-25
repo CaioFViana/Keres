@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import keresLogoUrl from 'virtual:keres-logo';
 import { fetchLegalDocument, type LegalDocument } from '@/site/api/landing';
-import { ThreadPage } from '@/site/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 import { LEGAL_PAGES, legalPath, type LegalPage as Kind } from '@/site/content/legalPages';
 
 type LegalState =

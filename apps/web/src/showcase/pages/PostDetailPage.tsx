@@ -12,7 +12,7 @@ import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PostImage } from '@/showcase/components/PostCard';
 import { ReactionBar } from '@/showcase/components/ReactionBar';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 import { authorPath, formatDate } from '@/showcase/format';
 
 /**

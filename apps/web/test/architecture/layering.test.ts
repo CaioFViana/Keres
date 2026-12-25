@@ -21,6 +21,8 @@ const LAYERS = [
   'hooks',
   'components',
   'pages',
+  // The thread drawn through showcase and landing pages alike: one shared copy, below both apps.
+  'thread',
   'showcase',
   // The landing site: a self-contained app (its own layers inside are verified by
   // test/site/architecture) sitting at the same height as the showcase.

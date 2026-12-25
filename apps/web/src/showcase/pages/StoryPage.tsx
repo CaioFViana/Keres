@@ -16,7 +16,7 @@ import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PasswordGate } from '@/showcase/components/PasswordGate';
 import { StoryCover } from '@/showcase/components/StoryCover';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadFork, ThreadPage } from '@/thread/ThreadPage';
 import { genreList } from '@keres/shared/utils/genreList';
 import { authorPath, formatBytes, formatDate } from '@/showcase/format';
 import { useTimelineFavorites } from '@/showcase/hooks/useTimelineFavorites';

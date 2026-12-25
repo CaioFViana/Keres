@@ -1,6 +1,6 @@
 /*
- * The thread's frame, its drawing and the forks it splits at (see thread.ts). The same file in the landing
- * (`src/site`) and the showcase (`src/showcase`). It reads the site's own tokens (--color-*, --radius-*) and, on a page that wears a palette, its tint
+ * The thread's frame, its drawing and the forks it splits at (see thread.ts). One copy shared by the
+ * showcase and landing builds; it reads the page's own tokens (--color-*, --radius-*) and, on a page that wears a palette, its tint
  * (--page-tint); nothing here chooses a colour.
  */
 .thread-page {

@@ -4,7 +4,7 @@ import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
 import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { PostCard } from '@/showcase/components/PostCard';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 import { usePostList } from '@/showcase/hooks/usePostList';
 
 /** The administrators' News: official posts of this server, newest first. */

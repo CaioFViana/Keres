@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadFork, ThreadPage } from '@/thread/ThreadPage';
 import { render } from '@test/helpers/react';
 
 /** jsdom lays nothing out: each marked element says where it would be, as `data-rect="x,y,width,height"`. */

@@ -18,7 +18,7 @@ import { Checkbox } from '@/components/Checkbox';
 import { PostCard } from '@/showcase/components/PostCard';
 import { SearchInput } from '@/showcase/components/SearchInput';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 import { usePostList } from '@/showcase/hooks/usePostList';
 import { useTimelineFavorites } from '@/showcase/hooks/useTimelineFavorites';
 import { NO_FILTERS } from '@/showcase/storyFilters';

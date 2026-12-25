@@ -1,7 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { isOfficialShowcaseHost } from '@/showcase/components/Layout';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 import { useDocumentTitle, useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
 
 /** What this site is and how to use what it offers: two parts on the thread, the second where it is cut. */

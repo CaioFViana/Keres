@@ -8,7 +8,7 @@ import {
   type LandingNewsPost,
 } from '@/site/api/landing';
 import { NewsReactionCounts } from '@/site/components/NewsReactionCounts';
-import { ThreadPage } from '@/site/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 import { newsPath } from '@/site/content/newsPages';
 
 const PAGE_SIZE = 12;

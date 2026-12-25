@@ -28,6 +28,13 @@ export const showcaseSettings = table('showcase_settings', {
    * reason: a home server's newsroom is for its household until the host opens it to visitors.
    */
   isNewsTimelineLoginRequired: boolean('is_news_timeline_login_required').notNull().default(true),
+  /**
+   * Whether search engines (and AI answer engines) may discover this server's public pages:
+   * robots.txt, the sitemap and the per-page head tags all derive from it. Off by default -
+   * a fresh install is deny-all until the host opts in; publishing to readers (the switches
+   * above) and being findable are separate consent.
+   */
+  isSearchEngineDiscoverable: boolean('is_search_engine_discoverable').notNull().default(false),
   /** Branding of the public site. Must stay in sync with the admin panel's defaults. */
   siteName: text('site_name').notNull().default('Keres'),
   /** Key into `themes` from `@keres/shared`; validated by `ShowcaseSettingsService`. */

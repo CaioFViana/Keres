@@ -13,6 +13,7 @@ export interface ShowcaseSettingsPatch {
   isLandingEnabled?: boolean;
   isFavoriteCountsPublic?: boolean;
   isNewsTimelineLoginRequired?: boolean;
+  isSearchEngineDiscoverable?: boolean;
   siteName?: string;
   sitePalette?: string;
 }
@@ -72,6 +73,11 @@ export class ShowcaseSettingsService {
     return (await this.getOrCreate()).isNewsTimelineLoginRequired;
   }
 
+  /** Whether search engines may discover this server's public pages. Off until the host opts in. */
+  async isSearchEngineDiscoverable(): Promise<boolean> {
+    return (await this.getOrCreate()).isSearchEngineDiscoverable;
+  }
+
   async update(patch: ShowcaseSettingsPatch) {
     const validated: ShowcaseSettingsPatch = {};
     if (patch.isShowcaseEnabled !== undefined) {
@@ -88,6 +94,9 @@ export class ShowcaseSettingsService {
     }
     if (patch.isNewsTimelineLoginRequired !== undefined) {
       validated.isNewsTimelineLoginRequired = patch.isNewsTimelineLoginRequired;
+    }
+    if (patch.isSearchEngineDiscoverable !== undefined) {
+      validated.isSearchEngineDiscoverable = patch.isSearchEngineDiscoverable;
     }
     if (patch.siteName !== undefined) {
       validated.siteName = validateSiteName(patch.siteName);

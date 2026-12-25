@@ -624,6 +624,13 @@
       "when": 1797944743111,
       "tag": "0088_spicy_captain_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798211830946,
+      "tag": "0089_fancy_stingray",
+      "breakpoints": true
     }
   ]
 }

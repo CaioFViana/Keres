@@ -652,6 +652,7 @@
     "enabled": "Vitrine ativada",
     "hostedClientEnabled": "Cliente hospedado ativado em /client",
     "landingEnabled": "Servir a landing page em /",
+    "searchEngineDiscoverable": "Permitir que mecanismos de busca descubram as páginas públicas (robots.txt e sitemap; desativado por padrão)",
     "favoriteCountsPublic": "Mostrar totais de favoritos a todas as pessoas (senão, só o dono vê o seu)",
     "newsTimelineLoginRequired": "Exigir login para ler News e Timeline",
     "loadFailed": "Não foi possível carregar.",

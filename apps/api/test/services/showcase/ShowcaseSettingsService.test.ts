@@ -34,6 +34,7 @@ const existingRow = () => ({
   isLandingEnabled: false,
   isFavoriteCountsPublic: false,
   isNewsTimelineLoginRequired: true,
+  isSearchEngineDiscoverable: false,
   siteName: 'Keres',
   sitePalette: 'default',
   logoContentType: null,
@@ -143,6 +144,19 @@ describe('ShowcaseSettingsService validation', () => {
       isFavoriteCountsPublic: true,
       isNewsTimelineLoginRequired: false,
     });
+  });
+
+  it('persists the search-engine discoverability toggle and reads it back', async () => {
+    const service = new ShowcaseSettingsService();
+    mocks.returning.mockResolvedValue([{ ...existingRow(), isSearchEngineDiscoverable: true }]);
+
+    await service.update({ isSearchEngineDiscoverable: true });
+
+    expect(captured.patch).toMatchObject({ isSearchEngineDiscoverable: true });
+    await expect(service.isSearchEngineDiscoverable()).resolves.toBe(false);
+
+    mocks.findFirst.mockResolvedValue({ ...existingRow(), isSearchEngineDiscoverable: true });
+    await expect(service.isSearchEngineDiscoverable()).resolves.toBe(true);
   });
 
   it('lets only the owner see a favourites total while the counts are private', async () => {

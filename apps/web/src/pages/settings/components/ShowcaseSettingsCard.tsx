@@ -26,6 +26,7 @@ export function ShowcaseSettingsCard() {
     isLandingEnabled: false,
     isFavoriteCountsPublic: false,
     isNewsTimelineLoginRequired: true,
+    isSearchEngineDiscoverable: false,
   });
   const [siteName, setSiteName] = useState('');
   const [sitePalette, setSitePalette] = useState('default');
@@ -46,6 +47,7 @@ export function ShowcaseSettingsCard() {
           isLandingEnabled: loaded.isLandingEnabled ?? false,
           isFavoriteCountsPublic: loaded.isFavoriteCountsPublic ?? false,
           isNewsTimelineLoginRequired: loaded.isNewsTimelineLoginRequired ?? true,
+          isSearchEngineDiscoverable: loaded.isSearchEngineDiscoverable ?? false,
         };
         setToggles(draft);
         const name = loaded.siteName ?? 'Keres';
@@ -147,6 +149,15 @@ export function ShowcaseSettingsCard() {
             onChange={(checked) => setToggles((prev) => ({ ...prev, isLandingEnabled: checked }))}
           >
             {t('showcaseSettings.landingEnabled')}
+          </Checkbox>
+          <Checkbox
+            checked={toggles.isSearchEngineDiscoverable}
+            disabled={saving}
+            onChange={(checked) =>
+              setToggles((prev) => ({ ...prev, isSearchEngineDiscoverable: checked }))
+            }
+          >
+            {t('showcaseSettings.searchEngineDiscoverable')}
           </Checkbox>
           <Checkbox
             checked={toggles.isFavoriteCountsPublic}

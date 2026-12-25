@@ -43,6 +43,7 @@ export const adminShowcaseRoutes = new Elysia()
           isLandingEnabled: t.Boolean(),
           isFavoriteCountsPublic: t.Boolean(),
           isNewsTimelineLoginRequired: t.Boolean(),
+          isSearchEngineDiscoverable: t.Boolean(),
           siteName: t.String(),
           sitePalette: t.String(),
         }),

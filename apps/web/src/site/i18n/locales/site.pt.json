@@ -206,8 +206,6 @@
     "eyebrow": "Planejamento de histórias",
     "title": "Organize universos, conecte narrativas e escreva em qualquer lugar.",
     "lead": "O Keres reúne personagens, locais, capítulos, cenas, escolhas, itens, regras de mundo, notas e mídias num único espaço. O aplicativo continua funcionando sem internet. Um servidor só entra se você quiser sincronizar, colaborar ou publicar.",
-    "ctaTry": "Experimente agora, offline",
-    "tryNote": "Roda no seu navegador, sem servidor nem conta: suas histórias ficam neste aparelho. Os recursos de servidor (sincronização, colaboração, publicação) não fazem parte desta versão.",
     "ctaShowcase": "Ver a vitrine",
     "landingCtaTry": "Abrir o cliente web",
     "landingTryNote": "Conectado a este servidor, com sincronização, colaboração e publicação.",
@@ -400,15 +398,7 @@
       "shrink": "Clique de novo para a imagem caber na tela."
     }
   },
-  "stack": {
-    "title": "Como é feito",
-    "lead": "As mesmas peças descritas na documentação do repositório.",
-    "client": "React Native + Expo, SQLite local, store Zustand e um motor de sincronização próprio.",
-    "desktop": "Electron empacota a build web do cliente para o aplicativo de desktop. A mesma build, na API, é o cliente em /client.",
-    "api": "Bun, Elysia, Drizzle. PostgreSQL no Docker; SQLite no Keres Server de casa. Serve o cliente web em /client, no mesmo origin.",
-    "admin": "Painel React servido pela API em /admin, para contas, planos e cadastro.",
-    "shared": "Entidades, contratos Zod e paletas compartilhados entre os apps."
-  },
+  "stack": {},
   "theme": {
     "system": "Tema: Sistema",
     "light": "Tema: Claro",

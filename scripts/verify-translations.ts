@@ -67,7 +67,7 @@ const adminSrcPath = path.join(repoRoot, 'apps', 'web', 'src');
 const adminLocalesPath = path.join(adminSrcPath, 'i18n', 'locales');
 const showcaseSrcPath = path.join(adminSrcPath, 'showcase');
 const adminLanguageSelectPath = path.join(adminSrcPath, 'i18n', 'LanguageSelect.tsx');
-const siteSrcPath = path.join(repoRoot, 'apps', 'site', 'src');
+const siteSrcPath = path.join(adminSrcPath, 'site');
 const siteLocalesPath = path.join(siteSrcPath, 'i18n', 'locales');
 // Everywhere a translation key can plausibly originate: the app itself, and the shared
 // package whose `entityFields.ts` feeds form-field labels into `t()` indirectly.
@@ -89,8 +89,9 @@ const AUDIT_TARGETS: LocaleAuditTarget[] = [
     localesPath: adminLocalesPath,
     localeFilePattern: /^admin\.(en|pt)\.json$/,
     scanRoots: [adminSrcPath],
-    // The showcase is a different bundle and a different namespace, even though it lives in the same Vite app.
-    excludedPaths: [showcaseSrcPath],
+    // The showcase and the landing (site) are different bundles and different namespaces, even
+    // though they live in the same Vite app.
+    excludedPaths: [showcaseSrcPath, siteSrcPath],
   },
   {
     name: 'showcase',

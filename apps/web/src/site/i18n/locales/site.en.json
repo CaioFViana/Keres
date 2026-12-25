@@ -206,8 +206,6 @@
     "eyebrow": "Story planning",
     "title": "Organize universes, connect narratives, and write anywhere.",
     "lead": "Keres brings characters, locations, chapters, scenes, choices, items, world rules, notes, and media into one workspace. The app keeps working without a network. A server only comes in when you want to sync, collaborate, or publish.",
-    "ctaTry": "Try it now, offline",
-    "tryNote": "Runs in your browser with no server and no account: your stories stay on this device. Server features (sync, collaboration, publishing) are not part of this version.",
     "ctaShowcase": "Browse the showcase",
     "landingCtaTry": "Open the web client",
     "landingTryNote": "Connected to this server, with sync, collaboration, and publishing.",
@@ -400,15 +398,7 @@
       "shrink": "Click again to fit the picture on screen."
     }
   },
-  "stack": {
-    "title": "How it is built",
-    "lead": "The same pieces described in the repository documentation.",
-    "client": "React Native + Expo, local SQLite, Zustand stores, and a custom sync engine.",
-    "desktop": "Electron wraps the client's web build for the desktop app. The same build, on the API, is the client at /client.",
-    "api": "Bun, Elysia, Drizzle. PostgreSQL in Docker; SQLite in the home Keres Server. Serves the web client at /client, on the same origin.",
-    "admin": "A React panel served by the API at /admin, for accounts, plans, and registration.",
-    "shared": "Entities, Zod contracts, and palettes shared across the apps."
-  },
+  "stack": {},
   "theme": {
     "system": "Theme: System",
     "light": "Theme: Light",

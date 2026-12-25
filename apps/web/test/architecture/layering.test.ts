@@ -22,6 +22,9 @@ const LAYERS = [
   'components',
   'pages',
   'showcase',
+  // The landing site: a self-contained app (its own layers inside are verified by
+  // test/site/architecture) sitting at the same height as the showcase.
+  'site',
   'App',
   'main',
 ] as const;

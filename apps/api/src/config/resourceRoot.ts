@@ -69,8 +69,7 @@ export function migrationsFolder(usingSqlite: boolean): string {
  * monorepo, relative to `apps/`; `buildScript` is the root script that produces it.
  *
  * Each is an export made for its own prefix (its base path is part of every URL in it), so none can
- * stand in for a `dist` made for another place: the client's is not the one Electron loads over `app://`,
- * the landing page's is not the one GitHub Pages publishes.
+ * stand in for a `dist` made for another place: the client's is not the one Electron loads over `app://`.
  */
 export const WEB_BUNDLES = {
   admin: { packaged: 'dist-admin', checkout: ['web', 'dist'], buildScript: 'web:build' },
@@ -81,8 +80,8 @@ export const WEB_BUNDLES = {
   },
   landing: {
     packaged: 'dist-landing',
-    checkout: ['site', 'dist-landing'],
-    buildScript: 'site:build:landing',
+    checkout: ['web', 'dist-landing'],
+    buildScript: 'web:build:landing',
   },
   client: {
     packaged: 'dist-client',

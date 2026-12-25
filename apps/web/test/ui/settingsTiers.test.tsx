@@ -357,6 +357,7 @@ describe('showcase settings card', () => {
       isLandingEnabled: false,
       isFavoriteCountsPublic: false,
       isNewsTimelineLoginRequired: true,
+      isSearchEngineDiscoverable: false,
       siteName: 'Keres',
       sitePalette: 'default',
     });

@@ -133,7 +133,7 @@ const PublicProfileForm = ({
     return () => {
       cancelled = true;
     };
-  }, [drizzleDb, serverId, t]);
+  }, [drizzleDb, serverId, setTheme, t]);
 
   useScreenHeader({
     target: 'parent',

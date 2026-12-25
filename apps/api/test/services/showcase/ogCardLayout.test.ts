@@ -42,6 +42,27 @@ describe('og card layout', () => {
     expect(visualSlot).toEqual({ x: 804, y: 156, width: 340, height: 340 });
   });
 
+  it('tags an official post card with a pill in the header', async () => {
+    const assets = await ogCardAssets();
+    const { svg } = buildCardSvg(
+      {
+        kind: 'post',
+        title: 'Maintenance window',
+        excerpt: 'We reboot on Sunday.',
+        authorLabel: '@admin',
+        dateLabel: '2026-12-20',
+        footer: null,
+        hasVisual: false,
+        official: true,
+      },
+      assets,
+      colors,
+      'Keres',
+    );
+
+    expect(svg).toContain(`rx="19" fill="${colors.primary}"`);
+  });
+
   it('gives an author card no visual slot (the avatar is drawn inside the SVG)', async () => {
     const assets = await ogCardAssets();
     const { svg, visualSlot } = buildCardSvg(

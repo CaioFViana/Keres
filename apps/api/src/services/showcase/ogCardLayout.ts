@@ -42,6 +42,8 @@ export type OgCardSpec =
       dateLabel: string;
       footer: string | null;
       hasVisual: boolean;
+      /** Admin-authored (News kind): the card carries an Official tag instead of the POST label. */
+      official: boolean;
     }
   | {
       kind: 'author';
@@ -159,20 +161,35 @@ function header(
   colors: ThemeColors,
   siteName: string,
   kind: OgCardSpec['kind'],
+  officialBadge: boolean,
 ): string {
   const logoSize = 56;
+  const badgeWidth = Math.ceil(textWidth(assets.medium, 'OFFICIAL', 24)) + 40;
+  const badgeX = OG_CARD_WIDTH - MARGIN - badgeWidth;
+  const kindMark = officialBadge
+    ? `<rect x="${badgeX}" y="52" width="${badgeWidth}" height="38" rx="19" fill="${colors.primary}"/>` +
+      textRun(
+        assets.medium,
+        'OFFICIAL',
+        badgeX + badgeWidth / 2,
+        80,
+        24,
+        colors.onPrimary,
+        'middle',
+      )
+    : textRun(
+        assets.regular,
+        KIND_LABELS[kind],
+        OG_CARD_WIDTH - MARGIN,
+        82,
+        24,
+        colors.textSecondary,
+        'end',
+      );
   return [
     `<image href="${assets.logoDataUri}" x="${MARGIN}" y="40" width="${logoSize}" height="${logoSize}"/>`,
     textRun(assets.medium, siteName, MARGIN + logoSize + 20, 84, 34, colors.text),
-    textRun(
-      assets.regular,
-      KIND_LABELS[kind],
-      OG_CARD_WIDTH - MARGIN,
-      82,
-      24,
-      colors.textSecondary,
-      'end',
-    ),
+    kindMark,
     `<rect x="${MARGIN}" y="${HEADER_BOTTOM}" width="${OG_CARD_WIDTH - 2 * MARGIN}" height="2" fill="${colors.border}"/>`,
   ].join('');
 }
@@ -437,7 +454,9 @@ export function buildCardSvg(
     `<rect width="${OG_CARD_WIDTH}" height="${OG_CARD_HEIGHT}" fill="${colors.background}"/>` +
     `<rect x="28" y="28" width="${OG_CARD_WIDTH - 56}" height="${OG_CARD_HEIGHT - 56}" rx="24" fill="${colors.card}"/>` +
     // The generic card composes logo and name in the body; a header there would repeat both.
-    (spec.kind === 'generic' ? '' : header(assets, colors, siteName, spec.kind)) +
+    (spec.kind === 'generic'
+      ? ''
+      : header(assets, colors, siteName, spec.kind, spec.kind === 'post' && spec.official)) +
     body +
     footer +
     '</svg>';

@@ -119,6 +119,7 @@ class OgCardService {
         dateLabel: dateLabel(detail.publishedAt),
         footer: reactionFooter,
         hasVisual: visualBytes !== null,
+        official: detail.kind === 'official',
       },
       visualBytes,
       versionSeed: `${detail.updatedAt}:${detail.cover?.hash ?? ''}`,

@@ -14,6 +14,8 @@ import { typography } from '@/src/theme/tokens';
 
 interface CollapsibleCardProps {
   title: string;
+  /** A small pill after the title, for a mark the name alone does not carry (e.g. DEFAULT). */
+  badge?: string;
   children: React.ReactNode;
   initialExpanded?: boolean;
 }
@@ -24,6 +26,7 @@ const DURATION = 300;
 
 const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
   title,
+  badge,
   children,
   initialExpanded = true,
 }) => {
@@ -95,7 +98,22 @@ const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
         onPress={toggleExpanded}
         style={[styles.header, animatedHeaderStyle]}
       >
-        <Text style={styles.titleText}>{title}</Text>
+        <View style={styles.titleLine}>
+          <Text style={styles.titleText}>{title}</Text>
+          {badge ? (
+            <View
+              style={[styles.badge, { backgroundColor: colors.primaryContainer }]}
+              testID="collapsible-card-badge"
+            >
+              <Text
+                style={[styles.badgeText, { color: colors.onPrimaryContainer }]}
+                accessibilityLabel={badge}
+              >
+                {badge}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={24} color={colors.text} />
       </AnimatedTouchableOpacity>
 
@@ -133,6 +151,16 @@ const createStyles = (colors: ThemeColors) =>
       ...typography.title,
       color: colors.text,
     },
+    titleLine: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      flexGrow: 1,
+      flexShrink: 1,
+    },
+    badge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+    badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
     animatedWrapper: {
       overflow: 'hidden',
     },

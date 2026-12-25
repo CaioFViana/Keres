@@ -81,14 +81,6 @@ const createStyles = (colors: ThemeColors) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
-    barTrack: {
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: colors.border,
-      marginTop: 8,
-      overflow: 'hidden',
-    },
-    barFill: { height: '100%', borderRadius: 3 },
   });
 
 export default StoryUsageCard;

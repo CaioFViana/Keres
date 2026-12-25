@@ -1,9 +1,20 @@
 import { render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import PlanLimitsCard from '@/src/components/features/servers/PlanLimitsCard';
 
 jest.mock('@/src/theme', () => ({
   useTheme: () => ({
-    colors: { border: '#ddd', card: '#fff', text: '#111', textSecondary: '#555', error: '#f00' },
+    colors: {
+      border: '#ddd',
+      card: '#fff',
+      text: '#111',
+      textSecondary: '#555',
+      primary: '#00f',
+      primaryContainer: '#ddf',
+      onPrimaryContainer: '#111',
+      accent: '#fa0',
+      error: '#f00',
+    },
   }),
 }));
 jest.mock('react-i18next', () => ({
@@ -40,7 +51,7 @@ describe('PlanLimitsCard', () => {
     const view = await render(<PlanLimitsCard plan={plan()} />);
 
     expect(view.getByText('Free')).toBeTruthy();
-    expect(view.getByText('plan_card_default_hint')).toBeTruthy();
+    expect(view.getByText('plan_default_badge')).toBeTruthy();
     expect(view.getByText('plan_row_stories')).toBeTruthy();
     expect(view.getByText('3')).toBeTruthy();
     expect(view.getByText('plan_row_entities')).toBeTruthy();
@@ -102,9 +113,27 @@ describe('PlanLimitsCard', () => {
     );
 
     expect(view.getByText('Pro')).toBeTruthy();
-    expect(view.queryByText('plan_card_default_hint')).toBeNull();
+    expect(view.queryByText('plan_default_badge')).toBeNull();
     expect(view.queryByText('plan_row_stories_used')).toBeNull();
     expect(view.queryByText('plan_row_entities_used')).toBeNull();
+  });
+
+  it('draws how much of each capped usage is really used, coloured by how close it is', async () => {
+    const view = await render(<PlanLimitsCard plan={plan()} />);
+
+    const barOf = (key: string) =>
+      StyleSheet.flatten(view.getByTestId(`plan-usage-bar-${key}`).props.style) as {
+        width?: string;
+        backgroundColor?: string;
+      };
+    expect(parseFloat(barOf('stories').width ?? '')).toBeCloseTo(66.667, 2);
+    expect(barOf('stories').backgroundColor).toBe('#00f');
+    expect(barOf('entities').width).toBe('96%');
+    expect(barOf('entities').backgroundColor).toBe('#f00');
+    expect(barOf('news-posts').width).toBe('40%');
+    expect(barOf('news-posts').backgroundColor).toBe('#00f');
+    expect(barOf('news-storage').width).toBe('50%');
+    expect(barOf('news-storage').backgroundColor).toBe('#00f');
   });
 
   it('says there are no limits when the server has no plan at all', async () => {

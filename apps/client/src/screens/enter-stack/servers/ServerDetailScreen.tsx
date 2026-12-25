@@ -389,13 +389,16 @@ const ServerDetailScreen = () => {
           )}
         </View>
         {ageStatus ? field(t('server_age_status_field'), t(ageStatus)) : null}
-        {ageInfo ? (
-          <Text style={styles.ageHint} testID="server-age-verification">
-            {ageInfo.mode === 'required'
-              ? t('age_verification_line_required')
-              : t('age_verification_line_manual')}
-          </Text>
-        ) : null}
+        {ageInfo
+          ? field(
+              t('age_verification_title'),
+              t(
+                ageInfo.mode === 'required'
+                  ? 'age_verification_method_required'
+                  : 'age_verification_method_manual',
+              ),
+            )
+          : null}
         {server.apiVersion ? field(t('server_api_version_field'), server.apiVersion) : null}
         {field(
           t('last_sync'),
@@ -623,8 +626,6 @@ const createStyles = (colors: ThemeColors) =>
     header: { alignItems: 'center', marginBottom: 20, gap: 8 },
     name: { fontSize: 22, fontWeight: 'bold', color: colors.text, textAlign: 'center' },
     url: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
-    // The server's age-check method, said right under the account's own Age check row above it.
-    ageHint: { fontSize: 13, color: colors.textSecondary, paddingVertical: 8 },
     ...serverCardStyleDefs(colors),
     tagEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     tagAt: { fontSize: 14, color: colors.textSecondary },

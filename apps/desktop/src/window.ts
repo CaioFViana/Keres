@@ -51,7 +51,7 @@ export async function handleAppRequest(request: Request): Promise<Response> {
  */
 export function focusRunningInstance(): void {
   const [window] = BrowserWindow.getAllWindows();
-  if (!window) {
+  if (!window || window.isDestroyed()) {
     void createWindow().catch((error: unknown) => {
       logger.error('[desktop] could not open a window for the second launch:', error);
     });
@@ -142,7 +142,16 @@ export async function createWindow() {
     return;
   }
 
-  await win.loadURL(`${SCHEME}://app/`);
+  try {
+    await win.loadURL(`${SCHEME}://app/`);
+  } catch (error) {
+    // Closing the window while the first page is still loading aborts the load with ERR_FAILED
+    // (-2) and Chromium logs a rejected blink.mojom.WidgetHost message for the torn-down widget.
+    // Nothing failed to start: the person just closed it early, so let window-all-closed quit
+    // the app instead of surfacing a startup error for a window that is already gone.
+    if (win.isDestroyed()) return;
+    throw error;
+  }
 
   if (SQLITE_WEB_SMOKE_TEST) {
     try {

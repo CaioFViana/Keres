@@ -67,6 +67,14 @@ if (!hasInstanceLock) {
 // Service there instead of Chromium silently selecting its plaintext backend.
 app.commandLine.appendSwitch('password-store', 'gnome-libsecret');
 
+// Every launch logs `Message 0 rejected by interface blink.mojom.WidgetHost` at ERROR level:
+// serving the client with COOP `same-origin` (required beside COEP for cross-origin isolation,
+// hence for the SharedArrayBuffer the OPFS sync driver needs) makes Chromium recreate the main
+// widget under Electron 45 and the first WidgetHost message is rejected on the way. The page
+// still loads isolated (crossOriginIsolated stays true), so this only silences Chromium's own
+// ERROR-level logs; the shell's JS errors still reach the terminal via its logger as before.
+app.commandLine.appendSwitch('log-level', '3');
+
 /**
  * apps/client's data layer (drizzle-orm/expo-sqlite) uses expo-sqlite's *sync* driver
  * exclusively. On web, expo-sqlite backs that with wa-sqlite (WASM) + OPFS running in a

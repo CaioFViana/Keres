@@ -484,7 +484,12 @@ describe('notify channels', () => {
 
   it('focuses the running window when the notification is clicked', async () => {
     const focus = vi.fn();
-    const fakeWindow = { isMinimized: () => false, restore: vi.fn(), focus };
+    const fakeWindow = {
+      isMinimized: () => false,
+      isDestroyed: () => false,
+      restore: vi.fn(),
+      focus,
+    };
     const { BrowserWindow } = await import('electron');
     (BrowserWindow as unknown as { getAllWindows: () => unknown[] }).getAllWindows = () => [
       fakeWindow,

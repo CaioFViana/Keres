@@ -97,7 +97,8 @@ const PlanLimitsCard: React.FC<PlanLimitsCardProps> = ({ plan }) => {
         initialExpanded={false}
       >
         {ceilingRows.map((row, index) => {
-          const isLast = index + usageRows.length === totalRows - 1;
+          // The separator stays under the last ceiling while usage blocks follow it.
+          const isLast = usageRows.length === 0 && index === ceilingRows.length - 1;
           return (
             <View key={row.label} style={[styles.row, isLast && styles.lastRow]}>
               <Text style={styles.label}>{row.label}</Text>

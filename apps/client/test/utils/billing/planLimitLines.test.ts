@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { planLimitLines } from '@/src/utils/billing/planLimitLines';
+import { planLimitLines, planLimitRows } from '@/src/utils/billing/planLimitLines';
 
 const t = ((key: string, options?: Record<string, unknown>) =>
   options ? `${key}:${options.count}` : key) as unknown as TFunction;
@@ -83,5 +83,75 @@ describe('planLimitLines', () => {
       'plan_limit_works_unlimited',
       'plan_limit_comments_other:10',
     ]);
+  });
+});
+
+describe('planLimitRows', () => {
+  it('puts every ceiling on its own row, unlimited where the plan has none', () => {
+    expect(planLimitRows(unlimited, t)).toEqual([
+      { label: 'plan_row_stories', value: 'news_quota_unlimited' },
+      { label: 'plan_row_entities', value: 'news_quota_unlimited' },
+      { label: 'plan_row_publications', value: 'news_quota_unlimited' },
+      { label: 'plan_row_works', value: 'news_quota_unlimited' },
+    ]);
+  });
+
+  it('puts each count beside its aspect', () => {
+    expect(
+      planLimitRows(
+        {
+          maxStories: 3,
+          maxEntitiesTotal: 500,
+          maxPublicationsPerDay: 1,
+          maxPublishedArcs: 2,
+        },
+        t,
+      ),
+    ).toEqual([
+      { label: 'plan_row_stories', value: '3' },
+      { label: 'plan_row_entities', value: '500' },
+      { label: 'plan_row_publications', value: '1' },
+      { label: 'plan_row_works', value: '2' },
+    ]);
+  });
+
+  it('reads none for a comments or collaborators ceiling of zero, and omits either when unstated', () => {
+    const rows = planLimitRows(
+      { ...unlimited, maxCommentsPerStory: 0, maxContributorsPerStory: 0 },
+      t,
+    );
+    expect(rows.at(-2)).toEqual({ label: 'plan_row_comments', value: 'plan_row_none' });
+    expect(rows.at(-1)).toEqual({ label: 'plan_row_contributors', value: 'plan_row_none' });
+    expect(planLimitRows(unlimited, t)).toHaveLength(4);
+  });
+
+  it('adds the news posting ceilings: counts, formatted bytes, and unlimited blanks', () => {
+    const rows = planLimitRows(
+      {
+        ...unlimited,
+        maxNewsPostsPerDay: 5,
+        maxNewsImagesPerPost: 4,
+        maxNewsMediaBytesPerPost: 1048576,
+        maxNewsStorageBytesTotal: 512,
+      },
+      t,
+    );
+    expect(rows.slice(4)).toEqual([
+      { label: 'plan_row_news_posts', value: '5' },
+      { label: 'plan_row_news_images', value: '4' },
+      { label: 'plan_row_news_media', value: '1.0 MB' },
+      { label: 'plan_row_news_storage', value: '512 B' },
+    ]);
+    const blank = planLimitRows(
+      {
+        ...unlimited,
+        maxNewsPostsPerDay: null,
+        maxNewsImagesPerPost: null,
+        maxNewsMediaBytesPerPost: null,
+        maxNewsStorageBytesTotal: null,
+      },
+      t,
+    );
+    expect(blank.slice(4).every((row) => row.value === 'news_quota_unlimited')).toBe(true);
   });
 });

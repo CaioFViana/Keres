@@ -2,9 +2,11 @@ import type { AccountPlan } from '@keres/shared';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import CollapsibleCard from '@/src/components/common/display/CollapsibleCard/CollapsibleCard';
 import type { ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import { planLimitLines } from '@/src/utils/billing/planLimitLines';
+import { planLimitRows, type PlanLimitRow } from '@/src/utils/billing/planLimitLines';
+import { formatBytes } from '@/src/utils/format/formatBytes';
 import { serverCardStyleDefs } from './serverCardStyleDefs';
 
 export interface PlanLimitsCardProps {
@@ -12,41 +14,65 @@ export interface PlanLimitsCardProps {
 }
 
 /**
- * What the plan a person has comes with: its name, its ceilings in words, and how much of the stories and of
- * the total entities they use. Shown for any plan - the free one every account starts on included - so the
- * person need not open a story, or look elsewhere, to learn what they have.
+ * What the plan a person has comes with: a collapsible card named by its tier, with every aspect
+ * of the plan on its own label-and-value line like the server's own details — its ceilings
+ * (news posting included) and how much of the capped ones they use. Shown for any plan - the
+ * free one every account starts on included - so the person need not open a story, or look
+ * elsewhere, to learn what they have.
  */
 const PlanLimitsCard: React.FC<PlanLimitsCardProps> = ({ plan }) => {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
 
-  const usage: string[] = [];
+  const usageRows: PlanLimitRow[] = [];
   if (plan.maxStories !== null) {
-    usage.push(t('plan_card_stories_used', { used: plan.storiesUsed, limit: plan.maxStories }));
+    usageRows.push({
+      label: t('plan_row_stories_used'),
+      value: t('plan_card_story_items_of', { used: plan.storiesUsed, limit: plan.maxStories }),
+    });
   }
   if (plan.maxEntitiesTotal !== null) {
-    usage.push(
-      t('plan_card_entities_used', { used: plan.entitiesUsedTotal, limit: plan.maxEntitiesTotal }),
-    );
+    usageRows.push({
+      label: t('plan_row_entities_used'),
+      value: t('plan_card_story_items_of', {
+        used: plan.entitiesUsedTotal,
+        limit: plan.maxEntitiesTotal,
+      }),
+    });
   }
-  const lines = [...planLimitLines(plan, t), ...usage];
+  if (plan.maxNewsPostsPerDay !== null && plan.maxNewsPostsPerDay !== undefined) {
+    usageRows.push({
+      label: t('news_quota_posts_per_day'),
+      value: t('plan_card_story_items_of', {
+        used: plan.newsPostsPublishedToday,
+        limit: plan.maxNewsPostsPerDay,
+      }),
+    });
+  }
+  if (plan.maxNewsStorageBytesTotal !== null && plan.maxNewsStorageBytesTotal !== undefined) {
+    usageRows.push({
+      label: t('news_quota_storage'),
+      value: t('plan_card_story_items_of', {
+        used: formatBytes(plan.newsStorageBytesUsed),
+        limit: formatBytes(plan.maxNewsStorageBytesTotal),
+      }),
+    });
+  }
+  const rows = [...planLimitRows(plan, t), ...usageRows];
 
   return (
-    <View style={styles.card} testID="plan-limits-card">
-      <View style={[styles.row, styles.lastRow]}>
-        <Text style={styles.label}>{t('payment_plan_field')}</Text>
-        <Text style={styles.value} selectable>
-          {plan.tierName ?? t('plan_card_no_plan')}
-        </Text>
-      </View>
-      {plan.isDefault ? <Text style={styles.hint}>{t('plan_card_default_hint')}</Text> : null}
-      <View style={styles.lines}>
-        {lines.map((text) => (
-          <Text key={text} style={styles.line}>
-            {text}
-          </Text>
+    <View testID="plan-limits-card">
+      <CollapsibleCard title={plan.tierName ?? t('plan_card_no_plan')}>
+        {plan.isDefault ? <Text style={styles.hint}>{t('plan_card_default_hint')}</Text> : null}
+        {rows.map((row, index) => (
+          <View key={row.label} style={[styles.row, index === rows.length - 1 && styles.lastRow]}>
+            <Text style={styles.label}>{row.label}</Text>
+            <Text style={styles.value} selectable>
+              {row.value}
+            </Text>
+          </View>
         ))}
-      </View>
+      </CollapsibleCard>
     </View>
   );
 };
@@ -55,13 +81,6 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     ...serverCardStyleDefs(colors),
     hint: { fontSize: 13, color: colors.textSecondary, paddingBottom: 8 },
-    lines: {
-      gap: 6,
-      paddingVertical: 12,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-    },
-    line: { fontSize: 14, color: colors.text },
   });
 
 export default PlanLimitsCard;

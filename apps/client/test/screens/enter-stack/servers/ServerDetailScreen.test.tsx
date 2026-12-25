@@ -783,9 +783,12 @@ describe('ServerDetailScreen', () => {
       expect(view.getByTestId('plan-limits-card')).toBeTruthy();
       expect(view.getByText('Free')).toBeTruthy();
       expect(view.getByText('plan_card_default_hint')).toBeTruthy();
-      expect(view.getByText('plan_limit_stories_other:{"count":3}')).toBeTruthy();
-      expect(view.getByText('plan_card_stories_used:{"used":1,"limit":3}')).toBeTruthy();
-      expect(view.getByText('plan_card_entities_used:{"used":120,"limit":500}')).toBeTruthy();
+      expect(view.getByText('plan_row_stories')).toBeTruthy();
+      expect(view.getByText('3')).toBeTruthy();
+      expect(view.getByText('plan_row_stories_used')).toBeTruthy();
+      expect(view.getByText('plan_card_story_items_of:{"used":1,"limit":3}')).toBeTruthy();
+      expect(view.getByText('plan_row_entities_used')).toBeTruthy();
+      expect(view.getByText('plan_card_story_items_of:{"used":120,"limit":500}')).toBeTruthy();
       // No subscription behind it: no card of dates.
       expect(view.queryByTestId('plan-status-card')).toBeNull();
     });
@@ -871,8 +874,8 @@ describe('ServerDetailScreen', () => {
 
       expect(view.getByTestId('plan-limits-card')).toBeTruthy();
       expect(view.getByTestId('plan-status-card')).toBeTruthy();
-      expect(view.getByText('plan_limit_stories_unlimited')).toBeTruthy();
-      expect(view.queryByText(/plan_card_stories_used/)).toBeNull();
+      expect(view.getAllByText('news_quota_unlimited').length).toBeGreaterThan(0);
+      expect(view.queryByText(/plan_row_stories_used/)).toBeNull();
     });
 
     it('opens the payment history of this server, next to the plans', async () => {

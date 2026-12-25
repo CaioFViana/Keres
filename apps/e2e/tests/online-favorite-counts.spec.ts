@@ -101,11 +101,15 @@ test('favourites totals show only to their owner until the host opens them', asy
   await openTimelineComposer(authorPage);
   await authorPage.getByTestId('news-editor-title').fill('Counted teaser');
   await authorPage.getByTestId('news-editor-body').fill('Something is coming in Counted Story.');
-  const storyChip = authorPage
-    .locator('[data-testid^="news-editor-story-"]')
+  await expect(authorPage.getByTestId('news-editor-story-select')).toBeEnabled({
+    timeout: 60_000,
+  });
+  await authorPage.getByTestId('news-editor-story-select').click();
+  const storyOption = authorPage
+    .locator('[data-testid^="multiselect-option-"]')
     .filter({ hasText: 'Counted Story' });
-  await expect(storyChip).toBeVisible({ timeout: 60_000 });
-  await storyChip.click();
+  await expect(storyOption).toBeVisible({ timeout: 60_000 });
+  await storyOption.click();
   await authorPage.getByTestId('news-editor-publish').click();
   await expect(authorPage.getByText('Counted teaser').first()).toBeVisible({ timeout: 60_000 });
 

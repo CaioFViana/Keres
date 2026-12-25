@@ -82,7 +82,12 @@ const NewsPostImagesSection = ({
         </Text>
       ) : mediaVisible ? (
         <>
-          <View style={styles.previewRow}>
+          <View
+            style={[
+              styles.previewRow,
+              existing.length + staged.length > 0 && styles.previewRowWithImages,
+            ]}
+          >
             {existing.map((attachment) =>
               source ? (
                 <View key={attachment.hash} style={styles.preview}>
@@ -158,6 +163,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     toggleText: { fontSize: 15 },
     previewRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10 },
+    // The remove badge hangs 8px above its thumbnail (`top: -8`); with images on show the
+    // row needs that headroom, or the badge draws over the toggle row above it.
+    previewRowWithImages: { marginTop: 12 },
     preview: { position: 'relative' },
     previewImage: { width: 96, height: 96, borderRadius: 8 },
     removeBadge: { position: 'absolute', top: -8, right: -8 },

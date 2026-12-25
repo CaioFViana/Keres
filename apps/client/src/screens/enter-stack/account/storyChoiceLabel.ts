@@ -14,18 +14,3 @@ export function storyOwnerName(args: {
   }
   return args.localUsername ?? args.serverUserName ?? '';
 }
-
-/** The choices a search leaves: title matches, or the owner's @name does. */
-export function filterStoriesByQuery<T extends { title: string }>(
-  choices: T[],
-  query: string,
-  ownerNameFor: (story: T) => string,
-): T[] {
-  const settled = query.trim().toLowerCase().replace(/^@/, '');
-  if (!settled) return choices;
-  return choices.filter(
-    (story) =>
-      story.title.toLowerCase().includes(settled) ||
-      ownerNameFor(story).toLowerCase().includes(settled),
-  );
-}

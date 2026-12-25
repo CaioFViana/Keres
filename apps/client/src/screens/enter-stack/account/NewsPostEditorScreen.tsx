@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
+import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import {
@@ -26,7 +27,7 @@ import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
-import { filterStoriesByQuery, storyOwnerName } from './storyChoiceLabel';
+import { storyOwnerName } from './storyChoiceLabel';
 import NewsPostImagesSection, { type ExistingAttachment } from './NewsPostImagesSection';
 import NewsPostPlanQuota from './NewsPostPlanQuota';
 import NewsPostStoryPicker from './NewsPostStoryPicker';
@@ -72,7 +73,6 @@ const NewsPostEditorScreen = () => {
   const [body, setBody] = useState('');
   const [storyChoices, setStoryChoices] = useState<StorySelect[]>([]);
   const [storyId, setStoryId] = useState<string | null>(null);
-  const [storyQuery, setStoryQuery] = useState('');
   const [localUsername, setLocalUsername] = useState<string | null>(null);
   const [manualNsfw, setManualNsfw] = useState(false);
   const [existing, setExisting] = useState<ExistingAttachment[]>([]);
@@ -210,13 +210,13 @@ const NewsPostEditorScreen = () => {
       localUsername,
     });
 
-  const filteredStoryChoices = useMemo(
-    () => filterStoriesByQuery(storyChoices, storyQuery, ownerNameFor),
-    // ownerNameFor reads server/localUsername, both named here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [storyChoices, storyQuery, server, localUsername],
-  );
   const effectiveNsfw = selectedStory ? selectedStory.isNsfw : manualNsfw;
+
+  const serverOptions = useMemo(
+    () =>
+      servers.map((candidate) => ({ label: serverDisplayName(candidate, t), value: candidate.id })),
+    [servers, t],
+  );
 
   const source = server ? ({ kind: 'server', server } as const) : null;
 
@@ -400,36 +400,18 @@ const NewsPostEditorScreen = () => {
       keyboardShouldPersistTaps="handled"
     >
       {!postId && servers.length > 0 ? (
-        <>
-          <Text style={styles.label}>{t('news_editor_server_label')}</Text>
-          <View style={styles.chips}>
-            {servers.map((candidate) => {
-              const selected = candidate.id === server.id;
-              return (
-                <Pressable
-                  key={candidate.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  testID={`news-editor-server-${candidate.id}`}
-                  disabled={busy}
-                  onPress={() => setServer(candidate)}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    { borderColor: selected ? colors.primary : colors.border },
-                    selected && { backgroundColor: colors.primary },
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text
-                    style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}
-                  >
-                    {serverDisplayName(candidate, t)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
+        <SingleSelectPill
+          label={t('news_editor_server_label')}
+          options={serverOptions}
+          value={server.id}
+          onValueChange={(nextId) => {
+            const next = servers.find((candidate) => candidate.id === nextId);
+            if (next) setServer(next);
+          }}
+          allowDeselect={false}
+          disabled={busy}
+          testID="news-editor-server-select"
+        />
       ) : null}
 
       {planLoaded && plan ? (
@@ -462,12 +444,9 @@ const NewsPostEditorScreen = () => {
 
       <NewsPostStoryPicker
         storyChoices={storyChoices}
-        filteredStoryChoices={filteredStoryChoices}
         storyId={storyId}
-        storyQuery={storyQuery}
         busy={busy}
         ownerNameFor={ownerNameFor}
-        onStoryQueryChange={setStoryQuery}
         onSelectStory={setStoryId}
       />
 
@@ -569,14 +548,6 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
     },
     bodyInput: { minHeight: 160, textAlignVertical: 'top' },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: {
-      borderWidth: 1,
-      borderRadius: 999,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-    },
-    chipText: { fontSize: 14, fontWeight: '600' },
     pressed: { opacity: 0.7 },
     toggleRow: {
       flexDirection: 'row',

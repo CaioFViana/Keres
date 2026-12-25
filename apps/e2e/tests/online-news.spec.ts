@@ -61,13 +61,16 @@ test('an author writes a teaser from the app, marking their story, and readers f
   await openTimelineComposer(page);
   await page.getByTestId('news-editor-title').fill('Teaser of Teaser Story');
   await page.getByTestId('news-editor-body').fill('Something is coming in Teaser Story.');
-  // The story choices load with the editor; the chip is the editor's own testID namespace, which
-  // no stacked screen behind shares - a text search alone finds those copies first.
-  const storyChip = page
-    .locator('[data-testid^="news-editor-story-"]')
+  // The story choices load with the editor (the select stays disabled until they do); its modal
+  // options carry the editor's own testIDs, which no stacked screen behind shares - a text
+  // search alone finds those copies first.
+  await expect(page.getByTestId('news-editor-story-select')).toBeEnabled({ timeout: 60_000 });
+  await page.getByTestId('news-editor-story-select').click();
+  const storyOption = page
+    .locator('[data-testid^="multiselect-option-"]')
     .filter({ hasText: 'Teaser Story' });
-  await expect(storyChip).toBeVisible({ timeout: 60_000 });
-  await storyChip.click();
+  await expect(storyOption).toBeVisible({ timeout: 60_000 });
+  await storyOption.click();
   await page.getByTestId('news-editor-publish').click();
 
   // Back on the Timeline, published and already in the feed.
@@ -290,11 +293,13 @@ test('favouriting the post on the Timeline, its story and its author on their ow
   await openTimelineComposer(page);
   await page.getByTestId('news-editor-title').fill('Teaser of Favourite Story');
   await page.getByTestId('news-editor-body').fill('Something is coming in Favourite Story.');
-  const storyChip = page
-    .locator('[data-testid^="news-editor-story-"]')
+  await expect(page.getByTestId('news-editor-story-select')).toBeEnabled({ timeout: 60_000 });
+  await page.getByTestId('news-editor-story-select').click();
+  const storyOption = page
+    .locator('[data-testid^="multiselect-option-"]')
     .filter({ hasText: 'Favourite Story' });
-  await expect(storyChip).toBeVisible({ timeout: 60_000 });
-  await storyChip.click();
+  await expect(storyOption).toBeVisible({ timeout: 60_000 });
+  await storyOption.click();
   await page.getByTestId('news-editor-publish').click();
   await expect(page.getByText('Teaser of Favourite Story').first()).toBeVisible({
     timeout: 60_000,

@@ -88,10 +88,12 @@ describe('showcase branding card', () => {
     const view = await render(<ShowcaseSettingsCard />);
     await flush();
 
-    // On a server shape without the two fields the draft reads counts private and posts login-required.
+    // On a server shape without the fields the draft reads counts private, posts
+    // login-required and discovery off (checkbox order: showcase, hosted client, landing,
+    // search-engine discovery, favourite counts, login-required).
     const toggles = view.container.querySelectorAll('input[type="checkbox"]');
-    await click(toggles[3]); // favourite counts become public
-    await click(toggles[4]); // posts stop requiring a sign-in
+    await click(toggles[4]); // favourite counts become public
+    await click(toggles[5]); // posts stop requiring a sign-in
     await click(
       [...view.container.querySelectorAll('button')].find(
         (button) => button.textContent === 'Save',
@@ -103,6 +105,7 @@ describe('showcase branding card', () => {
       expect.objectContaining({
         isFavoriteCountsPublic: true,
         isNewsTimelineLoginRequired: false,
+        isSearchEngineDiscoverable: false,
       }),
     );
     expect(view.container.querySelector('.success-text')).not.toBeNull();

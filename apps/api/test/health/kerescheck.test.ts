@@ -60,6 +60,14 @@ describe('GET /api/kerescheck', () => {
     expect(showcase.headers.get('x-robots-tag')).toBeNull();
   });
 
+  it('answers 404 for a social card while discovery is off (the default)', async () => {
+    const app = await createApp();
+
+    const response = await app.handle(new Request('http://localhost/showcase/og/generic.png'));
+
+    expect(response.status).toBe(404);
+  });
+
   it('returns a controlled response before accessing the database for protected routes', async () => {
     const app = await createApp();
 

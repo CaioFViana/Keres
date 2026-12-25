@@ -21,10 +21,13 @@ import {
   applyClientAppIsolationHeaders,
   applyRobotsNoindexHeader,
 } from '@/services/static-delivery/uiSecurityHeaders';
+import { injectHead, type HeadInjection } from '@/services/showcase/headInjection';
+import { ogCardService, type OgCardKind } from '@/services/showcase/ogCardService';
 import { buildRobotsTxt } from '@/services/showcase/robotsTxt';
 import { sitemapService } from '@/services/showcase/SitemapService';
 import { buildSitemapXml } from '@/services/showcase/sitemapXml';
 import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
+import { logger } from '@/utils/logger';
 import type { WebSurface, WebSurfaces } from './webSurfaces';
 
 type Reply = { status?: number | string; headers: Record<string, string | number> };
@@ -49,16 +52,26 @@ function redirect(set: Reply, location: string): void {
  * previous build - whose hashed files a rebuild may have removed. The hashed files themselves are
  * kept for a year (see `distFileCacheControl`).
  */
-async function servePage(set: Reply, surface: WebSurface, request: Request): Promise<Served> {
+async function servePage(
+  set: Reply,
+  surface: WebSurface,
+  request: Request,
+  head: HeadInjection | null = null,
+): Promise<Served> {
   applyAdminUiSecurityHeaders(set);
   const stats = statSync(surface.indexPath);
   const delivery = await distDelivery.deliver({
-    key: surface.indexPath,
-    version: `${stats.mtimeMs}-${stats.size}`,
+    // A head-injected shell is a different page from the static one: its own cache entry,
+    // versioned by the head token so a title or cover change revalidates immediately.
+    key: head ? `${surface.indexPath}#${head.cacheToken}` : surface.indexPath,
+    version: `${stats.mtimeMs}-${stats.size}${head ? `#${head.cacheToken}` : ''}`,
     contentType: 'text/html; charset=utf-8',
     cacheControl: 'no-cache',
     // Node/Vitest has no `Bun.file`; the HTML is tiny so a sync read is fine.
-    load: () => new Uint8Array(readFileSync(surface.indexPath)),
+    load: () => {
+      const html = readFileSync(surface.indexPath, 'utf8');
+      return new TextEncoder().encode(head ? injectHead(html, head) : html);
+    },
     request: {
       acceptEncoding: request.headers.get('accept-encoding'),
       ifNoneMatch: request.headers.get('if-none-match'),
@@ -164,6 +177,102 @@ function prefixedStatics(surface: WebSurface, prefix: string) {
   };
 }
 
+/**
+ * Whether this server wants to be found (docs/structure/seo.md): the single gate behind
+ * robots.txt allowances, the sitemap and every injected head tag. A database that cannot
+ * answer reads as off - discovery is opt-in, never accidental.
+ */
+async function isDiscoverable(): Promise<boolean> {
+  return showcaseSettingsService.isSearchEngineDiscoverable().catch(() => false);
+}
+
+/**
+ * The head tags of one public showcase route, or null to serve the static shell unchanged:
+ * discovery off, an unknown entity, or a failed lookup all fall back to the generic tags
+ * the bundle shipped - injection is progressive enhancement, never a reason to fail a page.
+ */
+async function showcaseHead(request: Request): Promise<HeadInjection | null> {
+  if (!(await isDiscoverable())) return null;
+  const url = new URL(request.url);
+  const segments = url.pathname.split('/').filter(Boolean);
+  const rest = segments.slice(1); // after `showcase`
+  try {
+    if (rest[0] === 'story' && rest[1]) {
+      const storyId = decodeURIComponent(rest[1]);
+      const canonical =
+        rest[2] === 'read'
+          ? `${url.origin}/showcase/story/${encodeURIComponent(storyId)}`
+          : undefined;
+      return await ogCardService.headFor(
+        'story',
+        storyId,
+        url.href,
+        url.origin,
+        undefined,
+        canonical,
+      );
+    }
+    if (rest[0] === 'author' && rest[1]) {
+      return await ogCardService.headFor(
+        'author',
+        decodeURIComponent(rest[1]),
+        url.href,
+        url.origin,
+      );
+    }
+    if (rest[0] === 'news' && rest[1]) {
+      return await ogCardService.headFor(
+        'post',
+        decodeURIComponent(rest[1]),
+        url.href,
+        url.origin,
+        'official',
+      );
+    }
+    if (rest[0] === 'timeline' && rest[1]) {
+      return await ogCardService.headFor(
+        'post',
+        decodeURIComponent(rest[1]),
+        url.href,
+        url.origin,
+        'user',
+      );
+    }
+    if (rest[0] === 'pack' && rest[1]) {
+      return await ogCardService.headFor('pack', decodeURIComponent(rest[1]), url.href, url.origin);
+    }
+    return await ogCardService.headFor('generic', '', url.href, url.origin);
+  } catch (error) {
+    logger.error('[web] head injection lookup failed; serving the static shell:', error);
+    return null;
+  }
+}
+
+/** The landing's own head: a news detail gets its post's tags, the index pages the generic card. */
+async function landingHead(request: Request): Promise<HeadInjection | null> {
+  if (!(await isDiscoverable())) return null;
+  const url = new URL(request.url);
+  const segments = url.pathname.split('/').filter(Boolean);
+  try {
+    if (segments[0] === 'news' && segments[1]) {
+      return await ogCardService.headFor(
+        'post',
+        decodeURIComponent(segments[1]),
+        url.href,
+        url.origin,
+        'official',
+      );
+    }
+    if (segments.length === 0 || (segments[0] === 'news' && segments.length === 1)) {
+      return await ogCardService.headFor('generic', '', url.href, url.origin);
+    }
+    return null;
+  } catch (error) {
+    logger.error('[web] landing head injection lookup failed; serving the static shell:', error);
+    return null;
+  }
+}
+
 /** The landing page for one of its own paths (`/terms`, `/privacy`): only while the landing is built and switched on. */
 async function serveLandingDocument(
   landing: WebSurface,
@@ -172,7 +281,7 @@ async function serveLandingDocument(
 ): Promise<Served> {
   const settings = await showcaseSettingsService.getOrCreate().catch(() => null);
   if (landing.available && (settings?.isLandingEnabled ?? false)) {
-    return servePage(set, landing, request);
+    return servePage(set, landing, request, await landingHead(request));
   }
   return notFound(set);
 }
@@ -200,7 +309,7 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
           const landingEnabled = settings?.isLandingEnabled ?? false;
           const hostedClientEnabled = settings?.isHostedClientEnabled ?? true;
           if (landing.available && landingEnabled) {
-            return servePage(set, landing, request);
+            return servePage(set, landing, request, await landingHead(request));
           }
           if (client.available && hostedClientEnabled) {
             return redirect(set, `${HOSTED_CLIENT_PATH_PREFIX}/`);
@@ -315,6 +424,57 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
           },
         },
       )
+      // The generated social cards (docs/structure/seo.md, decision 3): one PNG per entity
+      // version, addressed by the token the injected head carries. Discovery off, an
+      // unknown kind or an invisible entity answers 404 - there is no card to show.
+      .get(
+        '/showcase/og/*',
+        async ({ set, request, path: requestPath }) => {
+          if (!(await isDiscoverable())) {
+            return notFound(set);
+          }
+          const segments = requestPath
+            .slice('/showcase/og/'.length)
+            .split('/')
+            .filter(Boolean)
+            .map((segment) => decodeURIComponent(segment));
+          const kind = segments[0] as OgCardKind | undefined;
+          const kinds: OgCardKind[] = ['story', 'post', 'author', 'pack', 'generic'];
+          if (!kind || !kinds.includes(kind)) {
+            return notFound(set);
+          }
+          const id = kind === 'generic' ? '' : (segments[1]?.replace(/\.png$/, '') ?? '');
+          if (kind !== 'generic' && !id) {
+            return notFound(set);
+          }
+          let card: Awaited<ReturnType<typeof ogCardService.getCardPng>>;
+          try {
+            card = await ogCardService.getCardPng(kind, id);
+          } catch (error) {
+            logger.error('[web] social card render failed:', error);
+            return notFound(set);
+          }
+          if (!card) {
+            return notFound(set);
+          }
+          const version = new URL(request.url).searchParams.get('v');
+          set.headers['content-type'] = 'image/png';
+          set.headers['etag'] = `"og-${card.token}"`;
+          set.headers['cache-control'] =
+            version === card.token
+              ? 'public, max-age=31536000, immutable'
+              : 'public, max-age=0, must-revalidate';
+          return new Uint8Array(card.png);
+        },
+        {
+          detail: {
+            summary: 'Generated social card image',
+            description:
+              'The 1200x630 PNG every public page previews with, addressed by its version token. 404 while discovery is off or the entity is not public.',
+            tags: ['Showcase'],
+          },
+        },
+      )
       .get(
         '/favicon.ico',
         ({ set }) => {
@@ -357,7 +517,7 @@ export function webPageRoutes(surfaces: WebSurfaces) {
     if (!showcase.available || !(await showcaseSettingsService.isEnabled())) {
       return notFound(set);
     }
-    return servePage(set, showcase, request);
+    return servePage(set, showcase, request, await showcaseHead(request));
   };
 
   return (

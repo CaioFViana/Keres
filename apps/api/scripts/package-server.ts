@@ -165,6 +165,38 @@ if (!existsSync(path.join(fontsSource, 'NotoSerif-Variable.ttf'))) {
 }
 cpSync(fontsSource, path.join(bundleDir, 'assets', 'fonts'), { recursive: true });
 
+// Social-card artwork for the generated og:image PNGs (services/showcase/ogCardAssets):
+// the Roboto faces the client ships, and the avatar-icon SVGs a profile picture can draw
+// from - Ionicons by bare name, the vendored Keres pack under its `keres-<name>` file name.
+for (const fontName of ['Roboto-Regular.ttf', 'Roboto-Medium.ttf']) {
+  cpSync(
+    path.join(repoRoot, 'apps', 'client', 'assets', 'fonts', fontName),
+    path.join(bundleDir, 'assets', 'fonts', fontName),
+  );
+}
+const avatarIconsDir = path.join(bundleDir, 'assets', 'avatar-icons');
+mkdirSync(avatarIconsDir, { recursive: true });
+const readJsonNames = (file: string): string[] =>
+  (JSON.parse(readFileSync(file, 'utf8')) as Array<{ name: string } | string>).map((entry) =>
+    typeof entry === 'string' ? entry : entry.name,
+  );
+for (const name of readJsonNames(
+  path.join(repoRoot, 'packages', 'shared', 'metadata', 'avatarIcons.json'),
+)) {
+  cpSync(
+    path.join(repoRoot, 'node_modules', 'ionicons', 'dist', 'svg', `${name}.svg`),
+    path.join(avatarIconsDir, `${name}.svg`),
+  );
+}
+for (const name of readJsonNames(
+  path.join(repoRoot, 'packages', 'shared', 'metadata', 'keresIcons.json'),
+)) {
+  cpSync(
+    path.join(repoRoot, 'packages', 'shared', 'metadata', 'keres', `${name}.svg`),
+    path.join(avatarIconsDir, `keres-${name}.svg`),
+  );
+}
+
 const nativeName = libsqlNativePackage();
 const nativeSource = path.join(repoRoot, 'node_modules', ...nativeName.split('/'));
 cpSync(nativeSource, path.join(bundleDir, 'node_modules', ...nativeName.split('/')), {

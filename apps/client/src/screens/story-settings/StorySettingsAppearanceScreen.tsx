@@ -20,7 +20,7 @@ import { useStoryStore } from '@/src/state/story/storyStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme } from '@/src/theme';
 import { AppAlert } from '@/src/state/ui/AppAlert';
-import ThemePreview from './ThemePreview';
+import ThemePreview from '@/src/components/features/story-settings/ThemePreview/ThemePreview';
 import { useLoadedStory } from './useLoadedStory';
 import { useStorySettingsSave } from './useStorySettingsSave';
 import ThemedText from '@/src/components/common/display/ThemedText/ThemedText';

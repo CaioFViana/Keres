@@ -135,7 +135,7 @@ jest.mock('@/src/components/features/gallery/GalleryCoverField', () => {
       ),
   };
 });
-jest.mock('@/src/screens/story-settings/ThemePreview', () => ({
+jest.mock('@/src/components/features/story-settings/ThemePreview/ThemePreview', () => ({
   __esModule: true,
   default: () => {
     const react = jest.requireActual('react') as typeof import('react');

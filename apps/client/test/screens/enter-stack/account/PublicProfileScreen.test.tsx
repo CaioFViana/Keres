@@ -56,8 +56,14 @@ jest.mock('@/src/theme', () => {
   };
 });
 
+const mockScreenHeaderOptions: {
+  current: { actions?: { id: string; visible?: boolean; onPress: () => void }[] } | null;
+} = { current: null };
+
 jest.mock('@/src/hooks/nav/useScreenHeader', () => ({
-  useScreenHeader: () => {},
+  useScreenHeader: (options: typeof mockScreenHeaderOptions.current) => {
+    mockScreenHeaderOptions.current = options;
+  },
 }));
 
 jest.mock('@/src/hooks/nav/useBackButtonHandler', () => ({
@@ -120,8 +126,13 @@ jest.mock('@/src/components/common/inputs/ThemePickerModal/ThemePickerModal', ()
       onConfirm: (name: string) => void;
       onPreview: (name: string) => void;
     }) => {
-      // The screen must not let a preview repaint the app: it hands over a function that does nothing.
-      onPreview('ocean');
+      // Like the real picker, a preview is reported while it is open, never on a closed render.
+      const react = jest.requireActual('react') as typeof import('react');
+      const previewRef = react.useRef(onPreview);
+      previewRef.current = onPreview;
+      react.useEffect(() => {
+        if (visible) previewRef.current('ocean');
+      }, [visible]);
       return visible ? (
         <Text
           testID="theme-picker"
@@ -134,6 +145,10 @@ jest.mock('@/src/components/common/inputs/ThemePickerModal/ThemePickerModal', ()
     },
   };
 });
+
+jest.mock('@/src/theme/useThemeColors', () => ({
+  useThemeColors: () => mockColors,
+}));
 
 const server = { id: 'srv-1', idUser: 'user-on-server', url: 'https://keres.example.com/' };
 
@@ -259,13 +274,25 @@ describe('PublicProfileScreen', () => {
     mockIsShowcaseEnabled.mockResolvedValue(false);
     const view = await render(<PublicProfileScreen />);
     await view.findByText('author_page_showcase_off');
-    expect(view.queryByTestId('author-page-view')).toBeNull();
+    const action = mockScreenHeaderOptions.current?.actions?.find(
+      (candidate) => candidate.id === 'author-page-view',
+    );
+    expect(action?.visible).toBe(false);
   });
 
-  it('opens the public page of the author, with the name encoded', async () => {
+  it('opens the public page of the author from the header, with the name encoded', async () => {
     const view = await render(<PublicProfileScreen />);
-    await view.findByTestId('author-page-view');
-    await fireEvent.press(view.getByTestId('author-page-view'));
+    await view.findByText('author_page_biography');
+    await waitFor(() =>
+      expect(
+        mockScreenHeaderOptions.current?.actions?.find(
+          (candidate) => candidate.id === 'author-page-view',
+        )?.visible,
+      ).toBe(true),
+    );
+    mockScreenHeaderOptions.current?.actions
+      ?.find((candidate) => candidate.id === 'author-page-view')
+      ?.onPress();
     expect(openUrl).toHaveBeenCalledWith('https://keres.example.com/showcase/author/ana%20maria');
   });
 

@@ -32,7 +32,8 @@ import { publicationApiService } from '@/src/services/api/PublicationApiService'
 import { userApiService } from '@/src/services/api/UserApiService';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { AppAlert } from '@/src/state/ui/AppAlert';
-import { type ThemeColors, useTheme } from '@/src/theme';
+import { ThemeContext, type ThemeColors, useTheme } from '@/src/theme';
+import { useThemeColors } from '@/src/theme/useThemeColors';
 import { getCommonContainerStyles, getCommonInputStyles } from '@/src/theme/commonStyles';
 import { space, typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
@@ -59,7 +60,13 @@ const EMPTY_LINK: LinkDraft = { label: '', url: '' };
  * see, links to wherever else their work or plans live, and the palette the page wears. Nothing here is shown until
  * the user has published a story on that server, and every text is theirs to clear.
  */
-const PublicProfileScreen = () => {
+const PublicProfileForm = ({
+  theme,
+  setTheme,
+}: {
+  theme: string | null;
+  setTheme: (theme: string | null) => void;
+}) => {
   useBackButtonHandler({ showWebBackButton: true });
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -76,7 +83,6 @@ const PublicProfileScreen = () => {
   const [showcaseEnabled, setShowcaseEnabled] = useState<boolean | undefined>(undefined);
   const [biography, setBiography] = useState('');
   const [links, setLinks] = useState<LinkDraft[]>([]);
-  const [theme, setTheme] = useState<string | null>(null);
   const [otherServers, setOtherServers] = useState<ServerSelect[]>([]);
   const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [problem, setProblem] = useState<LinkProblem | null>(null);
@@ -129,7 +135,21 @@ const PublicProfileScreen = () => {
     };
   }, [drizzleDb, serverId, t]);
 
-  useScreenHeader({ target: 'parent', title: t('author_page_title') });
+  useScreenHeader({
+    target: 'parent',
+    title: t('author_page_title'),
+    actions: [
+      {
+        id: 'author-page-view',
+        icon: 'open-outline',
+        label: t('author_page_view'),
+        visible: !!(showcaseEnabled && username),
+        onPress: () => {
+          if (server && username) void Linking.openURL(buildAuthorPublicUrl(server.url, username));
+        },
+      },
+    ],
+  });
 
   const changeLink = (index: number, patch: Partial<LinkDraft>) => {
     setProblem(null);
@@ -351,12 +371,13 @@ const PublicProfileScreen = () => {
           </Button>
         ) : null}
       </View>
-      {/* Trying a palette here must not repaint the app: the page wears it, not this screen. */}
       <ThemePickerModal
         visible={themePickerOpen}
         value={theme}
         description={t('author_page_theme_picker_description')}
-        onPreview={() => {}}
+        onPreview={(name) => {
+          if (themePickerOpen) setTheme(name);
+        }}
         onConfirm={(name) => {
           setTheme(name);
           setThemePickerOpen(false);
@@ -395,17 +416,6 @@ const PublicProfileScreen = () => {
       >
         {saving ? t('saving') : t('save')}
       </Button>
-      {showcaseEnabled && username ? (
-        <Button
-          variant="secondary"
-          icon="open-outline"
-          onPress={() => void Linking.openURL(buildAuthorPublicUrl(server.url, username))}
-          style={styles.viewPage}
-          testID="author-page-view"
-        >
-          {t('author_page_view')}
-        </Button>
-      ) : null}
       <Button
         variant="secondary"
         icon="newspaper-outline"
@@ -455,5 +465,29 @@ const createStyles = (colors: ThemeColors, [scrollBottomPadding]: [number]) =>
     saveButton: { marginTop: space.xxxl },
     viewPage: { marginTop: space.lg },
   });
+
+/**
+ * The editor under the palette the author page itself wears: the form's theme state feeds a
+ * scoped theme context, so trying a palette repaints this screen (and only this screen) live,
+ * while the app around it keeps its own theme.
+ */
+const PublicProfileScreen = () => {
+  const [theme, setTheme] = useState<string | null>(null);
+  const appTheme = useTheme();
+  const colors = useThemeColors(theme);
+  return (
+    <ThemeContext.Provider
+      value={{
+        colors,
+        isDarkMode: appTheme.isDarkMode,
+        toggleTheme: appTheme.toggleTheme,
+        currentThemeName: theme ?? 'default',
+        setTheme: appTheme.setTheme,
+      }}
+    >
+      <PublicProfileForm theme={theme} setTheme={setTheme} />
+    </ThemeContext.Provider>
+  );
+};
 
 export default PublicProfileScreen;

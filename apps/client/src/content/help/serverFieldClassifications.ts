@@ -180,7 +180,7 @@ export const serverFieldClassifications: Record<string, EntityPropertyClassifica
   // never a form anyone fills - so none of it is documented as fields.
   TimelineFavoriteAuthor: {
     documented: [],
-    invisible: ['username', 'tag'],
+    invisible: ['username', 'tag', 'userId'],
   },
   TimelineFavoriteStory: {
     documented: [],

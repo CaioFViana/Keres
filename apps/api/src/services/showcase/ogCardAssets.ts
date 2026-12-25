@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import opentype, { type Font } from 'opentype.js';
+// Named import: the .mjs build `bun build --compile` resolves has no default export.
+import { parse, type Font } from 'opentype.js';
 import { apiPackageRoot, desktopIconPath, firstExistingPath } from '@/config/resourceRoot';
 import type { OgCardAssets } from './ogCardLayout';
 
@@ -38,9 +39,7 @@ export function ogCardAssets(): Promise<OgCardAssets> {
   assetsPromise ??= (async () => {
     const parseFont = (fileName: string) => {
       const bytes = readFileSync(fontPath(fileName));
-      return opentype.parse(
-        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      );
+      return parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
     };
     const regular = parseFont('Roboto-Regular.ttf');
     const medium = parseFont('Roboto-Medium.ttf');

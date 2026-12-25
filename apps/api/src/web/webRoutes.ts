@@ -20,6 +20,7 @@ import {
   applyAdminUiSecurityHeaders,
   applyClientAppIsolationHeaders,
 } from '@/services/static-delivery/uiSecurityHeaders';
+import { buildRobotsTxt } from '@/services/showcase/robotsTxt';
 import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
 import type { WebSurface, WebSurfaces } from './webSurfaces';
 
@@ -260,6 +261,29 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
           tags: ['Client'],
         },
       })
+      // The crawl policy (docs/structure/seo.md): deny-all until the administrator turns
+      // search-engine discovery on; the builder keeps every blocked agent blocked either
+      // way. A database that is down answers deny-all, never open.
+      .get(
+        '/robots.txt',
+        async ({ set, request }) => {
+          const settings = await showcaseSettingsService.getOrCreate().catch(() => null);
+          set.headers['content-type'] = 'text/plain; charset=utf-8';
+          set.headers['cache-control'] = 'public, max-age=300';
+          return buildRobotsTxt({
+            discoverable: settings?.isSearchEngineDiscoverable ?? false,
+            origin: new URL(request.url).origin,
+          });
+        },
+        {
+          detail: {
+            summary: 'Robots crawl policy',
+            description:
+              'Deny-all until the administrator enables search-engine discovery; AI training crawlers stay disallowed in every job.',
+            tags: ['Client'],
+          },
+        },
+      )
       .get(
         '/favicon.ico',
         ({ set }) => {

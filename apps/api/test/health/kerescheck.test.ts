@@ -26,6 +26,17 @@ describe('GET /api/kerescheck', () => {
     );
   });
 
+  it('serves /robots.txt deny-all while discovery is off (the default)', async () => {
+    const app = await createApp();
+
+    const response = await app.handle(new Request('http://localhost/robots.txt'));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toMatch(/^text\/plain/);
+    const body = await response.text();
+    expect(body).toBe('User-agent: *\nDisallow: /\n');
+  });
+
   it('returns a controlled response before accessing the database for protected routes', async () => {
     const app = await createApp();
 

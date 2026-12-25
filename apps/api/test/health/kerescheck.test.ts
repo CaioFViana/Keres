@@ -37,6 +37,14 @@ describe('GET /api/kerescheck', () => {
     expect(body).toBe('User-agent: *\nDisallow: /\n');
   });
 
+  it('answers 404 for /sitemap.xml while discovery is off (the default)', async () => {
+    const app = await createApp();
+
+    const response = await app.handle(new Request('http://localhost/sitemap.xml'));
+
+    expect(response.status).toBe(404);
+  });
+
   it('returns a controlled response before accessing the database for protected routes', async () => {
     const app = await createApp();
 

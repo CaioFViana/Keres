@@ -21,6 +21,8 @@ import {
   applyClientAppIsolationHeaders,
 } from '@/services/static-delivery/uiSecurityHeaders';
 import { buildRobotsTxt } from '@/services/showcase/robotsTxt';
+import { sitemapService } from '@/services/showcase/SitemapService';
+import { buildSitemapXml } from '@/services/showcase/sitemapXml';
 import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
 import type { WebSurface, WebSurfaces } from './webSurfaces';
 
@@ -280,6 +282,29 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
             summary: 'Robots crawl policy',
             description:
               'Deny-all until the administrator enables search-engine discovery; AI training crawlers stay disallowed in every job.',
+            tags: ['Client'],
+          },
+        },
+      )
+      // The public URLs of this server (docs/structure/seo.md): advertised only while
+      // discovery is on and a surface is enabled - with nothing to advertise the answer is
+      // 404, never an empty urlset pretending otherwise.
+      .get(
+        '/sitemap.xml',
+        async ({ set, request }) => {
+          const entries = await sitemapService.entries().catch(() => []);
+          if (entries.length === 0) {
+            return notFound(set);
+          }
+          set.headers['content-type'] = 'application/xml; charset=utf-8';
+          set.headers['cache-control'] = 'public, max-age=3600';
+          return buildSitemapXml(entries, new URL(request.url).origin);
+        },
+        {
+          detail: {
+            summary: 'Sitemap of the public pages',
+            description:
+              'Canonical public URLs (landing, showcase stories, authors, posts, packs) with lastmod. 404 while search-engine discovery is off or nothing is enabled.',
             tags: ['Client'],
           },
         },

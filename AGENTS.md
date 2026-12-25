@@ -21,9 +21,10 @@ Bun workspaces monorepo, MPL-2.0. The full rules are in
   sync handlers in `src/services/entity-sync-handlers`.
 - `apps/client` — the app. Screens call hooks, hooks call services, services
   own the database and the operation log. A screen never imports another screen.
-- `apps/web`, `apps/site`, `apps/desktop`, `apps/payments`,
-  `apps/verification`, `apps/e2e` — admin/showcase, landing, Electron shell,
-  payment connectors, identity verification, browser journeys.
+- `apps/web` — admin panel, showcase and landing: three Vite builds of one
+  project (`src/site` is the landing the API serves at its root).
+- `apps/desktop`, `apps/payments`, `apps/verification`, `apps/e2e` — Electron
+  shell, payment connectors, identity verification, browser journeys.
 
 ## Read before touching
 

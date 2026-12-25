@@ -11,12 +11,14 @@ Every Keres server process serves its own public web presence from the same orig
 
 | Path | What it is | Public? |
 | --- | --- | --- |
-| `/`, `/terms`, `/privacy`, `/news`, `/news/*` | The landing page (build of `apps/site`, landing variant) | Yes, when the administrator enabled it |
+| `/`, `/terms`, `/privacy`, `/news`, `/news/*` | The landing page (the landing build of `apps/web`) | Yes, when the administrator enabled it |
 | `/showcase`, `/showcase/*` | The showcase: story/authors/posts/packs pages and the reader | Yes, when the showcase is enabled |
 | `/client`, `/client/*` | The hosted web client (the app itself) | No - sign-in required |
 | `/admin`, `/admin/*` | The administration panel | No - sign-in required |
 
-The project site is a separate static build of `apps/site` with no server behind it. Public
+The GitHub Pages root is a static redirect to the official server (`https://keres.me` unless
+the repository variable `KERES_OFFICIAL_URL` says otherwise); only the serverless `/client`
+there is a real page. Public
 addresses are assembled client-side by `apps/client/src/utils/format/showcaseUrls.ts`
 (`/showcase/author/:username`, `/showcase/story/:storyId`, `/showcase/news/:postId`,
 `/showcase/pack/:packId`, the reader at `/showcase/story/:storyId/read/:publicationId`).
@@ -29,7 +31,7 @@ different crawlers see different things:
 - **Search engines** (Google above all) execute JavaScript and eventually index the rendered
   page: runtime `document.title` changes are seen (the showcase's one title writer is
   `apps/web/src/showcase/config/ShowcaseConfigProvider.tsx`; the landing sets title, language
-  and description in `apps/site/src/App.tsx`).
+  and description in `apps/web/src/site/App.tsx`).
 - **Social/link-preview crawlers** (WhatsApp, X, Discord, Slack) do not execute JavaScript.
   They read only the delivered HTML, so every shared link today gets the generic static
   card, whatever story or author it points to.
@@ -60,8 +62,8 @@ for a query). The mechanisms below act on different gates:
 
 ## Current state before implementation (verified in code)
 
-- **There is no robots.txt anywhere**: no file in `apps/site/public` (which holds only
-  showcase screenshots), none in the client build, and no API route. Worse, `GET /robots.txt`
+- **There is no robots.txt anywhere**: no file in `apps/web/site-public` (which holds only
+  the landing's showcase screenshots), none in the client build, and no API route. Worse, `GET /robots.txt`
   currently falls into the SPA catch-all in `apps/api/src/web/webRoutes.ts` and answers with
   a 302 redirect to `/`. Dropping a static file into a build would not be served; a route is
   required. In effect every path is crawlable, including `/admin` and `/client`.
@@ -301,8 +303,8 @@ tests that cover `/favicon.ico` delivery today).
 - Generated-card rendering on the server: which rasterizer and font stack the API uses to
   produce the PNG cards (and to rasterize the SVG avatar artwork) is still an implementation
   choice to make when building decision 3.
-- Does the project site (the standalone build of `apps/site`) need its own static
-  `robots.txt`/`sitemap.xml`, or does it stay minimal by being a single page?
+- Does the GitHub Pages `/client` copy need its own static `robots.txt`/`noindex`, or does
+  the redirect root plus the client's own head suffice?
 - The showcase's static `lang="en"`: correct it at runtime like the landing does, inject
   it with the head (decision 3), or leave it - the page title already localizes at runtime.
 - (Resolved in Decision 1: training is never offered, and user-triggered fetching follows

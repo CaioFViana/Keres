@@ -31,7 +31,6 @@ const projects: [name: string, path: string][] = [
   ['verification', 'apps/verification'],
   ['web', 'apps/web'],
   ['desktop', 'apps/desktop'],
-  ['site', 'apps/site'],
 ];
 
 // Each floor mirrors the workspace's own coverage configuration, so the report shows the same
@@ -51,7 +50,6 @@ const ratchets: Record<string, Record<CoverageKind, number> | undefined> = {
   verification: configuredThresholds.verification,
   web: configuredThresholds.web,
   desktop: configuredThresholds.desktop,
-  site: configuredThresholds.site,
 };
 
 interface RunResult {

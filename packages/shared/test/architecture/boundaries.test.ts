@@ -8,7 +8,7 @@ import { countLines } from '../../../../scripts/lib/codeLines';
  *
  * It is imported by the client, the API and the admin panel (including the Showcase build under
  * `apps/web`) - anything it knows about one of those becomes a dependency of the other two.
- * `apps/site` does not depend on this package. Both rules here pass today; they are written so the
+ * The landing (inside `apps/web`) does not depend on this package. Both rules here pass today; they are written so the
  * first violation fails in a test rather than becoming a habit.
  */
 

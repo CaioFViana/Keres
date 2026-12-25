@@ -46,7 +46,6 @@ const reports: Record<string, [string, string][]> = {
   verification: [['apps/verification', 'coverage']],
   web: [['apps/web', 'coverage']],
   desktop: [['apps/desktop', 'coverage']],
-  site: [['apps/site', 'coverage']],
 };
 
 /** The scopes' shapes live in `lib/coverageScopes.ts`, shared with `coverage-check.ts`. */

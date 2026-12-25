@@ -231,7 +231,7 @@ client e `bun run knip` limpo.
 - [x] 28. `apps/payments/src/routes.ts:373` — `POST /v1/subscriptions/due`
   devolve `{}` ignorando o corpo, e a capacidade nunca é anunciada.
   Implementar o devido ou remover endpoint e capacidade.
-- [x] 31. `apps/site/src/api/landing.ts:122` — DTOs espelhados à mão
+- [x] 31. `apps/web/src/site/api/landing.ts:122` — DTOs espelhados à mão
   com casts de JSON sem validação. Validar com schemas Zod na
   fronteira.
 - [x] 34. `packages/shared/schemas/narrative/CharacterSchemas.ts:28` —

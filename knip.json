@@ -41,11 +41,7 @@
       "ignoreDependencies": ["expo-updates"]
     },
     "apps/web": {
-      "entry": ["vite*.ts", "test/**/*.test.{ts,tsx}"],
-      "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
-    },
-    "apps/site": {
-      "entry": ["vite*.ts", "test/**/*.test.{ts,tsx}"],
+      "entry": ["vite*.ts", "landing.html", "src/site/main.tsx", "test/**/*.test.{ts,tsx}"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
     },
     "apps/desktop": {

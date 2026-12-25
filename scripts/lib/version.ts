@@ -17,7 +17,6 @@ export const VERSIONED_JSON_FILES = [
   'apps/client/package.json',
   'apps/desktop/package.json',
   'apps/web/package.json',
-  'apps/site/package.json',
   'apps/payments/package.json',
   'apps/verification/package.json',
   'packages/shared/package.json',

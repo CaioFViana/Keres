@@ -26,11 +26,10 @@ Monorepo (`package.json`, v1.10.4, MPL-2.0):
 | --- | --- | --- |
 | `apps/client` | React Native + Expo (Android/iOS/web), SQLite local-first | main app, 128 screens |
 | `apps/api` | Elysia (Bun), Drizzle over Postgres/SQLite, Zod | REST + sync + hosting |
-| `apps/web` | React + Vite, dual build | admin panel (`/admin`) + showcase (`/showcase`) |
+| `apps/web` | React + Vite, three builds | admin panel (`/admin`) + showcase (`/showcase`) + landing page at the root (`src/site`) |
 | `apps/payments` | Bun service | separate payment connector (PayPal, Google Pay via Stripe, Play Billing) |
 | `apps/verification` | Bun service | separate age-verification service with a human review step |
 | `apps/desktop` | Electron 43, win/mac/linux (`electron-builder`) | desktop wrapper of the client web build |
-| `apps/site` | React + Vite + i18next | public landing page (GitHub Pages) |
 | `packages/shared` | TS entities + Zod + graphs + rules | common vocabulary for api/admin/client |
 | `packages/charon` | TS sync engine (OCC, operation log, compaction) | `@keres/charon`, the extracted generic sync engine bound per entity by Keres |
 | `packages/charon-drizzle-{postgres,sqlite,mysql}` | Drizzle adapters for Charon | server storage adapters (`@keres/charon-drizzle-*`, 0.1.0) |

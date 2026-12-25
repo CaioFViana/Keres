@@ -21,7 +21,6 @@ const applications: [name: string, path: string][] = [
   ['Payments', 'apps/payments'],
   ['Web', 'apps/web'],
   ['Client', 'apps/client'],
-  ['Site', 'apps/site'],
   ['Verification', 'apps/verification'],
   ['Desktop', 'apps/desktop'],
   ['Charon', 'packages/charon'],

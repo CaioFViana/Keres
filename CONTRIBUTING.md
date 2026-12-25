@@ -22,7 +22,7 @@ The product's boundaries (what Keres will not become) are in [`docs/product/FEAT
 - `packages/shared` - the contract both sides agree on: entities, Zod schemas, pure rules and engines. No app imports here, and no framework.
 - `apps/api` - the server. Routes in `src/modules`, logic in `src/services`, sync handlers in `src/services/entity-sync-handlers`.
 - `apps/client` - the app. Screens call hooks; hooks call services; services own the database and the log. A screen does not import another screen.
-- `apps/web`, `apps/site`, `apps/desktop` - the admin panel and showcase, the landing page, the Electron shell.
+- `apps/web`, `apps/desktop` - the admin panel, showcase and landing page (three builds of one project), the Electron shell.
 
 Folders are `kebab-case`, imports use the aliases (`@/src/...`), never `../`, and a file stays under 600 lines of code. These are enforced by tests, not by taste.
 

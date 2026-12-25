@@ -34,9 +34,8 @@ the tag push is handled by [`.github/workflows/release.yml`](../../.github/workf
 - [ ] Add the release's entry to
       [`docs/extras/fluff_release_names.md`](../extras/fluff_release_names.md).
 
-> The release workflow repeats the version stamp from the tag as a safeguard. The local
-> command includes `apps/site` as well, so the stamped manifests and the packaged
-> application version stay aligned before the tag is created. `apps/e2e`,
+> The release workflow repeats the version stamp from the tag as a safeguard, so the stamped
+> manifests and the packaged application version stay aligned before the tag is created. `apps/e2e`,
 > `apps/verification` and the charon packages keep their own versions and are not stamped.
 
 ## 3. Tag and push

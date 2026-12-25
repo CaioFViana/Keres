@@ -47,7 +47,6 @@
         "apps/api/**",
         "apps/desktop/**",
         "apps/payments/**",
-        "apps/site/**",
         "apps/verification/**"
       ],
       "linter": {

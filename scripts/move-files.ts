@@ -60,7 +60,6 @@ const PACKAGE_ROOTS = [
   'apps/client',
   'apps/desktop',
   'apps/payments',
-  'apps/site',
   'apps/verification',
   'packages/shared',
 ];

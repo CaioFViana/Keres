@@ -21,8 +21,7 @@ O Keres reúne personagens, locais, capítulos, cenas, escolhas, itens, regras d
 | `apps/client` | React Native, Expo, SQLite | Aplicação principal para Android, iOS e web |
 | `apps/desktop` | Electron | Distribuição desktop do mesmo cliente web |
 | `apps/api` | Bun, Elysia, Drizzle, PostgreSQL | Autenticação, sincronização, colaboração e mídia |
-| `apps/web` | React, Vite | Painel administrativo (`/admin`) e vitrine pública (`/showcase`), ambos servidos pela própria API |
-| `apps/site` | React, Vite | Landing pública publicada no GitHub Pages |
+| `apps/web` | React, Vite | Painel administrativo (`/admin`), vitrine pública (`/showcase`) e landing page na raiz - três builds, todos servidos pela API |
 | `packages/shared` | TypeScript, Zod | Entidades, contratos e metadados compartilhados |
 
 ```mermaid
@@ -112,7 +111,7 @@ Serviços disponíveis:
 - Painel administrativo compilado: `http://localhost:3000/admin`
 - Cliente web (mesmo origin, COOP/COEP): `http://localhost:3000/client/` — precisa de `bun run client:build:hosted` (um export feito para `/client`, não o de `client:build`)
 - Vitrine de histórias publicadas: `http://localhost:3000/showcase`
-- Landing page na raiz (opcional, desligada por padrão): ative no painel em Configurações → Páginas hospedadas — precisa de `bun run site:build:landing`
+- Landing page na raiz (opcional, desligada por padrão): ative no painel em Configurações → Páginas hospedadas — precisa de `bun run landing:build`
 - Painel administrativo com hot reload: `bun run web:start` e abra `http://localhost:5173/admin/`
 
 ### Stack Docker local
@@ -294,7 +293,7 @@ Na raiz, cada projeto é chamado por `<projeto>:<verbo>`:
 bun run client:start      # Expo
 bun run api:start         # API em Postgres
 bun run web:start       # painel com hot reload
-bun run site:start        # landing
+bun run landing:start     # landing
 bun run desktop:start     # Electron
 bun run api:build         # zip do Keres Server (constrói painel e cliente antes)
 ```
@@ -331,20 +330,13 @@ Uma release publica:
 - AppImage e Flatpak para Linux;
 - APK e AAB assinados para Android.
 
-## Landing (GitHub Pages)
+## Landing
 
-A página pública do projeto vive em `apps/site` e é publicada em [caiofviana.github.io/Keres](https://caiofviana.github.io/Keres/). Não é a vitrine de histórias de um servidor (isso é o Showcase, servido pela API): é a landing do produto, em português e inglês.
-
-```bash
-bun run site:start      # http://localhost:5175
-bun run site:build
-```
-
-O mesmo código tem um segundo build para a API servir na própria raiz, com os planos à venda do servidor, um formulário de contato e o servidor oficial `keres.me`:
+A landing do produto vive em `apps/web` (`src/site`) - o terceiro build desse projeto - e toda API Keres a serve na própria raiz, com os planos à venda do servidor, um formulário de contato e o servidor oficial `keres.me` apresentado como tal. É em português e inglês. A raiz do GitHub Pages não a publica mais: é um redirect estático para o servidor oficial, e `/client` lá mantém o cliente web serverless para quem já aponta para aquele endereço.
 
 ```bash
-bun run site:start:landing   # http://localhost:5176, /api com proxy para a API
-bun run site:build:landing   # apps/site/dist-landing, servido em / quando ativado
+bun run landing:start   # http://localhost:5176, /api com proxy para a API
+bun run landing:build   # apps/web/dist-landing, servido em / quando ativado
 ```
 
 As capturas da vitrine da landing são fotos do próprio app, tiradas abrindo o build web real
@@ -354,7 +346,7 @@ dentro do Electron com uma história de exemplo instalada:
 bun run desktop:capture
 ```
 
-Isso grava `apps/site/public/showcase/screens/<tela>.<idioma>.<tema>.png`, que fica versionado
+Isso grava `apps/web/site-public/showcase/screens/<tela>.<idioma>.<tema>.png`, que fica versionado
 no repositório - o build da landing não roda a captura. Rode de novo quando uma tela da vitrine
 mudar de forma. As telas, histórias e tamanhos de janela ficam em
 `apps/desktop/scripts/capture-screens.ts`; o modo de URL que leva o app direto a uma tela fica

@@ -89,8 +89,8 @@ beforeAll(async () => {
 });
 
 describe('desktop startup', () => {
-  it('registers the Windows AppUserModelId so notifications announce as Keres, not Electron', () => {
-    expect(electron.app.setAppUserModelId as Mock).toHaveBeenCalledWith('com.keres.desktop');
+  it('does not claim the Windows AppUserModelId unpackaged, where no shortcut registers it', () => {
+    expect(electron.app.setAppUserModelId as Mock).not.toHaveBeenCalled();
   });
 
   it('registers the secure app protocol and clears stale client caches before opening the window', () => {

@@ -39,11 +39,14 @@ export { focusRunningInstance } from './window';
 // "Access denied" on .../File System/Origins/LOCK). Must be set before app.whenReady().
 app.setName('Keres');
 
-// Windows toast identity: without an explicit AppUserModelId the notification is attributed to
-// the running process — the Electron binary itself when launched unpackaged (`desktop:start`
-// showed the Electron icon). This matches electron-builder.yml's appId, which the installed
-// shortcut registers, so dev and packaged builds announce as Keres either way.
-app.setAppUserModelId('com.keres.desktop');
+// Windows toast identity, packaged only: the shell resolves a window's taskbar/toast icon
+// through the shortcut registered for its AppUserModelId, and only the installed app has one
+// (electron-builder's NSIS sets this appId on its shortcuts). Claiming it unpackaged, where no
+// shortcut registers it, makes the shell fall back to the Electron binary's own icon instead
+// of the window icon — dev keeps the default identity and window.ts's icon carries the taskbar.
+if (app.isPackaged) {
+  app.setAppUserModelId('com.keres.desktop');
+}
 
 /**
  * One running instance per profile. The profile (`userData`) holds the client's SQLite database (OPFS, in a

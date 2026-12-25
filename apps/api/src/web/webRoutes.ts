@@ -343,12 +343,16 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
             .split('/')
             .filter(Boolean)
             .map((segment) => decodeURIComponent(segment));
+          // The `.png` suffix rides on the last segment: `generic.png` has no id segment after
+          // it, so stripping the suffix there is what leaves the bare kind behind.
+          const last = segments.length - 1;
+          if (last >= 0) segments[last] = segments[last].replace(/\.png$/, '');
           const kind = segments[0] as OgCardKind | undefined;
           const kinds: OgCardKind[] = ['story', 'post', 'author', 'pack', 'generic'];
           if (!kind || !kinds.includes(kind)) {
             return notFound(set);
           }
-          const id = kind === 'generic' ? '' : (segments[1]?.replace(/\.png$/, '') ?? '');
+          const id = kind === 'generic' ? '' : (segments[1] ?? '');
           if (kind !== 'generic' && !id) {
             return notFound(set);
           }

@@ -7,7 +7,7 @@
   "main": "dist-electron/main.js",
   "scripts": {
     "prestart": "bun run --cwd ../client build",
-    "start": "bun run build:main && electron .",
+    "start": "bun run build:main && bun scripts/apply-dev-icon.ts && electron .",
     "prebuild": "bun run --cwd ../client build",
     "build": "bun run build:main",
     "build:main": "tsc -p tsconfig.json",
@@ -28,6 +28,7 @@
     "@vitest/coverage-v8": "4.1.12",
     "electron": "45.7.0",
     "electron-builder": "^26.18.0",
+    "resedit": "1.7.2",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   }

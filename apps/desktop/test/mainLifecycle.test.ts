@@ -90,8 +90,8 @@ beforeAll(async () => {
 });
 
 describe('desktop startup', () => {
-  it('does not claim the Windows AppUserModelId unpackaged, where no shortcut registers it', () => {
-    expect(electron.app.setAppUserModelId as Mock).not.toHaveBeenCalled();
+  it('claims the executable path as the Windows AppUserModelId unpackaged, per the Electron dev bootstrap', () => {
+    expect(electron.app.setAppUserModelId as Mock).toHaveBeenCalledWith(process.execPath);
   });
 
   it('registers the secure app protocol and clears stale client caches before opening the window', () => {

@@ -39,13 +39,16 @@ export { focusRunningInstance } from './window';
 // "Access denied" on .../File System/Origins/LOCK). Must be set before app.whenReady().
 app.setName('Keres');
 
-// Windows toast identity, packaged only: the shell resolves a window's taskbar/toast icon
-// through the shortcut registered for its AppUserModelId, and only the installed app has one
-// (electron-builder's NSIS sets this appId on its shortcuts). Claiming it unpackaged, where no
-// shortcut registers it, makes the shell fall back to the Electron binary's own icon instead
-// of the window icon — dev keeps the default identity and window.ts's icon carries the taskbar.
+// Windows taskbar/toast identity: the shell resolves both through the shortcut registered for
+// the running process's AppUserModelId. Packaged, that is electron-builder's appId, which the
+// NSIS shortcut stamps. Unpackaged, the Electron docs' dev bootstrap is the executable's own
+// path (the implicit id of a shortcut to it), and `desktop:start` stamps the Keres icon and
+// version strings into that executable (scripts/apply-dev-icon.ts), so the identity the shell
+// resolves is Keres however it looks the binary up.
 if (app.isPackaged) {
   app.setAppUserModelId('com.keres.desktop');
+} else {
+  app.setAppUserModelId(process.execPath);
 }
 
 /**

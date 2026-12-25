@@ -112,6 +112,8 @@ export function cloneExampleStoryForInstall(
       version: 1,
       isDeleted: false,
       deletedAt: null,
+      // The story itself always starts unfavourited; the rest of the file clones as-is.
+      isFavorite: false,
       coverGalleryId: remapSketchCoverGalleryId(example.story.coverGalleryId ?? null, (id) =>
         idMap.get(id),
       ),

@@ -1,8 +1,21 @@
 name: GitHub Pages
 
-# The landing page in apps/site, with the serverless web client under /client. It only publishes
-# from `master` (the repository's default branch). The `github-pages` environment rejects any
-# other branch - a push on ouroboros with this workflow firing only produced a red X.
+# Two things lives here now, and neither is built from this repository's landing any more:
+#
+#   /          a static redirect to the official Keres server (below).
+#   /client    the serverless web client, for whoever is already pointed at this address.
+#
+# The landing itself is served by every Keres API at its own root (the third build of
+# apps/web), so publishing it here would only ever show a stale copy of keres.me. What stays
+# is compatibility: existing installs and bookmarks under /client keep working untouched.
+#
+# The redirect target is the repository variable KERES_OFFICIAL_URL (Settings > Secrets and
+# variables > Actions > Variables), falling back to https://keres.me - change the variable,
+# not this file, when the official server moves.
+#
+# It only publishes from `master` (the repository's default branch). The `github-pages`
+# environment rejects any other branch - a push on ouroboros with this workflow firing only
+# produced a red X.
 on:
   push:
     branches: [master]
@@ -29,25 +42,38 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
-      - name: Build landing
-        run: bun run site:build
-        env:
-          # A project GitHub Pages site lives at /<repo>/. The repository name preserves its uppercase
-          # letters (`Keres`), and Vite needs the same prefix on the assets - otherwise the site opens
-          # with no CSS.
-          VITE_BASE: /${{ github.event.repository.name }}/
       - name: Build web client
         # Its own export, apart from the desktop one: a dist built for a subpath only works there.
         # Serverless: the page runs on the visitor's device alone, with no server features.
         run: bun run --cwd apps/client build:pages
         env:
           KERES_WEB_BASE_URL: /${{ github.event.repository.name }}/client
-      - name: Compose client into the site
-        run: cp -r apps/client/dist-pages apps/site/dist/client
+      - name: Compose the published root
+        run: |
+          mkdir -p pages-root/client
+          cp -r apps/client/dist-pages/. pages-root/client/
+      - name: Redirect the root at the official server
+        env:
+          KERES_OFFICIAL_URL: ${{ vars.KERES_OFFICIAL_URL || 'https://keres.me' }}
+        run: |
+          cat > pages-root/index.html <<EOF
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8" />
+              <title>Keres</title>
+              <meta http-equiv="refresh" content="0; url=${KERES_OFFICIAL_URL}" />
+              <link rel="canonical" href="${KERES_OFFICIAL_URL}" />
+            </head>
+            <body>
+              <p>Keres lives at <a href="${KERES_OFFICIAL_URL}">${KERES_OFFICIAL_URL}</a>.</p>
+            </body>
+          </html>
+          EOF
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/site/dist
+          path: pages-root
 
   deploy:
     needs: build

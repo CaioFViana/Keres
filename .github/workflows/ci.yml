@@ -37,7 +37,6 @@ jobs:
           - name: payments
           - name: web
           - name: desktop
-          - name: site
     name: verify (${{ matrix.name }})
     runs-on: ubuntu-latest
     # The charon-drizzle-postgres/mysql entries run their conformance and convergence suites
@@ -113,7 +112,7 @@ jobs:
         run: bun scripts/coverage-check.ts client
 
   # Biome for the whole repository in one pass (about a second): the formatter over every file and the
-  # linter over the packages that use it (shared, api, payments, desktop, site, verification), warnings
+  # linter over the packages that use it (shared, api, payments, desktop, verification), warnings
   # counted as errors. It runs apart from the matrix so a stray tab or an unused import is reported in
   # seconds instead of after a package's tests. Biome does not type-check - `tsc` stays in `verify`.
   static:
@@ -305,7 +304,7 @@ jobs:
       - name: Build the web admin and showcase
         run: bun run --cwd apps/web build
       - name: Build the landing the API serves
-        run: bun run --cwd apps/site build:landing
+        run: bun run --cwd apps/web build:landing
       - name: Install the browser
         working-directory: apps/e2e
         run: bunx playwright install --with-deps chromium

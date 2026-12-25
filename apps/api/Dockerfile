@@ -28,20 +28,21 @@ COPY patches patches
 # toolchain), so a strict frozen check on this partial workspace always fails.
 RUN bun install
 
-# ---- web-build: painel (`dist/`) e vitrine pública (`dist-showcase/`) ----
-# O `build` do apps/web faz os dois Vite: o painel (`dist/`) e a vitrine pública. Sem o
-# segundo, a API sobe com o warn "Showcase UI not built" e `/showcase` fica fora do ar.
-# Os dois usam o mesmo ícone do desktop (vite.keresIcon.ts); sem o PNG no contexto,
+# ---- web-build: painel (`dist/`), vitrine pública (`dist-showcase/`) e landing (`dist-landing/`) ----
+# O `build` do apps/web faz o painel e a vitrine; `build:landing` faz a landing servida em `/`.
+# Sem a vitrine, a API sobe com o warn "Showcase UI not built" e `/showcase` fica fora do ar;
+# sem a landing, a raiz cai na cadeia de redirects.
+# Os três usam o mesmo ícone do desktop (vite.keresIcon.ts); sem o PNG no contexto,
 # png-to-ico relata "not a valid PNG" no lugar de ENOENT.
 FROM deps AS web-build
 COPY packages/shared packages/shared
 COPY packages/charon packages/charon
 COPY apps/web apps/web
 COPY apps/client/assets/images/desktop_icon.png apps/client/assets/images/desktop_icon.png
-RUN cd apps/web && bun run build
+RUN cd apps/web && bun run build && bun run build:landing
 
 # ---- client-web-build: Expo web export served by the API at /client ----
-# Só client + shared. Copiar o workspace inteiro (desktop/site/api/admin) faz o `bun install`
+# Só client + shared. Copiar o workspace inteiro (desktop/api/admin) faz o `bun install`
 # puxar Electron e, pior, `better-sqlite3` — devDependency só dos testes do client, módulo
 # nativo cujo `install` dispara node-gyp e exige Python/g++ que esta imagem não tem (e que
 # não vamos instalar só para um pacote que `expo export` nunca carrega). `--production`
@@ -79,24 +80,6 @@ WORKDIR /app/apps/client
 RUN bun scripts/generate-indexes.ts \
  && EXPO_PUBLIC_HOSTED=1 KERES_WEB_BASE_URL=/client node --max-old-space-size=3072 "$(node -p "require('path').join(require('path').dirname(require.resolve('expo/package.json')), 'bin/cli')")" export -p web --output-dir dist-hosted \
  && bun scripts/inject-web-preloads.ts dist-hosted
-
-# ---- site-landing-build: the landing page the API serves at / ----
-# Só site. Como o web-build (e ao contrário do client acima), precisa das devDependencies
-# (o `vite build` é o próprio toolchain) - por isso o install aqui é completo, não `--production`.
-# O PNG do ícone entra pelo mesmo motivo do web-build: favicon e wordmark são gerados dele.
-FROM oven/bun:1.4.4 AS site-landing-build
-WORKDIR /app
-# A mesma barreira de serialização do estágio do client: deps → admin → client → site.
-COPY --from=client-web-build /app/apps/client/dist-hosted/index.html /tmp/.client-built
-COPY package.json bun.lock ./
-COPY apps/site/package.json apps/site/package.json
-COPY patches patches
-# Not --frozen-lockfile: partial workspace, same reason as the deps stage above.
-RUN bun install --linker=hoisted
-COPY apps/site apps/site
-COPY apps/client/assets/images/desktop_icon.png apps/client/assets/images/desktop_icon.png
-WORKDIR /app/apps/site
-RUN bun run build:landing
 
 # ---- prod-deps: production-only install, scoped to just what the API needs at runtime ----
 # Deliberately does NOT copy apps/web/package.json: admin is already built to static files by
@@ -149,17 +132,17 @@ COPY apps/api/src ./apps/api/src
 COPY apps/api/drizzle ./apps/api/drizzle
 COPY apps/api/drizzle-sqlite ./apps/api/drizzle-sqlite
 
-# `resourceRoot` resolve estes dois a partir de import.meta.dir (apps/web/dist e
-# apps/web/dist-showcase), independente de process.cwd().
+# `resourceRoot` resolve estes três a partir de import.meta.dir (apps/web/dist,
+# apps/web/dist-showcase e apps/web/dist-landing), independente de process.cwd().
 COPY --from=web-build /app/apps/web/dist ./apps/web/dist
 COPY --from=web-build /app/apps/web/dist-showcase ./apps/web/dist-showcase
+COPY --from=web-build /app/apps/web/dist-landing ./apps/web/dist-landing
 # Cliente web co-hospedado em /client: um export próprio (baseUrl=/client), não o `dist` que o
 # Electron empacota, que é feito para a raiz. Sem este estágio a API sobe, só o /client 404. Expo
 # fica isolado deste stage para o runtime continuar só com Bun.
 COPY --from=client-web-build /app/apps/client/dist-hosted ./apps/client/dist-hosted
-# Landing page servida em /: um build próprio (baseUrl=/_landing), não o `dist` que o Pages
-# publica, feito para `/Keres/`. Sem este estágio a raiz cai na cadeia de redirects.
-COPY --from=site-landing-build /app/apps/site/dist-landing ./apps/site/dist-landing
+# A landing servida em / entra pelo COPY do web-build acima (dist-landing, baseUrl=/_landing):
+# um build próprio, não o `dist` feito para outra base.
 
 # Each static file gets a brotli and a gzip copy beside it, and a manifest lists them (see
 # apps/api/scripts/precompress-dist.ts). The server then answers from those copies: it does not compress

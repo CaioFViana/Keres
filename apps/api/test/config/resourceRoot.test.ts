@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   adminDistPath,
   clientDistPath,
+  envFilePath,
   firstExistingPath,
   migrationsFolder,
 } from '@/config/resourceRoot';
@@ -44,6 +45,22 @@ describe('resourceRoot', () => {
     writeFileSync(path.join(dist, 'index.html'), '<html></html>');
     vi.stubEnv('KERES_RESOURCE_ROOT', root);
     expect(adminDistPath()).toBe(dist);
+  });
+
+  it('finds .env under the resource override', () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'keres-env-'));
+    const envFile = path.join(root, '.env');
+    writeFileSync(envFile, 'PORT=3000\n');
+    vi.stubEnv('KERES_RESOURCE_ROOT', root);
+    expect(envFilePath()).toBe(envFile);
+  });
+
+  it('falls back to the checkout .env without an override', () => {
+    // The checkout .env exists on a developer machine but not in a fresh clone; either way the
+    // answer is that path or nothing - never a path from the executable's own folder.
+    const checkout = path.resolve(__dirname, '..', '..', '.env');
+    const found = envFilePath();
+    expect(found === undefined || found === checkout).toBe(true);
   });
 
   it('finds dist-client under the resource override', () => {

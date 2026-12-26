@@ -1,13 +1,15 @@
 import * as dotenv from 'dotenv';
-import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { AGE_VERIFICATION_MODES } from '@keres/shared/age-verification/AgeVerificationConnector';
 import { ACCESS_RECORD_DEFAULT_RETENTION_DAYS } from '@keres/shared/metadata/AccessRecords';
+import { envFilePath } from './resourceRoot';
 
-// Independent of the directory `bun run` was called from; the API's `.env` lives in apps/api.
-const environmentDirectory = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(environmentDirectory, '..', '..', '.env') });
+// Independent of the directory `bun run` was called from - and of a compiled binary's virtual
+// filesystem, where `import.meta.url` does not point at the real disk: the resource root decides
+// where `.env` lives (beside the executable when packaged, `apps/api/.env` in the checkout). No
+// file anywhere means nothing to load (the launcher injects its config into `process.env` itself).
+const envPath = envFilePath();
+if (envPath) dotenv.config({ path: envPath });
 
 // Docker Compose expands unset variables as an empty string. For the optional S3 fields, empty has
 // to mean "not configured", not an invalid endpoint/secret in local mode.

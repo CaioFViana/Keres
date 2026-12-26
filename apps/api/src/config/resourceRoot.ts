@@ -115,6 +115,23 @@ export const showcaseDistPath = () => webBundlePath('showcase');
 export const landingDistPath = () => webBundlePath('landing');
 export const clientDistPath = () => webBundlePath('client');
 
+/**
+ * The `.env` file: beside the executable in the package, `apps/api/.env` in the checkout.
+ * Undefined when none exists - in the compiled binary the checkout candidate points into the
+ * virtual filesystem, and loading from there would only log a path that cannot be read.
+ */
+export function envFilePath(): string | undefined {
+  const override = resourceOverride();
+  const inCheckout = path.join(thisDirectory, '..', '..', '.env');
+  return firstExistingPath(
+    [
+      override ? path.join(override, '.env') : undefined,
+      path.join(executableDirectory(), '.env'),
+      inCheckout,
+    ].filter((value): value is string => Boolean(value)),
+  );
+}
+
 export function desktopIconPath(): string {
   const override = resourceOverride();
   const inCheckout = path.join(appsDirectory, 'client', 'assets', 'images', 'desktop_icon.png');

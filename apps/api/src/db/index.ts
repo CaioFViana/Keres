@@ -5,11 +5,14 @@ import { drizzle as drizzleLibsql, type LibSQLDatabase } from 'drizzle-orm/libsq
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { drizzle as drizzlePostgres } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { envFilePath } from '@/config/resourceRoot';
 import { logger } from '@/utils/logger';
 import { usingSqlite } from './dialect';
 import * as schema from './schema';
 
-dotenv.config({ path: '../.env' });
+// Same file config/env.ts loads; a cwd-relative path here would miss it outside `bun run`.
+const envPath = envFilePath();
+if (envPath) dotenv.config({ path: envPath });
 
 /**
  * The database connection, on one of two engines.

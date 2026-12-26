@@ -37,6 +37,9 @@ export function generateSecret(): string {
   return crypto.randomBytes(32).toString('hex');
 }
 
+/** The boot schema refuses a root password shorter than this (see config/env.ts); the wizard must not save one. */
+export const ROOT_ADMIN_PASSWORD_MIN_LENGTH = 8;
+
 export function generatePassword(): string {
   return crypto.randomBytes(12).toString('base64url');
 }

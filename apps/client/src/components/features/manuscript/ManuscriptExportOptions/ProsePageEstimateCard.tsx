@@ -1,4 +1,4 @@
-import type { ManuscriptPageEstimate } from '@keres/shared';
+import type { ManuscriptPageEstimate } from '@keres/shared/manuscript/compile/export/manuscriptPdf';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';

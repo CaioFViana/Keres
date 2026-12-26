@@ -8,7 +8,7 @@ Screens in React Navigation work through stacks. The main system is a drawer on 
 
 ## Root 1 - Cold Install
 
-- The welcome / initial setup (`ColdInstallStack`): the local username, the app terms and privacy policy (each must be opened and agreed to before **Proceed** opens; rows show which are accepted and a note lists what is still missing).
+- The welcome / initial setup (`ColdInstallStack`): a guided preferences step (language, light/dark theme, story date format, 24-hour clock, literary devices, tutorials and contextual help — skippable, defaults kept, and never the experimental music tools), then the local username, the app terms and privacy policy (each must be opened and agreed to before **Proceed** opens; rows show which are accepted and a note lists what is still missing).
   - Behind the scenes the system initialises the local database, populating the necessary tables (`ClientSettings`, etc.).
   - Once that is done, it moves on to Story Selection.
 
@@ -18,9 +18,10 @@ A drawer with the list of stories on top, then groups:
 
 - **Stories** (`StorySelectionScreen`): lists all the user's stories and which server each is linked to (or none, if offline-only). Story creation (`StoryFormScreen`) asks how to begin (the medium of the first work), whether the story is adults-only (+18) and its `type` (`linear`/`branching`); editing restricts some fields.
 - **Create** group: packs (`PacksDrawer`: `PackList`, `PackForm`, `PackBrowse`, `ShippedPacks`), example stories (`ExampleStories`) and story import from a package file (`ImportStory`).
-- **Server** group (absent in a serverless build): servers, the showcase and friends.
-  - Showcase (`ShowcaseDrawer`: `ShowcaseHome`, `ShowcaseBrowse`, `ShowcaseStory`, `ShowcaseAuthor`, `ShowcasePack`): a server's public site inside the app. The home has the field where a link is pasted (and the list of the person's servers to browse); `ShowcaseBrowse` has the Stories, Authors and Packs tabs with search and filters; `ShowcaseStory` has the password gate and, per version, read online, package, manuscript and import a copy; `ShowcaseAuthor` and `ShowcasePack` show an author's page and a pack (with its install). A server the person did not register opens as a guest, with the way to register it (`ServerRegistration` takes the address). Shortcuts into it: the story list's header, `ServerDetail` and `FriendDetail` (which opens the friend's author page and stories there, under the showcase's home).
-  - Servers (`ServerManagement`, `ServerDetail`, `ServerRegistration`, `ServerPlan`, `ServerPaymentHistory`, `ServerVerification`, `Conversation`, `MyProfile`, `PublicProfile`, `ChangePassword`): the screen opens on the default server (the official one, or the server that serves the hosted client) - an invitation to register there when there is no account, the server's own row once there is - and lists the other servers below it. Adding a server by address (the `+` and the button) exists only while *Allow community servers* is on in Settings; without it the registration form is locked to the default server. A device with no account also gets a bar over the story list, until it is answered once, saying that synchronization and collaboration need one. The list shows each registered server compactly (address, user and `@tag`, last sync, and whether it answers); opening one shows `ServerDetail`, which has everything that can be done with it - the `@tag` (inline), the plan with its use and the person's own stories there with their entity count, plan and payment screens (only when the server sells plans), finishing the age check, messages to its administrators, profile and avatar, the author page (biography, links and palette shown on the server's public showcase), password and recovery codes, terms and privacy as accepted, *Download my data*, *Delete my account*, the connection and removal. Registering a remote Keres server (login/password) is how stories get sent/linked to it.
+- **Server** group (absent in a serverless build): servers, the showcase, news and friends.
+  - Showcase (`ShowcaseDrawer`: `ShowcaseBrowse`, `ShowcaseStory`, `ShowcaseAuthor`, `ShowcasePack`, `ShowcasePostDetail`): a server's public site inside the app — the catalogue door: works to browse and pick up. `ShowcaseBrowse` is the root and aggregates every readable server (registered, visited, and the default): underlined Stories, Authors and Packs tabs (sticky, with the search and filters), search and facet filters counted across the servers, active-filter and server chips, and stories as portrait-covered entries; `ShowcaseStory` has the password gate and, per version, read online, package, manuscript and import a copy; `ShowcaseAuthor` and `ShowcasePack` show an author's page and a pack (with its install). There is no paste-a-link field: a server without an account is added as a guest in Server management. Shortcuts into it: `ServerDetail` and `FriendDetail` (which opens the friend's author page and stories there, under the showcase's lists).
+  - Timeline (`TimelineDrawer`: `TimelineBrowse`, `ShowcasePostDetail`, `TimelinePostCreate`): the server posts read inside the app — the reading door, kept unlike the catalogue: `TimelineBrowse` is the root and aggregates every readable server, Timeline first and official News after it, newest first, as articles (byline with server and `@author`, title, excerpt, banner cover, reactions) under underline tabs, with author and server filters. The drawer header names the tab on show (Timeline or News); on the Timeline tab, with a signed-in server, a `+` in the header opens `TimelinePostCreate` — the post editor (`NewsPostEditorScreen`, shared with My posts) with the server picked there, its title and text, and media only when the post carries it. The selected server's plan is asked from the API first and shapes that screen alone (daily posts, images per post, media bytes and storage; the server enforces the same ceilings on save and publish). A new official post puts a dot on the drawer entry until it is opened.
+  - Servers (`ServerManagement`, `ServerDetail`, `ServerRegistration`, `ServerReLogin`, `ServerPlan`, `ServerPaymentHistory`, `ServerVerification`, `Conversation`, `MyProfile`, `PublicProfile`, `MyNewsPosts`, `NewsPostEditor`, `ChangePassword`): the screen opens on the default server (the official one, or the server that serves the hosted client) - an invitation to register there when there is no account, the server's own row once there is - and lists the other servers below it. Below them, the servers the person only visits (`guest_servers`, no account): adding one as a guest there - asked first whether its public site is on - saves a visit that then joins the aggregated Showcase and News lists, and removing it forgets the address on this device. A registered server whose saved session can no longer renew itself carries its own re-login button on its management row (labelled on wider screens, icon-only on compact ones), opening `ServerReLogin` in this stack; the story list's expired-session card lands on the same screen. Adding a server by address (the `+` and the button) exists only while *Allow community servers* is on in Settings; without it the registration form is locked to the default server. A device with no account also gets a bar over the story list, until it is answered once, saying that synchronization and collaboration need one. The list shows each registered server compactly (address, user and `@tag`, last sync, and whether it answers); opening one shows `ServerDetail`, which has everything that can be done with it - the `@tag` (inline), the plan with its use and the person's own stories there with their entity count, plan and payment screens (only when the server sells plans), finishing the age check, messages to its administrators, profile and avatar, the author page (biography, links and palette shown on the server's public showcase), password and recovery codes, terms and privacy as accepted, *Download my data*, *Delete my account*, the connection and removal. Registering a remote Keres server (login/password) is how stories get sent/linked to it.
   - Friends (`FriendshipList`, `FriendshipForm`, `FriendDetail`) and messages (`MessageInbox`, `Conversation`): friendships live per server; the inbox has one line per conversation over every server. Messages are online-only: the server is the only copy.
 - **Footer**: help (`HelpDrawer`) and app settings (`SettingsHome`, `Credits`): theme, language, terms and privacy, guided tours, the music tools switch, reset.
 
@@ -73,4 +74,71 @@ Exceptions to the pattern:
 
 ## Help
 
-The **Help** entry is available in the main menu and in a story's menu. The index is searchable and every mapped screen shows a contextual help icon that opens the corresponding page. Guided tours (`docs/procedures/guided_tours.md`) anchor to screen elements.
+The **Help** entry is available in the main menu and in a story's menu. The index is searchable and every mapped screen shows a contextual help icon that opens the corresponding page. Guided tours anchor to screen elements (see "Guided tours" below).
+
+## Guided tours
+
+
+Short first-open tours, one per screen. The rationale and the rollout history are in the
+commits that introduced them (`git log -- apps/client/src/guides`); this note is the
+how-to for adding the next one.
+
+### Rules (from the onboarding research)
+
+- At most 4 steps per tour, one idea per step, benefits over feature lists.
+- Skip is always visible; finishing or skipping marks the tour seen.
+- Drawer guidance uses semantic groups (max 3 per drawer), never item by item —
+  and only the two entry tours walk the drawer at all. Later tours stay
+  screen-only so the drawer is toured exactly once.
+- No tours in ColdInstall (no settings row yet), AppSettings (the control
+  panel), Help, or Detail/Form screens — except creation forms on the
+  first-story trail.
+- ColdInstall has no tour because the settings row that remembers tours does not exist yet.
+  It has its own four-step welcome instead (what Keres is, where things live by build, the
+  guided preferences, the name), shown whenever there is no profile; nothing is persisted until
+  the profile is created with the choices (or the defaults, when skipped). Only the name, terms
+  and privacy gate **Proceed**; the preferences step can be skipped at any point. Its copy per
+  build lives in `components/features/welcome/welcomeContent.ts` (the choices themselves in
+  `components/features/welcome/WelcomePreferences.tsx`), and the build itself comes from
+  `utils/platform/clientFlavor.ts`.
+
+### Adding a tour
+
+1. Register the guide in `apps/client/src/guides/registry.ts`, keyed by route
+   name (the same vocabulary as `screenHelpPage`). Keep 1–4 steps; point
+   `helpPageId` at the matching help page.
+2. Place anchors with `useGuideAnchor(id)` on host `View`s
+   (`collapsable={false}` on Android). Screen ids come from `screenAnchorId`,
+   drawer entries from `drawerAnchorId` (already registered per item by
+   `AnchoredDrawerItemList`). Steps without measurable anchors degrade to a
+   card — by design, not by accident.
+3. Call `useScreenTour('<route>')` in the screen. For creation-only tours,
+   resolve edits to an id with no guide (see `StoryFormScreen`).
+4. Write the copy in `en.json` + `pt.json` (`tour_*` keys, alphabetical) and
+   run `bun run locales:audit` from the repo root.
+5. Cover the wiring: extend `test/guides/registry.test.ts` keys, and mock
+   `useScreenTour` in the screen's test with a called-with assertion.
+
+### Plumbing
+
+- `state/guideStore` holds the playing tour; `components/.../GuideHost`
+  (mounted once in `App.tsx`) renders the overlay: a touch-blocking backdrop,
+  a 4-view spotlight mask, and the card. The card renders first; the
+  spotlight is an enhancement.
+- Persistence is `client_settings.show_tutorials` + `seen_tutorials`
+  (`{version, seen[]}`, plus the `firstStory` trail object), mirrored in
+  `userSettingsStore`. `AppSettingsScreen` owns the switch and the reset.
+- Dismissing is recorded twice: synchronously in
+  `guideStore.dismissedGuideIds` (otherwise the focus effect re-fires before
+  the database write lands and replays the tour), then durably via
+  `useGuidePersistence`. A failed write undismisses so the tour can show
+  again; the tutorials reset and `resetAllClientStores` clear the session
+  record.
+- "Later" (`snoozeTour`) only closes the card: `snoozedGuideId` blocks the
+  reopen while the focus lasts, and `useScreenTour` lifts it on blur, so the
+  tour returns on the next visit without ever being marked seen.
+- The first-story trail is entered from a persistent banner on
+  `StorySelectionScreen` (visible with or without stories until done or
+  dismissed) and completes on the first dashboard arrival.
+- Showcase captures set `showTutorials: false` in `prepareShowcase`, and
+  `useScreenTour` also refuses to start under a showcase request.

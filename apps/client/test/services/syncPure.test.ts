@@ -2,8 +2,8 @@
  * @jest-environment node
  */
 import type { CreateStoryUpdate, DeleteStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import { describeIncorporatedOperation } from '@keres/charon';
 import {
-  describeIncorporatedOperation,
   maskSupersededUpdate,
   onlyPlaces,
   protectRemoteUpdate,

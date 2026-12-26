@@ -1,4 +1,5 @@
-import { Image, Platform } from 'react-native';
+import { Image } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import {
   DESKTOP_MEDIA_URI_PREFIX,
   resolveBlobUri,
@@ -6,7 +7,7 @@ import {
 
 /** Resolves a media path into something `Image.getSize` can read (blob URI on web). */
 export async function resolveImagePath(localPath: string): Promise<string> {
-  if (Platform.OS === 'web' && localPath.startsWith(DESKTOP_MEDIA_URI_PREFIX)) {
+  if (isWebPlatform() && localPath.startsWith(DESKTOP_MEDIA_URI_PREFIX)) {
     return resolveBlobUri(localPath);
   }
   return localPath;
@@ -22,6 +23,3 @@ export function imageSizeOf(localPath: string): Promise<{ width: number; height:
       .catch(reject);
   });
 }
-
-/** Base64 of the bytes, chunked so a large image does not blow the call stack. */
-export { bytesToBase64 } from '@keres/shared';

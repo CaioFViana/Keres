@@ -7,11 +7,13 @@ import {
   type ReaderOptionsInput,
   sceneMatchesArc,
 } from '@keres/shared';
+import { compileStoryDocument } from '@keres/shared/manuscript/export';
 import type { TFunction } from 'i18next';
 import type { AppDrizzleClient } from '@/src/db';
 import type { StorySelect } from '@/src/db/schema';
 import { pdfFontMatrices } from '@/src/utils/io/pdfFontAssets';
 import type {
+  PublishDocumentOptions,
   PublishManuscriptOptions,
   PublishReaderOptions,
 } from '@/src/services/api/PublicationApiService';
@@ -45,6 +47,7 @@ export interface CompiledPublishReader {
 export interface CompiledPublishArtifacts {
   manuscript?: CompiledPublishManuscript;
   reader?: CompiledPublishReader;
+  document?: CompiledPublishReader;
 }
 
 /** Formats that can show a picture; the rest keep a page's caption and text. */
@@ -108,6 +111,18 @@ export function renderPublishReader(
 ): { bytes: Uint8Array; mimeType: string } {
   signal?.throwIfAborted();
   return compileStoryReader(input, options);
+}
+
+/** Renders an already-assembled input to the compiled story document (.zip). */
+export async function renderPublishDocument(
+  input: CompileStoryReaderInput,
+  options: ReaderOptionsInput,
+  signal?: AbortSignal,
+): Promise<{ bytes: Uint8Array; mimeType: string }> {
+  signal?.throwIfAborted();
+  const compiled = await compileStoryDocument(input, options);
+  signal?.throwIfAborted();
+  return { bytes: compiled.bytes, mimeType: 'application/zip' };
 }
 
 export interface PublishCompileRows {
@@ -254,6 +269,7 @@ export async function compilePublishArtifacts(
   story: StorySelect,
   manuscriptOptions: PublishManuscriptOptions | undefined,
   readerOptions: PublishReaderOptions | undefined,
+  documentOptions: PublishDocumentOptions | undefined,
   t: TFunction,
   signal?: AbortSignal,
 ): Promise<CompiledPublishArtifacts> {
@@ -273,7 +289,7 @@ export async function compilePublishArtifacts(
       ]);
     signal?.throwIfAborted();
 
-    const arcId = manuscriptOptions?.arcId ?? readerOptions?.arcId;
+    const arcId = manuscriptOptions?.arcId ?? readerOptions?.arcId ?? documentOptions?.arcId;
     const chaptersById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
     const inScope = new Set(
       scenes
@@ -287,7 +303,7 @@ export async function compilePublishArtifacts(
     const wantsSongs =
       (manuscriptOptions as { includeSongs?: boolean } | undefined)?.includeSongs === true;
     const sceneMusic =
-      manuscriptOptions || readerOptions
+      manuscriptOptions || readerOptions || documentOptions
         ? await loadManuscriptMusic(db, story.id, { withSongs: wantsSongs })
         : null;
     signal?.throwIfAborted();
@@ -296,9 +312,10 @@ export async function compilePublishArtifacts(
     // does; formats without pictures keep a page's caption and text.
     const manuscriptCarriesPictures =
       manuscriptOptions !== undefined && PICTURE_MANUSCRIPT_FORMATS.has(manuscriptOptions.format);
-    const readPictures = manuscriptCarriesPictures || readerOptions !== undefined;
+    const readPictures =
+      manuscriptCarriesPictures || readerOptions !== undefined || documentOptions !== undefined;
     const loadedPages =
-      (manuscriptOptions || readerOptions) && inScope.size > 0
+      (manuscriptOptions || readerOptions || documentOptions) && inScope.size > 0
         ? await loadManuscriptPages(db, story.id, inScope, readPictures)
         : null;
     signal?.throwIfAborted();
@@ -320,7 +337,8 @@ export async function compilePublishArtifacts(
       ? (arcs.find((arc) => arc.id === arcId)?.coverGalleryId ?? story.coverGalleryId ?? null)
       : (story.coverGalleryId ?? null);
     const cover =
-      (manuscriptCarriesPictures || readerOptions !== undefined) && coverGalleryId
+      (manuscriptCarriesPictures || readerOptions !== undefined || documentOptions !== undefined) &&
+      coverGalleryId
         ? await loadManuscriptCover(db, coverGalleryId).catch(() => null)
         : null;
     signal?.throwIfAborted();
@@ -328,7 +346,8 @@ export async function compilePublishArtifacts(
     // A cover the publisher switched off is no cover, not a hole.
     const includeCover =
       (manuscriptOptions as { includeCover?: boolean } | undefined)?.includeCover !== false &&
-      (readerOptions as { includeCover?: boolean } | undefined)?.includeCover !== false;
+      (readerOptions as { includeCover?: boolean } | undefined)?.includeCover !== false &&
+      (documentOptions as { includeCover?: boolean } | undefined)?.includeCover !== false;
     const media = {
       ...(loadedPages && readPictures ? loadedPages.media : {}),
       ...(cover && includeCover ? { [cover.key]: cover.image } : {}),
@@ -403,6 +422,13 @@ export async function compilePublishArtifacts(
     if (readerOptions) {
       const rendered = renderPublishReader(withMedia, readerOptions as ReaderOptionsInput, signal);
       result.reader = { bytes: rendered.bytes, mimeType: rendered.mimeType };
+    }
+    if (documentOptions) {
+      result.document = await renderPublishDocument(
+        withMedia,
+        documentOptions as ReaderOptionsInput,
+        signal,
+      );
     }
     return result;
   });

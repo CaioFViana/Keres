@@ -6,7 +6,7 @@ import { recordLocalOperationSync } from '@/src/services/sync/syncUtils';
 import { isFoldableDuplicate } from './duplicateFold';
 import type { SyncContext } from './SyncContext';
 import { type RoutePathStep } from './routePathDecision';
-import { syncEntityKey } from './syncPure';
+import { syncEntityKey } from '@keres/charon';
 import type { WireValues } from '@/src/types/wireValues';
 
 /**

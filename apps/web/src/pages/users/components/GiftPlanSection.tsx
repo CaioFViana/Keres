@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AdminUserSubscription, Tier } from '@keres/shared';
 import { GIFT_MAX_MONTHS, GIFT_PROVIDER_ID } from '@keres/shared/metadata/Payments';
+import { ApiRequestError } from '@/api/apiClient';
 import { PaymentsApiService } from '@/api/PaymentsApiService';
 
 /**
@@ -30,6 +31,14 @@ export function GiftPlanSection({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
+  // The localized failure, with the server's reason code attached when it sent one: the raw
+  // server sentence is English whatever the panel language is, so it never reaches the screen.
+  const failureText = (err: unknown): string => {
+    const base = t('userForm.gift.failed');
+    const code = err instanceof ApiRequestError ? err.code : undefined;
+    return code ? `${base} (${code})` : base;
+  };
+
   useEffect(() => {
     let ignore = false;
     PaymentsApiService.userSubscription(userId)
@@ -37,7 +46,7 @@ export function GiftPlanSection({
         if (!ignore) setCurrent(result);
       })
       .catch((err) => {
-        if (!ignore) setError(err instanceof Error ? err.message : t('userForm.gift.failed'));
+        if (!ignore) setError(failureText(err));
       });
     return () => {
       ignore = true;
@@ -87,7 +96,7 @@ export function GiftPlanSection({
         }),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('userForm.gift.failed'));
+      setError(failureText(err));
     } finally {
       setBusy(false);
     }

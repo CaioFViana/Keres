@@ -20,7 +20,7 @@ import {
 import { renderOptionsOf } from '../compile/manuscriptStyle';
 import { READER_BRANCHING_SOURCE, READER_COMMON_SOURCE, READER_LINEAR_SOURCE } from './readerApp';
 import { READER_COMIC_SOURCE } from './readerComic';
-import { READER_ENGINE_SOURCE } from './readerEngine';
+import { READER_ENGINE_SOURCE } from './readerEngineSource';
 
 const labelSchema = z.string().max(120);
 
@@ -53,11 +53,22 @@ export const ReaderLabelsSchema = z.object({
   themeDark: labelSchema,
   themeSepia: labelSchema,
   textSize: labelSchema,
+  textSpeed: labelSchema.optional(),
+  speedInstant: labelSchema.optional(),
+  speedFast: labelSchema.optional(),
+  speedNormal: labelSchema.optional(),
+  speedSlow: labelSchema.optional(),
   stepsWord: labelSchema,
   scene: labelSchema,
   journey: labelSchema,
   empty: labelSchema,
   close: labelSchema,
+  /** Linear reader: mark the current place as the bookmark. */
+  bookmark: labelSchema.optional(),
+  /** Linear reader: the confirmation shown right after marking. */
+  marked: labelSchema.optional(),
+  /** Linear reader: offer to return to the marked place. */
+  resume: labelSchema.optional(),
 });
 export type ReaderLabels = z.infer<typeof ReaderLabelsSchema>;
 
@@ -89,11 +100,19 @@ export const DEFAULT_READER_LABELS: ReaderLabels = {
   themeDark: 'Dark',
   themeSepia: 'Sepia',
   textSize: 'Text size',
+  textSpeed: 'Text speed',
+  speedInstant: 'Instant',
+  speedFast: 'Fast',
+  speedNormal: 'Normal',
+  speedSlow: 'Slow',
   stepsWord: 'steps',
   scene: 'Scene',
   journey: 'Read my path',
   empty: 'This story has no scenes to read yet.',
   close: 'Close',
+  bookmark: 'Mark my place',
+  marked: 'Marked',
+  resume: 'Continue where you left off',
 };
 
 /** The manuscript's own options (the same choices), minus the file format, plus the reader words. */
@@ -253,7 +272,20 @@ const KEPT_CHECK_FIELDS = [
   'triggerState',
 ] as const;
 
-function attachRules(data: ReaderStoryData, rules: ReaderRules | undefined): void {
+/** The parts of a scene collection the reading rules attach to (reader page or compiled document). */
+export type RulesTargetScene = {
+  choices: { i: string }[];
+  effects: ReaderStoryData['scenes'][string]['effects'];
+};
+
+export type RulesTarget = {
+  scenes: Record<string, RulesTargetScene>;
+  choiceRules: ReaderStoryData['choiceRules'];
+  choiceEffects: ReaderStoryData['choiceEffects'];
+  items: Record<string, string>;
+};
+
+export function attachRules(data: RulesTarget, rules: ReaderRules | undefined): void {
   if (!rules) return;
   const effectOf = (effect: ReaderRules['effects'][number]) => ({
     effectType: effect.effectType,
@@ -324,7 +356,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #bar button:hover:not(:disabled), .pill:hover { border-color: var(--accent); }
 #bar button:disabled { opacity: 0.4; cursor: default; }
 .pill.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-#progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--accent); transition: width 0.15s; }
+#progress { position: absolute; left: 0; top: 0; height: 3px; width: 0; background: var(--accent); transition: width 0.15s; z-index: 2; }
 
 /* The path read back: the scenes walked, in order, each followed by the choice taken. */
 .sheet-box.wide { width: min(44rem, 100%); max-height: 92vh; }

@@ -5,11 +5,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import ModalHeader from '@/src/components/layout/ModalHeader/ModalHeader';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
 import { useTheme } from '@/src/theme';
@@ -34,6 +34,11 @@ interface ManuscriptIndexModalProps {
     groups: { key: string; title: string }[];
     groupOfScene: Record<string, string>;
   };
+  /**
+   * Chapter rows only, no scenes under them: a published document whose scenes stay unnamed
+   * lists its chapters, and tapping one reports the container's own section index.
+   */
+  chapterOnly?: boolean;
   /** Section index in `sections` to scroll the manuscript list to. */
   onSelectSection: (sectionIndex: number) => void;
   onClose: () => void;
@@ -50,6 +55,8 @@ interface IndexSceneEntry {
 interface IndexGroup {
   key: string;
   title: string;
+  /** Section index of the group's container heading, for reporting a chapter pick. */
+  sectionIndex: number;
   scenes: IndexSceneEntry[];
 }
 
@@ -71,11 +78,12 @@ function groupIndexSections(
         key: section.key,
         title:
           section.containerType === 'chapter' ? `${section.index}. ${section.name}` : section.name,
+        sectionIndex,
         scenes: [],
       };
       groups.push(current);
     } else if (section.kind === 'loose-heading') {
-      current = { key: section.key, title: looseHeadingLabel, scenes: [] };
+      current = { key: section.key, title: looseHeadingLabel, sectionIndex, scenes: [] };
       groups.push(current);
     } else {
       const entry: IndexSceneEntry = {
@@ -91,9 +99,21 @@ function groupIndexSections(
   });
   if (groupScenesBy && groups.length === 0) {
     const byKey = new Map<string, IndexGroup>(
-      groupScenesBy.groups.map((group) => [group.key, { ...group, scenes: [] }]),
+      groupScenesBy.groups.map((group) => [
+        group.key,
+        {
+          ...group,
+          sectionIndex: sections.findIndex((section) => section.key === group.key),
+          scenes: [],
+        },
+      ]),
     );
-    const loose: IndexGroup = { key: 'loose', title: looseHeadingLabel, scenes: [] };
+    const loose: IndexGroup = {
+      key: 'loose',
+      title: looseHeadingLabel,
+      sectionIndex: -1,
+      scenes: [],
+    };
     for (const entry of leading) {
       (byKey.get(groupScenesBy.groupOfScene[entry.sceneId]) ?? loose).scenes.push(entry);
     }
@@ -119,6 +139,7 @@ const ManuscriptIndexModal: React.FC<ManuscriptIndexModalProps> = ({
   looseHeadingLabel,
   commentCountsBySceneId = {},
   groupScenesBy,
+  chapterOnly = false,
   onSelectSection,
   onClose,
 }) => {
@@ -242,6 +263,7 @@ const ManuscriptIndexModal: React.FC<ManuscriptIndexModalProps> = ({
 
   const sceneCount =
     leading.length + groups.reduce((total, group) => total + group.scenes.length, 0);
+  const entryCount = chapterOnly ? groups.length : sceneCount;
 
   return (
     <ResponsiveModal
@@ -259,14 +281,16 @@ const ManuscriptIndexModal: React.FC<ManuscriptIndexModalProps> = ({
         />
         <TextInput
           testID="manuscript-index-search"
-          style={styles.searchInput}
+          // Plain-object override (creation drops it from a stylesheet): the explicit height is
+          // the padding-driven height this search field had on the raw input.
+          style={[styles.searchInput, { height: 38 }]}
           value={search}
           onChangeText={setSearch}
           placeholder={t('manuscript_index_search_placeholder')}
           placeholderTextColor={colors.textSecondary}
           autoCorrect={false}
         />
-        {sceneCount === 0 ? (
+        {entryCount === 0 ? (
           <Text style={styles.emptyText}>
             {searching ? t('manuscript_no_results') : t('manuscript_no_scenes')}
           </Text>
@@ -279,6 +303,23 @@ const ManuscriptIndexModal: React.FC<ManuscriptIndexModalProps> = ({
           >
             {leading.map((entry) => renderScene(entry, false))}
             {groups.map((group) => {
+              if (chapterOnly) {
+                const current = group.sectionIndex === currentSectionIndex;
+                return (
+                  <TouchableOpacity
+                    key={group.key}
+                    testID={`manuscript-index-${group.key}`}
+                    style={[styles.chapterRow, current && styles.sceneRowCurrent]}
+                    onPress={() => onSelectSection(group.sectionIndex)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: current }}
+                  >
+                    <Text style={[styles.chapterTitle, current && styles.sceneTitleCurrent]}>
+                      {group.title}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              }
               const expanded = searching || !collapsed.has(group.key);
               const groupCount = group.scenes.reduce(
                 (total, entry) => total + (commentCountsBySceneId[entry.sceneId] ?? 0),

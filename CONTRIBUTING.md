@@ -10,7 +10,7 @@ This is the short path from "I want to change something" to "the change is safe 
 | Changing how a screen looks or lays out | [`docs/structure/screen_flow.md`](docs/structure/screen_flow.md), [`docs/structure/file_structure.md`](docs/structure/file_structure.md) | Low. Screens never talk to the database or the network directly. |
 | Changing a rule (counting, layout maths, validation) in `packages/shared` | The test next to the rule | Medium. The client and the server both run it. |
 | Adding a field or a whole entity | [`docs/procedures/adding_an_entity.md`](docs/procedures/adding_an_entity.md) | High. It touches the contract, the server, the device, sync and export. |
-| Touching sync, conflicts or the operation log | [`docs/structure/conflict_resolution_client_strategy.md`](docs/structure/conflict_resolution_client_strategy.md) and [`docs/structure/sync-failure-modes.md`](docs/structure/sync-failure-modes.md) | Highest. This is the only code that can lose a writer's work on a machine nobody is looking at. Ask before starting. |
+| Touching sync, conflicts or the operation log | [`docs/structure/sync.md`](docs/structure/sync.md) | Highest. This is the only code that can lose a writer's work on a machine nobody is looking at. Ask before starting. |
 | Cutting a release | [`docs/procedures/release_process.md`](docs/procedures/release_process.md) | The version numbers in `ReleaseVersions.ts` move only here. |
 
 The product's boundaries (what Keres will not become) are in [`docs/product/FEATURE_LANDSCAPE.md`](docs/product/FEATURE_LANDSCAPE.md); the code-grounded map of what exists is [`docs/product/feature_inventory.md`](docs/product/feature_inventory.md).
@@ -22,7 +22,7 @@ The product's boundaries (what Keres will not become) are in [`docs/product/FEAT
 - `packages/shared` - the contract both sides agree on: entities, Zod schemas, pure rules and engines. No app imports here, and no framework.
 - `apps/api` - the server. Routes in `src/modules`, logic in `src/services`, sync handlers in `src/services/entity-sync-handlers`.
 - `apps/client` - the app. Screens call hooks; hooks call services; services own the database and the log. A screen does not import another screen.
-- `apps/web`, `apps/site`, `apps/desktop` - the admin panel and showcase, the landing page, the Electron shell.
+- `apps/web`, `apps/desktop` - the admin panel, showcase and landing page (three builds of one project), the Electron shell.
 
 Folders are `kebab-case`, imports use the aliases (`@/src/...`), never `../`, and a file stays under 600 lines of code. These are enforced by tests, not by taste.
 
@@ -41,7 +41,7 @@ Folders are `kebab-case`, imports use the aliases (`@/src/...`), never `../`, an
 
    On a small machine run one workspace at a time (`bun run --cwd apps/client test`); the client suite is already limited to two workers.
 3. Read a failing architecture test as a message: its name says what you forgot (see the table in [`docs/procedures/adding_an_entity.md`](docs/procedures/adding_an_entity.md)). Do not weaken a test to make it pass; coverage floors only go up ([`docs/structure/testing.md`](docs/structure/testing.md)).
-4. Commit messages are one short line with an area prefix: `(APP)`, `(API)`, `(SHRD)` for the shared package, `(WEB)` for the admin panel and the showcase, `(SITE)`, `(DESKTOP)`, `(DOCS)`, `(REPO)` for tooling. Combine areas with a slash when a change really spans two (`(APP/API)`).
+4. Commit messages are one short line starting with an area tag that names the part of the repository the change touches — `(APP)`, `(API)`, `(SYNC)`, `(TEST)`, `(DOCS)`, `(REPO)` and so on. There is no closed list; pick the tag a reader would search `git log` by, and combine areas with a slash when a change really spans two (`(APP/API)`).
 5. Update the document that describes what you changed in the same commit. A document that disagrees with the code is worse than none.
 
 ## Rules that are easy to break

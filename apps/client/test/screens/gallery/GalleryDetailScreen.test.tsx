@@ -25,7 +25,7 @@ jest.mock('@/src/hooks/nav/useBackButtonHandler', () => ({
   __esModule: true,
   useBackButtonHandler: () => undefined,
 }));
-jest.mock('@/src/screens/gallery/GalleryDetailContent', () => ({
+jest.mock('@/src/components/features/gallery/GalleryDetailContent', () => ({
   __esModule: true,
   default: (props: { galleryId: string; onClose: () => void; showCloseButton?: boolean }) => {
     const react = jest.requireActual('react') as typeof import('react');

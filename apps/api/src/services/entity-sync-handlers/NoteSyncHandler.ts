@@ -2,7 +2,7 @@ import type { CreateNoteDataType, CreateStoryUpdate } from '@keres/shared';
 import { CreateNoteDataSchema, PartialNoteSchema } from '@keres/shared';
 import { db } from '@/db';
 import { notes } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
 
 export class NoteSyncHandler extends BaseSyncEntityHandler<
   typeof CreateNoteDataSchema,
@@ -29,7 +29,7 @@ export class NoteSyncHandler extends BaseSyncEntityHandler<
 
     const currentNote = await this.findById(update.id!, database);
     if (currentNote) {
-      throw new Error(`Conflict: Note with ID ${update.id} already exists.`);
+      throw duplicateOf(currentNote, `Conflict: Note with ID ${update.id} already exists.`);
     }
 
     await this.validateRelatedEntities();

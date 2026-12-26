@@ -1,0 +1,1 @@
+ALTER TABLE `showcase_settings` ADD `is_search_engine_discoverable` integer DEFAULT false NOT NULL;

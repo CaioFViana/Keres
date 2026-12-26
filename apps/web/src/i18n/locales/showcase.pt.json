@@ -7,7 +7,8 @@
     "importBody": "Abra um pacote no Keres por <strong>Importar / Exportar</strong>. Importar cria uma cópia separada no seu aparelho; não entra na história de quem publicou nem envia nada de volta para ela.",
     "manuscriptBody": "Algumas versões trazem o manuscrito da história - o texto legível, no formato escolhido por quem publicou - para baixar, junto com o pacote ou no lugar dele. Algumas também podem ser lidas online, aqui mesmo.",
     "responsibilityTitle": "De quem é a responsabilidade",
-    "responsibilityBody": "As histórias aqui pertencem a quem as publicou, e este servidor é mantido por quem escolheu mantê-lo. O Keres, o aplicativo, não tem vínculo com nenhum dos dois, não hospeda nem modera estas histórias e não toma posição sobre elas.",
+    "responsibilityBody": "As histórias aqui pertencem a quem as publicou, e este servidor é mantido por quem escolheu mantê-lo.",
+    "responsibilityNoAffiliation": "O Keres, o aplicativo, não tem vínculo com nenhum dos dois, não hospeda nem modera estas histórias e não toma posição sobre elas.",
     "serverVersion": "Versão do servidor {{version}}"
   },
   "auth": {
@@ -17,8 +18,7 @@
     "username": "Nome de usuário",
     "password": "Senha",
     "loginFailed": "Não foi possível entrar.",
-    "signInHint": "Uma conta do site destrava a prateleira adulta quando verificada e com o conteúdo +18 ligado no perfil do app. A sessão vive só nesta aba.",
-    "unverified": "não verificado"
+    "signInHint": "Uma conta do site destrava a prateleira adulta quando verificada e com o conteúdo +18 ligado no perfil do app. A sessão vive só nesta aba."
   },
   "author": {
     "back": "← Todos os autores",
@@ -28,6 +28,9 @@
     "loading": "Carregando…",
     "notFound": "Este autor não tem nada em exibição.",
     "storiesTitle": "Histórias",
+    "postsTitle": "Postagens",
+    "postsEmpty": "Nada postado por aqui ainda.",
+    "storiesEmpty": "Nenhuma história por aqui ainda.",
     "storyCount_one": "{{count}} história",
     "storyCount_other": "{{count}} histórias"
   },
@@ -62,7 +65,9 @@
     "type": "Estrutura"
   },
   "footer": {
-    "disclaimer": "O Keres é um companheiro de escrita para planejar histórias. Ele não tem vínculo com o servidor que hospeda esta página nem com as histórias publicadas nela, e não as endossa nem modera. Cada história aqui pertence a quem a publicou."
+    "disclaimerCompanion": "O Keres é um companheiro de escrita para planejar histórias.",
+    "disclaimerNoAffiliation": "Ele não tem vínculo com o servidor que hospeda esta página nem com as histórias publicadas nela, e não as endossa nem modera.",
+    "disclaimerOwnership": "Cada história aqui pertence a quem a publicou."
   },
   "gate": {
     "title": "Esta história é privada",
@@ -92,11 +97,19 @@
     "label": "Idioma"
   },
   "nav": {
-    "home": "Início",
+    "menu": "Menu",
     "stories": "Histórias",
     "about": "Sobre",
     "packs": "Pacotes",
-    "authors": "Autores"
+    "authors": "Autores",
+    "news": "Notícias",
+    "timeline": "Linha do tempo"
+  },
+  "news": {
+    "eyebrow": "Dos administradores deste servidor",
+    "title": "Notícias",
+    "intro": "Comunicados oficiais escritos por quem administra este servidor. Não são histórias nem têm linha do tempo de autor: pertencem ao servidor.",
+    "empty": "Nada foi anunciado por aqui ainda."
   },
   "pack": {
     "back": "← Todos os pacotes",
@@ -186,6 +199,39 @@
     "loadFailed": "Não foi possível carregar os pacotes.",
     "empty": "Ninguém compartilhou um pacote aqui ainda."
   },
+  "post": {
+    "adminBadge": "Admin",
+    "closeImage": "Fechar visualizador de imagem",
+    "edited": "Editado",
+    "editedOn": "Editado em {{date}}",
+    "viewImage": "Ver imagem em tela cheia",
+    "favoritePost": "Favoritar post {{title}}",
+    "unfavoritePost": "Remover {{title}} dos favoritos",
+    "favoriteAuthor": "Favoritar autor @{{name}}",
+    "unfavoriteAuthor": "Remover @{{name}} dos favoritos",
+    "favoriteStory": "Favoritar história {{title}}",
+    "unfavoriteStory": "Remover {{title}} dos favoritos",
+    "favoritesCount": "{{count}} favoritos",
+    "loginRequired": "News e Timeline neste servidor são para leitores com login. Entre para lê-los.",
+    "referencedStory": "História",
+    "reactions": "Reações",
+    "signInToReact": "Entre para reagir",
+    "adultHint": "Adultos verificados com sessão também veem postagens adultas aqui, depois de ativar o conteúdo adulto no perfil do app.",
+    "loading": "Carregando…",
+    "loadFailed": "Não foi possível carregar as postagens.",
+    "notFound": "Esta postagem não está aqui — pode ser rascunho, estar oculta, ou ser adulta para você.",
+    "backToNews": "← Todas as notícias",
+    "backToTimeline": "← Linha do tempo",
+    "showMore": "Mostrar mais postagens",
+    "reaction": {
+      "like": "Curtir",
+      "love": "Amar",
+      "fire": "Fogo",
+      "applause": "Aplaudir",
+      "wow": "De boca aberta",
+      "joy": "Alegria"
+    }
+  },
   "reader": {
     "back": "← Voltar à história",
     "loading": "Abrindo…",
@@ -237,5 +283,18 @@
     "system": "Tema: Sistema",
     "light": "Tema: Claro",
     "dark": "Tema: Escuro"
+  },
+  "timeline": {
+    "eyebrow": "De quem escreve neste servidor",
+    "title": "Linha do tempo",
+    "intro": "Postagens de quem publica neste servidor: teasers, trabalhos em andamento e recados aos leitores, mais novos primeiro.",
+    "empty": "Ninguém postou por aqui ainda.",
+    "emptyFiltered": "Nenhum post corresponde a esses filtros ainda.",
+    "favoritesOnly": "Só favoritos",
+    "filterAuthors": "Autores",
+    "filterStories": "Histórias",
+    "searchAuthor": "Buscar um autor…",
+    "searchStory": "Buscar uma história…",
+    "clearFilters": "Limpar filtros"
   }
 }

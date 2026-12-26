@@ -4,7 +4,8 @@ import {
   snapPointToTargets,
 } from '@keres/shared/graphs/canvas/canvasOverlayGeometry';
 import React, { useEffect, useRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { OverlayDrawTool } from './overlayTools';
 import { isRectDrawTool } from './overlayTools';
 import { usePanResponder } from '@/src/hooks/ui/usePanResponder';
@@ -145,7 +146,7 @@ const OverlayInteractionLayer: React.FC<OverlayInteractionLayerProps> = ({
       testID="overlay-interaction-layer"
       style={[
         StyleSheet.absoluteFill,
-        Platform.OS === 'web' ? ({ cursor: 'crosshair' } as Record<string, string>) : {},
+        isWebPlatform() ? ({ cursor: 'crosshair' } as Record<string, string>) : {},
       ]}
       {...responder.panHandlers}
     />

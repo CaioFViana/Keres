@@ -5,6 +5,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import CoverImage from '@/src/components/common/display/CoverImage/CoverImage';
+import { useStoryPendingUpdates } from '@/src/state/ui/storyPendingStore';
 import { useThemeColors } from '@/src/theme/useThemeColors';
 
 export type StorySelectionListItemProps = {
@@ -29,6 +30,8 @@ const StorySelectionListItem: React.FC<StorySelectionListItemProps> = ({
   const { t } = useTranslation();
   const theme = useThemeColors(story.theme);
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // Server operations this device has not applied yet (the same count the digest lines use).
+  const pendingUpdates = useStoryPendingUpdates(story.id);
 
   const typeIcon = story.type === 'branching' ? 'git-branch-outline' : 'book-outline';
   const typeLabel = story.type === 'branching' ? t('branching') : t('linear');
@@ -41,7 +44,11 @@ const StorySelectionListItem: React.FC<StorySelectionListItemProps> = ({
     <Pressable
       onPress={() => onSelectStory(story)}
       accessibilityRole="button"
-      accessibilityLabel={story.title}
+      accessibilityLabel={
+        pendingUpdates > 0
+          ? `${story.title}, ${t('story_pending_updates', { count: pendingUpdates })}`
+          : story.title
+      }
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.accent} />
@@ -69,6 +76,13 @@ const StorySelectionListItem: React.FC<StorySelectionListItemProps> = ({
             <Text style={styles.metaText} numberOfLines={1}>
               {metaParts.join(' · ')}
             </Text>
+          ) : null}
+          {pendingUpdates > 0 ? (
+            <View style={styles.pendingBadge} testID={`story-pending-updates-${story.id}`}>
+              <Text style={styles.pendingBadgeText}>
+                {pendingUpdates > 99 ? '99+' : pendingUpdates}
+              </Text>
+            </View>
           ) : null}
         </View>
 
@@ -175,6 +189,22 @@ const createStyles = (theme: ThemeColors) =>
       flexShrink: 1,
       fontSize: 12,
       color: theme.textSecondary,
+    },
+    // The story's own primary, so the count reads as part of this story's theme (light and
+    // dark alike) rather than the app-wide alarm red drawer dots use.
+    pendingBadge: {
+      alignItems: 'center',
+      backgroundColor: theme.primary,
+      borderRadius: 999,
+      justifyContent: 'center',
+      minWidth: 22,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+    },
+    pendingBadgeText: {
+      color: theme.onPrimary,
+      fontSize: 11,
+      fontWeight: '700',
     },
     description: {
       marginTop: 6,

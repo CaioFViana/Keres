@@ -14,11 +14,13 @@ const read = (file: string) => readFileSync(join(libraryDir, file), 'utf8');
  */
 describe('the patch of react-native-enriched-html', () => {
   it('keeps the web effects from touching a destroyed editor', () => {
+    // In 1.3.0 the library itself routes this effect through `runSafelyInEditor`, which refuses a
+    // missing or destroyed editor; our patch only has to cover `useOnEditorChange` now.
     expect(read('lib/module/web/EnrichedTextInput.js')).toMatch(
-      /if \(!editor \|\| editor\.isDestroyed\) return;\s+editor\.commands\.normalizeBoldInStyledHeadings\(\)/,
+      /runSafelyInEditor\(editor, e => e\.commands\.normalizeBoldInStyledHeadings\(\)\)/,
     );
-    expect(read('lib/module/web/useOnEditorChange.js')).toMatch(
-      /if \(!handler \|\| editor\.isDestroyed\) return;/,
+    expect(read('lib/module/web/tiptapWatchers/useOnEditorChange.js')).toMatch(
+      /if \(!handler \|\| !editor \|\| editor\.isDestroyed\) return;/,
     );
   });
 });

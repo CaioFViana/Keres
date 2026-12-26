@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -121,6 +121,53 @@ describe('runLauncher', () => {
     expect(booted).toBe(true);
     expect(lines.some((line) => line.includes('Starting'))).toBe(true);
     expect(process.env.DATABASE_DRIVER).toBe('sqlite');
+  });
+
+  it('re-runs setup to repair a saved root password below the boot minimum', async () => {
+    const dataDir = mkdtempSync(path.join(os.tmpdir(), 'keres-run-short-'));
+    const configPath = writeConfig(dataDir);
+    const secretsPath = path.join(dataDir, 'secrets.json');
+    const saved = JSON.parse(readFileSync(secretsPath, 'utf8')) as LauncherSecrets;
+    const originalJwt = saved.jwtSecret;
+    saved.rootAdminPassword = 'curta';
+    writeFileSync(secretsPath, JSON.stringify(saved, null, 2));
+
+    // Wizard prompts against the existing config, ending in the repaired password.
+    const { io } = fakeIo(['', '', '', '', '', '', '', 'senha-boa-1']);
+    let booted = false;
+    await runLauncher(['--config', configPath], {
+      io,
+      boot: async () => {
+        booted = true;
+      },
+    });
+
+    expect(booted).toBe(true);
+    expect(process.env.ROOT_ADMIN_PASSWORD).toBe('senha-boa-1');
+    const repaired = JSON.parse(readFileSync(secretsPath, 'utf8')) as LauncherSecrets;
+    expect(repaired.rootAdminPassword).toBe('senha-boa-1');
+    expect(repaired.jwtSecret).toBe(originalJwt);
+  });
+
+  it('refuses to boot non-interactively with a saved root password below the minimum', async () => {
+    const dataDir = mkdtempSync(path.join(os.tmpdir(), 'keres-run-short-ni-'));
+    const configPath = writeConfig(dataDir);
+    const secretsPath = path.join(dataDir, 'secrets.json');
+    const saved = JSON.parse(readFileSync(secretsPath, 'utf8')) as LauncherSecrets;
+    saved.rootAdminPassword = 'curta';
+    writeFileSync(secretsPath, JSON.stringify(saved, null, 2));
+
+    const { io } = fakeIo([], false);
+    let booted = false;
+    await runLauncher(['--config', configPath, '--non-interactive'], {
+      io,
+      boot: async () => {
+        booted = true;
+      },
+    });
+
+    expect(booted).toBe(false);
+    expect(process.exitCode).toBe(1);
   });
 
   it('refuses switching database engines in an existing data folder', () => {

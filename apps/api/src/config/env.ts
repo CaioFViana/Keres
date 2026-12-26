@@ -1,13 +1,15 @@
 import * as dotenv from 'dotenv';
-import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { AGE_VERIFICATION_MODES } from '@keres/shared/age-verification/AgeVerificationConnector';
 import { ACCESS_RECORD_DEFAULT_RETENTION_DAYS } from '@keres/shared/metadata/AccessRecords';
+import { envFilePath } from './resourceRoot';
 
-// Independent of the directory `bun run` was called from; the API's `.env` lives in apps/api.
-const environmentDirectory = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(environmentDirectory, '..', '..', '.env') });
+// Independent of the directory `bun run` was called from - and of a compiled binary's virtual
+// filesystem, where `import.meta.url` does not point at the real disk: the resource root decides
+// where `.env` lives (beside the executable when packaged, `apps/api/.env` in the checkout). No
+// file anywhere means nothing to load (the launcher injects its config into `process.env` itself).
+const envPath = envFilePath();
+if (envPath) dotenv.config({ path: envPath });
 
 // Docker Compose expands unset variables as an empty string. For the optional S3 fields, empty has
 // to mean "not configured", not an invalid endpoint/secret in local mode.
@@ -108,6 +110,12 @@ const envSchema = z.object({
    * the ceiling only stops a runaway client. Raised for load and convergence tests.
    */
   SYNC_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().optional().default(120),
+  /**
+   * Registration attempts one client address may make per hour. Ten stops a script from filling the
+   * pending queue in verification-required mode; raised for suites that register many accounts from
+   * one loopback address (the e2e harness).
+   */
+  REGISTRATION_ATTEMPTS_PER_HOUR: z.coerce.number().int().positive().optional().default(10),
   ROOT_ADMIN_PASSWORD: z.string().min(8).optional(),
   /** How many days the admin's activity record keeps its lines; older ones are dropped once a day. */
   AUDIT_RETENTION_DAYS: z.coerce.number().int().min(1).optional().default(365),
@@ -153,6 +161,13 @@ const envSchema = z.object({
   SYNC_SQUASH_KEEP_RECENT: z.coerce.number().int().min(1).max(1000).optional().default(20),
   SYNC_SQUASH_HEAVY_AGE_HOURS: z.coerce.number().int().min(1).max(8760).optional().default(48),
   SYNC_SQUASH_HEAVY_KEEP_RECENT: z.coerce.number().int().min(1).max(1000).optional().default(3),
+  /**
+   * Automatic compaction after push: at most one pass per story in this many minutes (default 60,
+   * today's behaviour). Set `SYNC_COMPACTION_TRIGGER=manual` to disable the after-push pass and
+   * run compaction from a job instead.
+   */
+  SYNC_COMPACTION_THROTTLE_MINUTES: z.coerce.number().int().min(0).max(10080).optional(),
+  SYNC_COMPACTION_TRIGGER: z.enum(['after-push', 'manual']).optional(),
   /** How many days a landing-page contact message is kept; older ones are dropped once a day. */
   CONTACT_MESSAGE_RETENTION_DAYS: z.coerce.number().int().min(1).optional().default(90),
   /**
@@ -162,7 +177,7 @@ const envSchema = z.object({
    */
   /**
    * The payment connector this server sells plans through: the address of a separate service that speaks to one
-   * payment provider (see docs/compliance/payment_connectors.md). Absent, the server sells nothing and nothing about payments
+   * payment provider (see docs/compliance/payments.md). Absent, the server sells nothing and nothing about payments
    * is shown. It must be `https`, unless it is this machine (`localhost`) or `PAYMENT_CONNECTOR_ALLOW_INSECURE` says
    * the network between them can be trusted with what is not secret: every message is signed whatever the transport,
    * but only TLS keeps them private.

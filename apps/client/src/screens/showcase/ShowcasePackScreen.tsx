@@ -13,7 +13,7 @@ import ShowcaseGuestBanner from '@/src/components/features/showcase/ShowcaseGues
 import { useDrizzle } from '@/src/db';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import type { ShowcaseStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ShowcaseStackParamList } from '@/src/navigation/stacks/ShowcaseStack';
 import { showcaseSourceUrl } from '@/src/services/api/ShowcaseApiService';
 import { createPackService } from '@/src/services/storymanagement/packs/PackService';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
@@ -64,7 +64,8 @@ const ShowcasePackScreen = () => {
     : undefined;
   useScreenHeader({
     target: 'parent',
-    title: t('showcase_pack_title'),
+    // The header carries the pack's own name once it is read; until then the generic one.
+    title: state.status === 'ready' ? state.pack.name : t('showcase_pack_title'),
     actions: [
       {
         id: 'open-in-browser',

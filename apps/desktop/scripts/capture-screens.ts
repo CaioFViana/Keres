@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const electronBinary = electronModule as unknown as string;
 const desktopRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const clientRoot = resolve(desktopRoot, '..', 'client');
-const outputDirectory = resolve(desktopRoot, '..', 'site', 'public', 'showcase', 'screens');
+const outputDirectory = resolve(desktopRoot, '..', 'web', 'site-public', 'showcase', 'screens');
 
 /**
  * The showcase screens.

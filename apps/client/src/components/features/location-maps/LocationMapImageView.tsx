@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import type { LocationMapImageType } from '@keres/shared';
@@ -136,7 +137,7 @@ const LocationMapImageView: React.FC<Props> = ({
           backgroundColor: colors.surface,
           borderWidth: selected ? 2.5 : 1,
           borderColor: selected ? colors.primary : colors.border,
-          ...(Platform.OS === 'web'
+          ...(isWebPlatform()
             ? ({ userSelect: 'none', cursor: 'grab' } as Record<string, string>)
             : {}),
         },

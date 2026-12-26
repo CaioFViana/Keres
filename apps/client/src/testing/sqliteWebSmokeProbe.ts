@@ -1,7 +1,7 @@
 import { AttributeType } from '@keres/shared';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import * as schema from '@/src/db/schema';
 import { createStoryService } from '@/src/services/storymanagement/story-lifecycle/StoryService';
 
@@ -30,7 +30,7 @@ declare global {
 }
 
 export const shouldRunSqliteWebSmokeProbe =
-  Platform.OS === 'web' && process.env.EXPO_PUBLIC_SQLITE_WEB_SMOKE_TEST === 'true';
+  isWebPlatform() && process.env.EXPO_PUBLIC_SQLITE_WEB_SMOKE_TEST === 'true';
 
 /**
  * Exercises the synchronous Web Worker channel used by expo-sqlite in Electron.

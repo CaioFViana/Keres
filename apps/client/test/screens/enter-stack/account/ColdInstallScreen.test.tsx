@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, cleanup, configure, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { BackHandler, Linking } from 'react-native';
+import { BackHandler, Linking, StyleSheet } from 'react-native';
 import { CLIENT_TERMS_VERSION } from '@/src/legal/clientTerms';
 import { CLIENT_PRIVACY_VERSION } from '@/src/legal/privacyPolicy';
 import ColdInstallScreen from '@/src/screens/enter-stack/account/ColdInstallScreen';
@@ -202,10 +202,11 @@ jest.mock('@/src/components/common', () => {
 
 /** The step on screen, as the dots report it (1-based). */
 const stepOf = (view: Awaited<ReturnType<typeof render>>) =>
-  view.getByTestId('welcome-progress').props.accessibilityValue.now;
+  view.getByTestId('step-progress').props.accessibilityValue.now;
 
-/** The welcome has two steps before the form that creates the profile. */
+/** The welcome has three steps before the form that creates the profile: what, where, preferences. */
 const goToNameStep = async (view: Awaited<ReturnType<typeof render>>) => {
+  await fireEvent.press(view.getByText('enabled:welcome_next'));
   await fireEvent.press(view.getByText('enabled:welcome_next'));
   await fireEvent.press(view.getByText('enabled:welcome_next'));
 };
@@ -272,7 +273,8 @@ describe('ColdInstallScreen', () => {
     expect(view.getByText('welcome_what_title')).toBeTruthy();
     expect(view.getByText('welcome_what_plan')).toBeTruthy();
     expect(view.getByText('welcome_what_write')).toBeTruthy();
-    expect(view.getByTestId('language-value')).toBeTruthy();
+    // The language value is shown twice by then: the top bar, and the guided preferences step.
+    expect(view.getAllByTestId('language-value')[0]).toBeTruthy();
     expect(stepOf(view)).toBe(1);
     expect(mockUseDocumentTitle).toHaveBeenCalledWith('welcome');
   });
@@ -289,13 +291,42 @@ describe('ColdInstallScreen', () => {
 
     await fireEvent.press(view.getByText('enabled:welcome_next'));
     expect(stepOf(view)).toBe(3);
+    expect(view.getByText('welcome_preferences_title')).toBeTruthy();
+    expect(view.getByPlaceholderText('enter_username').props.editable).toBe(false);
+
+    await fireEvent.press(view.getByText('enabled:welcome_next'));
+    expect(stepOf(view)).toBe(4);
     expect(view.getByText('welcome_name_explain')).toBeTruthy();
     expect(view.getByText('disabled:proceed')).toBeTruthy();
     expect(view.getByPlaceholderText('enter_username').props.editable).toBe(true);
 
     await fireEvent.press(view.getByTestId('welcome-back'));
-    expect(stepOf(view)).toBe(2);
+    expect(stepOf(view)).toBe(3);
     expect(view.getByPlaceholderText('enter_username').props.editable).toBe(false);
+  });
+
+  it('sizes the pager to the step on screen, not to the tallest step', async () => {
+    const view = await render(<ColdInstallScreen />);
+    await view.findByText('welcome_what_title');
+
+    const pagerHeight = () => StyleSheet.flatten(view.getByTestId('step-pager').props.style).height;
+    // The layout event is invoked on the page itself: firing it would bubble to ancestors.
+    const layOut = async (testID: string, height: number) => {
+      await act(async () => {
+        view.getByTestId(testID).props.onLayout({
+          nativeEvent: { layout: { x: 0, y: 0, width: 600, height } },
+        });
+      });
+    };
+
+    // The second step is taller than the first (preferences is taller still): while the first
+    // step is on screen, the pager is only as tall as it is - no blank scroll at its end.
+    await layOut('welcome-page-what', 300);
+    await layOut('welcome-page-where', 520);
+    expect(pagerHeight()).toBe(300);
+
+    await fireEvent.press(view.getByText('enabled:welcome_next'));
+    expect(pagerHeight()).toBe(520);
   });
 
   it.each([
@@ -310,26 +341,33 @@ describe('ColdInstallScreen', () => {
       await view.findByText('welcome_what_title');
 
       expect(view.getByTestId(`welcome-screen-${layout}`)).toBeTruthy();
+      // Split only: the text column is padded inside its scroll, so fields end clear of the
+      // right edge and of the scrollbar instead of running under them.
+      if (layout === 'split') {
+        for (const node of view.getAllByTestId('welcome-page-body-inner')) {
+          expect(StyleSheet.flatten(node.props.style).paddingRight).toBe(16);
+        }
+      }
       // The same steps either way, with the language, the way out and the way forward in reach.
       expect(view.getByTestId('welcome-skip')).toBeTruthy();
       expect(view.getByText('enabled:welcome_next')).toBeTruthy();
-      expect(view.getByTestId('welcome-progress')).toBeTruthy();
+      expect(view.getByTestId('step-progress')).toBeTruthy();
     },
   );
 
   it('takes a tap on a dot as a trip to that step, forward or back', async () => {
     const view = await render(<ColdInstallScreen />);
     await view.findByText('welcome_what_title');
-    expect(view.getByTestId('welcome-dot-0').props.accessibilityState.selected).toBe(true);
+    expect(view.getByTestId('step-dot-0').props.accessibilityState.selected).toBe(true);
 
-    await fireEvent.press(view.getByTestId('welcome-dot-2'));
-    expect(stepOf(view)).toBe(3);
-    expect(view.getByTestId('welcome-dot-2').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(view.getByTestId('step-dot-3'));
+    expect(stepOf(view)).toBe(4);
+    expect(view.getByTestId('step-dot-3').props.accessibilityState.selected).toBe(true);
     expect(view.getByPlaceholderText('enter_username').props.editable).toBe(true);
 
-    await fireEvent.press(view.getByTestId('welcome-dot-1'));
+    await fireEvent.press(view.getByTestId('step-dot-1'));
     expect(stepOf(view)).toBe(2);
-    await fireEvent.press(view.getByTestId('welcome-dot-0'));
+    await fireEvent.press(view.getByTestId('step-dot-0'));
     expect(stepOf(view)).toBe(1);
   });
 
@@ -355,7 +393,7 @@ describe('ColdInstallScreen', () => {
 
     // The profile is created with the choice made on the way, not with the default.
     mockTheme.darkMode = true;
-    await fireEvent.press(view.getByTestId('language-en'));
+    await fireEvent.press(view.getAllByTestId('language-en')[0]);
     await goToNameStep(view);
     await fireEvent.changeText(view.getByPlaceholderText('enter_username'), 'Bob');
     await acceptLegal(view);
@@ -367,13 +405,54 @@ describe('ColdInstallScreen', () => {
     );
   });
 
-  it('lets the first two steps be skipped, straight to the name', async () => {
+  it('applies the preferences chosen on the guided step when the profile is created', async () => {
+    const view = await render(<ColdInstallScreen />);
+    await view.findByText('welcome');
+    // what -> where -> preferences
+    await fireEvent.press(view.getByText('enabled:welcome_next'));
+    await fireEvent.press(view.getByText('enabled:welcome_next'));
+    expect(view.getByText('welcome_preferences_title')).toBeTruthy();
+    // The experimental music tools are never offered here.
+    expect(view.queryByText('music_tools')).toBeNull();
+    expect(view.getByTestId('welcome-pref-theme-dark')).toBeTruthy();
+    // Language is a select here too, as in the top bar: both list every option, however many
+    // languages there come to be, instead of one chip per language on the step.
+    expect(view.getAllByTestId('language-pt')).toHaveLength(2);
+    expect(view.getByTestId('welcome-pref-24h')).toBeTruthy();
+
+    await fireEvent.press(view.getByTestId('welcome-pref-theme-dark'));
+    // The second list of options is the preferences step's own select (the first is the top bar).
+    await fireEvent.press(view.getAllByTestId('language-pt')[1]);
+    await fireEvent.press(view.getByTestId('language-dmy'));
+    await fireEvent.press(view.getByTestId('welcome-pref-24h'));
+    await fireEvent.press(view.getByTestId('welcome-pref-literary'));
+    await fireEvent.press(view.getByTestId('welcome-pref-tutorials'));
+    await fireEvent.press(view.getByTestId('welcome-pref-help'));
+
+    await fireEvent.press(view.getByText('enabled:welcome_next'));
+    await fireEvent.changeText(view.getByPlaceholderText('enter_username'), 'Bob');
+    await acceptLegal(view);
+    await fireEvent.press(view.getByText('enabled:proceed'));
+    await waitFor(() => expect(mockCreateClientSettings).toHaveBeenCalled());
+    expect(mockCreateClientSettings).toHaveBeenCalledWith(mockDrizzle, {
+      localUsername: 'Bob',
+      language: 'pt',
+      darkMode: true,
+      use24HourTime: false,
+      dateDisplayFormat: 'dmy',
+      showContextualHelp: false,
+      suggestLiteraryDevices: false,
+      showTutorials: false,
+    });
+  });
+
+  it('lets the steps before the name be skipped, straight to the name', async () => {
     const view = await render(<ColdInstallScreen />);
     await view.findByText('welcome_what_title');
 
     await fireEvent.press(view.getByTestId('welcome-skip'));
 
-    expect(stepOf(view)).toBe(3);
+    expect(stepOf(view)).toBe(4);
     expect(view.queryByTestId('welcome-skip')).toBeNull();
     expect(view.getByPlaceholderText('enter_username').props.editable).toBe(true);
   });
@@ -436,7 +515,7 @@ describe('ColdInstallScreen', () => {
   it('holds proceed until the name is there and both documents are accepted', async () => {
     const view = await render(<ColdInstallScreen />);
     await view.findByText('welcome');
-    expect(view.getByTestId('language-value').props.children).toBe('select_language:en');
+    expect(view.getAllByTestId('language-value')[0].props.children).toBe('select_language:en');
     await goToNameStep(view);
     await fireEvent.changeText(view.getByPlaceholderText('enter_username'), 'Bob');
 
@@ -498,9 +577,9 @@ describe('ColdInstallScreen', () => {
   it('selects a language and enables proceed with a valid username', async () => {
     const view = await render(<ColdInstallScreen />);
     await view.findByText('welcome');
-    await fireEvent.press(view.getByTestId('language-pt'));
+    await fireEvent.press(view.getAllByTestId('language-pt')[0]);
     expect(mockChangeLanguage).toHaveBeenCalledWith('pt');
-    expect(view.getByTestId('language-value').props.children).toBe('select_language:pt');
+    expect(view.getAllByTestId('language-value')[0].props.children).toBe('select_language:pt');
     await goToNameStep(view);
     // The name is only how the app calls the person: anything but nothing will do.
     await fireEvent.changeText(view.getByPlaceholderText('enter_username'), '   ');
@@ -513,7 +592,7 @@ describe('ColdInstallScreen', () => {
   it('provisions the install and opens story selection', async () => {
     const view = await render(<ColdInstallScreen />);
     await view.findByText('welcome');
-    await fireEvent.press(view.getByTestId('language-en'));
+    await fireEvent.press(view.getAllByTestId('language-en')[0]);
     await goToNameStep(view);
     await fireEvent.changeText(view.getByPlaceholderText('enter_username'), '  Bob ');
     await acceptLegal(view);
@@ -616,7 +695,7 @@ describe('ColdInstallScreen', () => {
       forward = 'proceed',
     ) => {
       await view.findByText('welcome');
-      await fireEvent.press(view.getByTestId('language-en'));
+      await fireEvent.press(view.getAllByTestId('language-en')[0]);
       await goToNameStep(view);
       await fireEvent.changeText(view.getByPlaceholderText('enter_username'), 'Bob');
       await acceptLegal(view);
@@ -650,11 +729,11 @@ describe('ColdInstallScreen', () => {
       const view = await render(<ColdInstallScreen />);
       await view.findByText('welcome');
       await waitFor(() =>
-        expect(view.getByTestId('welcome-progress').props.accessibilityValue.max).toBe(4),
+        expect(view.getByTestId('step-progress').props.accessibilityValue.max).toBe(5),
       );
 
       await goToNameStep(view);
-      expect(stepOf(view)).toBe(3);
+      expect(stepOf(view)).toBe(4);
       // Not "this is not an account": the next screen is one.
       expect(view.getByText('welcome_name_explain_account')).toBeTruthy();
       expect(view.queryByText('welcome_name_explain')).toBeNull();
@@ -667,22 +746,22 @@ describe('ColdInstallScreen', () => {
       const view = await render(<ColdInstallScreen />);
       await view.findByText('welcome');
       await waitFor(() =>
-        expect(view.getByTestId('welcome-progress').props.accessibilityValue.max).toBe(4),
+        expect(view.getByTestId('step-progress').props.accessibilityValue.max).toBe(5),
       );
 
-      await fireEvent.press(view.getByTestId('welcome-dot-3'));
+      await fireEvent.press(view.getByTestId('step-dot-4'));
 
       expect(stepOf(view)).toBe(1);
     });
 
-    it('keeps three steps and the old wording where nothing follows the name', async () => {
+    it('keeps four steps and the old wording where nothing follows the name', async () => {
       mockHosted.current = true;
       mockFetchAccountRequirement.mockResolvedValue(false);
       const view = await render(<ColdInstallScreen />);
       await view.findByText('welcome');
       await goToNameStep(view);
 
-      expect(view.getByTestId('welcome-progress').props.accessibilityValue.max).toBe(3);
+      expect(view.getByTestId('step-progress').props.accessibilityValue.max).toBe(4);
       expect(view.getByText('welcome_name_explain')).toBeTruthy();
       expect(view.getByText('disabled:proceed')).toBeTruthy();
     });

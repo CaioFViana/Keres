@@ -17,7 +17,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { getCommonCardStyles } from '@/src/theme/commonStyles';
-import type { BoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
+import type { BoardEntitySummary } from '@keres/shared';
 import type {
   LocationMapChildRelation,
   LocationMapParentRelation,
@@ -157,6 +157,7 @@ const LocationMapNodeSheet: React.FC<Props> = ({
             placeholder={t('location_map_destination_none')}
             multiple={false}
             allowDeselect
+            noOptionsText={t('no_maps_available')}
           />
         )}
         {destinationMapId ? (
@@ -196,6 +197,7 @@ const LocationMapNodeSheet: React.FC<Props> = ({
             }}
             singleSelect
             placeholder={t('set_parent')}
+            noOptionsText={t('no_locations_available')}
           />
         )}
       </View>
@@ -226,6 +228,7 @@ const LocationMapNodeSheet: React.FC<Props> = ({
             }}
             singleSelect
             placeholder={t('add_child_location')}
+            noOptionsText={t('no_locations_available')}
           />
         )}
       </View>
@@ -256,6 +259,7 @@ const LocationMapNodeSheet: React.FC<Props> = ({
             }}
             singleSelect
             placeholder={t('add_connection')}
+            noOptionsText={t('no_locations_available')}
           />
         )}
       </View>

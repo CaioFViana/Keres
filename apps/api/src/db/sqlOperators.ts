@@ -1,7 +1,7 @@
 import { ilike, like, sql, type SQL } from 'drizzle-orm';
 import type { AnyColumn } from 'drizzle-orm';
 import { usingSqlite } from './dialect';
-import { stories } from './schema';
+import { stories, users } from './schema';
 
 /**
  * Operators whose SQL changes from one engine to the other.
@@ -65,6 +65,42 @@ export async function lockStoryForUpdate(tx: object, storyId: string): Promise<v
     tx,
     sql`select ${stories.id} from ${stories} where ${stories.id} = ${storyId} for update`,
   );
+}
+
+/**
+ * Locks one account row while its plan ceilings are checked inside a transaction. Two pushes for
+ * the same payer serialise here, so the count the second one reads already includes the first
+ * one's row. SQLite already serialises the surrounding write transaction and needs no statement.
+ */
+export async function lockUserForUpdate(tx: object, userId: string): Promise<void> {
+  if (usingSqlite) return;
+  await executePostgresStatement(
+    tx,
+    sql`select ${users.id} from ${users} where ${users.id} = ${userId} for update`,
+  );
+}
+
+/**
+ * Runs the tier ceilings' grouped live-entity count: one `SELECT COUNT(*) AS c` fragment per
+ * counted table (built by the owning sync handler), UNIONed and summed in a single statement
+ * instead of a fan-out of per-type counts. `execute` stays here, inside the dialect adapter,
+ * per the `CompatibleDb` contract; both drivers answer with a `{ rows }` result.
+ */
+export async function executeGroupedCount(tx: object, fragments: SQL[]): Promise<number> {
+  if (fragments.length === 0) return 0;
+  const statement = sql`SELECT COALESCE(SUM(c), 0) AS total FROM (${sql.join(fragments, sql` UNION ALL `)}) AS counts`;
+  // Postgres answers `execute` with `{ rows }`; the libsql driver has no `execute` and answers
+  // `all` with the bare row array. Both spellings live here, inside the dialect adapter.
+  const rows = (
+    usingSqlite
+      ? await (tx as { all(statement: SQL): Promise<unknown> }).all(statement)
+      : (
+          (await (tx as { execute(statement: SQL): Promise<unknown> }).execute(statement)) as {
+            rows?: unknown;
+          }
+        ).rows
+  ) as Array<{ total: unknown }>;
+  return Number(rows[0]?.total ?? 0);
 }
 
 /** Raw PostgreSQL execution is deliberately confined to this dialect adapter. */

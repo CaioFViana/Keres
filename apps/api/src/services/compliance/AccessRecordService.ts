@@ -12,6 +12,7 @@ import { env } from '@/config/env';
 import { db } from '@/db';
 import { accessRecords, users } from '@/db/schema';
 import { trackBackground } from '@/utils/backgroundWork';
+import { logger } from '@/utils/logger';
 import { csvCell } from './AuditService';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,13 +47,14 @@ export type AccessRecordSearch = AccessRecordListQuery;
 export class AccessRecordService {
   /**
    * Records an event without making the request wait, and without ever failing it: the record is written after
-   * the answer, and losing a line is better than refusing the sign-in it describes. A failure goes to the console
-   * only - the technical log writes through the database too, so it must not be used from here.
+   * the answer, and losing a line is better than refusing the sign-in it describes. A failure is logged through
+   * `logger` like anywhere else: the logger writes its console line first and its database sink can neither
+   * fail this caller nor recurse (the sink's own failure path never calls the logger).
    */
   record(input: AccessRecordInput): void {
     trackBackground(
       this.recordNow(input).catch((error: unknown) => {
-        console.error('Failed to record an access record', error);
+        logger.error('Failed to record an access record', error);
       }),
     );
   }

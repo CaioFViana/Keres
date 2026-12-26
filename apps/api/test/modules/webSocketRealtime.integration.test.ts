@@ -4,6 +4,8 @@ import {
   assertRealtimeTicket,
   closeRealtimeEvents,
   createWebSocketTicket,
+  emitNewsChanged,
+  emitNewsReactionChanged,
   handleRealtimeEventMessage,
   hasValidRealtimeTicket,
   openRealtimeEvents,
@@ -65,6 +67,46 @@ describe('realtime sessions over a real database', () => {
 
       eventManager.emit(`storyUpdate:${storyId}`, { maxOperationVersion: 7 });
       expect(socket.send).toHaveBeenCalledWith(expect.stringContaining('"type":"story.changed"'));
+    } finally {
+      closeRealtimeEvents(socket);
+    }
+  });
+
+  it('broadcasts a news changed nudge to every open socket, and stops at close', async () => {
+    const bia = await registerUser('bia');
+    const anaSocket = fakeSocket();
+    const biaSocket = fakeSocket();
+    await openRealtimeEvents(anaSocket, createWebSocketTicket(payload(ana)));
+    await openRealtimeEvents(biaSocket, createWebSocketTicket(payload(bia)));
+    try {
+      emitNewsChanged();
+      expect(anaSocket.send).toHaveBeenCalledWith(expect.stringContaining('"type":"news.changed"'));
+      expect(biaSocket.send).toHaveBeenCalledWith(expect.stringContaining('"type":"news.changed"'));
+    } finally {
+      closeRealtimeEvents(anaSocket);
+      closeRealtimeEvents(biaSocket);
+    }
+
+    anaSocket.send.mockClear();
+    emitNewsChanged();
+    expect(anaSocket.send).not.toHaveBeenCalledWith(expect.stringContaining('news.changed'));
+  });
+
+  it('broadcasts a reaction change with its post and counts to every open socket', async () => {
+    const bia = await registerUser('bia');
+    const socket = fakeSocket();
+    await openRealtimeEvents(socket, createWebSocketTicket(payload(bia)));
+    try {
+      emitNewsReactionChanged('post-1', {
+        counts: { like: 2, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+        total: 2,
+        mine: null,
+      });
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.stringContaining('"type":"news.reaction-changed"'),
+      );
+      expect(socket.send).toHaveBeenCalledWith(expect.stringContaining('"postId":"post-1"'));
+      expect(socket.send).toHaveBeenCalledWith(expect.stringContaining('"total":2'));
     } finally {
       closeRealtimeEvents(socket);
     }

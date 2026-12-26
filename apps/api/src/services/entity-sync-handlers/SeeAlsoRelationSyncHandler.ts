@@ -127,7 +127,10 @@ export class SeeAlsoRelationSyncHandler extends BaseSyncEntityHandler<
         });
         break;
       default:
-        throw new Error(`Validation Error: Unsupported SeeAlsoEntityType: ${ref.type}.`);
+        throw new SyncConflictError(
+          'validation',
+          `Validation Error: Unsupported SeeAlsoEntityType: ${ref.type}.`,
+        );
     }
     if (!exists) {
       throw new SyncConflictError(
@@ -178,7 +181,7 @@ export class SeeAlsoRelationSyncHandler extends BaseSyncEntityHandler<
     const refB: EntityRef = { type: validatedData.entityBType, id: validatedData.entityBId };
 
     if (isSameEntity(refA, refB)) {
-      throw new Error(SELF_LINK_ERROR);
+      throw new SyncConflictError('validation', SELF_LINK_ERROR);
     }
 
     const [entityA, entityB] = sortEntityRefs(refA, refB);
@@ -223,7 +226,8 @@ export class SeeAlsoRelationSyncHandler extends BaseSyncEntityHandler<
       validatedChanges.entityBType ||
       validatedChanges.entityBId
     ) {
-      throw new Error(
+      throw new SyncConflictError(
+        'validation',
         'Validation Error: Cannot change the linked entities of an existing SeeAlsoRelation.',
       );
     }

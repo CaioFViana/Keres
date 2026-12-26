@@ -6,7 +6,7 @@ import type {
   ManuscriptReviewBar,
   ManuscriptReviewThread,
 } from '@/src/components/features/manuscript/ManuscriptReviewTools/ManuscriptReviewTools';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { readCopiedPassage } from '@/src/utils/io/copiedPassage';
 import { trackSelectionContainer } from '@/src/hooks/ui/useWebSelectionClip';
 import { useSceneBodyComments } from '@/src/hooks/scene/useSceneBodyComments';
@@ -171,7 +171,7 @@ export function useManuscriptReview(
   );
   const openBarThread = useCallback(async () => {
     if (!barSection) return;
-    if (Platform.OS !== 'web') setCopiedPassage(await readCopiedPassage(barSection.scene.body));
+    if (!isWebPlatform()) setCopiedPassage(await readCopiedPassage(barSection.scene.body));
     openThread(barSection.scene.id);
   }, [barSection, openThread]);
   // The thread posts against the scene's saved body, like the editor posts against

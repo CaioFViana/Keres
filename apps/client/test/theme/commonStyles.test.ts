@@ -1,12 +1,12 @@
 import type { ThemeColors } from '@keres/shared';
 import { Platform, StyleSheet } from 'react-native';
+import { isColorLight } from '@keres/shared';
 import {
   commonDetailStyleDefs,
   commonScreenStyleDefs,
   getCommonCardStyles,
   getCommonContainerStyles,
   getCommonInputStyles,
-  isColorLight,
 } from '@/src/theme/commonStyles';
 import { saturateColor } from '@/src/utils/format/colorMath';
 

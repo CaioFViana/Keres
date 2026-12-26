@@ -12,8 +12,8 @@ import {
   deliverStoryZipExport,
   deliverSvgMap,
   pickStoryExportFile,
-  type StoryImportError,
 } from '@/src/utils/io/storyTransfer';
+import type { StoryImportError } from '@/src/utils/io/StoryImportError';
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-file-system', () => ({

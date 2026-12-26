@@ -131,6 +131,7 @@ export default function RouteStepsScreen() {
               value={start}
               onValueChange={selectStart}
               placeholder={t('route_select_start_scene')}
+              noOptionsText={t('no_scenes_available')}
             />
           </FormField>
         </>

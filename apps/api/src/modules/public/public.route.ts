@@ -13,6 +13,7 @@ import { AppError } from '@/utils/errors';
 import { createAttemptLimiter } from '@/utils/rateLimiter';
 import { publicDirectoryRoutes } from './publicDirectory.route';
 import { publicReaderRoutes } from './publicReader.route';
+import { publicDocumentRoutes } from './publicDocument.route';
 import {
   manuscriptMetaOf,
   OwnerSchema,
@@ -85,6 +86,12 @@ export const publicRoutes = new Elysia()
         // Absent on older servers: a client that finds no such field publishes the legacy way.
         // A constant, not a setting: this server always takes client-compiled bytes.
         compiledUpload: true,
+        // Absent on older servers: a client that finds no such field does not probe for news.
+        // A constant, not a setting: this server always serves News and Timeline posts.
+        newsPosts: true,
+        // Whether the News and Timeline feeds answer only signed-in viewers. Absent on older
+        // servers: a client that finds no such field treats the feeds as open, as they were.
+        newsTimelineLoginRequired: settings.isNewsTimelineLoginRequired,
         serverVersion: APP_RELEASE.version,
         siteName: settings.siteName,
         sitePalette: settings.sitePalette,
@@ -100,6 +107,8 @@ export const publicRoutes = new Elysia()
         requireAccountOnboarding: t.Boolean(),
         landingEnabled: t.Boolean(),
         compiledUpload: t.Boolean(),
+        newsPosts: t.Boolean(),
+        newsTimelineLoginRequired: t.Boolean(),
         serverVersion: t.String(),
         siteName: t.String(),
         sitePalette: t.String(),
@@ -170,6 +179,7 @@ export const publicRoutes = new Elysia()
           const etag = await showcaseService.listEtag(
             includeNsfw,
             Object.keys(query).length > 0 ? JSON.stringify(parsed.data) : '',
+            user?.userId ?? null,
           );
           const cacheControl = 'public, max-age=0, must-revalidate';
           if (headers['if-none-match'] === etag) {
@@ -186,7 +196,11 @@ export const publicRoutes = new Elysia()
           // The list of one viewer class never validates another's cache: the etag carries the
           // class, and a forged etag only earns a refetch of what the forger may already see.
           set.headers['vary'] = 'Authorization';
-          const { items, total } = await showcaseService.searchStories(includeNsfw, parsed.data);
+          const { items, total } = await showcaseService.searchStories(
+            includeNsfw,
+            parsed.data,
+            user?.userId ?? null,
+          );
           set.headers['x-total-count'] = String(total);
           return items;
         },
@@ -266,7 +280,11 @@ export const publicRoutes = new Elysia()
             headers['authorization'],
             params.storyId,
           );
-          const detail = await showcaseService.getStoryDetail(params.storyId, includeNsfw);
+          const detail = await showcaseService.getStoryDetail(
+            params.storyId,
+            includeNsfw,
+            user?.userId ?? null,
+          );
           if (!detail) {
             throw new AppError(404, 'Not found.');
           }
@@ -283,6 +301,7 @@ export const publicRoutes = new Elysia()
               versions: t.Array(VersionSchema),
               hasCover: t.Optional(t.Boolean()),
               workCovers: t.Optional(t.Array(t.String())),
+              favoritesCount: t.Optional(t.Numeric({ minimum: 0 })),
               updatedAt: t.String(),
             }),
           ]),
@@ -313,6 +332,8 @@ export const publicRoutes = new Elysia()
             throw new AppError(404, 'Not found.');
           }
           set.headers['content-type'] = cover.mimeType;
+          // Another-origin app clients under COEP may only embed a public image carrying CORP.
+          set.headers['cross-origin-resource-policy'] = 'cross-origin';
           set.headers['x-content-type-options'] = 'nosniff';
           // A cover can change; an adults-only story's is not for a shared cache.
           set.headers['cache-control'] = (await showcaseService.isNsfwStory(params.storyId))
@@ -567,4 +588,5 @@ export const publicRoutes = new Elysia()
       ),
   )
   .use(publicDirectoryRoutes)
-  .use(publicReaderRoutes);
+  .use(publicReaderRoutes)
+  .use(publicDocumentRoutes);

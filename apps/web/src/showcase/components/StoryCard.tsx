@@ -1,9 +1,11 @@
 import type { ShowcaseStoryCard } from '@keres/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { authorPath, formatBytes, formatDate, genreList } from '@/showcase/format';
+import { genreList } from '@keres/shared/utils/genreList';
+import { authorPath, formatBytes, formatDate } from '@/showcase/format';
 import { paletteVars } from '@/showcase/theme/paletteVars';
 import { useShowcaseTheme } from '@/showcase/theme/ShowcaseThemeProvider';
+import { FavoriteCount } from './FavoriteStar';
 import { OwnerAvatar } from './OwnerAvatar';
 import { StoryCover } from './StoryCover';
 
@@ -86,6 +88,15 @@ export function StoryCard({ story }: { story: ShowcaseStoryCard }) {
             <>
               <span className="dot">·</span>
               <span>{formatBytes(latestVersion.byteSize)}</span>
+            </>
+          )}
+          {story.favoritesCount !== undefined && (
+            <>
+              <span className="dot">·</span>
+              <FavoriteCount
+                count={story.favoritesCount}
+                label={t('post.favoritesCount', { count: story.favoritesCount })}
+              />
             </>
           )}
         </div>

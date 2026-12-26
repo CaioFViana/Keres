@@ -6,11 +6,12 @@ import {
   type MenuLeaf,
 } from '@/src/navigation/drawer/mainDrawerMenu';
 
-const build = (showLiteraryDevices = false) =>
+const build = (showLiteraryDevices = false, showStoryServerReLogin = true) =>
   buildMainDrawerMenu({
     t: (key) => key,
     term: (key) => `term:${key}`,
     showLiteraryDevices,
+    showStoryServerReLogin,
   });
 
 const leavesOf = (groupId: string) =>
@@ -49,6 +50,7 @@ describe('the story menu model', () => {
     expect(build().footer.map((leaf) => leaf.id)).toEqual([
       'StorySettings',
       'HelpDrawer',
+      'StoryServerReLoginDrawer',
       'StorySelection',
     ]);
   });
@@ -80,6 +82,18 @@ describe('the story menu model', () => {
       .groups.find((group) => group.id === 'components')!
       .leaves.map((l) => l.label);
     expect(labels.slice(0, 3)).toEqual(['term:Character', 'term:Location', 'term:Item']);
+  });
+
+  it('offers the re-login only while the story server needs signing in again', () => {
+    expect(build().footer.map((leaf) => leaf.id)).toContain('StoryServerReLoginDrawer');
+    expect(build(false, false).footer.map((leaf) => leaf.id)).not.toContain(
+      'StoryServerReLoginDrawer',
+    );
+    expect(build(false, false).footer.map((leaf) => leaf.id)).toEqual([
+      'StorySettings',
+      'HelpDrawer',
+      'StorySelection',
+    ]);
   });
 
   it('offers the literary devices only to whoever turned them on', () => {

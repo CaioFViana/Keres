@@ -1,0 +1,26 @@
+{
+  "clientOperationId": "01ARZ3NDEKTSV4RRFFQ69G5FB2",
+  "entity": "Character",
+  "entityId": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "type": "update",
+  "reason": "version_conflict",
+  "message": "The entity changed on the server since the version this operation is based on.",
+  "clientVersion": 1,
+  "serverVersion": 3,
+  "serverEntity": {
+    "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "storyId": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+    "name": "Nyx",
+    "version": 3,
+    "createdAt": "2026-12-09T12:00:00.000Z",
+    "updatedAt": "2026-12-09T12:03:00.000Z",
+    "isDeleted": false,
+    "deletedAt": null
+  },
+  "attemptedChanges": {
+    "version": 1,
+    "name": "Keres"
+  },
+  "changedFields": ["name"],
+  "entityOperationVersion": 7
+}

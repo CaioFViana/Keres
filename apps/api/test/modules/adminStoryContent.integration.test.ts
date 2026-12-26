@@ -196,6 +196,54 @@ describe('admin story content review', () => {
     expect(data[0].summary.notes).toEqual([{ title: 'Ideia', body: 'revelar no capítulo 3' }]);
   });
 
+  it('fills an unlabeled board pin with the pinned entity’s name', async () => {
+    const now = new Date();
+    const characterId = newId();
+    await db.insert(characters).values({
+      id: characterId,
+      storyId,
+      name: 'Sem Rótulo',
+      createdAt: now,
+      updatedAt: now,
+      version: 1,
+      isDeleted: false,
+      deletedAt: null,
+    } as never);
+    await db.insert(boards).values({
+      id: newId(),
+      storyId,
+      name: 'Sem Rótulos',
+      description: null,
+      content: {
+        nodes: [
+          {
+            id: 'GGGGGGGG',
+            kind: 'entity',
+            x: 0,
+            y: 0,
+            entityType: 'Character',
+            entityId: characterId,
+            displayMode: 'compact',
+          },
+        ],
+        edges: [],
+      },
+      createdAt: now,
+      updatedAt: now,
+      version: 1,
+      isDeleted: false,
+      deletedAt: null,
+    } as never);
+
+    const { status, data } = await boardsOf();
+
+    expect(status).toBe(200);
+    const board = data.find((entry: { name: string }) => entry.name === 'Sem Rótulos');
+    expect(board.summary.entityPins).toEqual([
+      { entityType: 'Character', entityId: characterId, label: 'Sem Rótulo', note: null },
+    ]);
+  });
+
   it('summarizes location maps with marker texts and base images', async () => {
     const { status, data } = await mapsOf();
 
@@ -320,6 +368,8 @@ describe('admin story content review', () => {
       expect(data).toMatchObject({ total: 1, page: 1, pageSize: 25 });
       expect(data.items).toHaveLength(1);
       expect(data.items[0]).toMatchObject({ name: 'Herói', description: 'protagonista' });
+      // The listing names the row without opening it: the shared display name rides along.
+      expect(data.items[0]._displayName).toBe('Herói');
     });
 
     it('paginates entity rows without repeating or skipping them', async () => {
@@ -361,6 +411,7 @@ describe('admin story content review', () => {
       expect(status).toBe(200);
       expect(data.total).toBe(1);
       expect(data.items[0]).toMatchObject({ id: storyId, title: 'A Queda' });
+      expect(data.items[0]._displayName).toBe('A Queda');
     });
 
     it('rejects unknown and non-story entity types', async () => {

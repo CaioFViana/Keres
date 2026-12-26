@@ -134,7 +134,10 @@ export class GalleryRelationSyncHandler extends BaseSyncEntityHandler<
         break;
       }
       default:
-        throw new Error(`Validation Error: Unknown gallery ownerType "${ownerType}".`);
+        throw new SyncConflictError(
+          'validation',
+          `Validation Error: Unknown gallery ownerType "${ownerType}".`,
+        );
     }
 
     if (!ownerExists) {
@@ -172,7 +175,7 @@ export class GalleryRelationSyncHandler extends BaseSyncEntityHandler<
 
     const current = await this.findById(update.id!, database);
     if (current) {
-      throw new Error(`Conflict: GalleryRelation with ID ${update.id} already exists.`);
+      throw duplicateOf(current, `Conflict: GalleryRelation with ID ${update.id} already exists.`);
     }
 
     await this.validateRelation(

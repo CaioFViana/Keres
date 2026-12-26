@@ -1,6 +1,7 @@
+import type { TFunction } from 'i18next';
 import type { PackContentCounts } from '@/src/services/storymanagement/packs/PackService';
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+type Translate = TFunction;
 
 /**
  * One chip per skeleton collection the pack carries, nonzero only.

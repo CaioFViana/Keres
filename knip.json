@@ -5,7 +5,7 @@
   "ignoreIssues": {
     "apps/client/test/helpers/detailTabsMock.tsx": ["exports"]
   },
-  "ignoreUnresolved": ["test/syncFuzz/server.ts", "./test/helpers/jsdomEnvironment.js"],
+  "ignoreUnresolved": ["test/charon-fuzz/server.ts", "./test/helpers/jsdomEnvironment.js"],
   "workspaces": {
     ".": {
       "entry": ["scripts/**/*.ts"],
@@ -16,7 +16,7 @@
         "src/index.ts",
         "src/boot.ts",
         "scripts/*.ts",
-        "test/syncFuzz/server.ts",
+        "test/charon-fuzz/server.ts",
         "test/helpers/shutdownHarness.ts",
         "test/**/*.test.ts",
         "vitest*.ts"
@@ -41,11 +41,7 @@
       "ignoreDependencies": ["expo-updates"]
     },
     "apps/web": {
-      "entry": ["vite*.ts", "test/**/*.test.{ts,tsx}"],
-      "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
-    },
-    "apps/site": {
-      "entry": ["vite*.ts", "test/**/*.test.{ts,tsx}"],
+      "entry": ["vite*.ts", "landing.html", "src/site/main.tsx", "test/**/*.test.{ts,tsx}"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
     },
     "apps/desktop": {
@@ -62,6 +58,22 @@
       "project": ["*.ts", "tests/**/*.ts"]
     },
     "packages/shared": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["**/*.ts"]
+    },
+    "packages/charon": {
+      "entry": ["test/**/*.test.ts", "examples/todo/example.ts"],
+      "project": ["**/*.ts"]
+    },
+    "packages/charon-drizzle-postgres": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["**/*.ts"]
+    },
+    "packages/charon-drizzle-sqlite": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["**/*.ts"]
+    },
+    "packages/charon-drizzle-mysql": {
       "entry": ["test/**/*.test.ts"],
       "project": ["**/*.ts"]
     }

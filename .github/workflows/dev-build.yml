@@ -40,7 +40,8 @@ jobs:
   # version files. Cut into the same slices as release.yml, running side by side (one for what
   # belongs to no package, one per package, the client's typecheck and lint apart from its
   # tests), so the check takes as long as the slowest slice. `verify` below is the gate the
-  # builds wait on. The integration suites stay out on purpose: they have their own job in ci.yml.
+  # builds wait on. The API and Charon database adapters run their whole suites in their
+  # slices (their test commands manage their own test databases on the runner).
   verify-static:
     name: verify (static)
     runs-on: ubuntu-latest
@@ -58,12 +59,15 @@ jobs:
       matrix:
         include:
           - name: shared
+          - name: charon
+          - name: charon-drizzle-postgres
+          - name: charon-drizzle-sqlite
+          - name: charon-drizzle-mysql
           - name: api
           - name: payments
           - name: verification
           - name: web
           - name: desktop
-          - name: site
           - name: client
             label: client typecheck and lint
             scripts: typecheck,lint

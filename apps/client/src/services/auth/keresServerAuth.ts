@@ -4,6 +4,7 @@ import {
   canTalkToServer,
   type AccountVerificationStatus,
 } from '@keres/shared';
+import type { TFunction } from 'i18next';
 import apiClient, { apiUrl } from '@/src/services/api/apiClient';
 
 export type KeresAuthFailure = {
@@ -144,10 +145,7 @@ export async function authenticateWithKeresServer(input: {
   };
 }
 
-export function keresAuthAlertMessage(
-  t: (key: string, params?: Record<string, string>) => string,
-  failure: KeresAuthFailure,
-): string {
+export function keresAuthAlertMessage(t: TFunction, failure: KeresAuthFailure): string {
   if (failure.alertKey === 'server_version_mismatch' && failure.params) {
     return t('server_version_mismatch', failure.params);
   }

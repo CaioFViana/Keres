@@ -1,6 +1,6 @@
 import type { Story } from '@keres/shared/entities/story/Story';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 import StorySelectionScreen from '@/src/screens/enter-stack/story-entry/StorySelectionScreen';
 import { withSilencedConsole } from '@/test/helpers/silenceConsole';
 
@@ -102,6 +102,11 @@ const mockDismissSyncNotice = jest.fn();
 const mockUseSyncAccountNotice = jest.fn();
 jest.mock('@/src/hooks/guides/useSyncAccountNotice', () => ({
   useSyncAccountNotice: (...args: unknown[]) => mockUseSyncAccountNotice(...args),
+}));
+
+const mockServersNeedingReLogin = jest.fn();
+jest.mock('@/src/screens/enter-stack/servers/useServersNeedingReLogin', () => ({
+  useServersNeedingReLogin: (...args: unknown[]) => mockServersNeedingReLogin(...args),
 }));
 
 jest.mock('@/src/hooks/nav/useBackButtonHandler', () => ({
@@ -247,6 +252,7 @@ describe('StorySelectionScreen', () => {
     mockGetContentCounts.mockResolvedValue({ sceneCount: 7 });
     mockUpdateFavorite.mockResolvedValue(undefined);
     mockUseSyncAccountNotice.mockReturnValue({ visible: false, dismiss: mockDismissSyncNotice });
+    mockServersNeedingReLogin.mockReturnValue([]);
   });
 
   afterEach(async () => {
@@ -316,6 +322,45 @@ describe('StorySelectionScreen', () => {
       expect(mockDismissSyncNotice).toHaveBeenCalledTimes(1);
       expect(mockParentNavigate).not.toHaveBeenCalled();
     });
+  });
+
+  describe('server re-login card', () => {
+    it('is absent while every session is alive', async () => {
+      const view = await render(<StorySelectionScreen />);
+      await view.findByTestId('story-story-1');
+
+      expect(view.queryByTestId('server-relogin-banner-srv-1')).toBeNull();
+    });
+
+    it('stays over the list for a server whose session expired, and goes straight to its form', async () => {
+      mockServersNeedingReLogin.mockReturnValue([
+        { id: 'srv-1', name: 'Main', url: 'https://main.example' },
+      ]);
+      const view = await render(<StorySelectionScreen />);
+      await view.findByTestId('story-story-1');
+
+      expect(view.getByTestId('server-relogin-banner-srv-1')).toBeTruthy();
+      await fireEvent.press(view.getByTestId('server-relogin-banner-action-srv-1'));
+
+      expect(mockParentNavigate).toHaveBeenCalledWith('ServerManagementDrawer', {
+        screen: 'ServerReLogin',
+        params: { serverId: 'srv-1' },
+      });
+    });
+  });
+
+  it('pads the list inside its scroll, so the scrollbar reaches the screen edges', async () => {
+    const view = await render(<StorySelectionScreen />);
+    await view.findByText('your_stories');
+
+    // The breathing room lives in the scroll's content, not around the scroll: padding around
+    // the list held its scrollbar 20px short of the bottom and right edges of the screen.
+    expect(
+      StyleSheet.flatten(view.getByTestId('story-selection-list').props.contentContainerStyle),
+    ).toEqual(expect.objectContaining({ padding: 20 }));
+    expect(StyleSheet.flatten(view.getByTestId('story-selection-screen').props.style).padding).toBe(
+      undefined,
+    );
   });
 
   it('loads stories, summary and server names on focus', async () => {

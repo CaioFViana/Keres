@@ -8,7 +8,7 @@ import type {
 import { and, count, eq, gt, gte, inArray } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { env } from '@/config/env';
-import { db } from '@/db';
+import { db, withWriteTransaction } from '@/db';
 import { paymentCheckouts, tiers, users } from '@/db/schema';
 import { AppError } from '@/utils/errors';
 import { logger } from '@/utils/logger';
@@ -148,7 +148,10 @@ export class CheckoutService {
       throw new AppError(400, `That plan is not sold ${input.interval}.`);
     }
     const { currency } = await registrationSettingsService.getOrCreate();
-    const methods = await Promise.resolve(plugin.listMethods(currency)).catch(() => []);
+    const methods = await Promise.resolve(plugin.listMethods(currency)).catch((error) => {
+      logger.error('Payment plugin could not list methods', error);
+      return [];
+    });
     const method = methods.find((candidate) => candidate.id === input.methodId);
     if (!method) {
       throw new AppError(400, 'That payment method is not available.');
@@ -189,60 +192,67 @@ export class CheckoutService {
       if (open) return toWire(open);
     }
 
-    // A store purchase keeps no provider session open (the token is checked at the relay, which
-    // authenticates and verifies every call), so retrying one must not eat the hourly quota meant
-    // to cap provider sessions. One open attempt per person still holds: opening another closes the
-    // one before it below.
-    if (!isNative) {
-      const since = new Date(now.getTime() - 60 * 60 * 1000);
-      const [{ recent }] = await db
-        .select({ recent: count() })
-        .from(paymentCheckouts)
-        .where(and(eq(paymentCheckouts.userId, userId), gte(paymentCheckouts.createdAt, since)));
-      if (recent >= MAX_CHECKOUTS_PER_HOUR) {
-        throw new AppError(429, 'Too many payment attempts. Try again later.');
-      }
-    }
-
-    // One open attempt at a time: opening another closes the one before it.
-    await db
-      .update(paymentCheckouts)
-      .set({ status: 'expired', action: null, updatedAt: now })
-      .where(and(eq(paymentCheckouts.userId, userId), eq(paymentCheckouts.status, 'pending')));
-
-    const id = ulid();
-    await db.insert(paymentCheckouts).values({
-      id,
-      userId,
-      tierId: tier.id,
-      tierName: tier.name,
-      interval: input.interval,
-      amountCents: price,
-      currency,
-      methodId: input.methodId,
-      status: 'pending',
-      providerId: plugin.id,
-      createdAt: now,
-      updatedAt: now,
-    });
-
     const user = await db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { username: true },
     });
+
+    // One open attempt at a time, and the hourly cap: checked, and the new attempt inserted, in
+    // one write transaction, so two starts racing for the same person cannot both pass the cap
+    // or leave two pending attempts behind. A store purchase keeps no provider session open (the
+    // token is checked at the relay, which authenticates and verifies every call), so retrying
+    // one must not eat the hourly quota meant to cap provider sessions.
+    const id = ulid();
+    const inserted = await withWriteTransaction(async (tx) => {
+      if (!isNative) {
+        const since = new Date(now.getTime() - 60 * 60 * 1000);
+        const [{ recent }] = await tx
+          .select({ recent: count() })
+          .from(paymentCheckouts)
+          .where(and(eq(paymentCheckouts.userId, userId), gte(paymentCheckouts.createdAt, since)));
+        if (recent >= MAX_CHECKOUTS_PER_HOUR) {
+          throw new AppError(429, 'Too many payment attempts. Try again later.');
+        }
+      }
+      // Opening another closes the one before it.
+      await tx
+        .update(paymentCheckouts)
+        .set({ status: 'expired', action: null, updatedAt: now })
+        .where(and(eq(paymentCheckouts.userId, userId), eq(paymentCheckouts.status, 'pending')));
+      const [row] = await tx
+        .insert(paymentCheckouts)
+        .values({
+          id,
+          userId,
+          tierId: tier.id,
+          tierName: tier.name,
+          interval: input.interval,
+          amountCents: price,
+          currency,
+          methodId: input.methodId,
+          status: 'pending',
+          providerId: plugin.id,
+          createdAt: now,
+          updatedAt: now,
+          // A store purchase waits for the token relay, so its deadline is set here; a web
+          // attempt gets the provider's own expiry (or the default) with its reference below.
+          ...(isNative
+            ? {
+                action: sanitizeAction({ kind: 'none' }),
+                expiresAt: new Date(
+                  now.getTime() + CHECKOUT_DEFAULT_LIFETIME_HOURS * 60 * 60 * 1000,
+                ),
+              }
+            : {}),
+        })
+        .returning();
+      return row;
+    });
+
     if (isNative) {
       // The purchase happens in the app through the device's store: there is no provider page to
       // open, so the attempt waits for the token relay instead of a provider checkout.
-      const [native] = await db
-        .update(paymentCheckouts)
-        .set({
-          action: sanitizeAction({ kind: 'none' }),
-          expiresAt: new Date(now.getTime() + CHECKOUT_DEFAULT_LIFETIME_HOURS * 60 * 60 * 1000),
-          updatedAt: new Date(),
-        })
-        .where(eq(paymentCheckouts.id, id))
-        .returning();
-      return toWire(native);
+      return toWire(inserted);
     }
     let result: CheckoutResult;
     let action: PaymentAction;
@@ -259,6 +269,9 @@ export class CheckoutService {
       });
       action = sanitizeAction(result.action, { allowHttp: env.PAYMENT_ALLOW_INSECURE_REDIRECTS });
     } catch (error) {
+      // Compensation for the provider call, which cannot join the transaction above (it is a
+      // network call): the attempt committed there is failed here, so no half-open attempt is
+      // left naming no provider session.
       logger.error('Payment plugin could not start a checkout', error);
       await db
         .update(paymentCheckouts)
@@ -316,7 +329,10 @@ export class CheckoutService {
       throw new AppError(400, 'That store product does not sell this plan.');
     }
     const { currency } = await registrationSettingsService.getOrCreate();
-    const methods = await Promise.resolve(plugin.listMethods(currency)).catch(() => []);
+    const methods = await Promise.resolve(plugin.listMethods(currency)).catch((error) => {
+      logger.error('Payment plugin could not list methods', error);
+      return [];
+    });
     const method = methods.find(
       (candidate) =>
         (candidate.flow ?? 'redirect') === 'native' && (candidate.store ?? 'play') === 'play',

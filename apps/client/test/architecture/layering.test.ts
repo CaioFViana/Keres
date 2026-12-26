@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
 /**
@@ -378,6 +378,34 @@ describe('extracted simple form responsibilities', () => {
   );
 });
 
+describe('story map screen responsibilities', () => {
+  it('keeps graph data loading outside the screen', () => {
+    const screen = readFileSync(
+      resolve(SOURCE_ROOT, 'screens/narrative-elements/choices/ChoiceViewScreen.tsx'),
+      'utf8',
+    );
+
+    expect(screen).toContain('useChoiceGraphData');
+    expect(screen).not.toMatch(/useDrizzle/);
+    expect(screen).not.toMatch(
+      /createSceneService|createChoiceService|createChapterService|createChoiceCheckGroupService|createChoiceCheckService|createEffectService|createItemService|createPlotService|createPlotSceneService/,
+    );
+  });
+});
+
+describe('server detail screen responsibilities', () => {
+  it('keeps service setup outside the screen', () => {
+    const screen = readFileSync(
+      resolve(SOURCE_ROOT, 'screens/enter-stack/servers/ServerDetailScreen.tsx'),
+      'utf8',
+    );
+
+    expect(screen).toContain('useServerService');
+    expect(screen).not.toMatch(/useDrizzle/);
+    expect(screen).not.toMatch(/createServerService/);
+  });
+});
+
 /**
  * A per-file size ceiling.
  *
@@ -385,51 +413,70 @@ describe('extracted simple form responsibilities', () => {
  * editing any more, and that is when the same rule starts existing in two places. The list below is
  * today's debt and can only shrink - `toEqual` refuses both a new file blowing the ceiling
  * and a name that stays listed after having been broken up.
+ *
+ * The ceiling covers the client sources and, since the sync engine moved into `packages/charon`,
+ * the Charon packages and the repository scripts too - the same non-test files `code:lines`
+ * reports on.
  */
 const LINE_LIMIT = 600;
 const FILES_OVER_THE_LIMIT: string[] = [];
 
-/** Counts only meaningful source lines, leaving comments and visual spacing out of the ceiling. */
-function codeLineCount(content: string): number {
-  let inBlockComment = false;
-  let inString: string | null = null;
-  let lines = 0;
+const REPO_ROOT = resolve(__dirname, '../../../..');
 
-  for (const line of content.split(/\r?\n/)) {
-    let hasCode = false;
-    for (let index = 0; index < line.length; index += 1) {
-      const character = line[index];
-      const next = line[index + 1];
-      if (inBlockComment) {
-        if (character === '*' && next === '/') {
-          inBlockComment = false;
-          index += 1;
-        }
-        continue;
+/**
+ * The ceiling counter is the repository scripts' own (`scripts/lib/codeLines.ts`) - the same
+ * reading `code:lines` reports, so the two can never drift. Loaded by a path resolved from
+ * this file because the import-style rule bans `../` specifiers outright.
+ */
+const codeLineCount: (content: string) => number = require(
+  resolve(REPO_ROOT, 'scripts/lib/codeLines.ts'),
+).countLines;
+
+/** The roots the ceiling covers, as repo-relative prefixes: client sources, Charon, repo scripts. */
+const SIZED_ROOTS: { from: string; prefix: string }[] = [
+  { from: SOURCE_ROOT, prefix: 'apps/client/src' },
+  { from: join(REPO_ROOT, 'packages/charon'), prefix: 'packages/charon' },
+  {
+    from: join(REPO_ROOT, 'packages/charon-drizzle-mysql'),
+    prefix: 'packages/charon-drizzle-mysql',
+  },
+  {
+    from: join(REPO_ROOT, 'packages/charon-drizzle-postgres'),
+    prefix: 'packages/charon-drizzle-postgres',
+  },
+  {
+    from: join(REPO_ROOT, 'packages/charon-drizzle-sqlite'),
+    prefix: 'packages/charon-drizzle-sqlite',
+  },
+  { from: join(REPO_ROOT, 'scripts'), prefix: 'scripts' },
+];
+
+/** Non-test sources under one sized root, skipping dependencies and build output (`dist`, `dist-*`). */
+function collectSizedFiles(directory: string): string[] {
+  return readdirSync(directory).flatMap((entry) => {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) {
+      if (
+        ['node_modules', 'test', 'tests', '__tests__'].includes(entry) ||
+        entry === 'dist' ||
+        entry.startsWith('dist-')
+      ) {
+        return [];
       }
-      if (inString) {
-        hasCode = true;
-        if (character === '\\') index += 1;
-        else if (character === inString) inString = null;
-        continue;
-      }
-      if (character === '/' && next === '/') break;
-      if (character === '/' && next === '*') {
-        inBlockComment = true;
-        index += 1;
-        continue;
-      }
-      if (character === "'" || character === '"' || character === '`') {
-        inString = character;
-        hasCode = true;
-        continue;
-      }
-      if (!/\s/.test(character)) hasCode = true;
+      return collectSizedFiles(path);
     }
-    if (hasCode) lines += 1;
-  }
-  return lines;
+    return /\.tsx?$/.test(entry) && !entry.endsWith('.d.ts') && !/\.(test|spec)\.tsx?$/.test(entry)
+      ? [path]
+      : [];
+  });
 }
+
+const sizedFiles = SIZED_ROOTS.flatMap(({ from, prefix }) =>
+  collectSizedFiles(from).map((path) => ({
+    path,
+    repoPath: `${prefix}/${relative(from, path).replace(/\\/g, '/')}`,
+  })),
+);
 
 describe('file size', () => {
   it('disregards comments and blank lines when measuring source files', () => {
@@ -443,12 +490,67 @@ describe('file size', () => {
   });
 
   it('does not let a new file be born above the ceiling', () => {
-    const oversized = sourceFiles
-      .filter((path) => codeLineCount(readFileSync(path, 'utf8')) > LINE_LIMIT)
-      .map(relativeOf)
+    const oversized = sizedFiles
+      .filter(({ path }) => codeLineCount(readFileSync(path, 'utf8')) > LINE_LIMIT)
+      .map(({ repoPath }) => repoPath)
       .sort();
 
     expect(oversized).toEqual([...FILES_OVER_THE_LIMIT].sort());
+  });
+});
+
+describe('folder names', () => {
+  /**
+   * Folders are kebab-case (AGENTS.md) - one rule for every workspace, enforced here because
+   * this test already walks the repository tree for the size ceiling. Tooling conventions are
+   * exempt by name: hidden directories (`.tools`, `.expo`, ...) and the test runners'
+   * `__snapshots__`/`__tests__`. Dependency and build output is not descended into at all:
+   * its names are the tool's, not ours.
+   */
+  it('keeps every folder name kebab-case', () => {
+    const skipped = (name: string) =>
+      name === 'node_modules' ||
+      name === 'build' ||
+      name === 'out' ||
+      name === 'dist' ||
+      name.startsWith('dist-') ||
+      name.startsWith('coverage');
+    const exempt = (name: string) =>
+      name.startsWith('.') || name === '__snapshots__' || name === '__tests__';
+    const kebabCase = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+    const offenders: string[] = [];
+    const visit = (directory: string): void => {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        if (!entry.isDirectory() || skipped(entry.name)) continue;
+        const path = join(directory, entry.name);
+        const repoPath = relative(REPO_ROOT, path).replace(/\\/g, '/');
+        // The folder-per-component layout exception (`docs/structure/file_structure.md`):
+        // folders under `components/` carry their component's PascalCase name.
+        if (repoPath === 'apps/client/src/components') continue;
+        if (!exempt(entry.name) && !kebabCase.test(entry.name)) {
+          offenders.push(repoPath);
+        }
+        visit(path);
+      }
+    };
+    // Source trees only: runtime data (media storage, uploads) names its folders by content,
+    // not by convention. Apps keep sources under src/test/scripts; Charon splits client/server
+    // at its package root; shared keeps sources at its root.
+    const roots: string[] = [join(REPO_ROOT, 'scripts'), join(REPO_ROOT, 'packages/shared')];
+    for (const app of readdirSync(join(REPO_ROOT, 'apps'), { withFileTypes: true })) {
+      if (!app.isDirectory()) continue;
+      for (const sub of ['src', 'test', 'tests', 'scripts']) {
+        const root = join(REPO_ROOT, 'apps', app.name, sub);
+        if (existsSync(root)) roots.push(root);
+      }
+    }
+    for (const sub of ['client', 'server', 'test']) {
+      roots.push(join(REPO_ROOT, 'packages/charon', sub));
+    }
+    for (const root of roots) visit(root);
+
+    expect(offenders.sort()).toEqual([]);
   });
 });
 

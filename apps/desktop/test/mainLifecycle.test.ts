@@ -15,6 +15,7 @@ const electronMocks = vi.hoisted(() => {
   const BrowserWindow = vi.fn(function () {
     const window = {
       loadURL: vi.fn(async () => {}),
+      isDestroyed: vi.fn(() => false),
       // `setWindowOpenHandler` is part of routing links to the system browser (main.ts); without it in
       // the double, `createWindow` blows up before loading the page.
       webContents: { on: vi.fn(), setWindowOpenHandler: vi.fn() },
@@ -44,6 +45,7 @@ const electronMocks = vi.hoisted(() => {
 vi.mock('electron', () => ({
   app: {
     setName: vi.fn(),
+    setAppUserModelId: vi.fn(),
     requestSingleInstanceLock: vi.fn(() => true),
     commandLine: { appendSwitch: vi.fn() },
     isPackaged: false,
@@ -88,6 +90,10 @@ beforeAll(async () => {
 });
 
 describe('desktop startup', () => {
+  it('claims the executable path as the Windows AppUserModelId unpackaged, per the Electron dev bootstrap', () => {
+    expect(electron.app.setAppUserModelId as Mock).toHaveBeenCalledWith(process.execPath);
+  });
+
   it('registers the secure app protocol and clears stale client caches before opening the window', () => {
     expect(electronMocks.registerSchemesAsPrivileged).toHaveBeenCalledWith([
       expect.objectContaining({
@@ -98,7 +104,7 @@ describe('desktop startup', () => {
     expect(electronMocks.clearCache).toHaveBeenCalledOnce();
     expect(electronMocks.clearCodeCaches).toHaveBeenCalledWith({});
     expect(electronMocks.protocolHandle).toHaveBeenCalledWith('app', expect.any(Function));
-    expect(electronMocks.handle).toHaveBeenCalledTimes(10);
+    expect(electronMocks.handle).toHaveBeenCalledTimes(11);
     expect(electronMocks.BrowserWindow).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Keres',
@@ -150,6 +156,7 @@ describe('desktop startup', () => {
 describe('a second launch, from the instance that is running', () => {
   const window = (over: Record<string, unknown> = {}) => ({
     isMinimized: vi.fn(() => false),
+    isDestroyed: vi.fn(() => false),
     restore: vi.fn(),
     focus: vi.fn(),
     ...over,
@@ -188,6 +195,23 @@ describe('a second launch, from the instance that is running', () => {
 
     expect(open.restore).toHaveBeenCalledOnce();
     expect(open.focus).toHaveBeenCalledOnce();
+  });
+
+  it('silences Chromium ERROR logs, whose COOP WidgetHost rejection fires on every launch', () => {
+    expect(electron.app.commandLine.appendSwitch).toHaveBeenCalledWith('log-level', '3');
+  });
+
+  it('opens a window when the one it has is already destroyed', async () => {
+    const gone = window({ isDestroyed: vi.fn(() => true) });
+    getAllWindows().mockReturnValueOnce([gone]);
+    const before = electronMocks.BrowserWindow.mock.calls.length;
+
+    electronMocks.events.get('second-instance')?.();
+
+    await vi.waitFor(() =>
+      expect(electronMocks.BrowserWindow.mock.calls.length).toBeGreaterThan(before),
+    );
+    expect(gone.focus).not.toHaveBeenCalled();
   });
 
   it('opens a window when it is running with none', async () => {

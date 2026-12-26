@@ -1,5 +1,11 @@
 import { validatePackContent } from '@keres/shared';
 import type {
+  NewsPostDetail,
+  NewsPostKind,
+  NewsPostReactionSummary,
+  NewsPostSummary,
+  PostReaction,
+  TimelineFavorites,
   ShowcaseAuthorCard,
   ShowcaseAuthorPage,
   ShowcaseFacets,
@@ -13,6 +19,7 @@ import type { ServerSelect } from '@/src/db/schemas/servers';
 import { authTokenManager } from '@/src/services/auth/AuthTokenManager';
 import { isAllowedServerUrl } from '@/src/utils/auth/serverUrl';
 import {
+  apiBaseUrl,
   createKeresAxiosInstance,
   createPlainAxiosInstance,
   getServerAccessToken,
@@ -37,11 +44,27 @@ export interface ShowcasePage<T> {
   total: number | null;
 }
 
-/** The address of a story's cover (or of one of its works'): an image anybody can load, when the story is open. */
+/**
+ * The address of a story's cover (or of one of its works'): an image anybody can load, when the story is open.
+ * Built through `apiBaseUrl` like every HTTP call: a stored address already ending in `/api` must not
+ * grow a second one, or the image alone 404s while every list reads fine.
+ */
 export function showcaseCoverUrl(source: ShowcaseSource, storyId: string, workId?: string): string {
-  const origin = showcaseSourceUrl(source).replace(/\/+$/, '');
-  const base = `${origin}/api/public/stories/${encodeURIComponent(storyId)}`;
+  const base = `${apiBaseUrl(showcaseSourceUrl(source))}/public/stories/${encodeURIComponent(storyId)}`;
   return workId ? `${base}/works/${encodeURIComponent(workId)}/cover` : `${base}/cover`;
+}
+
+/** The address of a post's image on a source's server, absolute like a cover's. */
+export function showcasePostMediaUrl(source: ShowcaseSource, postId: string, hash: string): string {
+  return `${apiBaseUrl(showcaseSourceUrl(source))}/public/news-posts/${encodeURIComponent(postId)}/media/${encodeURIComponent(hash)}`;
+}
+
+/** A Timeline feed narrowing, as the server reads it: named authors/stories, or the viewer's favourites. */
+export interface TimelineFeedQuery {
+  authors?: string[];
+  stories?: string[];
+  posts?: string[];
+  favoritesOnly?: boolean;
 }
 
 /** The query without what is not asked: an empty filter is no filter. */
@@ -51,6 +74,18 @@ function withoutBlanks(query: object): Record<string, string | number> {
       ([, value]) => value !== undefined && value !== null && value !== '',
     ),
   ) as Record<string, string | number>;
+}
+
+/** The feed query on the wire: the lists comma-joined (one value the server splits), favourites as `true`. */
+function feedParams(query: TimelineFeedQuery & { limit?: number; offset?: number }) {
+  return withoutBlanks({
+    limit: query.limit,
+    offset: query.offset,
+    authors: query.authors?.length ? query.authors.join(',') : undefined,
+    stories: query.stories?.length ? query.stories.join(',') : undefined,
+    posts: query.posts?.length ? query.posts.join(',') : undefined,
+    favoritesOnly: query.favoritesOnly ? 'true' : undefined,
+  });
 }
 
 /** The match count the server sends along, when it does (a browser cannot read it from another origin). */
@@ -64,6 +99,10 @@ export interface ShowcaseServerConfig {
   showcaseEnabled: boolean;
   siteName?: string;
   serverVersion?: string;
+  /** Absent on older servers: only a server that says so serves News and Timeline posts. */
+  newsPosts?: boolean;
+  /** Whether News and Timeline need a sign-in on this server. Absent on older servers: open. */
+  newsTimelineLoginRequired?: boolean;
 }
 
 export type ShowcaseUnlockFailure = 'wrong' | 'locked' | 'failed';
@@ -131,6 +170,8 @@ export class ShowcaseApiService {
         showcaseEnabled: data.showcaseEnabled,
         siteName: data.siteName,
         serverVersion: data.serverVersion,
+        newsPosts: data.newsPosts === true ? true : undefined,
+        newsTimelineLoginRequired: data.newsTimelineLoginRequired === true ? true : undefined,
       };
     } catch {
       return null;
@@ -197,6 +238,138 @@ export class ShowcaseApiService {
     return { items: response.data, total: totalOf(response.headers) };
   }
 
+  /** The official News of a server, newest first: the administrators' posts, with the Admin badge data. */
+  async listNews(
+    source: ShowcaseSource,
+    query: { limit?: number; offset?: number },
+  ): Promise<ShowcasePage<NewsPostSummary>> {
+    const response = await this.clientFor(source).get<NewsPostSummary[]>('/public/news', {
+      params: withoutBlanks(query),
+    });
+    return { items: response.data, total: totalOf(response.headers) };
+  }
+
+  /** The global Timeline of a server: every author's published user posts, newest first. */
+  async listTimeline(
+    source: ShowcaseSource,
+    query: TimelineFeedQuery & { limit?: number; offset?: number },
+  ): Promise<ShowcasePage<NewsPostSummary>> {
+    const response = await this.clientFor(source).get<NewsPostSummary[]>('/public/timeline', {
+      params: feedParams(query),
+    });
+    return { items: response.data, total: totalOf(response.headers) };
+  }
+
+  /** The signed-in account's Timeline favourites on a server. A guest source carries no session, so the server refuses it. */
+  async listTimelineFavorites(source: ShowcaseSource): Promise<TimelineFavorites> {
+    const response = await this.clientFor(source).get<TimelineFavorites>(
+      '/public/timeline-favorites',
+    );
+    return response.data;
+  }
+
+  /** Sets one Timeline favourite absolutely (never a toggle) - the shape the port-on-sign-in push needs. */
+  async setTimelineFavoriteAuthor(
+    source: ShowcaseSource,
+    username: string,
+    favorite: boolean,
+  ): Promise<{ favorited: boolean }> {
+    const response = await this.clientFor(source).put<{ favorited: boolean }>(
+      '/public/timeline-favorites/author',
+      { username, favorite },
+    );
+    return response.data;
+  }
+
+  /** Sets one post's Timeline favourite absolutely, for the post itself. */
+  async setTimelineFavoritePost(
+    source: ShowcaseSource,
+    postId: string,
+    favorite: boolean,
+  ): Promise<{ favorited: boolean }> {
+    const response = await this.clientFor(source).put<{ favorited: boolean }>(
+      '/public/timeline-favorites/post',
+      { postId, favorite },
+    );
+    return response.data;
+  }
+
+  /** Sets one story's Timeline favourite absolutely, for the story a post marks. */
+  async setTimelineFavoriteStory(
+    source: ShowcaseSource,
+    storyId: string,
+    favorite: boolean,
+  ): Promise<{ favorited: boolean }> {
+    const response = await this.clientFor(source).put<{ favorited: boolean }>(
+      '/public/timeline-favorites/story',
+      { storyId, favorite },
+    );
+    return response.data;
+  }
+
+  /** One author's timeline: only their user posts - official posts never appear here. */
+  async listAuthorPosts(
+    source: ShowcaseSource,
+    username: string,
+    query: { limit?: number; offset?: number },
+  ): Promise<ShowcasePage<NewsPostSummary>> {
+    const response = await this.clientFor(source).get<NewsPostSummary[]>(
+      `/public/authors/${encodeURIComponent(username)}/posts`,
+      { params: withoutBlanks(query) },
+    );
+    return { items: response.data, total: totalOf(response.headers) };
+  }
+
+  /** One post opened, from the collection it belongs to: its whole body and every image. */
+  async getPostDetail(
+    source: ShowcaseSource,
+    kind: NewsPostKind,
+    postId: string,
+  ): Promise<NewsPostDetail> {
+    const base = kind === 'official' ? '/public/news' : '/public/timeline';
+    const response = await this.clientFor(source).get<NewsPostDetail>(
+      `${base}/${encodeURIComponent(postId)}`,
+    );
+    return response.data;
+  }
+
+  /**
+   * Reacts to a post, or removes the reaction when the same value comes again. Answers the new
+   * aggregate. A guest source carries no session, so the server refuses it - callers gate on that.
+   */
+  async reactToPost(
+    source: ShowcaseSource,
+    postId: string,
+    reaction: PostReaction,
+  ): Promise<NewsPostReactionSummary> {
+    const response = await this.clientFor(source).put<NewsPostReactionSummary>(
+      `/public/news-posts/${encodeURIComponent(postId)}/reaction`,
+      { reaction },
+    );
+    return response.data;
+  }
+
+  /**
+   * An adults-only post's image as a local address (web only): fetched with the session, since an
+   * image tag cannot send headers. `null` when it cannot be shown - native draws no cover then,
+   * which is the same degradation a story cover gets here.
+   */
+  async fetchPostImageObjectUrl(
+    source: ShowcaseSource,
+    postId: string,
+    hash: string,
+  ): Promise<string | null> {
+    try {
+      const { data } = await this.clientFor(source).get(
+        `/public/news-posts/${encodeURIComponent(postId)}/media/${encodeURIComponent(hash)}`,
+        { responseType: 'blob' },
+      );
+      return typeof Blob !== 'undefined' && data instanceof Blob ? URL.createObjectURL(data) : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** An author's page: their texts and what they have on show. A 404 when they have nothing to show. */
   async getAuthor(source: ShowcaseSource, username: string): Promise<ShowcaseAuthorPage> {
     const response = await this.clientFor(source).get<ShowcaseAuthorPage>(
@@ -244,6 +417,18 @@ export class ShowcaseApiService {
     options: DownloadOptions = {},
   ): Promise<Uint8Array> {
     const url = await this.signedUrl(source, storyId, publicationId, 'download-url', unlockToken);
+    return this.fetchBytes(url, options);
+  }
+
+  /** A version's compiled story document (.zip) for native in-app reading. */
+  async downloadDocument(
+    source: ShowcaseSource,
+    storyId: string,
+    publicationId: string,
+    unlockToken?: string | null,
+    options: DownloadOptions = {},
+  ): Promise<Uint8Array> {
+    const url = await this.signedUrl(source, storyId, publicationId, 'document/url', unlockToken);
     return this.fetchBytes(url, options);
   }
 

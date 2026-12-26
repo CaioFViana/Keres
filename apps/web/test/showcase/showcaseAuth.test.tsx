@@ -5,7 +5,9 @@ import {
   fetchViewer,
   login,
   logout,
+  readRefreshToken,
   readSessionToken,
+  refreshSessionToken,
 } from '@/showcase/api/showcaseAuth';
 import { ShowcaseAuthProvider, seesNsfwOf } from '@/showcase/auth/ShowcaseAuthProvider';
 import { Layout } from '@/showcase/components/Layout';
@@ -75,6 +77,48 @@ describe('showcase session requests', () => {
     expect(readSessionToken()).toBeNull();
   });
 
+  it('keeps the refresh token login handed out, beside the access token', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ accessToken: 'abc', refreshToken: 'r1' }))
+      .mockResolvedValueOnce(json(viewer));
+
+    await expect(login('ana', 'secret')).resolves.toEqual(viewer);
+
+    expect(readSessionToken()).toBe('abc');
+    expect(readRefreshToken()).toBe('r1');
+    clearSessionToken();
+    expect(readRefreshToken()).toBeNull();
+  });
+
+  it('renews a stale access token through the refresh token and asks again', async () => {
+    sessionStorage.setItem('keres_showcase_session', 'old');
+    sessionStorage.setItem('keres_showcase_refresh', 'r1');
+    fetchMock
+      .mockResolvedValueOnce(json({}, 401))
+      .mockResolvedValueOnce(json({ accessToken: 'new', refreshToken: 'r2' }))
+      .mockResolvedValueOnce(json(viewer));
+
+    await expect(fetchViewer('old')).resolves.toEqual(viewer);
+
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ refreshToken: 'r1' });
+    expect(readSessionToken()).toBe('new');
+    expect(readRefreshToken()).toBe('r2');
+  });
+
+  it('forgets both tokens when the renewal is refused, and asks for none when none is kept', async () => {
+    sessionStorage.setItem('keres_showcase_session', 'old');
+    sessionStorage.setItem('keres_showcase_refresh', 'r1');
+    fetchMock.mockResolvedValueOnce(json({}, 401));
+
+    await expect(refreshSessionToken()).resolves.toBeNull();
+    expect(readSessionToken()).toBeNull();
+    expect(readRefreshToken()).toBeNull();
+
+    fetchMock.mockClear();
+    await expect(refreshSessionToken()).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('reports the server message of a refused sign-in, or a plain one without it', async () => {
     fetchMock.mockResolvedValueOnce(json({ message: 'Incorrect password.' }, 401));
     await expect(login('ana', 'bad')).rejects.toThrow('Incorrect password.');
@@ -121,7 +165,7 @@ describe('showcase header sign-in', () => {
       </MemoryRouter>,
     );
 
-  const header = (root: HTMLElement) => root.querySelector('.site-nav') as HTMLElement;
+  const header = (root: HTMLElement) => root.querySelector('.site-header') as HTMLElement;
   const buttonNamed = (root: HTMLElement, text: string) =>
     Array.from(root.querySelectorAll('button')).find((button) => button.textContent === text)!;
 
@@ -161,8 +205,10 @@ describe('showcase header sign-in', () => {
 
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).username).toBe('ana');
     expect(view.container.querySelector('[role="dialog"]')).toBeNull();
-    expect(header(view.container).textContent).toContain('ana');
-    expect(view.container.querySelector('.auth-name')?.getAttribute('title')).toBe('@ana#1');
+    // Signed in shows as the avatar to the viewer's own author page, not as a name.
+    const avatar = view.container.querySelector('.auth-avatar-link');
+    expect(avatar?.getAttribute('href')).toBe('/author/ana');
+    expect(avatar?.getAttribute('title')).toBe('ana');
 
     await click(buttonNamed(header(view.container), 'Sign out'));
     await flush();
@@ -194,13 +240,16 @@ describe('showcase header sign-in', () => {
     await view.unmount();
   });
 
-  it('restores a session of this tab, marking an account that is not age-verified', async () => {
+  it('restores a session of this tab, with the avatar linking to the author page', async () => {
     sessionStorage.setItem('keres_showcase_session', 'abc');
     fetchMock.mockResolvedValueOnce(json({ ...viewer, isAdultVerified: false, showNsfw: false }));
     const view = await renderHeader();
     await flush();
 
-    expect(view.container.querySelector('.auth-name')?.textContent).toContain('not verified');
+    // No name-and-standing text in the header: just the avatar, to the viewer's own page.
+    const avatar = view.container.querySelector('.auth-avatar-link');
+    expect(avatar?.getAttribute('href')).toBe('/author/ana');
+    expect(view.container.textContent).not.toContain('not verified');
     await view.unmount();
   });
 

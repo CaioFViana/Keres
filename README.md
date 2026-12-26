@@ -20,10 +20,10 @@ Keres brings characters, locations, chapters, scenes, choices, items, world rule
 | --- | --- | --- |
 | `apps/client` | React Native, Expo, SQLite | Main application for Android, iOS, and web |
 | `apps/desktop` | Electron | Desktop distribution of the same web client |
-| `apps/api` | Bun, Elysia, Drizzle, PostgreSQL | Authentication, synchronization, collaboration, and media |
-| `apps/web` | React, Vite | Administration panel (`/admin`) and public showcase (`/showcase`), both served by the API |
-| `apps/site` | React, Vite | Public landing page published on GitHub Pages |
+| `apps/api` | Bun, Elysia, Drizzle, PostgreSQL or SQLite | Authentication, synchronization, collaboration, and media |
+| `apps/web` | React, Vite | Administration panel (`/admin`), public showcase (`/showcase`, with News and Timeline posts) and the landing page at the root - three builds, all served by the API |
 | `packages/shared` | TypeScript, Zod | Shared entities, contracts, and metadata |
+| `packages/charon` | TypeScript | `@keres/charon`, the extracted sync engine (with Drizzle adapters in `packages/charon-drizzle-*`) |
 
 ```mermaid
 flowchart LR
@@ -112,7 +112,7 @@ Available services:
 - Built administration panel: `http://localhost:3000/admin`
 - Hosted web client (same origin, COOP/COEP): `http://localhost:3000/client/` — requires `bun run client:build:hosted` (an export made for `/client`, not the `client:build` one)
 - Published-story showcase: `http://localhost:3000/showcase`
-- Landing page at the root (opt-in, off by default): enable it in the admin panel under Settings → Hosted Pages — requires `bun run site:build:landing`
+- Landing page at the root (opt-in, off by default): enable it in the admin panel under Settings → Hosted Pages — requires `bun run landing:build`
 - Administration panel with hot reload: `bun run web:start`, then open `http://localhost:5173/admin/`
 
 ### Local Docker stack
@@ -294,7 +294,7 @@ At the root, each project is called as `<project>:<verb>`:
 bun run client:start      # Expo
 bun run api:start         # API on Postgres
 bun run web:start       # admin panel with hot reload
-bun run site:start        # landing page
+bun run landing:start     # landing page
 bun run desktop:start     # Electron
 bun run api:build         # Keres Server zip (builds panel and client first)
 ```
@@ -331,20 +331,13 @@ A release publishes:
 - Linux AppImage and Flatpak packages;
 - signed Android APK and AAB packages.
 
-## Landing (GitHub Pages)
+## Landing
 
-The public project page lives in `apps/site` and is published at [caiofviana.github.io/Keres](https://caiofviana.github.io/Keres/). It is not a server's story showcase (that is the Showcase, served by the API): it is the product landing page, in Portuguese and English.
-
-```bash
-bun run site:start      # http://localhost:5175
-bun run site:build
-```
-
-The same code has a second build for the API to serve at its own root, with the server's plans for sale, a contact form, and the official `keres.me` server:
+The product landing page lives in `apps/web` (`src/site`) - the third build of that project - and every Keres API serves it at its own root, with that server's plans for sale, a contact form, and the official `keres.me` server presented as such. It is in Portuguese and English. The GitHub Pages root no longer publishes it: it is a static redirect to the official server, and `/client` there keeps the serverless web client for whoever is already pointed at that address.
 
 ```bash
-bun run site:start:landing   # http://localhost:5176, /api proxied at the API
-bun run site:build:landing   # apps/site/dist-landing, served at / when enabled
+bun run landing:start   # http://localhost:5176, /api proxied at the API
+bun run landing:build   # apps/web/dist-landing, served at / when enabled
 ```
 
 The screenshots in the landing's showcase are photos of the app itself, taken by opening the
@@ -354,7 +347,7 @@ real web build inside Electron with an example story installed:
 bun run desktop:capture
 ```
 
-That writes `apps/site/public/showcase/screens/<screen>.<lang>.<theme>.png`, which is committed
+That writes `apps/web/site-public/showcase/screens/<screen>.<lang>.<theme>.png`, which is committed
 to the repository - the landing build does not run the capture. Re-run it when a screen in the
 showcase changes shape. The screens, stories and viewports live in
 `apps/desktop/scripts/capture-screens.ts`; the URL mode that puts the app straight into a
@@ -369,29 +362,25 @@ New here? Start with [CONTRIBUTING.md](CONTRIBUTING.md). The documentation lives
 **`docs/structure/`** - how Keres is built
 
 - [Monorepo structure and file conventions (where a new file goes)](docs/structure/file_structure.md)
-- [Project plan and architecture](docs/structure/project_plan.md)
-- [Screen flow](docs/structure/screen_flow.md)
-- [Narrative structure](docs/structure/narrative-structure.md) and [choice mechanics](docs/structure/choice_mechanics.md)
-- [Stat system and radar chart](docs/structure/stat_system.md)
-- [Sync and conflict resolution](docs/structure/conflict_resolution_client_strategy.md) and [sync failure modes](docs/structure/sync-failure-modes.md)
+- [Narrative structure, entity catalogue, choices and stats](docs/structure/narrative-structure.md)
+- [Screen flow and guided tours](docs/structure/screen_flow.md)
+- [Sync, conflict resolution and failure modes](docs/structure/sync.md)
 - [Testing](docs/structure/testing.md)
 
 **`docs/procedures/`** - step by step
 
 - [Adding an entity or a field](docs/procedures/adding_an_entity.md)
 - [Release process](docs/procedures/release_process.md)
-- [Guided tours](docs/procedures/guided_tours.md)
-- [Testing payments locally](docs/procedures/payments_local_test.md)
 
-**`docs/compliance/`** - data, age verification and payment contracts
+**`docs/compliance/`** - data, age verification and payments
 
-- [Data governance](docs/compliance/data-governance.md), [age verification](docs/compliance/age_verification.md) and its [reviewer guide](docs/compliance/age_verification_reviewer.md), [payment connectors](docs/compliance/payment_connectors.md)
+- [Data governance](docs/compliance/data-governance.md), [age verification](docs/compliance/age_verification.md) (reviewer handbook at the end) and [payments](docs/compliance/payments.md) (connector contract and local testing)
 
 **`docs/product/`** - what Keres is and is not: the [feature landscape](docs/product/FEATURE_LANDSCAPE.md) and the code-grounded [feature inventory](docs/product/feature_inventory.md)
 
-**`docs/decisions/`** - why the big features are the way they are (finished design plans)
+**`docs/legacy/`** - why the big features are the way they are (finished and superseded design plans; `docs/product/` and `docs/structure/` describe the current product)
 
-**`docs/extras/`** - release names and patch notes
+**`docs/extras/`** - release codenames (summarised patch notes live in `docs/legacy/`)
 
 ## Operational security
 

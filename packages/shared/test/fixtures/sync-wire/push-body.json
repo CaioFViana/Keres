@@ -1,0 +1,38 @@
+[
+  {
+    "type": "create",
+    "entity": "Character",
+    "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "version": 0,
+    "operationTime": "2026-12-09T12:00:00.000Z",
+    "originatingUser": "01ARZ3NDEKTSV4RRFFQ69G5FB0",
+    "clientOperationId": "01ARZ3NDEKTSV4RRFFQ69G5FB1",
+    "data": {
+      "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "storyId": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+      "name": "Keres"
+    }
+  },
+  {
+    "type": "update",
+    "entity": "Character",
+    "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "version": 1,
+    "operationTime": "2026-12-09T12:01:00.000Z",
+    "originatingUser": "01ARZ3NDEKTSV4RRFFQ69G5FB0",
+    "clientOperationId": "01ARZ3NDEKTSV4RRFFQ69G5FB2",
+    "changes": {
+      "version": 1,
+      "name": "Nyx"
+    }
+  },
+  {
+    "type": "delete",
+    "entity": "Character",
+    "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "version": 2,
+    "operationTime": "2026-12-09T12:02:00.000Z",
+    "originatingUser": "01ARZ3NDEKTSV4RRFFQ69G5FB0",
+    "clientOperationId": "01ARZ3NDEKTSV4RRFFQ69G5FB3"
+  }
+]

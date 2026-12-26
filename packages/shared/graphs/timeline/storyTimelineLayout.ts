@@ -1,413 +1,57 @@
-import { SCENE_POSITION_FRACTION, type ScenePosition } from '../../metadata/ScenePosition';
-import type { CalendarDefinitionType } from '../../schemas/story/StoryCalendarSchemas';
+import { SCENE_POSITION_FRACTION } from '../../metadata/ScenePosition';
 import {
   calendarSecondsPerDay,
   calendarUnitDays,
   FALLBACK_SECONDS_PER_DAY,
 } from '../../utils/storyCalendar';
+import {
+  buildRulerTicks,
+  compactLength,
+  insertInlineEventRows,
+  measureContained,
+  segment,
+  shiftRow,
+  timingSeconds,
+} from './storyTimelineGeometry';
+import {
+  MIN_DURATION_WIDTH,
+  MIN_GAP_WIDTH,
+  PROPORTIONAL_MAX_WIDTH,
+  PROPORTIONAL_PIXELS_PER_HOUR,
+  TIMELINE_EVENT_LANE_HEIGHT,
+  TIMELINE_HEADER_HEIGHT,
+  TIMELINE_LABEL_WIDTH,
+  TIMELINE_PADDING,
+  TIMELINE_ROW_HEIGHT,
+} from './storyTimelineConstants';
+import type {
+  StoryTimelineChapterSpan,
+  StoryTimelineEventSpan,
+  StoryTimelineLayout,
+  StoryTimelineLayoutOptions,
+  StoryTimelineScene,
+  TimelineAnchorPoint,
+} from './storyTimelineTypes';
+
+export * from './storyTimelineTypes';
+export {
+  TIMELINE_EVENT_LANE_HEIGHT,
+  TIMELINE_LABEL_PADDING,
+  TIMELINE_LABEL_WIDTH,
+  TIMELINE_PADDING,
+  TIMELINE_ROW_HEIGHT,
+} from './storyTimelineConstants';
 
 /**
  * A pure layout for the narrative timeline. The order of the scenes never changes; the horizontal
  * axis only gives a compacted sense of duration. That avoids pretending that months, years and eons
  * have universal conversions.
  */
-export interface StoryTimelineScene {
-  id: string;
-  name: string;
-  chapterId: string;
-  chapterName: string;
-  chapterColor: string;
-  chapterDurationLabel?: string;
-  index: number;
-  summary?: string | null;
-  gap?: number | null;
-  gapType?: string | null;
-  gapLabel?: string;
-  duration?: number | null;
-  durationType?: string | null;
-  durationLabel?: string;
-  /** The scene starts a chapter selection whose immediate predecessor is not selected. */
-  hideGapBefore?: boolean;
-}
-
-export const TIMELINE_PADDING = 28;
-export const TIMELINE_LABEL_WIDTH = 196;
-export const TIMELINE_LABEL_PADDING = 12;
-export const TIMELINE_HEADER_HEIGHT = 82;
-export const TIMELINE_ROW_HEIGHT = 58;
-/** Vertical room one band of anchored containers takes above the scenes. */
-export const TIMELINE_EVENT_LANE_HEIGHT = 24;
-const MIN_DURATION_WIDTH = 26;
-const MIN_GAP_WIDTH = 10;
-
-const UNIT_RANK: Record<string, number> = {
-  seconds: 0,
-  minutes: 1,
-  hours: 2,
-  days: 3,
-  weeks: 4,
-  months: 5,
-  years: 6,
-  millennia: 7,
-  eons: 8,
-};
-
-/**
- * A purely visual convention: it approximates calendar units to preserve useful proportions. The
- * original value is never altered and stays explicit in the label. An eon is worth a billion years
- * visually, letting fictional worlds use the unit without breaking the drawing.
- */
-export interface StoryTimelineSegment {
-  value: number;
-  unit: string;
-  label: string;
-}
-
-export type StoryTimelineRowKind = 'scene' | 'event' | 'event-scene';
-
-export interface StoryTimelineRow {
-  /**
-   * Story time from the first scene to this one, in the calendar's own seconds.
-   *
-   * Present only on spine rows, and only what the layout already computed to place them. With an
-   * epoch it becomes a date; without one it is the number nothing asks for.
-   */
-  elapsedSeconds?: number;
-  id: string;
-  chapterId: string;
-  sequence: number;
-  name: string;
-  chapterName: string;
-  chapterColor: string;
-  summary?: string | null;
-  barStart: number;
-  barEnd: number;
-  gapStart?: number;
-  gapEnd?: number;
-  gap?: StoryTimelineSegment;
-  duration?: StoryTimelineSegment;
-  kind: StoryTimelineRowKind;
-  /** Duration was stated as zero, or an open event has nothing to measure: a marker, not a bar. */
-  instant?: boolean;
-}
-
-/** One end of a stretch, as the layout receives it. See `ChapterAnchorSchemas.ts`. */
-export interface TimelineAnchorPoint {
-  sceneId: string;
-  position: ScenePosition;
-  /** Negative is before the anchor. */
-  offset?: number | null;
-  offsetUnit?: string | null;
-}
-
-export interface TimelineAnchorStretch {
-  start: TimelineAnchorPoint;
-  /** Absent: the stretch lasts as long as `TimelineAnchoredContainer.scenes`. */
-  end?: TimelineAnchorPoint | null;
-}
-
-/** A scene that lives inside an event, used only to measure an open stretch. */
-export interface TimelineContainerScene {
-  id: string;
-  name: string;
-  index: number;
-  summary?: string | null;
-  gap?: number | null;
-  gapType?: string | null;
-  gapLabel?: string;
-  duration?: number | null;
-  durationType?: string | null;
-  durationLabel?: string;
-}
-
-/**
- * A container placed against the timeline rather than living on it.
- *
- * An event is the usual case: it has no chapter number, and where it sits comes from what it was
- * anchored to. A chapter may be anchored too, which is how a flashback says when it happened as
- * opposed to when it is told.
- */
-export interface TimelineAnchoredContainer {
-  id: string;
-  name: string;
-  color: string;
-  isEvent: boolean;
-  stretches: TimelineAnchorStretch[];
-  /** The container's own scenes. Only consulted when a stretch has no end. */
-  scenes?: TimelineContainerScene[];
-}
-
-/** A container drawn as a band across the scenes it covers. */
-export interface StoryTimelineEventSpan {
-  id: string;
-  name: string;
-  color: string;
-  isEvent: boolean;
-  /** Which stretch of that container this is, for one that pauses and resumes. */
-  stretchIndex: number;
-  start: number;
-  end: number;
-  lane: number;
-  instant?: boolean;
-  /** No scene it was anchored to is on screen, so there is nothing to draw it against. */
-  unresolved?: boolean;
-  /** Scene rows laid out along an open stretch; used by inline placement. */
-  childRows?: StoryTimelineRow[];
-}
-
-export interface StoryTimelineChapterSpan {
-  id: string;
-  name: string;
-  color: string;
-  durationLabel?: string;
-  start: number;
-  end: number;
-  lane: number;
-}
-
-export interface StoryTimelineRulerTick {
-  x: number;
-  label: string;
-}
-
-export interface StoryTimelineLayout {
-  rows: StoryTimelineRow[];
-  chapters: StoryTimelineChapterSpan[];
-  /** Containers anchored to the scenes, drawn in bands above them. */
-  eventSpans: StoryTimelineEventSpan[];
-  eventLaneCount: number;
-  /**
-   * Containers whose anchors name no scene that is on screen.
-   *
-   * Listed rather than dropped: an anchor pointing at a scene the reader filtered out is still a
-   * statement the writer made, and silently omitting it would read as the app having lost it.
-   */
-  unanchoredNames: string[];
-  rulerTicks: StoryTimelineRulerTick[];
-  headerHeight: number;
-  chapterLaneCount: number;
-  width: number;
-  height: number;
-  scaleMode: StoryTimelineScaleMode;
-  /** The smallest stretch became almost imperceptible on the proportional scale. */
-  hasProportionalScaleWarning: boolean;
-}
-
-export type StoryTimelineScaleMode = 'compact' | 'proportional';
-/** Overlay: bands above the spine. Inline: events as rows among the chapters they fall between. */
-export type StoryTimelineEventPlacement = 'overlay' | 'inline';
-
-function segment(
-  value: number | null | undefined,
-  unit: string | null | undefined,
-  label?: string,
-) {
-  if (value == null || !Number.isFinite(value) || !unit || UNIT_RANK[unit] === undefined)
-    return undefined;
-  return { value, unit, label: label || `${value} ${unit}` };
-}
-
-/**
- * A second-order logarithmic scale: it avoids an infinite width for eons, while keeping the
- * difference between minutes, hours and days clearly visible. There is no artificial ceiling: the
- * chart grows horizontally and can be explored by pan/zoom.
- */
-function compactLength(
-  value: number,
-  unit: string,
-  minimum: number,
-  unitSeconds: Record<string, number>,
-): number {
-  const seconds = Math.abs(value) * (unitSeconds[unit] ?? 1);
-  const logarithm = Math.log1p(seconds);
-  return minimum + logarithm * logarithm * (minimum === MIN_GAP_WIDTH ? 1.1 : 1.85);
-}
-
-const PROPORTIONAL_PIXELS_PER_HOUR = 30;
-const PROPORTIONAL_MAX_WIDTH = 100_000;
-
-function timingSeconds(value: number, unit: string, unitSeconds: Record<string, number>): number {
-  return Math.abs(value) * (unitSeconds[unit] ?? 1);
-}
-
-function formatRulerSeconds(seconds: number, unitSeconds: Record<string, number>): string {
-  const absolute = Math.abs(seconds);
-  const sign = seconds < 0 ? '−' : '';
-  if (absolute >= unitSeconds.eons) return `${sign}${Math.round(absolute / unitSeconds.eons)} e`;
-  if (absolute >= unitSeconds.millennia)
-    return `${sign}${Math.round(absolute / unitSeconds.millennia)} ky`;
-  if (absolute >= unitSeconds.years) return `${sign}${Math.round(absolute / unitSeconds.years)}y`;
-  if (absolute >= unitSeconds.months)
-    return `${sign}${Math.round(absolute / unitSeconds.months)}mo`;
-  if (absolute >= unitSeconds.days) return `${sign}${Math.round(absolute / unitSeconds.days)}d`;
-  if (absolute >= unitSeconds.hours) return `${sign}${Math.round(absolute / unitSeconds.hours)}h`;
-  if (absolute >= unitSeconds.minutes)
-    return `${sign}${Math.round(absolute / unitSeconds.minutes)}m`;
-  return `${sign}${Math.round(absolute)}s`;
-}
-
-function buildRulerTicks(
-  minSeconds: number,
-  maxSeconds: number,
-  originX: number,
-  pixelsPerSecond: number,
-  unitSeconds: Record<string, number>,
-): StoryTimelineRulerTick[] {
-  const minimumStepPixels = 115;
-  const baseSteps = [
-    60,
-    5 * 60,
-    15 * 60,
-    30 * 60,
-    60 * 60,
-    3 * 60 * 60,
-    6 * 60 * 60,
-    12 * 60 * 60,
-    24 * 60 * 60,
-    3 * 24 * 60 * 60,
-    7 * 24 * 60 * 60,
-    30 * 24 * 60 * 60,
-    90 * 24 * 60 * 60,
-    365.25 * 24 * 60 * 60,
-  ];
-  let step =
-    baseSteps.find((entry) => entry * pixelsPerSecond >= minimumStepPixels) ?? baseSteps.at(-1)!;
-  while (step * pixelsPerSecond < minimumStepPixels) step *= 10;
-  const first = Math.ceil(minSeconds / step) * step;
-  const ticks: StoryTimelineRulerTick[] = [];
-  for (let value = first; value <= maxSeconds + step * 0.001; value += step) {
-    ticks.push({
-      x: originX + value * pixelsPerSecond,
-      label: formatRulerSeconds(value, unitSeconds),
-    });
-  }
-  return ticks;
-}
-
-function shiftRow(row: StoryTimelineRow, amount: number) {
-  row.barStart += amount;
-  row.barEnd += amount;
-  if (row.gapStart !== undefined) row.gapStart += amount;
-  if (row.gapEnd !== undefined) row.gapEnd += amount;
-}
-
-function measureContained(
-  container: TimelineAnchoredContainer,
-  startX: number,
-  scaleMode: StoryTimelineScaleMode,
-  segmentLength: (value: number, unit: string, minimum: number) => number,
-): { endX: number; instant: boolean; childRows: StoryTimelineRow[] } {
-  const contained = [...(container.scenes ?? [])].sort((a, b) => a.index - b.index);
-  if (contained.length === 0) return { endX: startX, instant: true, childRows: [] };
-
-  let cursor = startX;
-  const childRows: StoryTimelineRow[] = [];
-  contained.forEach((scene, index) => {
-    const gap = index === 0 ? undefined : segment(scene.gap, scene.gapType, scene.gapLabel);
-    const gapStart = cursor;
-    if (gap)
-      cursor += Math.sign(gap.value) * segmentLength(Math.abs(gap.value), gap.unit, MIN_GAP_WIDTH);
-    const gapEnd = cursor;
-    const duration = segment(scene.duration, scene.durationType, scene.durationLabel);
-    const barStart = cursor;
-    const instant = duration?.value === 0;
-    if (duration && duration.value !== 0) {
-      cursor +=
-        Math.sign(duration.value) *
-        segmentLength(Math.abs(duration.value), duration.unit, MIN_DURATION_WIDTH);
-    } else if (!duration && scaleMode === 'compact') {
-      cursor += MIN_DURATION_WIDTH;
-    }
-    childRows.push({
-      id: scene.id,
-      chapterId: container.id,
-      sequence: index + 1,
-      name: scene.name,
-      chapterName: container.name,
-      chapterColor: container.color,
-      summary: scene.summary,
-      barStart,
-      barEnd: cursor,
-      kind: 'event-scene',
-      instant,
-      ...(gap ? { gapStart, gapEnd, gap } : {}),
-      ...(duration && duration.value !== 0 ? { duration } : {}),
-    });
-  });
-  return { endX: cursor, instant: cursor === startX, childRows };
-}
-
-function insertInlineEventRows(
-  spine: StoryTimelineRow[],
-  eventSpans: StoryTimelineEventSpan[],
-): StoryTimelineRow[] {
-  const events = eventSpans
-    .filter((span) => span.isEvent && span.stretchIndex === 0)
-    .sort((a, b) => a.start - b.start || a.end - b.end);
-  const grouped = new Map<number, StoryTimelineRow[][]>();
-  for (const span of events) {
-    let afterIndex = -1;
-    for (let i = 0; i < spine.length; i++) {
-      if (spine[i].barStart <= span.start) afterIndex = i;
-    }
-    const block =
-      span.childRows && span.childRows.length > 0
-        ? span.childRows
-        : [
-            {
-              id: span.id,
-              chapterId: span.id,
-              sequence: 0,
-              name: span.name,
-              chapterName: span.name,
-              chapterColor: span.color,
-              barStart: span.start,
-              barEnd: span.end,
-              kind: 'event' as const,
-              instant: span.instant,
-            },
-          ];
-    const list = grouped.get(afterIndex) ?? [];
-    list.push(block);
-    grouped.set(afterIndex, list);
-  }
-  const out: StoryTimelineRow[] = [];
-  for (const block of grouped.get(-1) ?? []) out.push(...block);
-  for (let i = 0; i < spine.length; i++) {
-    out.push(spine[i]);
-    for (const block of grouped.get(i) ?? []) out.push(...block);
-  }
-  return out;
-}
-
 /**
  * Builds a timeline for already-ordered scenes. The selection's first gap is prior context and takes
  * up no space: without the preceding scene drawn, showing it would suggest a continuity the
  * selection does not contain.
  */
-/**
- * Everything the drawing needs beyond the scenes themselves.
- *
- * An options object rather than four positional arguments: three of these are configuration with
- * defaults, and the fourth to be added would have been the fifth parameter of a function whose
- * call sites already read as a row of unlabelled literals.
- */
-export interface StoryTimelineLayoutOptions {
-  scaleMode?: StoryTimelineScaleMode;
-  anchored?: TimelineAnchoredContainer[];
-  placement?: StoryTimelineEventPlacement;
-  /**
-   * The story's own calendar, or `null` for the Gregorian averages the app has always used.
-   *
-   * It affects *widths only*. The axis is relative - every segment on it is converted through the
-   * same chain - so a story that redefines its year draws an identical picture and differs only in
-   * what the tick labels say.
-   */
-  calendar?: CalendarDefinitionType | null;
-  /** Absolute elapsed positions declared by Scene date overrides; absent entries keep their stored gap. */
-  sceneElapsedOverrides?: Record<string, number>;
-}
-
 export function buildStoryTimelineLayout(
   scenes: StoryTimelineScene[],
   options: StoryTimelineLayoutOptions = {},

@@ -84,6 +84,7 @@ const CharacterTrajectorySection: React.FC<CharacterTrajectorySectionProps> = ({
               onValueChange={(value) => setSelectedRouteId(value || null)}
               placeholder={t('trajectory_route')}
               multiple={false}
+              noOptionsText={t('no_routes')}
             />
           </View>
         ))}

@@ -13,7 +13,7 @@ import { authTokenManager } from '@/src/services/auth/AuthTokenManager';
 import { restoreHostedCookieSession } from '@/src/services/auth/HostedCookieSession';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme } from '@/src/theme';
-import { isColorLight } from '@/src/theme/commonStyles';
+import { isColorLight } from '@keres/shared';
 import i18n from '@/src/utils/format/i18n';
 
 jest.mock('expo-sqlite', () => ({
@@ -95,7 +95,10 @@ jest.mock('@/src/theme', () => ({
   __esModule: true,
   useTheme: jest.fn(),
 }));
-jest.mock('@/src/theme/commonStyles', () => ({ __esModule: true, isColorLight: jest.fn() }));
+jest.mock('@keres/shared', () => ({
+  ...jest.requireActual('@keres/shared'),
+  isColorLight: jest.fn(),
+}));
 jest.mock('@/src/theme/ThemeProvider', () => ({
   __esModule: true,
   ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ViewInstance } from 'react-native';
-import { Keyboard, Platform } from 'react-native';
+import { Keyboard } from 'react-native';
+import { getPlatformOS, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 /**
  * True below a container that already lifts itself clear of the keyboard (`ResponsiveModal`), so a
@@ -49,7 +50,7 @@ export function useKeyboardOverlap(active: boolean) {
 
   useEffect(() => {
     mounted.current = true;
-    if (!active || Platform.OS === 'web') return;
+    if (!active || isWebPlatform()) return;
     const clearTimers = () => {
       for (const timer of timers.current) clearTimeout(timer);
       timers.current = [];
@@ -70,7 +71,7 @@ export function useKeyboardOverlap(active: boolean) {
       keyboardTop.current = current.screenY;
       timers.current = REMEASURE_DELAYS.map((delay) => setTimeout(measure, delay));
     }
-    const ios = Platform.OS === 'ios';
+    const ios = getPlatformOS() === 'ios';
     const subscriptions = [
       Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', handleShow),
       Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', handleHide),

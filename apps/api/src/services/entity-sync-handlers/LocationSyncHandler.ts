@@ -2,7 +2,7 @@ import type { CreateLocationDataType, CreateStoryUpdate } from '@keres/shared';
 import { CreateLocationDataSchema, PartialLocationSchema } from '@keres/shared';
 import { db } from '@/db';
 import { locations } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
 
 export class LocationSyncHandler extends BaseSyncEntityHandler<
   typeof CreateLocationDataSchema,
@@ -25,7 +25,7 @@ export class LocationSyncHandler extends BaseSyncEntityHandler<
 
     const currentLocation = await this.findById(update.id!, database);
     if (currentLocation) {
-      throw new Error(`Conflict: Location with ID ${update.id} already exists.`);
+      throw duplicateOf(currentLocation, `Conflict: Location with ID ${update.id} already exists.`);
     }
 
     await database.insert(locations).values({

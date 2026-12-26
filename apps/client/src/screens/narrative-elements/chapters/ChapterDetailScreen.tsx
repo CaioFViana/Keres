@@ -48,7 +48,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import type { NarrativeElementsScreenNavigationProp } from './NarrativeElementsListScreen';
+import type { NarrativeElementsScreenNavigationProp } from '@/src/navigation/navigationProps';
 import { logger } from '@/src/utils/logging/logger';
 import { useChapterDetailServices } from './useChapterDetailServices';
 

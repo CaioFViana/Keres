@@ -1,6 +1,9 @@
-import { MAX_MANUSCRIPT_BYTES } from '@keres/shared';
+import { MAX_MANUSCRIPT_BYTES, type CompileStoryReaderInput } from '@keres/shared';
+import { compileStoryDocument, extractStoryDocument } from '@keres/shared/manuscript/export';
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import {
+  validateUploadedDocument,
   validateUploadedManuscript,
   validateUploadedReader,
 } from '@/services/publication/publicationCompile';
@@ -136,5 +139,65 @@ describe('validateUploadedReader', () => {
     const huge = new Uint8Array(MAX_MANUSCRIPT_BYTES + 1);
 
     expect(statusOf(() => validateUploadedReader(huge, 'reader.html'))).toBe(413);
+  });
+});
+
+describe('validateUploadedDocument', () => {
+  async function documentBytes(): Promise<Uint8Array> {
+    const input: CompileStoryReaderInput = {
+      storyTitle: 'The Key',
+      storyType: 'branching',
+      chapters: [],
+      scenes: [
+        {
+          id: 'a',
+          chapterId: null,
+          name: 'Hall',
+          index: 1,
+          body: 'You stand in the hall.',
+          isDeleted: false,
+          isStart: true,
+        } as never,
+      ],
+      choices: [],
+    };
+    return (await compileStoryDocument(input, { language: 'en' })).bytes;
+  }
+
+  it('accepts a compiled document and rebuilds it canonically', async () => {
+    const bytes = await documentBytes();
+    const validated = await validateUploadedDocument(bytes, 'document.zip', 'application/zip');
+
+    const { document } = await extractStoryDocument(validated.bytes, 'test.zip');
+    const original = await extractStoryDocument(bytes, 'test.zip');
+    expect(document).toEqual(original.document);
+    expect(document.title).toBe('The Key');
+  });
+
+  it('refuses non-zip bytes and a wrong extension', async () => {
+    await expect(validateUploadedDocument(mdBytes(), 'document.zip')).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      validateUploadedDocument(await documentBytes(), 'document.txt'),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('refuses a zip that is not a story document', async () => {
+    const zip = new JSZip();
+    zip.file('other.txt', 'hello');
+    const bytes = await zip.generateAsync({ type: 'uint8array' });
+    await expect(validateUploadedDocument(bytes, 'document.zip')).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
+  it('refuses a future document version', async () => {
+    const zip = new JSZip();
+    zip.file('document.json', JSON.stringify({ version: 2 }));
+    const bytes = await zip.generateAsync({ type: 'uint8array' });
+    await expect(validateUploadedDocument(bytes, 'document.zip')).rejects.toMatchObject({
+      status: 400,
+    });
   });
 });

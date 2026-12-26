@@ -39,6 +39,7 @@ export const mainSystemStackRootScreens = new Set([
   'Manuscript',
   'HelpIndex',
   'DeviceIndex',
+  'StoryServerReLogin',
 ]);
 
 export type MainDashboardScreenNavigationProp = DrawerNavigationProp<MainSystemDrawerParamList>;

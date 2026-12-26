@@ -10,6 +10,7 @@ import {
 } from '@keres/shared/metadata/EvidenceHolds';
 import type { EvidenceHoldTarget } from '@keres/shared/metadata/EvidenceHolds';
 import { EvidenceHoldsApiService } from '@/api/EvidenceHoldsApiService';
+import { Checkbox } from '@/components/Checkbox';
 import { Modal } from '@/components/Modal';
 import { EvidenceHoldDialog } from './components/EvidenceHoldDialog';
 
@@ -147,14 +148,9 @@ export function EvidenceHoldsPage() {
       </form>
 
       <div className="toolbar">
-        <label className="checkbox-label switch">
-          <input
-            type="checkbox"
-            checked={includeExpired}
-            onChange={(e) => setIncludeExpired(e.target.checked)}
-          />
+        <Checkbox checked={includeExpired} onChange={setIncludeExpired}>
           {t('evidenceHolds.showExpired')}
-        </label>
+        </Checkbox>
       </div>
 
       {error && <p className="error-text">{error}</p>}

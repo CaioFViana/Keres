@@ -21,12 +21,14 @@ import { messageRoutes } from './modules/message/message.route';
 import { mediaRoutes } from './modules/media/media.route';
 import { paymentRoutes, paymentEventsRoutes } from './modules/payments/payment.route';
 import { publicLandingRoutes } from './modules/public/publicLanding.route';
+import { publicNewsRoutes } from './modules/public/publicNews.route';
 import { publicRoutes } from './modules/public/public.route';
 import { publicationRoutes } from './modules/story/publication.route';
 import { storyRoutes } from './modules/story/story.route';
 import { storyReportRoutes } from './modules/story/storyReport.route';
 import { storyPermissionRoutes } from './modules/story-permission/storyPermission.route';
 import { syncRoute } from './modules/sync/sync.route';
+import { userNewsPostRoutes } from './modules/user/userNewsPost.route';
 import { userRoutes } from './modules/user/user.route';
 import { wsRoutes } from './modules/web-socket/webSocket.route';
 
@@ -189,7 +191,9 @@ export function createApiRoutes() {
       app.use(ageVerificationEventsRoutes).use(ageVerificationPublicRoutes),
     )
     .group('/packs', (app) => app.use(packRoutes))
-    .group('/user', (app) => app.use(userRoutes))
+    .group('/user', (app) => app.use(userRoutes).use(userNewsPostRoutes))
     .group('/ws', (app) => app.use(wsRoutes))
-    .group('/public', (app) => app.use(publicRoutes).use(publicLandingRoutes));
+    .group('/public', (app) =>
+      app.use(publicRoutes).use(publicLandingRoutes).use(publicNewsRoutes),
+    );
 }

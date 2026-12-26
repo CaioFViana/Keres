@@ -1,4 +1,4 @@
-import type { CommentEntityType, FavoriteEntityType } from '@keres/shared';
+import type { CommentEntityType, FavoriteEntityType, NewsPostReactionSummary } from '@keres/shared';
 
 /**
  * Every event the global `entityEventEmitter` can carry, with the arguments each one is emitted with.
@@ -68,6 +68,15 @@ export interface StoryDataChange {
   source?: string;
 }
 
+/** Announced (with the server id) when a post on that server was published. */
+export const NEWS_CHANGED = 'news_changed';
+
+/**
+ * Announced (with the server id, the post id and its fresh counts - `mine` stripped, so every watcher
+ * keeps its own) when somebody reacted to a post: the feed patches that one post, never re-reads.
+ */
+export const NEWS_REACTION_CHANGED = 'news_reaction_changed';
+
 /** The events that are not `<entity>_changed`, with their arguments. */
 export interface OtherEventPayloads {
   /** The signed-in friendships changed. */
@@ -80,12 +89,24 @@ export interface OtherEventPayloads {
   server_connection_changed: [];
   /** A pull applied remote changes to a story: what and from where. */
   story_data_changed: [change: StoryDataChange];
+  /**
+   * A server nudged that a story changed remotely (story id, server id) — the socket event itself,
+   * before any pull: listeners decide what a nudge alone is worth (the notification digest counts
+   * it for stories that are not the open one, when the person opted in).
+   */
+  story_remote_changed: [storyId: string, serverId: string, maxOperationVersion?: number];
   /** The signed-in user's role in a story changed. */
-  story_role_changed: [storyId: string];
+  scope_role_changed: [storyId: string];
   /** Collaborators of a story changed, on the given server. */
   story_collaborators_changed: [storyId: string, serverId: string];
   /** The person lost access to a story, which was removed from this device. */
   story_access_lost: [storyId: string];
+  /**
+   * A server revoked access to one of this person's stories, with its title and server named -
+   * emitted at the moment the revocation arrives, before the local copy is dropped, so a
+   * listener can still say what was lost (the drop itself follows on `story_access_lost`).
+   */
+  story_access_revoked: [storyId: string, storyTitle: string, serverId: string];
   /** The app is being reset: listeners finish their work before the database is wiped. */
   application_resetting: [];
   /** A story's published versions changed. */
@@ -94,6 +115,10 @@ export interface OtherEventPayloads {
   messages_changed: [serverId?: string];
   /** The payment state of a server changed. */
   payments_changed: [serverId: string];
+  /** News of a server changed (a post was published): whoever shows the feed re-reads it. */
+  news_changed: [serverId: string];
+  /** Somebody reacted to a post on a server: patch that post's counts, nothing else moving. */
+  news_reaction_changed: [serverId: string, postId: string, summary: NewsPostReactionSummary];
   /** The saved payment history of a server changed. */
   payment_history_changed: [serverId: string];
   /** Story invitations were sent, answered or withdrawn. */

@@ -45,6 +45,7 @@ export * from './entities/accounts/UserPublicInfo';
 export * from './entities/accounts/PublicProfile';
 export * from './entities/story/StoryPublication';
 export * from './entities/story/PublicShowcaseStory';
+export * from './entities/social/NewsPost';
 export * from './schemas/narrative/AttributeValueSchemas';
 export * from './schemas/sync/SyncSchemas';
 export * from './schemas/accounts/AdminRecoverySchemas';
@@ -69,6 +70,7 @@ export * from './schemas/narrative/CommentSchemas';
 export * from './schemas/social/ContactSchemas';
 export * from './schemas/social/MessageSchemas';
 export * from './schemas/social/MessageWire';
+export * from './schemas/social/NewsPostSchemas';
 export * from './schemas/compliance/AuditSchemas';
 export * from './schemas/compliance/AuditWire';
 export * from './schemas/compliance/AccessRecordSchemas';
@@ -170,6 +172,7 @@ export * from './entity-solvers/EntityReferenceResolver';
 export * from './metadata/entityAppearance';
 export * from './metadata/FriendStatus';
 export * from './metadata/MessageLimits';
+export * from './metadata/NewsPosts';
 export * from './metadata/ReportTypes';
 export * from './metadata/Payments';
 export * from './payments/PaymentConnector';
@@ -226,7 +229,6 @@ export * from './utils/storySimulation';
 export * from './utils/routeTraversal';
 export * from './rules/rank';
 export * from './rules/reorderIndices';
-export * from './rules/syncConflict';
 export * from './rules/storyExportIntegrity';
 export * from './rules/storyOwnerFields';
 // Manuscript document model: the client editor and (later) the API publisher
@@ -239,9 +241,8 @@ export * from './manuscript/choiceAnnotations';
 export * from './manuscript/compile/manuscriptSections';
 export * from './manuscript/compile/export/manuscriptCompiler';
 export * from './manuscript/compile/export/manuscriptText';
-// DOCX/EPUB and the dispatching entry points live in `@keres/shared/manuscript/export` (docx, jszip).
+// DOCX/EPUB/PDF and the dispatching entry points live in `@keres/shared/manuscript/export` (docx, jszip, fontkit).
 export * from './manuscript/compile/export/manuscriptHtml';
-export * from './manuscript/compile/export/manuscriptPdf';
 export * from './manuscript/compile/manuscriptContracts';
 export * from './manuscript/compile/manuscriptStyle';
 export * from './manuscript/compile/manuscriptSize';
@@ -262,10 +263,12 @@ export * from './manuscript/screenplay/fountain';
 export * from './manuscript/screenplay/fountainParser';
 export * from './manuscript/screenplay/fountainImport';
 export * from './manuscript/screenplay/screenplayLayout';
-export * from './manuscript/screenplay/screenplayPdf';
 export * from './manuscript/screenplay/compileScreenplay';
 export * from './manuscript/compile/presentedManuscript';
 export * from './manuscript/reader/storyReader';
+export * from './manuscript/reader/storyDocument';
+export * from './manuscript/reader/storyDocumentSimulation';
+export * from './manuscript/reader/textReveal';
 // The reader's block collides with the editor model's `ManuscriptBlock`, so it
 // exports under its own name; the file itself stays as-is.
 export {

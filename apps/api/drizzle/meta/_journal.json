@@ -589,6 +589,48 @@
       "when": 1792712302567,
       "tag": "0083_registration_require_account",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797112088313,
+      "tag": "0084_minor_risque",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797444380933,
+      "tag": "0085_bumpy_demogoblin",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797856531780,
+      "tag": "0086_reflective_vampiro",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797859320654,
+      "tag": "0087_slim_xavin",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797944743111,
+      "tag": "0088_spicy_captain_stacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798211830946,
+      "tag": "0089_fancy_stingray",
+      "breakpoints": true
     }
   ]
 }

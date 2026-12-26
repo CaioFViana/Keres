@@ -38,6 +38,12 @@ export const clientSettings = sqliteTable('client_settings', {
   showTutorials: integer('show_tutorials', { mode: 'boolean' }).notNull().default(true),
   /** JSON `{version, seen[]}` with the tour ids already completed or skipped (see `tutorialProgress`). */
   seenTutorials: text('seen_tutorials').notNull().default('{"version":1,"seen":[]}'),
+  /** JSON notification preferences: per-category switches and the digest interval in minutes. */
+  notificationSettings: text('notification_settings')
+    .notNull()
+    .default(
+      '{"version":1,"stories":true,"news":true,"timeline":true,"social":true,"intervalMinutes":10}',
+    ),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
   version: integer('version').notNull(),

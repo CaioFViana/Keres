@@ -3,6 +3,7 @@ import {
   ShowcaseApiService,
   ShowcaseUnlockError,
   showcaseCoverUrl,
+  showcasePostMediaUrl,
   showcaseSourceUrl,
   type ShowcaseSource,
 } from '@/src/services/api/ShowcaseApiService';
@@ -21,6 +22,11 @@ jest.mock('@/src/services/api/apiClient', () => ({
   createKeresAxiosInstance: jest.fn(),
   createPlainAxiosInstance: jest.fn(),
   getServerAccessToken: (...args: unknown[]) => mockSessionToken(...args),
+  // The real `apiBaseUrl`, mirrored: the address builders must not grow a second `/api`.
+  apiBaseUrl: (url: string) => {
+    const origin = url.replace(/\/+$/, '');
+    return origin.endsWith('/api') ? origin : `${origin}/api`;
+  },
 }));
 jest.mock('@/src/services/auth/AuthTokenManager', () => ({ authTokenManager: {} }));
 const mockValidatePack = jest.fn();
@@ -81,6 +87,19 @@ describe('getConfig', () => {
       serverVersion: '1.2.3',
     });
     expect(mockClient.get).toHaveBeenCalledWith('/public/config');
+  });
+
+  it('carries whether the posts require a sign-in, only when the server says so', async () => {
+    mockClient.get.mockResolvedValue({
+      data: { showcaseEnabled: true, newsTimelineLoginRequired: true },
+    });
+    await expect(service.getConfig(guest)).resolves.toMatchObject({
+      newsTimelineLoginRequired: true,
+    });
+
+    mockClient.get.mockResolvedValue({ data: { showcaseEnabled: true } });
+    const config = await service.getConfig(guest);
+    expect(config?.newsTimelineLoginRequired).toBeUndefined();
   });
 
   it('says nothing for a server that is down or that is not a Keres server', async () => {
@@ -319,6 +338,29 @@ describe('showcaseCoverUrl', () => {
     expect(showcaseCoverUrl({ kind: 'guest', origin: 'https://other.example/' }, 'S1', 'W1')).toBe(
       'https://other.example/api/public/stories/S1/works/W1/cover',
     );
+  });
+
+  it('never doubles the /api of a stored address that already carries it', () => {
+    expect(showcaseCoverUrl({ kind: 'guest', origin: 'https://other.example/api' }, 'S1')).toBe(
+      'https://other.example/api/public/stories/S1/cover',
+    );
+    expect(
+      showcaseCoverUrl(
+        { kind: 'server', server: { id: 'x', url: 'https://a.example/api/' } as never },
+        'S1',
+      ),
+    ).toBe('https://a.example/api/public/stories/S1/cover');
+  });
+});
+
+describe('showcasePostMediaUrl', () => {
+  it("is the post's image under the server's API, however its address was stored", () => {
+    expect(showcasePostMediaUrl(registered, 'P 1', 'h1')).toBe(
+      'https://keres.example/api/public/news-posts/P%201/media/h1',
+    );
+    expect(
+      showcasePostMediaUrl({ kind: 'guest', origin: 'https://other.example/api/' }, 'P1', 'h1'),
+    ).toBe('https://other.example/api/public/news-posts/P1/media/h1');
   });
 });
 

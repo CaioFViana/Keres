@@ -1,5 +1,4 @@
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
-import Button from '@/src/components/common/controls/Button/Button';
 import ThemedSwitch from '@/src/components/common/controls/ThemedSwitch/ThemedSwitch';
 import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
@@ -17,35 +16,26 @@ import {
   clientPrivacyFor,
 } from '@/src/legal/privacyPolicy';
 import { setAcceptedClientLegal } from '@/src/legal/clientTermsAcceptance';
-import { clearEverythingOutsideDatabase } from '@/src/services/account/LocalDataReset';
+import { resetApplication } from '@/src/services/account/LocalDataReset';
 import KeyboardAwareScreen from '@/src/components/layout/KeyboardAwareScreen/KeyboardAwareScreen';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useResponsiveLayout } from '@/src/hooks/ui/useResponsiveLayout';
 import { StackActions, useNavigation } from '@react-navigation/native'; // Import useNavigation and StackActions
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { APP_RELEASE } from '@keres/shared';
 import type { GregorianDateDisplayFormat } from '@keres/shared';
 import type { MapExportFormat } from '@keres/shared/entities/accounts/ClientSettings';
-import { resetDatabase, useDrizzle } from '@/src/db'; // Import resetDatabase
-import { servers } from '@/src/db/schema';
-import type { SettingsStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
-import { authTokenManager, setAuthDb } from '@/src/services/auth/AuthTokenManager';
-import { setEditorDraftDb } from '@/src/services/drafts/EditorDraftService';
-import { mediaFileService } from '@/src/services/media/MediaFileService';
-import {
-  CJK_PACK_SIZE_LABEL,
-  cjkPackState,
-  deleteCjkPack,
-  downloadCjkPack,
-} from '@/src/services/platform-web/cjkFontPack';
-import { syncEngine } from '@/src/services/sync/appSyncEngine';
+import { useDrizzle } from '@/src/db';
+import type { SettingsStackParamList } from '@/src/navigation/stacks/SettingsStack';
+import CjkFontSettingsSection from '@/src/screens/enter-stack/account/CjkFontSettingsSection';
 import { useGuideStore } from '@/src/state/ui/guideStore';
+import NotificationSettingsSection from '@/src/screens/enter-stack/account/NotificationSettingsSection';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
-import { resetAllClientStores } from '@/src/state/resetAllClientStores';
+import type { NotificationSettings } from '@/src/utils/ui/notificationSettings';
 import { useThemeStore } from '@/src/state/ui/themeStore';
 import { useMusicTools } from '@/src/hooks/music/useMusicTools';
 import { useMusicToolsStore } from '@/src/state/drafts/musicToolsStore';
@@ -53,7 +43,6 @@ import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useTheme } from '@/src/theme';
 import { getCommonContainerStyles, getCommonInputStyles } from '@/src/theme/commonStyles';
 import { AppAlert } from '@/src/state/ui/AppAlert';
-import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { isHostedByApi, isServerless } from '@/src/utils/platform/clientFlavor';
 import i18n, { getLanguageOptions } from '@/src/utils/format/i18n';
 import { normalizeLocalUsername } from '@/src/utils/auth/localUsername';
@@ -94,6 +83,7 @@ const SettingsScreen = () => {
     showTutorials,
     warnPaymentDue,
     allowCommunityServers,
+    notificationSettings,
     setUsername,
     setLanguage,
     setUse24HourTime,
@@ -104,6 +94,7 @@ const SettingsScreen = () => {
     setShowTutorials,
     setWarnPaymentDue,
     setAllowCommunityServers,
+    setNotificationSettings,
     resetSeenTutorials,
     resetSettings,
   } = useUserSettingsStore();
@@ -168,48 +159,8 @@ const SettingsScreen = () => {
     fireAndLog(setAllowCommunityServers(drizzleClient, value), 'setAllowCommunityServers');
   };
 
-  // The downloadable CJK serif for PDF exports: app-private fonts dir on
-  // native (in memory on web), managed here instead of hiding inside the
-  // export flow.
-  const [cjkPack, setCjkPack] = useState<'missing' | 'ready' | 'working'>('missing');
-  useEffect(() => {
-    fireAndLog(
-      cjkPackState().then((state) => setCjkPack(state)),
-      'cjkPackState',
-    );
-  }, []);
-
-  const handleCjkInstall = async () => {
-    setCjkPack('working');
-    showNotification(t('export_manuscript_cjk_downloading', { size: CJK_PACK_SIZE_LABEL }), 'info');
-    try {
-      await downloadCjkPack();
-      setCjkPack('ready');
-      showNotification(t('export_manuscript_cjk_ready'), 'success');
-    } catch (error) {
-      setCjkPack('missing');
-      showNotification(
-        t('export_manuscript_cjk_failed', {
-          reason: (error as Error)?.message ?? 'unknown error',
-        }),
-        'error',
-      );
-    }
-  };
-
-  const handleCjkDelete = () => {
-    AppAlert.alert(t('settings_cjk_delete_title'), t('settings_cjk_delete_message'), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('settings_cjk_delete'),
-        style: 'destructive',
-        onPress: async () => {
-          await deleteCjkPack();
-          setCjkPack('missing');
-          showNotification(t('settings_cjk_deleted'), 'success');
-        },
-      },
-    ]);
+  const handleNotificationSettingsChange = (patch: Partial<NotificationSettings>) => {
+    fireAndLog(setNotificationSettings(drizzleClient, patch), 'setNotificationSettings');
   };
 
   const handleResetSeenTutorials = async () => {
@@ -239,34 +190,12 @@ const SettingsScreen = () => {
           text: t('reset'),
           onPress: async () => {
             try {
-              // Credentials live outside SQLite, so retain the server IDs before dropping
-              // any tables. The reset signal synchronously closes every realtime socket.
-              const savedServers = await drizzleClient
-                .select({ id: servers.id })
-                .from(servers)
-                .all();
-              const serverIds = savedServers.map((server) => server.id);
-              const realtimeShutdown = entityEventEmitter.emitAsync('application_resetting');
-
-              // Clearing the user first prevents SyncInitializer effects from rebuilding a
-              // WebSocket while the remaining asynchronous cleanup is still in progress.
-              resetSettings();
-              await Promise.all([realtimeShutdown, syncEngine.reset()]);
-              await authTokenManager.clearAllAuth(serverIds);
-              setAuthDb(null);
-              setEditorDraftDb(null);
-              await mediaFileService.deleteAllMedia();
-
-              await resetDatabase(db);
-              logger.debug('Database reset complete.');
-
-              // Reset every in-memory store that can retain rows from the deleted database.
-              resetAllClientStores();
-              resetTheme();
-              // Last: the stores above may write their own entries while they reset. What was accepted, the drafts and
-              // the downloaded files live outside the database too, and a full reset leaves none of them behind.
-              await clearEverythingOutsideDatabase();
-              logger.debug('Credentials, media, stores and synchronization services reset.');
+              await resetApplication({
+                drizzleClient,
+                sqliteDb: db,
+                resetSettings,
+                resetTheme,
+              });
 
               // Navigate to ColdInstallScreen and reset navigation stack
               navigation.dispatch(StackActions.replace('ColdInstall'));
@@ -289,7 +218,6 @@ const SettingsScreen = () => {
     256,
   );
   const shownName = usernameDraft ?? (username || 'Keres User');
-  const initial = (normalizeLocalUsername(shownName) ?? username ?? 'K').charAt(0).toUpperCase();
 
   return (
     <KeyboardAwareScreen
@@ -297,12 +225,6 @@ const SettingsScreen = () => {
       contentContainerStyle={styles.content}
     >
       <View style={styles.settings}>
-        <View style={styles.hero}>
-          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.avatarLetter, { color: colors.onPrimary }]}>{initial}</Text>
-          </View>
-        </View>
-
         <View style={[styles.columns, !isCompact && styles.columnsSideBySide]}>
           <View style={!isCompact && styles.columnSideBySide}>
             <SettingsGroup title={t('settings_section_profile')}>
@@ -396,8 +318,7 @@ const SettingsScreen = () => {
                 />
               )}
             </SettingsGroup>
-          </View>
-          <View style={!isCompact && styles.columnSideBySide}>
+
             <SettingsGroup title={t('settings_section_assistance')}>
               <SettingsRow
                 icon="bulb-outline"
@@ -417,6 +338,7 @@ const SettingsScreen = () => {
               <SettingsRow
                 icon="musical-notes-outline"
                 label={t('music_tools')}
+                badge={t('experimental')}
                 hint={musicTools ? t('music_tools_on') : t('music_tools_off')}
                 control={<ThemedSwitch value={musicTools} onValueChange={setMusicTools} />}
               />
@@ -441,6 +363,10 @@ const SettingsScreen = () => {
                   <ThemedSwitch value={showTutorials} onValueChange={handleShowTutorialsToggle} />
                 }
               />
+            </SettingsGroup>
+          </View>
+          <View style={!isCompact && styles.columnSideBySide}>
+            <SettingsGroup title={t('settings_section_legal_servers')}>
               <SettingsRow
                 icon="document-text-outline"
                 label={t('settings_terms')}
@@ -490,26 +416,16 @@ const SettingsScreen = () => {
               )}
             </SettingsGroup>
 
-            <SettingsGroup title={t('settings_section_exports')}>
-              <SettingsRow
-                icon="text-outline"
-                label={t('settings_cjk_title')}
-                hint={
-                  cjkPack === 'ready'
-                    ? t('settings_cjk_installed', { size: CJK_PACK_SIZE_LABEL })
-                    : t('settings_cjk_missing')
-                }
-                control={
-                  cjkPack === 'ready' ? (
-                    <Button onPress={handleCjkDelete}>{t('settings_cjk_delete')}</Button>
-                  ) : (
-                    <Button onPress={handleCjkInstall} disabled={cjkPack === 'working'}>
-                      {t('settings_cjk_install')}
-                    </Button>
-                  )
-                }
+            {/* Notifications summarize what arrived on every server while the app was not being
+                looked at; a build with no servers has nothing to summarize. */}
+            {isServerless() ? null : (
+              <NotificationSettingsSection
+                notificationSettings={notificationSettings}
+                onChange={handleNotificationSettingsChange}
               />
-            </SettingsGroup>
+            )}
+
+            <CjkFontSettingsSection />
 
             <SettingsGroup title={t('settings_section_data')}>
               <SettingsRow
@@ -595,20 +511,12 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     width: '100%',
   },
-  // One column on a phone; from a tablet up two, filled top to bottom, across the whole width like every
-  // other screen.
+  // One column on a phone; from a tablet up two of the same width, across the whole width like every
+  // other screen. The groups are dealt between them so the columns end at about the same height:
+  // appearance and help on the left, legal/server choices, exports and data on the right.
   columns: { flexDirection: 'column' },
-  columnsSideBySide: { alignItems: 'flex-start', flexDirection: 'row', gap: 20 },
-  columnSideBySide: { flexBasis: 0, flexGrow: 1, flexShrink: 1 },
-  hero: { alignItems: 'center', paddingTop: 8 },
-  avatar: {
-    alignItems: 'center',
-    borderRadius: 36,
-    height: 72,
-    justifyContent: 'center',
-    width: 72,
-  },
-  avatarLetter: { fontSize: 32, fontWeight: '700' },
+  columnsSideBySide: { alignItems: 'flex-start', flexDirection: 'row', gap: 20, width: '100%' },
+  columnSideBySide: { flex: 1, minWidth: 0 },
   select: { height: 50 },
   input: { marginBottom: 0 },
   usernameError: { fontSize: 13, marginTop: 4 },

@@ -15,19 +15,23 @@ export interface Package {
 /**
  * The monorepo's packages, in the order they depend on one another.
  *
- * `shared` first because everything else imports it; the client before the desktop app because
- * the desktop app packages the client's web build. Running in order makes the first failure the
- * cause, rather than a consequence of it three packages down the line.
+ * `shared` and `charon` first because everything else imports them, and the charon adapters right
+ * after `charon`; the client before the desktop app because the desktop app packages the client's
+ * web build. Running in order makes the first failure the cause, rather than a consequence of it
+ * three packages down the line.
  */
 export const PACKAGES: Package[] = [
   { name: 'shared', path: 'packages/shared' },
+  { name: 'charon', path: 'packages/charon' },
+  { name: 'charon-drizzle-postgres', path: 'packages/charon-drizzle-postgres' },
+  { name: 'charon-drizzle-sqlite', path: 'packages/charon-drizzle-sqlite' },
+  { name: 'charon-drizzle-mysql', path: 'packages/charon-drizzle-mysql' },
   { name: 'client', path: 'apps/client' },
   { name: 'api', path: 'apps/api' },
   { name: 'payments', path: 'apps/payments' },
   { name: 'verification', path: 'apps/verification' },
   { name: 'web', path: 'apps/web' },
   { name: 'desktop', path: 'apps/desktop' },
-  { name: 'site', path: 'apps/site' },
 ];
 
 /** The scripts a package declares - so we can skip whoever does not have what is being asked for. */

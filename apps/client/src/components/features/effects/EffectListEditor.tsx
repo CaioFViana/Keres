@@ -79,6 +79,7 @@ export default function EffectListEditor({
                   placeholder={t('select_item')}
                   multiple={false}
                   allowDeselect={true}
+                  noOptionsText={t('no_items_found')}
                 />
               </View>
             </View>

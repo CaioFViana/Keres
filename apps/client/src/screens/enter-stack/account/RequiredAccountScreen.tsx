@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ServerRegistrationForm, {
   type ServerRegistrationResult,
 } from '@/src/screens/enter-stack/servers/ServerRegistrationForm';
-import WelcomeProgress from '@/src/components/features/welcome/WelcomeProgress';
+import StepProgress from '@/src/components/layout/StepProgress/StepProgress';
 import { WELCOME_PAGES } from '@/src/components/features/welcome/welcomeContent';
 import type { RootStackParamList } from '@/src/navigation/AppNavigator';
 import { useTheme } from '@/src/theme';
@@ -63,7 +63,7 @@ const RequiredAccountScreen = () => {
     >
       <View style={styles.column}>
         <View style={styles.progress}>
-          <WelcomeProgress current={STEPS - 1} total={STEPS} scrollX={lastStep} pageWidth={1} />
+          <StepProgress current={STEPS - 1} total={STEPS} scrollX={lastStep} pageWidth={1} />
         </View>
         <ServerRegistrationForm
           title={t('required_account_title')}

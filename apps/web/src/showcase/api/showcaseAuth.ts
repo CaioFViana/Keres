@@ -10,11 +10,15 @@
  */
 
 const SESSION_KEY = 'keres_showcase_session';
+const REFRESH_KEY = 'keres_showcase_refresh';
 
 export interface ShowcaseViewer {
   userId: string;
   username: string;
   tag: string;
+  /** The picked avatar, when the server sends it; the header avatar falls back to the seed colour. */
+  avatarColor?: string | null;
+  avatarIcon?: string | null;
   /** Age-verified by an administrator (see the server's docs/compliance/age_verification.md). */
   isAdultVerified: boolean;
   /** The account's own choice to see adults-only stories here. Counts only while `isAdultVerified` holds. */
@@ -25,12 +29,57 @@ export function readSessionToken(): string | null {
   return sessionStorage.getItem(SESSION_KEY);
 }
 
-function storeSessionToken(token: string): void {
-  sessionStorage.setItem(SESSION_KEY, token);
+export function readRefreshToken(): string | null {
+  return sessionStorage.getItem(REFRESH_KEY);
+}
+
+/** Keeps the pair login (and each renewal) handed out; a missing refresh token clears the old one. */
+function storeSessionTokens(accessToken: string, refreshToken?: string | null): void {
+  sessionStorage.setItem(SESSION_KEY, accessToken);
+  if (refreshToken) {
+    sessionStorage.setItem(REFRESH_KEY, refreshToken);
+  } else {
+    sessionStorage.removeItem(REFRESH_KEY);
+  }
+}
+
+/**
+ * Renews this tab's session: the server's login returns a refresh token even in token mode (only
+ * the cookies are suppressed, because one cookie pair per origin belongs to the hosted client),
+ * and `/auth/refresh` takes it in the body. Returns the new access token, or null - with both
+ * tokens forgotten - when there is nothing to renew with or the renewal is refused.
+ */
+export async function refreshSessionToken(): Promise<string | null> {
+  const refreshToken = readRefreshToken();
+  if (!refreshToken) {
+    return null;
+  }
+  try {
+    const response = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!response.ok) {
+      clearSessionToken();
+      return null;
+    }
+    const tokens = (await response.json()) as { accessToken?: string; refreshToken?: string };
+    if (!tokens.accessToken) {
+      clearSessionToken();
+      return null;
+    }
+    storeSessionTokens(tokens.accessToken, tokens.refreshToken);
+    return tokens.accessToken;
+  } catch {
+    clearSessionToken();
+    return null;
+  }
 }
 
 export function clearSessionToken(): void {
   sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(REFRESH_KEY);
 }
 
 async function readError(response: Response): Promise<string> {
@@ -44,8 +93,7 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
-/** The signed-in viewer behind a token, or null when the token is missing or stale. */
-export async function fetchViewer(token: string): Promise<ShowcaseViewer | null> {
+async function fetchViewerWith(token: string): Promise<ShowcaseViewer | null> {
   const response = await fetch('/api/auth/me', {
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -53,6 +101,23 @@ export async function fetchViewer(token: string): Promise<ShowcaseViewer | null>
     return null;
   }
   return response.json();
+}
+
+/**
+ * The signed-in viewer behind a token, or null when the token is missing or stale. A stale
+ * access token (the server's lives one hour) is renewed once through the stored refresh token
+ * and asked again, so a tab left open does not silently lose its sign-in.
+ */
+export async function fetchViewer(token: string): Promise<ShowcaseViewer | null> {
+  const viewer = await fetchViewerWith(token);
+  if (viewer) {
+    return viewer;
+  }
+  const renewed = await refreshSessionToken();
+  if (!renewed || renewed === token) {
+    return null;
+  }
+  return fetchViewerWith(renewed);
 }
 
 /**
@@ -69,8 +134,11 @@ export async function login(username: string, password: string): Promise<Showcas
   if (!response.ok) {
     throw new Error(await readError(response));
   }
-  const { accessToken } = (await response.json()) as { accessToken: string };
-  storeSessionToken(accessToken);
+  const { accessToken, refreshToken } = (await response.json()) as {
+    accessToken: string;
+    refreshToken?: string;
+  };
+  storeSessionTokens(accessToken, refreshToken);
   const viewer = await fetchViewer(accessToken);
   if (!viewer) {
     clearSessionToken();

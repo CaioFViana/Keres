@@ -304,7 +304,7 @@ describe('ServerDetailScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('ServerRegistration', { serverId: 'srv-1' });
   });
 
-  it("opens the server's showcase from its row, under the showcase's home", async () => {
+  it('opens the showcase from its row, at the aggregated lists', async () => {
     const view = await render(<ServerDetailScreen />);
     await view.findByText('Main');
 
@@ -312,7 +312,7 @@ describe('ServerDetailScreen', () => {
 
     expect(mockParentNavigate).toHaveBeenCalledWith('ShowcaseDrawer', {
       screen: 'ShowcaseBrowse',
-      params: { serverId: 'srv-1' },
+      params: { tab: 'stories' },
       initial: false,
     });
   });
@@ -782,10 +782,13 @@ describe('ServerDetailScreen', () => {
       expect(view.getByText('server_plan_section')).toBeTruthy();
       expect(view.getByTestId('plan-limits-card')).toBeTruthy();
       expect(view.getByText('Free')).toBeTruthy();
-      expect(view.getByText('plan_card_default_hint')).toBeTruthy();
-      expect(view.getByText('plan_limit_stories_other:{"count":3}')).toBeTruthy();
-      expect(view.getByText('plan_card_stories_used:{"used":1,"limit":3}')).toBeTruthy();
-      expect(view.getByText('plan_card_entities_used:{"used":120,"limit":500}')).toBeTruthy();
+      expect(view.getByText('plan_default_badge')).toBeTruthy();
+      expect(view.getByText('plan_row_stories')).toBeTruthy();
+      expect(view.getByText('3')).toBeTruthy();
+      expect(view.getByText('plan_row_stories_used')).toBeTruthy();
+      expect(view.getByText('plan_card_story_items_of:{"used":1,"limit":3}')).toBeTruthy();
+      expect(view.getByText('plan_row_entities_used')).toBeTruthy();
+      expect(view.getByText('plan_card_story_items_of:{"used":120,"limit":500}')).toBeTruthy();
       // No subscription behind it: no card of dates.
       expect(view.queryByTestId('plan-status-card')).toBeNull();
     });
@@ -871,8 +874,8 @@ describe('ServerDetailScreen', () => {
 
       expect(view.getByTestId('plan-limits-card')).toBeTruthy();
       expect(view.getByTestId('plan-status-card')).toBeTruthy();
-      expect(view.getByText('plan_limit_stories_unlimited')).toBeTruthy();
-      expect(view.queryByText(/plan_card_stories_used/)).toBeNull();
+      expect(view.getAllByText('news_quota_unlimited').length).toBeGreaterThan(0);
+      expect(view.queryByText(/plan_row_stories_used/)).toBeNull();
     });
 
     it('opens the payment history of this server, next to the plans', async () => {
@@ -1067,16 +1070,17 @@ describe('ServerDetailScreen', () => {
       mockFetchAgeInfo.mockResolvedValue({ mode: 'required', available: true });
       const view = await render(<ServerDetailScreen />);
 
-      expect(await view.findByText('age_verification_line_required')).toBeTruthy();
-      expect(view.queryByText('age_verification_line_manual')).toBeNull();
+      expect(await view.findByText('age_verification_title')).toBeTruthy();
+      expect(await view.findByText('age_verification_method_required')).toBeTruthy();
+      expect(view.queryByText('age_verification_method_manual')).toBeNull();
     });
 
     it('says a manual server has no automated check, so it never looks verified', async () => {
       mockFetchAgeInfo.mockResolvedValue({ mode: 'manual', available: false });
       const view = await render(<ServerDetailScreen />);
 
-      expect(await view.findByText('age_verification_line_manual')).toBeTruthy();
-      expect(view.queryByText('age_verification_line_required')).toBeNull();
+      expect(await view.findByText('age_verification_method_manual')).toBeTruthy();
+      expect(view.queryByText('age_verification_method_required')).toBeNull();
     });
 
     it('says nothing about age when the server does not say', async () => {
@@ -1084,7 +1088,8 @@ describe('ServerDetailScreen', () => {
       await view.findByText('Main');
       await waitFor(() => expect(mockFetchAgeInfo).toHaveBeenCalledWith('https://a.example'));
 
-      expect(view.queryByTestId('server-age-verification')).toBeNull();
+      expect(view.queryByText('age_verification_method_required')).toBeNull();
+      expect(view.queryByText('age_verification_method_manual')).toBeNull();
     });
 
     it('does not ask an offline server about its age', async () => {
@@ -1093,7 +1098,8 @@ describe('ServerDetailScreen', () => {
       await view.findByText('server_status_offline');
 
       expect(mockFetchAgeInfo).not.toHaveBeenCalled();
-      expect(view.queryByTestId('server-age-verification')).toBeNull();
+      expect(view.queryByText('age_verification_method_required')).toBeNull();
+      expect(view.queryByText('age_verification_method_manual')).toBeNull();
     });
   });
   describe('the age standing of the account', () => {

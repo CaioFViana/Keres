@@ -13,7 +13,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as LegacyFileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { MapExportFormat } from '@keres/shared/entities/accounts/ClientSettings';
 import type { ExtractedZipMedia } from '@/src/services/media/storyMediaBundle';
 import { extractStoryZip } from '@/src/services/media/storyMediaBundle';
@@ -26,8 +26,6 @@ import {
   withPngExtension,
   withSvgExtension,
 } from '@/src/state/ui/svgRaster';
-
-export { StoryImportError };
 
 /**
  * Delivering and reading a story's package as a *file*.
@@ -199,7 +197,7 @@ export async function deliverFile(
   mimeType: string,
   uti: string,
 ): Promise<ExportDeliveryResult> {
-  if (Platform.OS === 'web') {
+  if (isWebPlatform()) {
     triggerBrowserDownload(contents, fileName, mimeType);
     return { delivered: true, fileName };
   }

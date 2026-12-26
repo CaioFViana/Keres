@@ -1,12 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useMemo } from 'react';
-import {
-  Platform,
-  StyleSheet,
-  TouchableOpacity,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { StyleSheet, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 
@@ -64,7 +59,7 @@ const TriStateToggleButton: React.FC<TriStateToggleButtonProps> = ({
   // react-native-web forwards no `title`, which is what the browser shows on hover.
   const setHoverText = useCallback(
     (node: { setAttribute?: (name: string, value: string) => void } | null) => {
-      if (Platform.OS === 'web') node?.setAttribute?.('title', label);
+      if (isWebPlatform()) node?.setAttribute?.('title', label);
     },
     [label],
   );

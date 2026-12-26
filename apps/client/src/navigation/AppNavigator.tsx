@@ -5,7 +5,8 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { isHostedByApi, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 import SyncInitializer from '@/src/components/features/app/SyncInitializer';
 import { useDrizzle } from '@/src/db';
@@ -32,7 +33,6 @@ import StorySelectionStack, {
   type StorySelectionDrawerParamList,
 } from './stacks/StorySelectionStack';
 import { attachWebHistoryBack, hasScreenBehind } from './links/webHistoryBack';
-import { isHostedByApi } from '@/src/utils/platform/clientFlavor';
 import { logger } from '@/src/utils/logging/logger';
 import type { AppDrizzleClient } from '@/src/db';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
@@ -218,8 +218,7 @@ const AppNavigator = ({ dbInitialized }: AppNavigatorProps) => {
           openServerVerification(navigationRef, verificationWaiting.current);
           verificationWaiting.current = null;
         }
-        if (Platform.OS !== 'web' || typeof window === 'undefined' || stopWebHistory.current)
-          return;
+        if (!isWebPlatform() || typeof window === 'undefined' || stopWebHistory.current) return;
         stopWebHistory.current = attachWebHistoryBack(
           {
             canGoBack: appHasWayBack,

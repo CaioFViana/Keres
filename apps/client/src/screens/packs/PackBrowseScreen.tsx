@@ -165,6 +165,7 @@ const PackBrowseScreen = () => {
                 value: entry.id,
               }))}
               placeholder={t('packs_browse_choose_server')}
+              noOptionsText={t('no_servers_available')}
             />
             {loading ? <ActivityIndicator color={colors.primary} /> : null}
           </>

@@ -146,7 +146,7 @@ describe('useStoryRole', () => {
     expect(result.current.canEdit).toBe(true);
 
     await database.db.update(schema.stories).set({ myRole: 'reader' });
-    entityEventEmitter.emit('story_role_changed', STORY_ID);
+    entityEventEmitter.emit('scope_role_changed', STORY_ID);
 
     await waitFor(() => expect(result.current.canEdit).toBe(false));
     expect(result.current.role).toBe('reader');
@@ -158,6 +158,6 @@ describe('useStoryRole', () => {
 
     await unmount();
 
-    expect(() => entityEventEmitter.emit('story_role_changed', STORY_ID)).not.toThrow();
+    expect(() => entityEventEmitter.emit('scope_role_changed', STORY_ID)).not.toThrow();
   });
 });

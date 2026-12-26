@@ -77,7 +77,8 @@ function restoreEscapes(text: string): string {
 /**
  * Reader-visible text: the stored source minus the markdown markers (`**`, `*`,
  * `__`, `~~`), legacy `# ` prefixes, list markers (`- `, `1. `) and
- * whole-line separators (`---`, `***`). Fresh `#` is literal prose (the editor
+ * whole-line separators (`---`, `***`). A lone `- ` is dialogue prose, never a
+ * marker: lists are `-- ` only. Fresh `#` is literal prose (the editor
  * escapes it); only unescaped legacy prefixes strip, mirroring the parser.
  * Unmatched markers stay literal (and counted), exactly as they render.
  * Escaped literals (`\*`) count as their char. Newlines are kept: they are
@@ -90,12 +91,15 @@ export function stripManuscriptMarkers(markdown: string): string {
     .replace(/^(?:[ \t]*[*\-_]){3,}[ \t]*$/gm, '')
     // Legacy `# `/`## `/`### ` prefixes (a `#` without a trailing space is prose).
     .replace(/^#{1,3}[ \t]+(?=\S)/gm, '')
-    // List markers: unescaped ones are structure, escaped ones keep one literal char.
-    .replace(/^ {0,3}(?:- |\d{1,9}\. )/gm, '')
-    .replace(/^(\s{0,3})\\(- |\d{1,9}\. )/gm, '$1$2')
+    // List markers (`-- `, never a lone `-`: dialogue starts with one): unescaped ones are
+    // structure, escaped ones keep one literal char.
+    .replace(/^ {0,3}(?:-- |\d{1,9}\. )/gm, '')
+    .replace(/^(\s{0,3})\\(-- |\d{1,9}\. |- )/gm, '$1$2')
     // Paired inline markers, `**` before `*` so bold pairs are not half-eaten.
     .replace(/__(.+?)__/g, '$1')
     .replace(/~~(.+?)~~/g, '$1')
+    .replace(/\^\^(.+?)\^\^/g, '$1')
+    .replace(/%%(.+?)%%/g, '$1')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/\*([^*\n]+?)\*/g, '$1');
   return restoreEscapes(stripped);
@@ -128,8 +132,8 @@ export function getManuscriptSizeStatus(storageCharCount: number): ManuscriptSiz
   return 'ok';
 }
 
-/** A stored marker backslash-escaped, so it reads as literal prose. */
-const LIST_ESCAPE_PATTERN = /^ {0,3}\\(- |\d{1,9}\. )/;
+/** A stored marker backslash-escaped, so it reads as literal prose (`\-- x`, legacy `\- x`). */
+const LIST_ESCAPE_PATTERN = /^ {0,3}\\(-- |\d{1,9}\. |- )/;
 
 function clampListIndex(index: number): number {
   if (!Number.isFinite(index)) return 1;
@@ -141,8 +145,8 @@ function listMarkerOf(
   line: string,
 ): { kind: 'bullet' } | { kind: 'ordered'; index: number } | null {
   if (LIST_ESCAPE_PATTERN.test(line)) return null;
-  if (/^ {0,3}- ?$/.test(line)) return { kind: 'bullet' };
-  if (/^ {0,3}- (.*)$/.test(line)) return { kind: 'bullet' };
+  if (/^ {0,3}-- ?$/.test(line)) return { kind: 'bullet' };
+  if (/^ {0,3}-- (.*)$/.test(line)) return { kind: 'bullet' };
   const bareOrdered = line.match(/^ {0,3}(\d{1,9})\.$/);
   if (bareOrdered) return { kind: 'ordered', index: clampListIndex(Number(bareOrdered[1])) };
   const ordered = line.match(/^ {0,3}(\d{1,9})\. (.*)$/);
@@ -151,9 +155,9 @@ function listMarkerOf(
 }
 
 function listItemRest(line: string): string {
-  const withContent = line.match(/^ {0,3}(?:- |\d{1,9}\. )(.*)$/);
+  const withContent = line.match(/^ {0,3}(?:-- |\d{1,9}\. )(.*)$/);
   if (withContent) return withContent[1];
-  if (/^ {0,3}(?:-|\d{1,9}\.)$/.test(line)) return '';
+  if (/^ {0,3}(?:--|\d{1,9}\.)$/.test(line)) return '';
   return line;
 }
 
@@ -168,7 +172,8 @@ function parseInlineLines(lines: string[]): ManuscriptInline[] {
 
 /**
  * Minimal manuscript markdown: `**bold**`, `*italic*`, `__underline__`,
- * `~~strikethrough~~`, `- `/`1. ` list items, backslash escapes, blank-line
+ * `~~strikethrough~~`, `-- `/`1. ` list items (a lone `- ` is dialogue prose),
+ * backslash escapes, blank-line
  * separated blocks. Single newlines inside a block survive as their own
  * inlines (dialogue lines), unmatched markers stay literal, legacy `# `
  * prefixes degrade to plain paragraphs. Deliberately dependency-free: prose
@@ -215,7 +220,7 @@ export function parseManuscriptMarkdown(markdown: string): ManuscriptBlock[] {
     for (const line of lines) {
       if (LIST_ESCAPE_PATTERN.test(line)) {
         if (chunkStart) pendingFromStart = true;
-        pending.push(line.replace(/^(\s{0,3})\\(- |\d{1,9}\. )/, '$1$2'));
+        pending.push(line.replace(/^(\s{0,3})\\(-- |\d{1,9}\. |- )/, '$1$2'));
         chunkStart = false;
         continue;
       }

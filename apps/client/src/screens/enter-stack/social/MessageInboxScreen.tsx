@@ -10,7 +10,7 @@ import ConversationListItem from '@/src/components/features/messages/Conversatio
 import { useScreenTour } from '@/src/hooks/guides/useScreenTour';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useMessageInbox } from '@/src/screens/enter-stack/social/useMessageInbox';
-import type { FriendshipStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { FriendshipStackParamList } from '@/src/navigation/stacks/FriendshipStack';
 import type { InboxEntry, MessageContact } from '@/src/services/social/MessageService';
 import { useUnseenMessagesStore } from '@/src/state/ui/unseenMessagesStore';
 import { useTheme } from '@/src/theme';

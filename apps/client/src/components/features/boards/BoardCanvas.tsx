@@ -2,6 +2,7 @@ import {
   clipSpatialSegment,
   spatialRectIntersects,
   type BoardContentType,
+  type BoardEntitySummary,
   type BoardNodeType,
 } from '@keres/shared';
 import React, { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -34,7 +35,6 @@ import {
   boardNodeSize,
   type BoardGalleryMediaById,
 } from '@/src/utils/board/boardLayout';
-import type { BoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 import type { BoardCardAppearance } from '@/src/utils/board/boardPinAppearance';
 import BoardNodeView from './BoardNode';
 

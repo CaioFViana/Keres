@@ -71,6 +71,16 @@ describe('GET /public/config', () => {
     expect(data.compiledUpload).toBe(true);
   });
 
+  it('advertises News and Timeline posts', async () => {
+    const { data } = await request('GET', '/public/config');
+    expect(data.newsPosts).toBe(true);
+  });
+
+  it('says whether posts require a sign-in, on by default', async () => {
+    const { data } = await request('GET', '/public/config');
+    expect(data.newsTimelineLoginRequired).toBe(true);
+  });
+
   it('says whether a new person must sign in or register first, and follows the admin setting', async () => {
     const before = await request('GET', '/public/config');
     expect(before.status).toBe(200);

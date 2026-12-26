@@ -17,6 +17,7 @@ import {
 import type { AppDrizzleClient } from '@/src/db';
 import type { StorySelect } from '@/src/db/schema';
 import type {
+  PublishDocumentOptions,
   PublishManuscriptOptions,
   PublishReaderOptions,
 } from '@/src/services/api/PublicationApiService';
@@ -67,11 +68,19 @@ function readerLabelsOf(t: (key: string) => string): ReaderLabels {
     themeDark: t('reader_theme_dark'),
     themeSepia: t('reader_theme_sepia'),
     textSize: t('reader_text_size'),
+    textSpeed: t('reader_text_speed'),
+    speedInstant: t('reader_speed_instant'),
+    speedFast: t('reader_speed_fast'),
+    speedNormal: t('reader_speed_normal'),
+    speedSlow: t('reader_speed_slow'),
     stepsWord: t('reader_steps_word'),
     scene: t('reader_scene'),
     journey: t('reader_journey'),
     empty: t('reader_empty'),
     close: t('close'),
+    bookmark: t('reader_mark_place'),
+    marked: t('reader_place_marked'),
+    resume: t('reader_continue_from'),
   };
 }
 
@@ -81,10 +90,12 @@ function readerLabelsOf(t: (key: string) => string): ReaderLabels {
  */
 export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
   const [attachManuscript, setAttachManuscript] = useState(false);
-  const [publishReader, setPublishReader] = useState(false);
-  // The story file (.zip) is what a version has always been; it may be left out when a manuscript
-  // and/or the online reader are published instead.
-  const [includePackage, setIncludePackage] = useState(true);
+  // One switch for reading: appearing in the app and reading online are the same
+  // publication decision, so they are never offered apart.
+  const [publishReading, setPublishReading] = useState(false);
+  // The story file (.zip), off like the other two: publishing starts from nothing selected, and
+  // what goes out is a choice the person makes on the first step, not a default they must undo.
+  const [includePackage, setIncludePackage] = useState(false);
   const [settings, setSettings] = useState<ManuscriptExportSettings>(() => defaultExportSettings());
   const [manuscriptLooseCount, setManuscriptLooseCount] = useState(0);
   // A song is sung somewhere in the story: only then does the publication offer to print songs.
@@ -100,8 +111,8 @@ export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
   const resetForStory = useCallback(
     (story: StorySelect) => {
       setAttachManuscript(false);
-      setPublishReader(false);
-      setIncludePackage(true);
+      setPublishReading(false);
+      setIncludePackage(false);
       setSettings(defaultExportSettings(story.author ?? ''));
       setManuscriptLooseCount(0);
       setHasSungSongs(false);
@@ -149,7 +160,9 @@ export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
     (arcId: string | null, story: StorySelect) => {
       setReleaseArcIdState(arcId);
       const arc = arcId ? manuscriptArcs.find((row) => row.id === arcId) : undefined;
-      setIncludePackage(arcId === null);
+      // A work never carries the story file, and coming back to the whole universe does not
+      // switch it back on either: it stays a choice to make, like the other two.
+      setIncludePackage(false);
       setSettings((current) => ({
         ...current,
         arcId,
@@ -263,11 +276,25 @@ export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
       t: (key: string) => string,
       language: string,
     ): PublishReaderOptions | undefined => {
-      if (!publishReader) return undefined;
+      if (!publishReading) return undefined;
       const { format: _format, ...shape } = shapeOf(story, t, language, 'html');
       return { ...shape, readerLabels: readerLabelsOf(t) };
     },
-    [publishReader, shapeOf],
+    [publishReading, shapeOf],
+  );
+
+  // The compiled document is shaped by the same choices as the online reader.
+  const buildDocumentOptions = useCallback(
+    (
+      story: StorySelect,
+      t: (key: string) => string,
+      language: string,
+    ): PublishDocumentOptions | undefined => {
+      if (!publishReading) return undefined;
+      const { format: _format, ...shape } = shapeOf(story, t, language, 'html');
+      return { ...shape, readerLabels: readerLabelsOf(t) };
+    },
+    [publishReading, shapeOf],
   );
 
   // The work whose pages are set (the one released, or the only one there is), when it is a comic or a storyboard.
@@ -286,12 +313,12 @@ export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
   return {
     attachManuscript,
     setAttachManuscript,
-    publishReader,
-    setPublishReader,
+    publishReading,
+    setPublishReading,
     includePackage,
     setIncludePackage,
     /** A version with nothing in it: none of the three is on. */
-    nothingSelected: !includePackage && !attachManuscript && !publishReader,
+    nothingSelected: !includePackage && !attachManuscript && !publishReading,
     settings,
     setSettings,
     manuscriptLooseCount,
@@ -304,6 +331,7 @@ export function usePublishManuscript(drizzleDb: AppDrizzleClient) {
     resetForStory,
     buildOptions,
     buildReaderOptions,
+    buildDocumentOptions,
   };
 }
 

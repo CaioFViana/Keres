@@ -15,11 +15,12 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
 import { useFormScrollBottomPadding } from '@/src/hooks/forms/useFormScrollBottomPadding';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { isOfflineError } from '@/src/services/api/apiClient';
 import { redeemRecoveryCode } from '@/src/services/api/AuthApiService';
 import { authTokenManager } from '@/src/services/auth/AuthTokenManager';
@@ -395,7 +396,7 @@ const createStyles = (colors: ThemeColors, [scrollBottomPadding]: [number]) =>
     },
     recoveryCode: {
       ...typography.bodyLarge,
-      fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+      fontFamily: getPlatformOS() === 'ios' ? 'Menlo' : 'monospace',
       marginBottom: 8,
       color: colors.text,
     },

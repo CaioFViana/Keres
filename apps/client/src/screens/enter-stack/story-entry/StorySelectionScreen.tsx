@@ -1,5 +1,6 @@
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import SummaryCard from '@/src/components/common/display/SummaryCard/SummaryCard';
+import ServerReLoginBanner from '@/src/components/features/servers/ServerReLoginBanner';
 import SyncAccountBanner from '@/src/components/features/servers/SyncAccountBanner';
 import FirstStoryStart from '@/src/components/features/story/FirstStoryStart';
 import StorySelectionListItem from '@/src/components/features/list-items/StorySelectionListItem';
@@ -11,11 +12,13 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, FlatList, StyleSheet, Text, View } from 'react-native';
+import { isServerless, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useDrizzle } from '@/src/db';
 import type { StorySelectionDrawerParamList } from '@/src/navigation/stacks/StorySelectionStack';
 import { useScreenTour } from '@/src/hooks/guides/useScreenTour';
 import { useSyncAccountNotice } from '@/src/hooks/guides/useSyncAccountNotice';
+import { useServersNeedingReLogin } from '@/src/screens/enter-stack/servers/useServersNeedingReLogin';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { createStoryContentMetricsService } from '@/src/services/storymanagement/story-lifecycle/StoryContentMetricsService';
 import { createStoryService } from '@/src/services/storymanagement/story-lifecycle/StoryService';
@@ -26,10 +29,9 @@ import { useSummaryStore } from '@/src/state/story/summaryStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import { getCommonContainerStyles } from '@/src/theme/commonStyles';
+import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import GuideAnchor from '@/src/components/features/guides/GuideAnchor';
-import { isServerless } from '@/src/utils/platform/clientFlavor';
 import { logger } from '@/src/utils/logging/logger';
 import { useEntityInitialLoad } from '@/src/hooks/lists/useEntityRefreshLifecycle';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
@@ -73,8 +75,6 @@ const StorySelectionScreen = () => {
 
   const { userId, showTutorials, tutorialProgress, setFirstStoryProgress } = useUserSettingsStore();
 
-  const commonContainerStyles = getCommonContainerStyles(colors);
-
   const backPressTimer = useRef<number | null>(null);
   const isFocused = useIsFocused();
 
@@ -96,7 +96,7 @@ const StorySelectionScreen = () => {
     }
     // The web build has no hardware back button; registering only logs
     // "BackHandler is not supported on web" noise.
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       return;
     }
 
@@ -166,6 +166,19 @@ const StorySelectionScreen = () => {
     dismissSyncNotice();
     openServerManagement();
   }, [dismissSyncNotice, openServerManagement]);
+
+  // A server whose session expired: the sync failure toast is long gone, so the story list
+  // carries the card until signing in again makes the condition false. Straight to that
+  // server's form - choosing it again from a list would only repeat the question.
+  const serversNeedingReLogin = useServersNeedingReLogin();
+  const openServerReLogin = useCallback(
+    (serverId: string) => {
+      navigation
+        .getParent<DrawerNavigationProp<StorySelectionDrawerParamList>>()
+        ?.navigate('ServerManagementDrawer', { screen: 'ServerReLogin', params: { serverId } });
+    },
+    [navigation],
+  );
 
   const handleCreateNewStory = useCallback(() => {
     navigation.navigate('StoryForm', {});
@@ -254,7 +267,7 @@ const StorySelectionScreen = () => {
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={commonContainerStyles.container}>
+    <View style={styles.container} testID="story-selection-screen">
       <GuideAnchor screen="StorySelection" part="list" style={styles.list}>
         <FlatList
           data={stories}
@@ -279,6 +292,15 @@ const StorySelectionScreen = () => {
                   onLater={dismissSyncNotice}
                 />
               )}
+              {!isServerless() &&
+                serversNeedingReLogin.map((server) => (
+                  <ServerReLoginBanner
+                    key={server.id}
+                    serverId={server.id}
+                    serverName={serverDisplayName(server, t)}
+                    onReLogin={() => openServerReLogin(server.id)}
+                  />
+                ))}
               {showTrailCta && (
                 <FirstStoryStart
                   onBlank={handleStartBlank}
@@ -298,6 +320,8 @@ const StorySelectionScreen = () => {
             </View>
           }
           style={styles.list}
+          contentContainerStyle={styles.listContent}
+          testID="story-selection-list"
         />
       </GuideAnchor>
     </View>
@@ -306,6 +330,9 @@ const StorySelectionScreen = () => {
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+    // Bleed to the screen edges with no breathing room of its own: the padding lives inside the
+    // list's scroll instead, so its scrollbar reaches the bottom and right edges of the screen.
+    ...commonScreenStyleDefs(colors),
     title: {
       fontSize: 24,
       fontWeight: 'bold',
@@ -335,6 +362,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     list: {
       flex: 1,
+    },
+    listContent: {
+      padding: 20,
     },
   });
 

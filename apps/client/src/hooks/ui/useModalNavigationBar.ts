@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import { useTheme } from '@/src/theme';
-import { isColorLight } from '@/src/theme/commonStyles';
+import { isColorLight } from '@keres/shared';
 import { applyNavigationBarStyle } from '@/src/utils/platform/navigationBarStyle';
 
 /**
@@ -21,7 +21,7 @@ const SETTLE_DELAYS_MS = [0, 150, 450];
  */
 export function useModalNavigationBar(visible: boolean): void {
   const { colors } = useTheme();
-  const isLight = Platform.OS === 'android' ? isColorLight(colors.background) : null;
+  const isLight = getPlatformOS() === 'android' ? isColorLight(colors.background) : null;
 
   useEffect(() => {
     if (!visible || isLight === null) return;

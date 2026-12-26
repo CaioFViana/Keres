@@ -379,22 +379,55 @@ export async function buildManuscriptEpubBytes(
   const zip = new JSZip();
   // A fixed date keeps the archive bytes stable for the same book.
   const date = metadata.modified ?? new Date(0);
-  for (const [path, content] of buildManuscriptEpubEntries(manuscript, labels, options, metadata)) {
+  const entries = buildManuscriptEpubEntries(manuscript, labels, options, metadata);
+  // The cover, once, where the package points at it; and the pictures of the pages, each once, at
+  // the path the pages point at (first use, in book order).
+  const cover = coverOf(manuscript);
+  const order = new Map<string, number>();
+  const pageImages = usedPageImages(manuscript).map(({ mediaId, image }) => ({
+    path: `OEBPS/${imagePathOf(mediaId, image.mimeType, order)}`,
+    image,
+  }));
+  // JSZip stamps the folders it creates for a file's path with the current time, date or no date,
+  // so the folders are written here with the fixed date and automatic creation is off.
+  const folders = new Set<string>();
+  const collectFolders = (path: string) => {
+    const parts = path.split('/').slice(0, -1);
+    for (let depth = 1; depth <= parts.length; depth++) {
+      folders.add(`${parts.slice(0, depth).join('/')}/`);
+    }
+  };
+  for (const [path] of entries) collectFolders(path);
+  if (cover) collectFolders(`OEBPS/${cover.path}`);
+  for (const { path } of pageImages) collectFolders(path);
+
+  let first = true;
+  for (const [path, content] of entries) {
     zip.file(path, content, {
       date,
       compression: path === 'mimetype' ? 'STORE' : 'DEFLATE',
+      createFolders: false,
+    });
+    if (first) {
+      first = false;
+      for (const folder of folders) {
+        zip.file(folder, '', { date, dir: true, compression: 'STORE', createFolders: false });
+      }
+    }
+  }
+  if (cover) {
+    zip.file(`OEBPS/${cover.path}`, cover.image.bytes, {
+      date,
+      compression: 'STORE',
+      createFolders: false,
     });
   }
-  // The cover, once, where the package points at it.
-  const cover = coverOf(manuscript);
-  if (cover) zip.file(`OEBPS/${cover.path}`, cover.image.bytes, { date, compression: 'STORE' });
-  // The pictures of the pages: each once, at the path the pages point at (first use, in book order).
-  const order = new Map<string, number>();
-  for (const { mediaId, image } of usedPageImages(manuscript)) {
-    zip.file(`OEBPS/${imagePathOf(mediaId, image.mimeType, order)}`, image.bytes, {
+  for (const { path, image } of pageImages) {
+    zip.file(path, image.bytes, {
       date,
       // PNG and JPEG are already compressed.
       compression: 'STORE',
+      createFolders: false,
     });
   }
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });

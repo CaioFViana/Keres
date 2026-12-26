@@ -11,7 +11,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { getPlatformOS, isServerless, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppDrizzleClient } from './db';
 import { DrizzleContext, initializeDrizzle, useDrizzle } from './db';
@@ -28,11 +29,10 @@ import {
   shouldRunSqliteWebSmokeProbe,
 } from './testing/sqliteWebSmokeProbe';
 import { useTheme } from './theme';
-import { isColorLight } from './theme/commonStyles';
+import { isColorLight } from '@keres/shared';
 import { ThemeProvider } from './theme/ThemeProvider';
 import i18n from './utils/format/i18n';
 import { keepPageOutOfBackForwardCache } from './utils/ui/pageLifecycle';
-import { isServerless } from './utils/platform/clientFlavor';
 import { logger } from '@/src/utils/logging/logger';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 
@@ -60,7 +60,7 @@ const SafeAreaWrapper = ({ children }: { children: React.ReactNode }) => {
     >
       <StatusBar style={statusBarStyle} />
       {/* The system's back/home buttons: their tint follows the app's palette, not the phone's scheme. */}
-      {Platform.OS === 'android' ? <NavigationBar style={statusBarStyle} /> : null}
+      {getPlatformOS() === 'android' ? <NavigationBar style={statusBarStyle} /> : null}
       <WebScrollbarTheme />
       {children}
       <DocumentTitleSync />
@@ -103,7 +103,7 @@ const DatabaseInitializer = () => {
   // - a browser that ignores both signals - had its worker suspended, so it starts over instead of
   // limping on. The web client the API serves and the desktop shell are left as they were.
   useEffect(() => {
-    if (!isServerless() || Platform.OS !== 'web') return;
+    if (!isServerless() || !isWebPlatform()) return;
     if (typeof globalThis.addEventListener !== 'function') return;
     const leaveCache = keepPageOutOfBackForwardCache();
     const restore = (event: PageTransitionEvent) => {
@@ -123,7 +123,7 @@ const DatabaseInitializer = () => {
     const initialize = async () => {
       logger.debug('DatabaseInitializer: Starting database initialization...');
       try {
-        if (Platform.OS === 'web') {
+        if (isWebPlatform()) {
           // It populates mediaFileService's synchronous "what already exists" cache (see webMediaStore.ts)
           // before any screen/sync that depends on `exists()` runs.
           await hydrateWebMediaStore();

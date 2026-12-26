@@ -1,13 +1,14 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { countLines } from '../../../../scripts/lib/codeLines';
 
 /**
  * What `@keres/shared` is allowed to know.
  *
  * It is imported by the client, the API and the admin panel (including the Showcase build under
  * `apps/web`) - anything it knows about one of those becomes a dependency of the other two.
- * `apps/site` does not depend on this package. Both rules here pass today; they are written so the
+ * The landing (inside `apps/web`) does not depend on this package. Both rules here pass today; they are written so the
  * first violation fails in a test rather than becoming a habit.
  */
 
@@ -68,8 +69,10 @@ describe('shared package boundaries', () => {
    * What `import { x } from '@keres/shared'` costs. A bundler that cannot prove a module is free of
    * side effects keeps everything the barrel re-exports, so a heavy library reachable from
    * `index.ts` is in every bundle that touches the package - the admin panel carried a word-processor
-   * writer (`docx`, `jszip`) for a user form. The modules that need them are imported by path
-   * instead: `manuscript/export` and `utils/storyZip`.
+   * writer (`docx`, `jszip`) for a user form, and the PDF writers dragged the font parser
+   * (`@pdf-lib/fontkit`) along the same way. The modules that need them are imported by path
+   * instead: `manuscript/export` and `utils/storyZip`. (`pako` itself still arrives through the
+   * sketch codec, which is core sketch persistence rather than a document writer.)
    */
   it('keeps the heavy libraries out of what the barrel reaches', () => {
     const resolveImport = (from: string, specifier: string): string | null => {
@@ -93,6 +96,22 @@ describe('shared package boundaries', () => {
     }
 
     expect(reached.size).toBeGreaterThan(100);
-    expect(offenders(/^(docx|jszip)$/, [...reached])).toEqual([]);
+    expect(offenders(/^(docx|jszip|@pdf-lib\/fontkit)$/, [...reached])).toEqual([]);
+  });
+
+  /**
+   * The same 600-code-line ceiling the client architecture test enforces on its sources, Charon
+   * and the repo scripts - this package was the gap (the reader page strings lived 667 lines in
+   * one file). The list is today's debt and can only shrink: `toEqual` refuses both a new file
+   * over the ceiling and a name that stays listed after having been broken up.
+   */
+  it('keeps every source file at or under the 600-code-line ceiling', () => {
+    const FILES_OVER_THE_LIMIT: string[] = [];
+    const over = sourceFiles
+      .map((path) => ({ path: relativeOf(path), lines: countLines(readFileSync(path, 'utf8')) }))
+      .filter((entry) => entry.lines > 600)
+      .map((entry) => entry.path)
+      .sort();
+    expect(over).toEqual(FILES_OVER_THE_LIMIT);
   });
 });

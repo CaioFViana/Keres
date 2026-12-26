@@ -1,10 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
+import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type { CreateModeDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateModeDataSchema, PartialModeSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { characters, modes } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class ModeSyncHandler extends BaseSyncEntityHandler<
   typeof CreateModeDataSchema,
@@ -46,7 +46,7 @@ export class ModeSyncHandler extends BaseSyncEntityHandler<
 
     const existing = await this.findById(update.id!, database);
     if (existing) {
-      throw new Error(`Conflict: Mode with ID ${update.id} already exists.`);
+      throw duplicateOf(existing, `Conflict: Mode with ID ${update.id} already exists.`);
     }
 
     await this.assertCharacterExists(storyId, validatedData.characterId, database);

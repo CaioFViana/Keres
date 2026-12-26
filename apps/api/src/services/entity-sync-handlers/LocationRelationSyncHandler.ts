@@ -44,7 +44,10 @@ export class LocationRelationSyncHandler extends BaseSyncEntityHandler<
     database: CompatibleDb = db,
   ): Promise<void> {
     if (locationAId === locationBId) {
-      throw new Error('Validation Error: locationAId and locationBId cannot be identical.');
+      throw new SyncConflictError(
+        'validation',
+        'Validation Error: locationAId and locationBId cannot be identical.',
+      );
     }
 
     const locationAExists = await database.query.locations.findFirst({
@@ -92,13 +95,15 @@ export class LocationRelationSyncHandler extends BaseSyncEntityHandler<
 
     while (currentId) {
       if (currentId === childId) {
-        throw new Error(
+        throw new SyncConflictError(
+          'validation',
           `Validation Error: setting this parent would create a cycle in the Location hierarchy.`,
         );
       }
 
       if (++steps > MAX_ANCESTOR_WALK) {
-        throw new Error(
+        throw new SyncConflictError(
+          'validation',
           'Validation Error: Location hierarchy ancestor chain exceeded the maximum allowed depth.',
         );
       }

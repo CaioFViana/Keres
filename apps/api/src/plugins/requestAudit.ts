@@ -4,6 +4,7 @@ import type { JWTPayload } from '@/index';
 import { type AuditInput, auditService } from '@/services/compliance/AuditService';
 import { trackBackground } from '@/utils/backgroundWork';
 import { QUESTION_CODES } from '@/utils/errors';
+import { logger } from '@/utils/logger';
 
 /** What the audit needs of a finished request. */
 export interface FinishedRequest {
@@ -219,7 +220,7 @@ export const requestAudit = new Elysia({ name: 'request-audit' })
           }
           await auditService.recordNow(input);
         } catch (error) {
-          console.error('Failed to record an audit event', error);
+          logger.error('Failed to record an audit event', error);
         }
       })(),
     );

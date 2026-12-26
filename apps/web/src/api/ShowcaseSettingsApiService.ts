@@ -6,6 +6,12 @@ export interface ShowcaseSettings {
   isShowcaseEnabled: boolean;
   isHostedClientEnabled: boolean;
   isLandingEnabled: boolean;
+  /** Absent on servers that predate it: counts read as private. */
+  isFavoriteCountsPublic?: boolean;
+  /** Absent on servers that predate it: posts read as login-required, the server default. */
+  isNewsTimelineLoginRequired?: boolean;
+  /** Absent on servers that predate it: the server is not discoverable by search engines. */
+  isSearchEngineDiscoverable?: boolean;
   siteName: string;
   sitePalette: string;
   logoContentType: string | null;
@@ -17,6 +23,9 @@ export interface ShowcaseSettingsPatch {
   isShowcaseEnabled?: boolean;
   isHostedClientEnabled?: boolean;
   isLandingEnabled?: boolean;
+  isFavoriteCountsPublic?: boolean;
+  isNewsTimelineLoginRequired?: boolean;
+  isSearchEngineDiscoverable?: boolean;
   siteName?: string;
   sitePalette?: string;
 }

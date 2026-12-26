@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 export interface AuthTokens {
   accessToken: string;
@@ -30,7 +30,7 @@ class TokenVault {
     if (cached) return cached;
 
     let tokens: AuthTokens | null = null;
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       tokens = (await window.keresAuth?.read(serverId)) ?? null;
     } else {
       const value = await SecureStore.getItemAsync(keyFor(serverId));
@@ -45,7 +45,7 @@ class TokenVault {
   }
 
   async set(serverId: string, tokens: AuthTokens): Promise<void> {
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       const bridge = window.keresAuth;
       if (bridge && (await bridge.status()).available) await bridge.write(serverId, tokens);
     } else {
@@ -56,7 +56,7 @@ class TokenVault {
 
   async remove(serverId: string): Promise<void> {
     this.memory.delete(serverId);
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       await window.keresAuth?.remove(serverId);
     } else {
       await SecureStore.deleteItemAsync(keyFor(serverId));

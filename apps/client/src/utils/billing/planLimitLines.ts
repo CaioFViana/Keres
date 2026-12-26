@@ -1,3 +1,6 @@
+import type { TFunction } from 'i18next';
+import { formatBytes } from '@/src/utils/format/formatBytes';
+
 /** The ceilings of a plan, as the server states them: a ceiling it does not have is `null`. */
 export interface PlanLimits {
   maxStories: number | null;
@@ -15,7 +18,7 @@ export interface PlanLimits {
   maxContributorsPerStory?: number | null;
 }
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+type Translate = TFunction;
 
 /** `plan_limit_<what>_<one|other>` for 1 or another number, `_unlimited` for no ceiling. */
 function line(t: Translate, what: string, limit: number | null): string {
@@ -48,4 +51,87 @@ export function planLimitLines(limits: PlanLimits, t: Translate): string[] {
     );
   }
   return lines;
+}
+
+/**
+ * The news-posting ceilings a plan states beyond {@link PlanLimits}, when it has them. Optional for
+ * the same reason as the comments cap: a plan read from an older server may not carry them, and
+ * then no row is shown for them. (The per-story item cap is not repeated here: the "Items per
+ * story" section under the plan card is where it is read.)
+ */
+export interface PlanLimitRowValues extends PlanLimits {
+  maxNewsPostsPerDay?: number | null;
+  maxNewsMediaBytesPerPost?: number | null;
+  maxNewsImagesPerPost?: number | null;
+  maxNewsStorageBytesTotal?: number | null;
+}
+
+/** One aspect of a plan as a label and the value beside it, the way the server's own details read. */
+export interface PlanLimitRow {
+  label: string;
+  value: string;
+}
+
+const countValue = (t: Translate, limit: number | null): string =>
+  limit === null ? t('news_quota_unlimited') : String(limit);
+
+const bytesValue = (t: Translate, limit: number | null): string =>
+  limit === null ? t('news_quota_unlimited') : formatBytes(limit);
+
+/**
+ * A plan's ceilings as label/value rows: every aspect on one line, its count, bytes or "unlimited"
+ * beside it. A ceiling stated as zero for comments or collaborators reads "None", as in the lines.
+ */
+export function planLimitRows(values: PlanLimitRowValues, t: Translate): PlanLimitRow[] {
+  const rows: PlanLimitRow[] = [
+    { label: t('plan_row_stories'), value: countValue(t, values.maxStories) },
+    { label: t('plan_row_entities'), value: countValue(t, values.maxEntitiesTotal) },
+  ];
+  rows.push(
+    { label: t('plan_row_publications'), value: countValue(t, values.maxPublicationsPerDay) },
+    { label: t('plan_row_works'), value: countValue(t, values.maxPublishedArcs) },
+  );
+  if (values.maxCommentsPerStory !== undefined) {
+    rows.push({
+      label: t('plan_row_comments'),
+      value:
+        values.maxCommentsPerStory === 0
+          ? t('plan_row_none')
+          : countValue(t, values.maxCommentsPerStory),
+    });
+  }
+  if (values.maxContributorsPerStory !== undefined) {
+    rows.push({
+      label: t('plan_row_contributors'),
+      value:
+        values.maxContributorsPerStory === 0
+          ? t('plan_row_none')
+          : countValue(t, values.maxContributorsPerStory),
+    });
+  }
+  if (values.maxNewsPostsPerDay !== undefined) {
+    rows.push({
+      label: t('plan_row_news_posts'),
+      value: countValue(t, values.maxNewsPostsPerDay),
+    });
+  }
+  if (values.maxNewsImagesPerPost !== undefined) {
+    rows.push({
+      label: t('plan_row_news_images'),
+      value: countValue(t, values.maxNewsImagesPerPost),
+    });
+  }
+  if (values.maxNewsMediaBytesPerPost !== undefined) {
+    rows.push({
+      label: t('plan_row_news_media'),
+      value: bytesValue(t, values.maxNewsMediaBytesPerPost),
+    });
+  }
+  if (values.maxNewsStorageBytesTotal !== undefined) {
+    rows.push({
+      label: t('plan_row_news_storage'),
+      value: bytesValue(t, values.maxNewsStorageBytesTotal),
+    });
+  }
+  return rows;
 }

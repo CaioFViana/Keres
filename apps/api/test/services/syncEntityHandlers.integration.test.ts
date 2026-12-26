@@ -7,6 +7,7 @@ import { characters, stories, tags, users } from '@/db/schema';
 import { CharacterSyncHandler } from '@/services/entity-sync-handlers/CharacterSyncHandler';
 import {
   BaseSyncEntityHandler,
+  duplicateOf,
   SyncConflictError,
   type SyncEntityHandler,
 } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
@@ -685,6 +686,14 @@ describe('base handler defensive paths', () => {
     const probe = new ColumnProbeHandler({ storyIdColumnName: 'storyId' });
 
     expect(await probe.findDeleted(STORY_ID)).toEqual([]);
+    expect(probe.isDeletedRow({ id: 'x', version: 1 })).toBe(false);
+  });
+
+  it('omits the server version when the duplicated row carries none', () => {
+    const error = duplicateOf({ id: 'x' } as never, 'same thing twice');
+
+    expect(error.reason).toBe('duplicate');
+    expect(error.serverVersion).toBeUndefined();
   });
 
   it('refuses to delete an entity that cannot soft-delete', async () => {

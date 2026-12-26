@@ -11,8 +11,8 @@ import pt from '@/src/locales/pt.json';
 const FLAVORS = ['native', 'desktop', 'web', 'serverless-web'] as const;
 
 describe('welcome content', () => {
-  it('keeps the welcome short: three steps, a few rows each', () => {
-    expect(WELCOME_PAGES).toEqual(['what', 'where', 'name']);
+  it('keeps the welcome short: four steps, a few rows each', () => {
+    expect(WELCOME_PAGES).toEqual(['what', 'where', 'preferences', 'name']);
     for (const flavor of FLAVORS) {
       for (const page of WELCOME_PAGES) {
         const rows = welcomeRows(page, flavor);
@@ -22,8 +22,8 @@ describe('welcome content', () => {
     }
   });
 
-  it('says the same about what Keres is, and about the name, in every build', () => {
-    for (const page of ['what', 'name'] as const) {
+  it('says the same about what Keres is, the preferences and the name, in every build', () => {
+    for (const page of ['what', 'preferences', 'name'] as const) {
       const reference = welcomeRows(page, 'native');
       for (const flavor of FLAVORS) expect(welcomeRows(page, flavor)).toEqual(reference);
     }
@@ -65,6 +65,7 @@ describe('welcome content', () => {
 
   it("gives every step a picture, the emblem on the first and the build's own device on the second", () => {
     expect(welcomeHeroIcon('what', 'native')).toBe('logo');
+    expect(welcomeHeroIcon('preferences', 'web')).toBe('options-outline');
     expect(welcomeHeroIcon('name', 'web')).toBe('person-circle-outline');
     expect(welcomeHeroIcon('where', 'native')).toBe('phone-portrait-outline');
     expect(welcomeHeroIcon('where', 'desktop')).toBe('laptop-outline');

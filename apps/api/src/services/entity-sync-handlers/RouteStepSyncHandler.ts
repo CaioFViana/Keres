@@ -9,7 +9,7 @@ import { CreateRouteStepDataSchema, PartialRouteStepSchema } from '@keres/shared
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { choices, routeSteps, routes, scenes } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class RouteStepSyncHandler extends BaseSyncEntityHandler<
   typeof CreateRouteStepDataSchema,
@@ -72,8 +72,9 @@ export class RouteStepSyncHandler extends BaseSyncEntityHandler<
   async create(update: CreateStoryUpdate, { storyId, database = db }: SyncWriteContext) {
     const data: CreateRouteStepDataType = this.createSchema.parse(update.data);
     await this.validate(storyId, data.routeId, data.sceneId, data.selectedChoiceId, database);
-    if (await this.findById(update.id!, database))
-      throw new Error(`Conflict: RouteStep with ID ${update.id} already exists.`);
+    const existing = await this.findById(update.id!, database);
+    if (existing)
+      throw duplicateOf(existing, `Conflict: RouteStep with ID ${update.id} already exists.`);
     await database.insert(routeSteps).values({
       id: update.id!,
       storyId,

@@ -223,6 +223,7 @@ const SceneFormScreen = () => {
           placeholder={chapterCopy.selectOptional}
           multiple={false}
           allowDeselect
+          noOptionsText={t('no_chapters_available')}
         />
       </FormField>
       <ThemedText tone="secondary" style={{ fontSize: 13, marginTop: 4 }}>
@@ -242,6 +243,7 @@ const SceneFormScreen = () => {
           placeholder={locationCopy.selectOptional}
           multiple={false}
           allowDeselect
+          noOptionsText={t('no_locations_available')}
         />
       </FormField>
 

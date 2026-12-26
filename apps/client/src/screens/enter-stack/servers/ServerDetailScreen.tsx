@@ -22,8 +22,8 @@ import TermsModal from '@/src/components/features/servers/TermsModal/TermsModal'
 import { serverCardStyleDefs } from '@/src/components/features/servers/serverCardStyleDefs';
 import ServerStatusPill from '@/src/components/features/servers/ServerStatusPill';
 import StoryUsageCard from '@/src/components/features/servers/StoryUsageCard';
-import { useDrizzle } from '@/src/db';
 import { useAccountPlan } from '@/src/screens/enter-stack/servers/useAccountPlan';
+import { useServerService } from '@/src/screens/enter-stack/servers/useServerService';
 import { useServerStoryUsage } from '@/src/screens/enter-stack/servers/useServerStoryUsage';
 import {
   accountAgeStatusKey,
@@ -37,10 +37,9 @@ import { useLiveServerLegalTexts } from '@/src/screens/enter-stack/servers/useLi
 import { useServerStatuses } from '@/src/screens/enter-stack/servers/useServerStatuses';
 import { useStableServer } from '@/src/screens/enter-stack/servers/useStableServer';
 import { useServerTagEditor } from '@/src/screens/enter-stack/servers/useServerTagEditor';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@keres/shared';
 import { exportAccountData } from '@/src/services/account/AccountDataExportService';
-import { createServerService } from '@/src/services/servers/ServerService';
 import {
   acceptLegal,
   fetchLegalStatus,
@@ -85,8 +84,7 @@ const ServerDetailScreen = () => {
   const { colors } = useTheme();
   const navigation = useNavigation<ServerDetailNavigationProp>();
   const { serverId } = useRoute<ServerDetailRouteProp>().params;
-  const drizzleDb = useDrizzle();
-  const [serverService] = useState(() => createServerService(drizzleDb));
+  const { drizzleDb, serverService } = useServerService();
   const { servers, loading, error, updateTag } = useServerStatuses(serverId);
   const server = servers[0];
   // What the network hooks and effects below depend on: it changes when the server does, not on every re-read.
@@ -391,6 +389,16 @@ const ServerDetailScreen = () => {
           )}
         </View>
         {ageStatus ? field(t('server_age_status_field'), t(ageStatus)) : null}
+        {ageInfo
+          ? field(
+              t('age_verification_title'),
+              t(
+                ageInfo.mode === 'required'
+                  ? 'age_verification_method_required'
+                  : 'age_verification_method_manual',
+              ),
+            )
+          : null}
         {server.apiVersion ? field(t('server_api_version_field'), server.apiVersion) : null}
         {field(
           t('last_sync'),
@@ -400,14 +408,6 @@ const ServerDetailScreen = () => {
           true,
         )}
       </View>
-
-      {ageInfo ? (
-        <Text style={styles.ageLine} testID="server-age-verification">
-          {ageInfo.mode === 'required'
-            ? t('age_verification_line_required')
-            : t('age_verification_line_manual')}
-        </Text>
-      ) : null}
 
       {plan || payments?.info.subscription ? (
         <>
@@ -626,7 +626,6 @@ const createStyles = (colors: ThemeColors) =>
     header: { alignItems: 'center', marginBottom: 20, gap: 8 },
     name: { fontSize: 22, fontWeight: 'bold', color: colors.text, textAlign: 'center' },
     url: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
-    ageLine: { fontSize: 14, color: colors.text, textAlign: 'center', marginBottom: 16 },
     ...serverCardStyleDefs(colors),
     tagEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     tagAt: { fontSize: 14, color: colors.textSecondary },

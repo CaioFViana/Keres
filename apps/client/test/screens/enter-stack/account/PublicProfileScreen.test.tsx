@@ -11,6 +11,7 @@ const mockNavigation = { goBack: (...args: unknown[]) => mockGoBack(...args) };
 const mockRoute: { params: { serverId: string } } = { params: { serverId: 'srv-1' } };
 const mockDrizzle = {};
 const mockGetServerById = jest.fn();
+const mockGetAllServers = jest.fn();
 const mockGetPublicProfile = jest.fn();
 const mockUpdatePublicProfile = jest.fn();
 const mockGetOwnProfile = jest.fn();
@@ -55,8 +56,14 @@ jest.mock('@/src/theme', () => {
   };
 });
 
+const mockScreenHeaderOptions: {
+  current: { actions?: { id: string; visible?: boolean; onPress: () => void }[] } | null;
+} = { current: null };
+
 jest.mock('@/src/hooks/nav/useScreenHeader', () => ({
-  useScreenHeader: () => {},
+  useScreenHeader: (options: typeof mockScreenHeaderOptions.current) => {
+    mockScreenHeaderOptions.current = options;
+  },
 }));
 
 jest.mock('@/src/hooks/nav/useBackButtonHandler', () => ({
@@ -78,6 +85,7 @@ jest.mock('@/src/state/ui/AppAlert', () => ({
 jest.mock('@/src/services/servers/ServerService', () => ({
   createServerService: () => ({
     getServerById: (...args: unknown[]) => mockGetServerById(...args),
+    getAllServers: (...args: unknown[]) => mockGetAllServers(...args),
   }),
 }));
 
@@ -118,8 +126,13 @@ jest.mock('@/src/components/common/inputs/ThemePickerModal/ThemePickerModal', ()
       onConfirm: (name: string) => void;
       onPreview: (name: string) => void;
     }) => {
-      // The screen must not let a preview repaint the app: it hands over a function that does nothing.
-      onPreview('ocean');
+      // Like the real picker, a preview is reported while it is open, never on a closed render.
+      const react = jest.requireActual('react') as typeof import('react');
+      const previewRef = react.useRef(onPreview);
+      previewRef.current = onPreview;
+      react.useEffect(() => {
+        if (visible) previewRef.current('ocean');
+      }, [visible]);
       return visible ? (
         <Text
           testID="theme-picker"
@@ -133,6 +146,10 @@ jest.mock('@/src/components/common/inputs/ThemePickerModal/ThemePickerModal', ()
   };
 });
 
+jest.mock('@/src/theme/useThemeColors', () => ({
+  useThemeColors: () => mockColors,
+}));
+
 const server = { id: 'srv-1', idUser: 'user-on-server', url: 'https://keres.example.com/' };
 
 describe('PublicProfileScreen', () => {
@@ -142,6 +159,7 @@ describe('PublicProfileScreen', () => {
     jest.clearAllMocks();
     mockRoute.params = { serverId: 'srv-1' };
     mockGetServerById.mockResolvedValue(server);
+    mockGetAllServers.mockResolvedValue([]);
     mockGetPublicProfile.mockResolvedValue({
       biography: 'I draw comics.',
       links: [{ label: 'Site', url: 'https://example.com' }],
@@ -184,6 +202,12 @@ describe('PublicProfileScreen', () => {
     expect(view.queryByTestId('author-page-theme-clear')).toBeNull();
   });
 
+  it('says where to copy from when signed in on no other server', async () => {
+    const view = await render(<PublicProfileScreen />);
+    expect(await view.findByTestId('author-page-copy-none')).toBeTruthy();
+    expect(view.getByText('author_page_copy_none')).toBeTruthy();
+  });
+
   it('is empty too on a server that does not know the route', async () => {
     mockGetPublicProfile.mockResolvedValue(undefined);
     const view = await render(<PublicProfileScreen />);
@@ -191,17 +215,84 @@ describe('PublicProfileScreen', () => {
     expect(view.getByPlaceholderText('author_page_biography_placeholder').props.value).toBe('');
   });
 
+  it('names the recognised platform of a link address as it is typed', async () => {
+    const view = await render(<PublicProfileScreen />);
+    await view.findByTestId('author-page-link-url-0');
+    expect(view.queryByTestId('author-page-link-platform-0')).toBeNull();
+
+    await fireEvent.changeText(
+      view.getByTestId('author-page-link-url-0'),
+      'archiveofourown.org/users/ana',
+    );
+    expect(view.getByTestId('author-page-link-platform-0')).toBeTruthy();
+  });
+
+  it('copies the author page texts from another server into the draft, unsaved until Save', async () => {
+    mockGetAllServers.mockResolvedValue([
+      { id: 'srv-1', userName: 'ana', url: 'https://keres.example.com/' },
+      { id: 'srv-2', userName: 'ana', url: 'https://two.example/' },
+    ]);
+    mockGetPublicProfile.mockImplementation(async (srv: { id: string }) =>
+      srv.id === 'srv-2'
+        ? {
+            biography: 'From two.',
+            links: [{ label: 'Archive', url: 'https://archiveofourown.org/users/ana' }],
+            theme: 'ocean',
+          }
+        : { biography: 'I draw comics.', links: [], theme: 'forest' },
+    );
+    const view = await render(<PublicProfileScreen />);
+    await fireEvent.press(await view.findByTestId('author-page-copy-srv-2'));
+
+    const buttons = mockAlert.mock.calls.at(-1)?.[2] as { text: string; onPress?: () => void }[];
+    buttons[1].onPress?.();
+    await waitFor(() =>
+      expect(view.getByPlaceholderText('author_page_biography_placeholder').props.value).toBe(
+        'From two.',
+      ),
+    );
+    expect(view.getByTestId('author-page-link-url-0').props.value).toBe(
+      'https://archiveofourown.org/users/ana',
+    );
+    expect(mockUpdatePublicProfile).not.toHaveBeenCalled();
+
+    await fireEvent.press(view.getByTestId('author-page-save'));
+    await waitFor(() => expect(mockUpdatePublicProfile).toHaveBeenCalled());
+    expect(mockUpdatePublicProfile).toHaveBeenCalledWith(
+      server,
+      expect.objectContaining({
+        biography: 'From two.',
+        theme: 'ocean',
+        links: [
+          { label: 'Archive', url: 'https://archiveofourown.org/users/ana', platform: 'ao3' },
+        ],
+      }),
+    );
+  });
+
   it('warns when the showcase is off, and offers no link to the page', async () => {
     mockIsShowcaseEnabled.mockResolvedValue(false);
     const view = await render(<PublicProfileScreen />);
     await view.findByText('author_page_showcase_off');
-    expect(view.queryByTestId('author-page-view')).toBeNull();
+    const action = mockScreenHeaderOptions.current?.actions?.find(
+      (candidate) => candidate.id === 'author-page-view',
+    );
+    expect(action?.visible).toBe(false);
   });
 
-  it('opens the public page of the author, with the name encoded', async () => {
+  it('opens the public page of the author from the header, with the name encoded', async () => {
     const view = await render(<PublicProfileScreen />);
-    await view.findByTestId('author-page-view');
-    await fireEvent.press(view.getByTestId('author-page-view'));
+    await view.findByText('author_page_biography');
+    await waitFor(() =>
+      expect(
+        mockScreenHeaderOptions.current?.actions?.find(
+          (candidate) => candidate.id === 'author-page-view',
+        )?.visible,
+      ).toBe(true),
+    );
+    mockScreenHeaderOptions.current?.actions
+      ?.find((candidate) => candidate.id === 'author-page-view')
+      ?.onPress();
     expect(openUrl).toHaveBeenCalledWith('https://keres.example.com/showcase/author/ana%20maria');
   });
 

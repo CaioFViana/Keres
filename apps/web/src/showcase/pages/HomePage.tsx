@@ -7,7 +7,7 @@ import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
 import { StoryCard } from '@/showcase/components/StoryCard';
 import { StoryFiltersBar } from '@/showcase/components/StoryFiltersBar';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 import { useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
 import { useStoryList } from '@/showcase/hooks/useStoryList';
 import {

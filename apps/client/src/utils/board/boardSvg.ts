@@ -1,4 +1,4 @@
-import type { BoardContentType } from '@keres/shared';
+import type { BoardContentType, BoardEntitySummary } from '@keres/shared';
 import { getEntityAppearance } from '@keres/shared';
 import { boardEdgeGeometry } from './boardEdges';
 import {
@@ -15,7 +15,6 @@ import {
   type BoardGalleryMediaById,
 } from './boardLayout';
 import { boardPinAppearanceType } from './boardPinAppearance';
-import type { BoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 import {
   escapeSvgXml,
   roundSvg,

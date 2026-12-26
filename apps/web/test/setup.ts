@@ -18,3 +18,28 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
  * for `showcase` explicitly when they need it.
  */
 initI18n('keres_test_language', 'admin');
+
+// jsdom gaps the landing's tests exercise: `matchMedia` (theme detection) and `<dialog>`
+// (the screenshot lightbox uses the native element for Esc and trapped focus; here it is
+// enough to record opening and closing so a test can assert the behaviour).
+if (typeof window.matchMedia !== 'function') {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+}
+
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+}

@@ -16,10 +16,8 @@ import { registrationSettingsService } from '@/services/admin/RegistrationSettin
 import { termsAcceptanceService } from '@/services/auth/TermsAcceptanceService';
 import { userService } from '@/services/accounts/UserService';
 import { ageVerificationService } from '@/services/age-verification/AgeVerificationService';
-import {
-  createRegisteredAccount,
-  requestSendingFor,
-} from '@/services/age-verification/accountRegistration';
+import { requestSendingFor } from '@/services/age-verification/accountRegistration';
+import { registerAccount } from '@/services/auth/RegistrationService';
 import { isAgeVerificationRequired } from '@/services/age-verification/ageVerificationMode';
 import { AppError } from '@/utils/errors';
 import { requestAddress } from '@/plugins/requestAudit';
@@ -42,13 +40,13 @@ const loginAttemptLimiter = createPersistentAttemptLimiter('login', {
 });
 
 /**
- * Registrations one client address may attempt an hour, in both modes. In `required` mode each one is a sending at the
- * verification service and a pending account for the reviewers, so a script must not be able to fill that queue. Every
- * attempt counts, successes included: the helper's atomic step counts calls, and a count of accounts made alone would be
- * a read then a write that a burst gets past.
+ * Registrations one client address may attempt an hour (`REGISTRATION_ATTEMPTS_PER_HOUR`, ten by default), in both
+ * modes. In `required` mode each one is a sending at the verification service and a pending account for the reviewers,
+ * so a script must not be able to fill that queue. Every attempt counts, successes included: the helper's atomic step
+ * counts calls, and a count of accounts made alone would be a read then a write that a burst gets past.
  */
 const registrationLimiter = createPersistentAttemptLimiter('register', {
-  maxAttempts: 10,
+  maxAttempts: env.REGISTRATION_ATTEMPTS_PER_HOUR,
   windowMs: 60 * 60 * 1000,
 });
 
@@ -272,32 +270,19 @@ export const authRoutes = new Elysia()
       const hashedPassword = await hashPassword(password);
       const defaultTierId = await effectiveDefaultTierId();
 
-      // Seed the @tag with the username so every account has a valid one from the
-      // start - the user can freely change it later via PUT /user/tag. On the rare
-      // chance someone already claimed this exact string as their tag (tags and
-      // usernames share no uniqueness guarantee with each other), fall back to a
-      // short unique suffix rather than failing registration outright.
-      const newUser = await createRegisteredAccount(
+      // The account, its recovery codes, its legal acceptances and (in required mode) its
+      // pending sending are one transaction in RegistrationService - all of it or none of it.
+      // The @tag is seeded from the username inside it, with the suffixed fallback on a claim.
+      const outcome = await registerAccount(
         { id: newUserId, username, hashedPassword, defaultTierId },
         sending,
       );
 
-      if (newUser === 'taken') {
+      if (outcome === 'taken') {
         throw new AppError(409, 'User already exists');
       }
 
-      // Shown only now, in plain text - after this only each one's hash exists (see RecoveryCodeService).
-      // It is this user's only chance to save them.
-      const recoveryCodes = await recoveryCodeService.generateCodes(newUser.id);
-
-      // The account is born under the current texts: the gate on the client showed them, and
-      // this row is the server's own proof of who accepted which version when. Recorded here,
-      // not trusted from the request - a client could claim any version.
-      await termsAcceptanceService.recordAcceptance(newUser.id, 'tos', 'registration');
-      await termsAcceptanceService.recordAcceptance(newUser.id, 'privacy', 'registration');
-
-      // Pending exactly when the account is not active - read back, not assumed from the mode.
-      const pending = await userService.isPendingVerification(newUser.id);
+      const { user: newUser, recoveryCodes, pending } = outcome;
       const accessToken = await jwt.sign({
         userId: newUser.id,
         username: newUser.username,

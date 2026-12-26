@@ -47,6 +47,8 @@ import kickTheDog_en from '@/src/content/story-devices/content/kick-the-dog/en';
 import kickTheDog_pt from '@/src/content/story-devices/content/kick-the-dog/pt';
 import killTheMentor_en from '@/src/content/story-devices/content/kill-the-mentor/en';
 import killTheMentor_pt from '@/src/content/story-devices/content/kill-the-mentor/pt';
+import killYourDarlings_en from '@/src/content/story-devices/content/kill-your-darlings/en';
+import killYourDarlings_pt from '@/src/content/story-devices/content/kill-your-darlings/pt';
 import kishotenketsu_en from '@/src/content/story-devices/content/kishotenketsu/en';
 import kishotenketsu_pt from '@/src/content/story-devices/content/kishotenketsu/pt';
 import lampshading_en from '@/src/content/story-devices/content/lampshading/en';
@@ -134,6 +136,7 @@ export type GeneratedStoryDeviceId =
   | 'in-media-res'
   | 'kick-the-dog'
   | 'kill-the-mentor'
+  | 'kill-your-darlings'
   | 'kishotenketsu'
   | 'lampshading'
   | 'macguffin'
@@ -258,6 +261,10 @@ export const storyDeviceRegistry: Record<GeneratedStoryDeviceId, Record<string, 
   'kill-the-mentor': {
     en: killTheMentor_en,
     pt: killTheMentor_pt,
+  },
+  'kill-your-darlings': {
+    en: killYourDarlings_en,
+    pt: killYourDarlings_pt,
   },
   kishotenketsu: {
     en: kishotenketsu_en,

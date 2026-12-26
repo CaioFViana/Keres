@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ThemeColors } from '@keres/shared';
+import type { ThemeColors, BoardEntitySummary } from '@keres/shared';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -7,7 +7,6 @@ import ModalHeader from '@/src/components/layout/ModalHeader/ModalHeader';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
 import { useTheme } from '@/src/theme';
 import { getCommonCardStyles } from '@/src/theme/commonStyles';
-import type { BoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 
 /** Styles shared by the node sheets of the canvases (board pins and map points). */
 export const getCanvasNodeSheetStyles = (colors: ThemeColors) =>

@@ -11,6 +11,7 @@ import { db } from '@/db';
 import { evidenceHolds, messages, stories, storyPublications, users } from '@/db/schema';
 import { trackBackground } from '@/utils/backgroundWork';
 import { AppError } from '@/utils/errors';
+import { logger } from '@/utils/logger';
 import { accessRecordService } from './AccessRecordService';
 import { StoryExportImportService } from '@/services/stories/StoryExportImportService';
 
@@ -74,7 +75,7 @@ export class EvidenceHoldService {
         reportMessageIds: [reportMessageId],
         createdBy: null,
       }).catch((error: unknown) => {
-        console.error(`Failed to hold evidence for report ${reportMessageId}`, error);
+        logger.error(`Failed to hold evidence for report ${reportMessageId}`, error);
       }),
     );
   }
@@ -241,7 +242,7 @@ export class EvidenceHoldService {
     try {
       return await new StoryExportImportService().exportStory(storyId);
     } catch (error) {
-      console.error(`Evidence hold: could not export story ${storyId}`, error);
+      logger.error(`Evidence hold: could not export story ${storyId}`, error);
       return null;
     }
   }

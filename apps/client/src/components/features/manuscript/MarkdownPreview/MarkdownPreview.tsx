@@ -59,7 +59,7 @@ function InlineText({
 }
 
 /**
- * Read-mode renderer over the shared document model — the same model the
+ * Read-mode renderer over the shared document model -- the same model the
  * editor writes, so combined marks (`***both***`) render exactly as typed and
  * write mode and read mode can never diverge. The export pipeline owns its
  * own reader AST in `@keres/shared`.
@@ -169,7 +169,7 @@ export function MarkdownPreview({
         },
         // Blank lines read as full beats with no text node to pollute copies:
         // exactly one line-height, no margins, so each stored blank line
-        // costs one line — the same beat as the editor's empty line.
+        // costs one line -- the same beat as the editor's empty line.
         blankBlock: {
           height: manuscriptTextMetrics.lineHeight,
         },
@@ -230,7 +230,7 @@ export function MarkdownPreview({
         return (
           <View key={`block-${index}`} style={styles.listRow}>
             <Text selectable={false} style={styles.listMarker}>
-              {block.kind === 'bullet' ? '•' : `${orderedNumber}.`}
+              {block.kind === 'bullet' ? '\u2022' : `${orderedNumber}.`}
             </Text>
             <View style={styles.listBody}>{inline}</View>
           </View>

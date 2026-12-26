@@ -24,6 +24,10 @@ import { logger } from '@/src/utils/logging/logger';
  */
 export class GalleryClientSyncHandler implements ClientSyncEntityHandler {
   entityName: string = 'Gallery';
+  // Device-local transfer state: no remote payload may ever set it (a junk key from a
+  // compromised/newer server would otherwise reach the raw `.set()` spread and, e.g., point
+  // `localPath` at an arbitrary path or flip a pending download to `downloaded`).
+  readonly protectedFields = ['localPath', 'uploadState', 'downloadState', 'thumbnailPath'];
   private dbInstance: AppDrizzleClient | AppDrizzleTransaction | null = null;
 
   setDb(dbInstance: AppDrizzleClient | AppDrizzleTransaction): void {

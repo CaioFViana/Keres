@@ -85,10 +85,6 @@ jest.mock('@/src/components/common/navigation/NavigationBackButton/NavigationBac
 jest.mock('@/src/navigation/stacks/HelpStack', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/src/content/help/contextualHelp', () => ({ __esModule: true, screenHelpPage: {} }));
 
-jest.mock('@/src/screens/showcase/ShowcaseHomeScreen', () => ({
-  __esModule: true,
-  default: () => null,
-}));
 jest.mock('@/src/screens/showcase/ShowcaseBrowseScreen', () => ({
   __esModule: true,
   default: () => null,
@@ -102,6 +98,29 @@ jest.mock('@/src/screens/showcase/ShowcaseAuthorScreen', () => ({
   default: () => null,
 }));
 jest.mock('@/src/screens/showcase/ShowcaseStoryScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/showcase/ShowcaseDocumentReaderScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/hooks/news/useUnseenNewsProbe', () => ({
+  useUnseenNewsProbe: () => {},
+}));
+jest.mock('@/src/screens/showcase/ShowcaseNewsBrowseScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/showcase/ShowcasePostScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/enter-stack/account/MyNewsPostsScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/enter-stack/account/NewsPostEditorScreen', () => ({
   __esModule: true,
   default: () => null,
 }));
@@ -186,6 +205,10 @@ jest.mock('@/src/screens/enter-stack/servers/ServerRegistrationScreen', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('@/src/screens/enter-stack/servers/ServerReLoginScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('@/src/screens/enter-stack/servers/ServerVerificationScreen', () => ({
   __esModule: true,
   default: () => null,
@@ -222,7 +245,7 @@ beforeEach(() => {
 
 async function renderDrawer() {
   await render(<StorySelectionStack />);
-  expect(mockDrawerScreens).toHaveLength(9);
+  expect(mockDrawerScreens).toHaveLength(10);
 }
 
 it('keeps the wide story-selection menu permanently open with its main routes', async () => {
@@ -236,6 +259,7 @@ it('keeps the wide story-selection menu permanently open with its main routes', 
     'StorySelectionMain',
     'ServerManagementDrawer',
     'ShowcaseDrawer',
+    'TimelineDrawer',
     'FriendshipDrawer',
     'ImportStory',
     'PacksDrawer',
@@ -248,7 +272,7 @@ it('keeps the wide story-selection menu permanently open with its main routes', 
 it.each([
   ['StorySelectionMain', 'StorySelectionScreen'],
   ['ServerManagementDrawer', 'ServerManagement'],
-  ['ShowcaseDrawer', 'ShowcaseHome'],
+  ['ShowcaseDrawer', 'ShowcaseBrowse'],
   ['FriendshipDrawer', 'FriendshipList'],
   ['PacksDrawer', 'PackList'],
   ['Settings', 'SettingsHome'],
@@ -341,20 +365,21 @@ describe('a serverless build', () => {
   });
 });
 
-/** The showcase entry is a nested stack: a story opens from the home, where the link is pasted, and goes back to it. */
+/** The showcase entry is a nested stack: the aggregated lists are its root, and a story opens over them. */
 describe('the showcase stack', () => {
-  it('has the home, the lists, the author and the story', async () => {
+  it('has the lists, the author, the story and its document reader', async () => {
     await render(<StorySelectionStack />);
     const ShowcaseStack = drawerScreen('ShowcaseDrawer')?.component;
     mockStackScreens.length = 0;
     await render(<ShowcaseStack />);
 
     expect(mockStackScreens).toEqual([
-      'ShowcaseHome',
       'ShowcaseBrowse',
       'ShowcaseAuthor',
       'ShowcasePack',
       'ShowcaseStory',
+      'ShowcaseDocumentReader',
+      'ShowcasePostDetail',
     ]);
   });
 });

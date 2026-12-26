@@ -135,8 +135,16 @@ export function authorsOf(catalog: CatalogEntry[], query: ShowcaseAuthorQuery): 
     author.storyCount += 1;
     if (card.updatedAt > author.updatedAt) author.updatedAt = card.updatedAt;
   }
+  return pageAuthors([...byAccount.values()], query);
+}
+
+/**
+ * The filter, order and page of the author directory, split out so the caller can merge the
+ * story-bearing accounts with the post-only ones before cutting the page.
+ */
+export function pageAuthors(cards: ShowcaseAuthorCard[], query: ShowcaseAuthorQuery): AuthorPage {
   const terms = termsOf(query.q);
-  const found = [...byAccount.values()]
+  const found = cards
     .filter(({ owner }) => {
       const name = foldText(`${owner.username} ${owner.tag}`);
       return terms.every((term) => name.includes(term));

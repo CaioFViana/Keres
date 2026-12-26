@@ -9,13 +9,17 @@ import {
   unlockStory,
 } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
+import { FavoriteCount, FavoriteStar } from '@/showcase/components/FavoriteStar';
 import { LoginDialog } from '@/showcase/components/LoginDialog';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { PasswordGate } from '@/showcase/components/PasswordGate';
 import { StoryCover } from '@/showcase/components/StoryCover';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
-import { authorPath, formatBytes, formatDate, genreList } from '@/showcase/format';
+import { ThreadFork, ThreadPage } from '@/thread/ThreadPage';
+import { genreList } from '@keres/shared/utils/genreList';
+import { authorPath, formatBytes, formatDate } from '@/showcase/format';
+import { useTimelineFavorites } from '@/showcase/hooks/useTimelineFavorites';
 import { paletteDisplayName, paletteVars } from '@/showcase/theme/paletteVars';
 import { useShowcaseTheme } from '@/showcase/theme/ShowcaseThemeProvider';
 
@@ -24,6 +28,7 @@ export function StoryPage() {
   const { resolved } = useShowcaseTheme();
   const { t } = useTranslation('showcase');
   const { status: authStatus, seesNsfw, viewer } = useShowcaseAuth();
+  const favorites = useTimelineFavorites();
 
   const [detail, setDetail] = useState<ShowcaseStoryDetail | null>(null);
   const [locked, setLocked] = useState(false);
@@ -31,6 +36,7 @@ export function StoryPage() {
   const [downloading, setDownloading] = useState<string | null>(null);
   const [downloadingManuscript, setDownloadingManuscript] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  useDocumentTitle(detail?.snapshot.title ?? null);
 
   const load = useCallback(async () => {
     try {
@@ -170,6 +176,44 @@ export function StoryPage() {
             {snapshot.description && <p className="story-description">{snapshot.description}</p>}
           </div>
           <StoryCover storyId={detail.storyId} hasCover={detail.hasCover} className="story-cover" />
+          {favorites.available &&
+            viewer?.username.toLowerCase() !== owner.username.toLowerCase() && (
+              <FavoriteStar
+                large
+                favorited={favorites.isStoryFavorite(detail.storyId)}
+                label={t(
+                  favorites.isStoryFavorite(detail.storyId)
+                    ? 'post.unfavoriteStory'
+                    : 'post.favoriteStory',
+                  { title: snapshot.title },
+                )}
+                onToggle={async () => {
+                  const was = favorites.isStoryFavorite(detail.storyId);
+                  // The total moves only when the server took the star: a write it never
+                  // answered (expired session included) counted nothing, rollback or not.
+                  if (
+                    await favorites.toggleStory({
+                      storyId: detail.storyId,
+                      title: snapshot.title,
+                    })
+                  ) {
+                    setDetail((current) =>
+                      current && current.favoritesCount !== undefined
+                        ? {
+                            ...current,
+                            favoritesCount: Math.max(0, current.favoritesCount + (was ? -1 : 1)),
+                          }
+                        : current,
+                    );
+                  }
+                }}
+              />
+            )}
+          <FavoriteCount
+            large
+            count={detail.favoritesCount}
+            label={t('post.favoritesCount', { count: detail.favoritesCount ?? 0 })}
+          />
         </header>
       </section>
 

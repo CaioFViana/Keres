@@ -54,9 +54,9 @@ export function useStoryRole(storyId: string | undefined | null): {
   useEntityInitialLoad(fetchRole);
 
   useEffect(() => {
-    entityEventEmitter.on('story_role_changed', fetchRole);
+    entityEventEmitter.on('scope_role_changed', fetchRole);
     return () => {
-      entityEventEmitter.off('story_role_changed', fetchRole);
+      entityEventEmitter.off('scope_role_changed', fetchRole);
     };
   }, [fetchRole]);
 

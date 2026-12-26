@@ -22,7 +22,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
 import { useFormScrollBottomPadding } from '@/src/hooks/forms/useFormScrollBottomPadding';
-import type { ServerManagementStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { isOfflineError } from '@/src/services/api/apiClient';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { userApiService } from '@/src/services/api/UserApiService';
@@ -214,6 +214,18 @@ const MyProfileScreen = () => {
         {bio.length}/{BIO_MAX_LENGTH}
       </Text>
 
+      {/* The public author page is another text of the same account, written on the server's own screen. */}
+      <Button
+        variant="secondary"
+        icon="newspaper-outline"
+        onPress={() => navigation.navigate('PublicProfile', { serverId })}
+        style={styles.authorPageButton}
+        testID="my-profile-author-page"
+      >
+        {t('server_action_author_page')}
+      </Button>
+      <Text style={styles.switchHint}>{t('server_action_author_page_hint')}</Text>
+
       <Button onPress={handleSave} style={styles.saveButton} disabled={saving}>
         {saving ? t('saving') : t('save')}
       </Button>
@@ -238,6 +250,7 @@ const createStyles = (colors: ThemeColors, [scrollBottomPadding]: [number]) =>
       marginBottom: 10,
     },
     saveButton: { marginTop: 20 },
+    authorPageButton: { marginTop: 8 },
   });
 
 export default MyProfileScreen;

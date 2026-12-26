@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Dimensions, Platform } from 'react-native';
+import { Dimensions } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
@@ -16,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * measured, not inferred from a flag whose real effect we can't fully control from JS.
  */
 function androidNavigationBarHeight(): number {
-  if (Platform.OS !== 'android') {
+  if (getPlatformOS() !== 'android') {
     return 0;
   }
   const diff = Dimensions.get('screen').height - Dimensions.get('window').height;
@@ -43,7 +44,7 @@ export function useFormScrollBottomPadding(margin = 24): number {
   const [measuredAndroidNavBar, setMeasuredAndroidNavBar] = useState(androidNavigationBarHeight);
 
   useEffect(() => {
-    if (Platform.OS !== 'android') {
+    if (getPlatformOS() !== 'android') {
       return;
     }
     const subscription = Dimensions.addEventListener('change', () => {
@@ -53,7 +54,7 @@ export function useFormScrollBottomPadding(margin = 24): number {
   }, []);
 
   const bottomAllowance =
-    Platform.OS === 'android' ? Math.max(insets.bottom, measuredAndroidNavBar) : insets.bottom;
+    getPlatformOS() === 'android' ? Math.max(insets.bottom, measuredAndroidNavBar) : insets.bottom;
 
   return bottomAllowance + margin;
 }

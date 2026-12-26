@@ -134,7 +134,7 @@ describe('SelectModal, a flat list', () => {
   it('has a default for the empty list', async () => {
     const screen = await render(<SelectModal {...flat({ source: { options: [] } })} />);
 
-    expect(screen.getByText('no_tags_available')).toBeTruthy();
+    expect(screen.getByText('no_options_available')).toBeTruthy();
   });
 
   it('marks the options that are selected', async () => {

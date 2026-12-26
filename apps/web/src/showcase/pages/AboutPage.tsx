@@ -1,13 +1,18 @@
 import { Trans, useTranslation } from 'react-i18next';
+import { isOfficialShowcaseHost } from '@/showcase/components/Layout';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
-import { useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
+import { ThreadPage } from '@/thread/ThreadPage';
+import { useDocumentTitle, useShowcaseConfig } from '@/showcase/config/ShowcaseConfigProvider';
 
 /** What this site is and how to use what it offers: two parts on the thread, the second where it is cut. */
 export function AboutPage() {
   const { t } = useTranslation('showcase');
+  useDocumentTitle(t('about.title'));
   const config = useShowcaseConfig();
   const version = config?.serverVersion ?? null;
+  // Same treatment as the footer: on Keres's own host the no-affiliation sentence would be false.
+  const officialHost =
+    typeof window !== 'undefined' && isOfficialShowcaseHost(window.location.hostname);
 
   return (
     <ThreadPage className="about-page">
@@ -38,6 +43,7 @@ export function AboutPage() {
       <section className="prose thread-col">
         <h2 data-thread-end>{t('about.responsibilityTitle')}</h2>
         <p>{t('about.responsibilityBody')}</p>
+        {!officialHost && <p>{t('about.responsibilityNoAffiliation')}</p>}
         {version && <p className="muted">{t('about.serverVersion', { version })}</p>}
       </section>
     </ThreadPage>

@@ -88,7 +88,7 @@ export function createClientEntitySolverContext(
         .get()) as EntitySolverRow | undefined;
     },
     translate(key, values) {
-      return t(key, values);
+      return t(key, values ?? {});
     },
     async noun(type, plural = false) {
       if (VOCABULARY_TYPES.has(type)) {

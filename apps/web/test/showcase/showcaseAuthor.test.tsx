@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ShowcaseAuthorPage, ShowcaseStoryCard } from '@keres/shared';
+import type { NewsPostSummary, ShowcaseAuthorPage, ShowcaseStoryCard } from '@keres/shared';
 import { ShowcaseApp } from '@/showcase/App';
 import { changeInput, click, flush, render } from '@test/helpers/react';
 
@@ -13,6 +13,18 @@ const mocks = vi.hoisted(() => ({
   fetchPacks: vi.fn(),
   fetchAuthor: vi.fn(),
   fetchAuthors: vi.fn(),
+  fetchAuthorPosts: vi.fn(),
+  fetchTimelineFavorites: vi.fn(),
+  setTimelineFavoriteAuthor: vi.fn(),
+  setTimelineFavoriteStory: vi.fn(),
+  setTimelineFavoritePost: vi.fn(),
+  viewer: null as null | {
+    userId: string;
+    username: string;
+    tag: string;
+    isAdultVerified: boolean;
+    showNsfw: boolean;
+  },
 }));
 
 vi.mock('@/showcase/api/showcaseApi', () => ({
@@ -23,6 +35,19 @@ vi.mock('@/showcase/api/showcaseApi', () => ({
   fetchPacks: mocks.fetchPacks,
   fetchAuthor: mocks.fetchAuthor,
   fetchAuthors: mocks.fetchAuthors,
+  fetchAuthorPosts: mocks.fetchAuthorPosts,
+  fetchTimelineFavorites: mocks.fetchTimelineFavorites,
+  setTimelineFavoriteAuthor: mocks.setTimelineFavoriteAuthor,
+  setTimelineFavoriteStory: mocks.setTimelineFavoriteStory,
+  setTimelineFavoritePost: mocks.setTimelineFavoritePost,
+}));
+
+vi.mock('@/showcase/api/showcaseAuth', () => ({
+  readSessionToken: () => (mocks.viewer ? 'token-1' : null),
+  refreshSessionToken: async () => null,
+  fetchViewer: async () => mocks.viewer,
+  login: vi.fn(),
+  logout: vi.fn(),
 }));
 
 const owner = { username: 'ana', tag: 'ana_s', avatarColor: '#6200ee', avatarIcon: 'book-outline' };
@@ -78,8 +103,34 @@ async function renderAt(path: string) {
   return view;
 }
 
+const authorPost: NewsPostSummary = {
+  id: 'post-7',
+  kind: 'user',
+  title: 'New chapter is out',
+  excerpt: 'Chapter twelve, finally.',
+  isNsfw: false,
+  publishedAt: '2026-10-05T10:00:00.000Z',
+  updatedAt: '2026-10-05T10:00:00.000Z',
+  isEdited: false,
+  author: { ...owner, isAdmin: false },
+  cover: null,
+  attachmentCount: 0,
+  referencedStory: { storyId: 'story-1', title: 'O Vale Silencioso', linkable: true },
+  reactions: {
+    counts: { like: 0, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+    total: 0,
+    mine: null,
+  },
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.viewer = null;
+  mocks.fetchAuthorPosts.mockResolvedValue({ items: [], total: 0 });
+  mocks.fetchTimelineFavorites.mockResolvedValue({ authors: [], stories: [], posts: [] });
+  mocks.setTimelineFavoriteAuthor.mockResolvedValue({ favorited: true });
+  mocks.setTimelineFavoriteStory.mockResolvedValue({ favorited: true });
+  mocks.setTimelineFavoritePost.mockResolvedValue({ favorited: true });
   mocks.fetchStories.mockResolvedValue({ stories: [card], etag: 'W/"1"', total: 1 });
   mocks.fetchConfig.mockResolvedValue({ showcaseEnabled: true, serverVersion: '1.8.0' });
   mocks.fetchStory.mockResolvedValue({ storyId: 'story-1', protected: true });
@@ -100,6 +151,36 @@ describe('the author page', () => {
     expect(container.textContent).toContain('#ana_s · 1 story');
     expect(container.querySelector('.author-biography')?.textContent).toBe(page.biography);
     expect(container.textContent).toContain('O Vale Silencioso');
+    await unmount();
+  });
+
+  it('draws a monogram chip and the platform name for a recognised platform link', async () => {
+    mocks.fetchAuthor.mockResolvedValue({
+      ...page,
+      links: [
+        { label: 'My archive', url: 'https://archiveofourown.org/users/ana', platform: 'ao3' },
+        { label: 'My site', url: 'https://www.example.com/ana' },
+      ],
+    });
+    const { container, unmount } = await renderAt('/author/ana');
+
+    const tiles = container.querySelectorAll('.author-links a');
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0].querySelector('.author-link-chip')?.textContent).toBe('AO3');
+    expect(tiles[0].querySelector('.author-link-host')?.textContent).toBe('Archive of Our Own');
+    // A link on no known platform keeps the host, and gets no chip.
+    expect(tiles[1].querySelector('.author-link-chip')).toBeNull();
+    expect(tiles[1].querySelector('.author-link-host')?.textContent).toBe('example.com');
+    await unmount();
+  });
+
+  it('says so when the author has no stories and nothing posted yet', async () => {
+    mocks.fetchAuthor.mockResolvedValue({ ...page, stories: [] });
+    // fetchAuthorPosts defaults to an empty page in beforeEach.
+    const { container, unmount } = await renderAt('/author/ana');
+
+    expect(container.textContent).toContain('No stories here yet.');
+    expect(container.textContent).toContain('Nothing posted here yet.');
     await unmount();
   });
 
@@ -253,6 +334,126 @@ describe('the rest of the author pages', () => {
     const none = await renderAt('/authors?q=zzz');
     expect(none.container.textContent).toContain('No author matches this search.');
     await none.unmount();
+  });
+
+  it('stars the author in its header and each post on its card for a signed-in viewer', async () => {
+    mocks.viewer = {
+      userId: 'user-2',
+      username: 'bia',
+      tag: '0007',
+      isAdultVerified: true,
+      showNsfw: true,
+    };
+    mocks.fetchAuthorPosts.mockResolvedValue({ items: [authorPost], total: 1 });
+    const { container, unmount } = await renderAt('/author/ana');
+
+    // Each thing is favourited from its own page: the author star lives in the header, each
+    // post card carries its own post's star, and the marked story is favourited from its page.
+    const stars = Array.from(container.querySelectorAll('button.favorite-star'));
+    expect(stars).toHaveLength(2);
+    const authorStar = stars.find((star) => star.getAttribute('aria-label')?.includes('@ana'));
+    const postStar = stars.find((star) =>
+      star.getAttribute('aria-label')?.startsWith('Favorite post'),
+    );
+    expect(authorStar).toBeDefined();
+    expect(postStar).toBeDefined();
+    expect(mocks.setTimelineFavoriteStory).not.toHaveBeenCalled();
+
+    await click(postStar!);
+    await flush();
+    expect(mocks.setTimelineFavoritePost).toHaveBeenCalledWith('post-7', true);
+
+    await click(authorStar!);
+    await flush();
+    expect(mocks.setTimelineFavoriteAuthor).toHaveBeenCalledWith('ana', true);
+    await unmount();
+  });
+
+  it('shows the author and post stars when a signed-in viewer’s post marks no story', async () => {
+    mocks.viewer = {
+      userId: 'user-2',
+      username: 'bia',
+      tag: '0007',
+      isAdultVerified: true,
+      showNsfw: true,
+    };
+    mocks.fetchAuthorPosts.mockResolvedValue({
+      items: [{ ...authorPost, referencedStory: null }],
+      total: 1,
+    });
+    const { container, unmount } = await renderAt('/author/ana');
+
+    const stars = Array.from(container.querySelectorAll('button.favorite-star'));
+    expect(stars).toHaveLength(2);
+    const authorStar = stars.find((star) => star.getAttribute('aria-label')?.includes('@ana'));
+    const postStar = stars.find((star) =>
+      star.getAttribute('aria-label')?.startsWith('Favorite post'),
+    );
+    expect(authorStar).toBeDefined();
+    expect(postStar).toBeDefined();
+    await click(postStar!);
+    await flush();
+    expect(mocks.setTimelineFavoritePost).toHaveBeenCalledWith('post-7', true);
+    await unmount();
+  });
+
+  it('offers no author star on the author’s own page, though her posts keep theirs', async () => {
+    mocks.viewer = {
+      userId: 'user-1',
+      username: 'ana',
+      tag: '0042',
+      isAdultVerified: true,
+      showNsfw: true,
+    };
+    mocks.fetchAuthorPosts.mockResolvedValue({ items: [authorPost], total: 1 });
+    const { container, unmount } = await renderAt('/author/ana');
+
+    const stars = Array.from(container.querySelectorAll('button.favorite-star'));
+    expect(stars).toHaveLength(1);
+    expect(stars[0]!.getAttribute('aria-label')).toContain('Favorite post');
+    await unmount();
+  });
+
+  it('offers no stars to an anonymous visitor, and loads more of the author’s posts', async () => {
+    mocks.fetchAuthorPosts.mockResolvedValue({ items: [authorPost], total: 5 });
+    const { container, unmount } = await renderAt('/author/ana');
+
+    expect(container.querySelectorAll('.favorite-star')).toHaveLength(0);
+    expect(container.textContent).toContain('New chapter is out');
+
+    const showMore = Array.from(container.querySelectorAll('button')).find((button) =>
+      /show\s?more/i.test(button.textContent ?? ''),
+    );
+    expect(showMore).toBeDefined();
+    await click(showMore!);
+    await flush();
+    expect(mocks.fetchAuthorPosts).toHaveBeenLastCalledWith('ana', 20, 20);
+    await unmount();
+  });
+
+  it('says when the author’s posts cannot be read', async () => {
+    mocks.fetchAuthorPosts.mockRejectedValue(new Error('Posts down.'));
+    const { container, unmount } = await renderAt('/author/ana');
+
+    expect(container.querySelector('.error-text')?.textContent).toContain('Posts down.');
+    await unmount();
+  });
+
+  it('ignores an author failure that arrives after leaving the page', async () => {
+    let rejectAuthor!: (error: Error) => void;
+    mocks.fetchAuthor.mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectAuthor = reject;
+        }),
+    );
+    const view = await renderAt('/author/ana');
+    await view.unmount();
+
+    await act(async () => {
+      rejectAuthor(new Error('down'));
+    });
+    expect(mocks.fetchAuthor).toHaveBeenCalled();
   });
 });
 

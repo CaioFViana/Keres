@@ -1,6 +1,7 @@
 import { deflate } from 'pako';
 import type { CompiledManuscript, ManuscriptRenderOptions } from './manuscriptCompiler';
 import {
+  memoizeMeasure,
   pdfGeometry,
   renderOptionsOf,
   widthOfTextAtSize,
@@ -210,10 +211,11 @@ export function buildManuscriptPdf(
   options: ManuscriptRenderOptions = {},
 ): Uint8Array {
   const geometry = pdfGeometry(renderOptionsOf(options, manuscript));
+  const measure = memoizeMeasure(widthOfTextAtSize);
   let anchors = new Map<string, PdfAnchor>();
   let laid: LaidPass | null = null;
   for (let pass = 0; pass < 3; pass += 1) {
-    laid = layoutPass(manuscript, labels, anchors, options, geometry);
+    laid = layoutPass(manuscript, labels, anchors, options, geometry, measure);
     if (sameAnchorPages(anchors, laid.anchors)) {
       anchors = laid.anchors;
       break;
@@ -313,7 +315,7 @@ export async function buildManuscriptPdfAsync(
   matrices: PdfFontMatrices,
 ): Promise<Uint8Array> {
   const pack = await loadPdfFontPack(matrices);
-  const measure: PdfMeasure = (text, font, size) => pack.measure(text, font, size);
+  const measure: PdfMeasure = memoizeMeasure((text, font, size) => pack.measure(text, font, size));
   const geometry = pdfGeometry(renderOptionsOf(options, manuscript));
   let anchors = new Map<string, PdfAnchor>();
   for (let pass = 0; pass < 3; pass += 1) {
@@ -465,7 +467,7 @@ export function estimateManuscriptPages(
 ): ManuscriptPageEstimate {
   const geometry = pdfGeometry(renderOptionsOf(options, manuscript));
   const { pageCount } = paginateStream(
-    iterateRuns(manuscript, labels, new Map(), options),
+    iterateRuns(manuscript, labels, new Map(), options, memoizeMeasure(widthOfTextAtSize)),
     geometry,
     () => undefined,
   );

@@ -9,6 +9,9 @@ WORKDIR /app
 COPY package.json bun.lock ./
 COPY packages/shared/package.json packages/shared/package.json
 COPY apps/verification/package.json apps/verification/package.json
+# shared's workspace closure: @keres/shared depends on @keres/charon, and bun install refuses a
+# pruned checkout missing a workspace one of the copied ones depends on.
+COPY packages/charon/package.json packages/charon/package.json
 COPY patches patches
 # Not --frozen-lockfile: bun.lock spans the whole workspace, so a strict check on this partial workspace always fails
 # (same reason as apps/payments/Dockerfile).
@@ -19,6 +22,7 @@ WORKDIR /app
 COPY package.json bun.lock ./
 COPY --from=deps /app/node_modules ./node_modules
 COPY packages/shared packages/shared
+COPY packages/charon packages/charon
 COPY apps/verification/package.json apps/verification/tsconfig.json ./apps/verification/
 COPY apps/verification/src ./apps/verification/src
 # The directories the service writes: the data (encrypted images, metadata), the keys and the backups of the data. They are created here,

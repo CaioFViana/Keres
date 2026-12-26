@@ -24,8 +24,9 @@ const relativeOf = (path: string) => relative(SOURCE_ROOT, path).replace(/\\/g, 
  * `toEqual` refuses both a new file and a name that stays listed after the exception ends.
  */
 const COLLAPSIBLE_CARDS_WITHOUT_ENTITY_ROWS = [
-  // Not a list of entities: metadata, the stat editor, analysis findings.
+  // Not a list of entities: metadata, the stat editor, analysis findings, the plan's ceilings.
   'components/common/display/EntityMetadata/EntityMetadata.tsx',
+  'components/features/servers/PlanLimitsCard.tsx',
   'components/features/stats/CharacterStatValuesEditor/CharacterStatValuesEditor.tsx',
   'screens/main-story-stack/StoryAnalysisScreen.tsx',
 ];

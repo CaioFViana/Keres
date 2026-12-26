@@ -1,0 +1,2 @@
+ALTER TABLE `timeline_favorites` ADD `post_id` text REFERENCES news_posts(id);--> statement-breakpoint
+CREATE UNIQUE INDEX `timeline_favorites_user_post_idx` ON `timeline_favorites` (`user_id`,`post_id`) WHERE "timeline_favorites"."post_id" is not null;

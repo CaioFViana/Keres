@@ -195,6 +195,7 @@ const ItemJourneyFormScreen = () => {
           placeholder={itemCopy.select}
           multiple={false}
           allowDeselect={true}
+          noOptionsText={t('no_items_found')}
         />
       </FormField>
 
@@ -206,6 +207,7 @@ const ItemJourneyFormScreen = () => {
           placeholder={sceneCopy.select}
           multiple={false}
           allowDeselect={true}
+          noOptionsText={t('no_scenes_available')}
         />
       </FormField>
 
@@ -227,6 +229,7 @@ const ItemJourneyFormScreen = () => {
           })}
           multiple={false}
           allowDeselect={true}
+          noOptionsText={t('no_characters_found')}
         />
       </FormField>
 
@@ -266,6 +269,7 @@ const ItemJourneyFormScreen = () => {
             onSelectionChange={setSelectedTagIds}
             placeholder={t('select_tags_for_item_journey')}
             label={t('item_journey_tags')}
+            noOptionsText={t('no_tags_available')}
           />
         </View>
       )}

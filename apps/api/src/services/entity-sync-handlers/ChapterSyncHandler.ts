@@ -1,11 +1,11 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
+import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import type { CreateChapterDataType } from '@keres/shared/';
 import { CreateChapterDataSchema, PartialChapterSchema } from '@keres/shared/';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { chapters, storyArcs } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class ChapterSyncHandler extends BaseSyncEntityHandler<
   typeof CreateChapterDataSchema,
@@ -31,7 +31,7 @@ export class ChapterSyncHandler extends BaseSyncEntityHandler<
 
     const currentChapter = await this.findById(update.id!, database);
     if (currentChapter) {
-      throw new Error(`Conflict: Chapter with ID ${update.id} already exists.`);
+      throw duplicateOf(currentChapter, `Conflict: Chapter with ID ${update.id} already exists.`);
     }
 
     await database.insert(chapters).values({

@@ -3,8 +3,7 @@ import { OperationLogEntityType } from '@keres/shared/metadata/OperationLogEntit
 import i18n from '@/i18n';
 import { entityTypeLabel } from '@/i18n/entityTypeLabel';
 
-const t = (language: string) => (key: string, options?: Record<string, unknown>) =>
-  i18n.getFixedT(language, 'admin')(key, options) as string;
+const t = (language: string) => i18n.getFixedT(language, 'admin');
 
 describe('entityTypeLabel', () => {
   it('names a kind of story data in the language asked, not as the code does', () => {

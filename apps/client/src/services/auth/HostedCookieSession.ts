@@ -12,6 +12,34 @@ interface HostedMeResponse {
   tag: string;
 }
 
+export type HostedSessionProbe =
+  | { status: 'valid'; me: HostedMeResponse }
+  | { status: 'invalid' }
+  | { status: 'unknown' };
+
+/**
+ * Asks the origin server whether the cookie session still lives: `invalid` when it refuses the
+ * session (401/403 - signing in again is the fix), `unknown` when nothing can be concluded
+ * (unreachable, 5xx) - an offline-first app must not claim a re-login is needed on a guess.
+ */
+export async function probeHostedSession(origin: string): Promise<HostedSessionProbe> {
+  try {
+    const response = await axios.get<HostedMeResponse>(apiUrl(origin, '/auth/me'), {
+      timeout: 5000,
+      validateStatus: () => true,
+    });
+    if (response.status === 200 && response.data?.userId && response.data?.username) {
+      return { status: 'valid', me: response.data };
+    }
+    if (response.status === 401 || response.status === 403) {
+      return { status: 'invalid' };
+    }
+    return { status: 'unknown' };
+  } catch {
+    return { status: 'unknown' };
+  }
+}
+
 /**
  * Recovers the web session after an F5: the JWTs are in the HttpOnly cookie, not in the vault. It
  * creates or updates the local server pointing at this page's origin. Mobile and Electron never call
@@ -25,19 +53,11 @@ export async function restoreHostedCookieSession(
   }
 
   const origin = hostedApiOrigin();
-  let me: HostedMeResponse;
-  try {
-    const response = await axios.get<HostedMeResponse>(apiUrl(origin, '/auth/me'), {
-      timeout: 5000,
-      validateStatus: () => true,
-    });
-    if (response.status !== 200 || !response.data?.userId || !response.data?.username) {
-      return null;
-    }
-    me = response.data;
-  } catch {
+  const probe = await probeHostedSession(origin);
+  if (probe.status !== 'valid') {
     return null;
   }
+  const me = probe.me;
 
   const serverService = createServerService(db);
   const existing = await serverService.getServerByUrl(origin);

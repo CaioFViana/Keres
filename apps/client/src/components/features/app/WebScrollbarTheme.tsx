@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useTheme } from '@/src/theme';
 
 /** Applies the active Keres theme to browser scrollbars without affecting native platforms. */
@@ -7,7 +7,7 @@ const WebScrollbarTheme = () => {
   const { colors } = useTheme();
 
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (!isWebPlatform()) return;
 
     const styleId = 'keres-web-scrollbar-theme';
     let styleElement = document.getElementById(styleId) as HTMLStyleElement | null;
@@ -53,8 +53,10 @@ const WebScrollbarTheme = () => {
       }
 
       /* Chromium/Electron applies its own orange focus ring to keyboard-focused controls.
-         Keep that visible accessibility cue, but make it follow the active Keres theme. */
-      *:focus-visible {
+         Keep that visible accessibility cue, but make it follow the active Keres theme.
+         Text fields are excluded: the app TextInput already draws their focused border, and the
+         ring around them read as a second, offset border. */
+      *:not(input):not(textarea):focus-visible {
         outline: 2px solid ${colors.secondary} !important;
         outline-offset: 2px;
       }

@@ -61,6 +61,7 @@ export const VersionSchema = t.Object({
     }),
   ),
   reader: t.Nullable(t.Object({ byteSize: t.Number() })),
+  document: t.Optional(t.Nullable(t.Object({ byteSize: t.Number() }))),
 });
 
 /** A version's manuscript delivery metadata, or null when the version carries no manuscript. */

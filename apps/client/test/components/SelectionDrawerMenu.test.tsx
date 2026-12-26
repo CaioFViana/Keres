@@ -18,6 +18,14 @@ jest.mock('@/src/state/ui/unseenMessagesStore', () => ({
   useHasUnseenAdminMessages: () => mockUnseenAdmin,
   useHasUnseenMessages: () => mockUnseenMessages,
 }));
+let mockUnseenNews = false;
+jest.mock('@/src/state/ui/unseenNewsStore', () => ({
+  __esModule: true,
+  useHasUnseenNews: () => mockUnseenNews,
+}));
+jest.mock('@/src/hooks/news/useUnseenNewsProbe', () => ({
+  useUnseenNewsProbe: () => {},
+}));
 jest.mock('@/src/utils/platform/clientFlavor', () => ({
   __esModule: true,
   isServerless: () => mockServerless,
@@ -42,6 +50,7 @@ const renderMenu = () =>
 beforeEach(() => {
   mockUnseenAdmin = false;
   mockUnseenMessages = false;
+  mockUnseenNews = false;
   mockServerless = false;
   mockGroupedProps = {};
 });
@@ -55,6 +64,7 @@ describe('SelectionDrawerMenu', () => {
     expect(mockGroupedProps.badges).toEqual({
       ServerManagementDrawer: { kind: 'dot' },
       FriendshipDrawer: undefined,
+      TimelineDrawer: undefined,
     });
   });
 
@@ -65,6 +75,18 @@ describe('SelectionDrawerMenu', () => {
     expect(mockGroupedProps.badges).toEqual({
       ServerManagementDrawer: undefined,
       FriendshipDrawer: { kind: 'dot' },
+      TimelineDrawer: undefined,
+    });
+  });
+
+  it('marks News when an official post arrived unseen', async () => {
+    mockUnseenNews = true;
+    await renderMenu();
+
+    expect(mockGroupedProps.badges).toEqual({
+      ServerManagementDrawer: undefined,
+      FriendshipDrawer: undefined,
+      TimelineDrawer: { kind: 'dot' },
     });
   });
 

@@ -30,13 +30,14 @@ apps/client/dist*
 apps/desktop/dist-electron
 apps/desktop/release
 
-# Build da landing pública (apps/site), publicada no GitHub Pages pelo workflow pages.yml.
-apps/site/dist
-# Segundo build da landing (apps/site), servido pela API na raiz (`bun run site:build:landing`).
-apps/site/dist-landing
+# Build da landing (apps/web, modo landing), servida pela API na raiz.
+apps/web/dist-landing
 
 # Relatórios de cobertura, gerados por `bun run test:coverage` em cada workspace.
 coverage/
+coverage-unit/
+coverage-postgres/
+coverage-sqlite/
 coverage-integration/
 coverage-combined/
 coverage-sync/
@@ -60,3 +61,6 @@ apps/*/.env.local
 
 # TypeScript incremental build state
 *.tsbuildinfo
+
+# Build output das bibliotecas de sync, gerado por `bun run --cwd packages/sync build`.
+packages/sync*/dist/

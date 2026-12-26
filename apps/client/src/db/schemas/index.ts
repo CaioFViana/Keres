@@ -14,6 +14,7 @@ export * from './editorDrafts';
 export * from './effects';
 export * from './friendships';
 export * from './galleries';
+export * from './guestServers';
 export * from './galleryRelations';
 export * from './favorites';
 export * from './itemJourneys';

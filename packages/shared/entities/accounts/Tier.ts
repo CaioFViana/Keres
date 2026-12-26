@@ -18,6 +18,14 @@ export interface Tier {
   maxContributorsPerStory: number | null;
   /** Messages the user may send to other users in any 24 hours (the cap for administrators is fixed). */
   maxMessagesPerDay: number | null;
+  /** News/Timeline posts published in any rolling 24 hours (`0` forbids publishing). */
+  maxNewsPostsPerDay: number | null;
+  /** Media bytes one post may carry, at the blob's true size (`0` allows no media at all). */
+  maxNewsMediaBytesPerPost: number | null;
+  /** Images one post may carry (`0` allows none). */
+  maxNewsImagesPerPost: number | null;
+  /** Total media bytes the account's live posts may hold, drafts included. */
+  maxNewsStorageBytesTotal: number | null;
   /** Monthly price in the system's currency minor units (`null` = not priced monthly). */
   priceMonthlyCents: number | null;
   /** Yearly price in the system's currency minor units (`null` = not priced yearly). */

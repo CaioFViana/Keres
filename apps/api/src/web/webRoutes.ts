@@ -1,8 +1,8 @@
 import { Elysia } from 'elysia';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, statSync } from 'fs';
 import { desktopIconPath } from '@/config/resourceRoot';
 import { isApiOrLegacyApiPath } from '@/api';
-import { deliverDistFile } from '@/services/static-delivery/distStaticDelivery';
+import { deliverDistFile, distDelivery } from '@/services/static-delivery/distStaticDelivery';
 import {
   HOSTED_CLIENT_PATH_PREFIX,
   hostedClientRelativePath,
@@ -19,8 +19,16 @@ import { sendStaticDelivery } from '@/services/static-delivery/staticDelivery';
 import {
   applyAdminUiSecurityHeaders,
   applyClientAppIsolationHeaders,
+  applyRobotsNoindexHeader,
 } from '@/services/static-delivery/uiSecurityHeaders';
+import { injectHead, type HeadInjection } from '@/services/showcase/headInjection';
+import { ogCardService, type OgCardKind } from '@/services/showcase/ogCardService';
+import { buildRobotsTxt } from '@/services/showcase/robotsTxt';
+import { sitemapService } from '@/services/showcase/SitemapService';
+import { buildSitemapXml } from '@/services/showcase/sitemapXml';
 import { showcaseSettingsService } from '@/services/showcase/ShowcaseSettingsService';
+import { logger } from '@/utils/logger';
+import { isDiscoverable, landingHead, showcaseHead } from '@/web/publicHeads';
 import type { WebSurface, WebSurfaces } from './webSurfaces';
 
 type Reply = { status?: number | string; headers: Record<string, string | number> };
@@ -38,12 +46,39 @@ function redirect(set: Reply, location: string): void {
   set.headers.location = location;
 }
 
-/** An HTML entry page, with the headers every co-hosted page carries. */
-function servePage(set: Reply, surface: WebSurface): string {
+/**
+ * An HTML entry page, with the headers every co-hosted page carries. Delivered like a dist file
+ * (compression, `ETag`, a bodiless `304` when the browser comes back with its tag), but revalidated
+ * on every visit: the page names its bundle by hash, so a kept copy would go on asking for the
+ * previous build - whose hashed files a rebuild may have removed. The hashed files themselves are
+ * kept for a year (see `distFileCacheControl`).
+ */
+async function servePage(
+  set: Reply,
+  surface: WebSurface,
+  request: Request,
+  head: HeadInjection | null = null,
+): Promise<Served> {
   applyAdminUiSecurityHeaders(set);
-  set.headers['content-type'] = 'text/html; charset=utf-8';
-  // Node/Vitest has no `Bun.file`; the HTML is tiny so a sync read is fine.
-  return readFileSync(surface.indexPath, 'utf8');
+  const stats = statSync(surface.indexPath);
+  const delivery = await distDelivery.deliver({
+    // A head-injected shell is a different page from the static one: its own cache entry,
+    // versioned by the head token so a title or cover change revalidates immediately.
+    key: head ? `${surface.indexPath}#${head.cacheToken}` : surface.indexPath,
+    version: `${stats.mtimeMs}-${stats.size}${head ? `#${head.cacheToken}` : ''}`,
+    contentType: 'text/html; charset=utf-8',
+    cacheControl: 'no-cache',
+    // Node/Vitest has no `Bun.file`; the HTML is tiny so a sync read is fine.
+    load: () => {
+      const html = readFileSync(surface.indexPath, 'utf8');
+      return new TextEncoder().encode(head ? injectHead(html, head) : html);
+    },
+    request: {
+      acceptEncoding: request.headers.get('accept-encoding'),
+      ifNoneMatch: request.headers.get('if-none-match'),
+    },
+  });
+  return sendStaticDelivery(set, delivery);
 }
 
 /**
@@ -73,7 +108,7 @@ async function serveAdminUi(
   const file = await deliverDistFile(admin.distPath, requestPath.slice('/admin'.length), request);
   if (file) return sendStaticDelivery(set, file);
   // ...otherwise, the SPA fallback.
-  return servePage(set, admin);
+  return servePage(set, admin, request);
 }
 
 /**
@@ -109,6 +144,11 @@ async function serveHostedClient(
     },
   });
   applyClientAppIsolationHeaders(set);
+  // Only the entry page is marked: assets carry no indexable content, and the panel gets
+  // the same header from the after-handle hook below (docs/structure/seo.md, decision 4).
+  if (resolved.html) {
+    applyRobotsNoindexHeader(set);
+  }
   return sendStaticDelivery(set, delivery);
 }
 
@@ -139,10 +179,14 @@ function prefixedStatics(surface: WebSurface, prefix: string) {
 }
 
 /** The landing page for one of its own paths (`/terms`, `/privacy`): only while the landing is built and switched on. */
-async function serveLandingDocument(landing: WebSurface, set: Reply): Promise<Served> {
+async function serveLandingDocument(
+  landing: WebSurface,
+  set: Reply,
+  request: Request,
+): Promise<Served> {
   const settings = await showcaseSettingsService.getOrCreate().catch(() => null);
   if (landing.available && (settings?.isLandingEnabled ?? false)) {
-    return servePage(set, landing);
+    return servePage(set, landing, request, await landingHead(request));
   }
   return notFound(set);
 }
@@ -165,12 +209,12 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
     new Elysia()
       .get(
         '/',
-        async ({ set }) => {
+        async ({ set, request }) => {
           const settings = await showcaseSettingsService.getOrCreate().catch(() => null);
           const landingEnabled = settings?.isLandingEnabled ?? false;
           const hostedClientEnabled = settings?.isHostedClientEnabled ?? true;
           if (landing.available && landingEnabled) {
-            return servePage(set, landing);
+            return servePage(set, landing, request, await landingHead(request));
           }
           if (client.available && hostedClientEnabled) {
             return redirect(set, `${HOSTED_CLIENT_PATH_PREFIX}/`);
@@ -205,7 +249,7 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
       // The landing's own pages - the server's terms and its privacy policy. They are the landing's single page, which
       // reads its path and shows the document; with no landing there is no such page, so they answer 404 instead of
       // sending the visitor somewhere that does not say what they asked for.
-      .get('/terms', ({ set }) => serveLandingDocument(landing, set), {
+      .get('/terms', ({ set, request }) => serveLandingDocument(landing, set, request), {
         detail: {
           summary: 'Terms of service page of the landing',
           description:
@@ -213,7 +257,7 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
           tags: ['Client'],
         },
       })
-      .get('/privacy', ({ set }) => serveLandingDocument(landing, set), {
+      .get('/privacy', ({ set, request }) => serveLandingDocument(landing, set, request), {
         detail: {
           summary: 'Privacy policy page of the landing',
           description:
@@ -221,6 +265,125 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
           tags: ['Client'],
         },
       })
+      // The landing's blog: list and post detail are the same single page reading its path,
+      // like the legal documents. Registered before the API fallback would redirect a reload to /.
+      .get('/news', ({ set, request }) => serveLandingDocument(landing, set, request), {
+        detail: {
+          summary: 'News list page of the landing',
+          description:
+            'The landing page opened on its official posts list. 404 while the landing is off or not built.',
+          tags: ['Client'],
+        },
+      })
+      .get('/news/*', ({ set, request }) => serveLandingDocument(landing, set, request), {
+        detail: {
+          summary: 'News post page of the landing',
+          description:
+            'The landing page opened on one official post. 404 while the landing is off or not built.',
+          tags: ['Client'],
+        },
+      })
+      // The crawl policy (docs/structure/seo.md): deny-all until the administrator turns
+      // search-engine discovery on; the builder keeps every blocked agent blocked either
+      // way. A database that is down answers deny-all, never open.
+      .get(
+        '/robots.txt',
+        async ({ set, request }) => {
+          const settings = await showcaseSettingsService.getOrCreate().catch(() => null);
+          set.headers['content-type'] = 'text/plain; charset=utf-8';
+          set.headers['cache-control'] = 'public, max-age=300';
+          return buildRobotsTxt({
+            discoverable: settings?.isSearchEngineDiscoverable ?? false,
+            origin: new URL(request.url).origin,
+          });
+        },
+        {
+          detail: {
+            summary: 'Robots crawl policy',
+            description:
+              'Deny-all until the administrator enables search-engine discovery; AI training crawlers stay disallowed in every job.',
+            tags: ['Client'],
+          },
+        },
+      )
+      // The public URLs of this server (docs/structure/seo.md): advertised only while
+      // discovery is on and a surface is enabled - with nothing to advertise the answer is
+      // 404, never an empty urlset pretending otherwise.
+      .get(
+        '/sitemap.xml',
+        async ({ set, request }) => {
+          const entries = await sitemapService.entries().catch(() => []);
+          if (entries.length === 0) {
+            return notFound(set);
+          }
+          set.headers['content-type'] = 'application/xml; charset=utf-8';
+          set.headers['cache-control'] = 'public, max-age=3600';
+          return buildSitemapXml(entries, new URL(request.url).origin);
+        },
+        {
+          detail: {
+            summary: 'Sitemap of the public pages',
+            description:
+              'Canonical public URLs (landing, showcase stories, authors, posts, packs) with lastmod. 404 while search-engine discovery is off or nothing is enabled.',
+            tags: ['Client'],
+          },
+        },
+      )
+      // The generated social cards (docs/structure/seo.md, decision 3): one PNG per entity
+      // version, addressed by the token the injected head carries. Discovery off, an
+      // unknown kind or an invisible entity answers 404 - there is no card to show.
+      .get(
+        '/showcase/og/*',
+        async ({ set, request, path: requestPath }) => {
+          if (!(await isDiscoverable())) {
+            return notFound(set);
+          }
+          const segments = requestPath
+            .slice('/showcase/og/'.length)
+            .split('/')
+            .filter(Boolean)
+            .map((segment) => decodeURIComponent(segment));
+          // The `.png` suffix rides on the last segment: `generic.png` has no id segment after
+          // it, so stripping the suffix there is what leaves the bare kind behind.
+          const last = segments.length - 1;
+          if (last >= 0) segments[last] = segments[last].replace(/\.png$/, '');
+          const kind = segments[0] as OgCardKind | undefined;
+          const kinds: OgCardKind[] = ['story', 'post', 'author', 'pack', 'generic'];
+          if (!kind || !kinds.includes(kind)) {
+            return notFound(set);
+          }
+          const id = kind === 'generic' ? '' : (segments[1] ?? '');
+          if (kind !== 'generic' && !id) {
+            return notFound(set);
+          }
+          let card: Awaited<ReturnType<typeof ogCardService.getCardPng>>;
+          try {
+            card = await ogCardService.getCardPng(kind, id);
+          } catch (error) {
+            logger.error('[web] social card render failed:', error);
+            return notFound(set);
+          }
+          if (!card) {
+            return notFound(set);
+          }
+          const version = new URL(request.url).searchParams.get('v');
+          set.headers['content-type'] = 'image/png';
+          set.headers['etag'] = `"og-${card.token}"`;
+          set.headers['cache-control'] =
+            version === card.token
+              ? 'public, max-age=31536000, immutable'
+              : 'public, max-age=0, must-revalidate';
+          return new Uint8Array(card.png);
+        },
+        {
+          detail: {
+            summary: 'Generated social card image',
+            description:
+              'The 1200x630 PNG every public page previews with, addressed by its version token. 404 while discovery is off or the entity is not public.',
+            tags: ['Showcase'],
+          },
+        },
+      )
       .get(
         '/favicon.ico',
         ({ set }) => {
@@ -259,11 +422,11 @@ export function webEntryRoutes(surfaces: WebSurfaces) {
 export function webPageRoutes(surfaces: WebSurfaces) {
   const { admin, showcase, landing, client } = surfaces;
 
-  const serveShowcase = async ({ set }: { set: Reply }) => {
+  const serveShowcase = async ({ set, request }: { set: Reply; request: Request }) => {
     if (!showcase.available || !(await showcaseSettingsService.isEnabled())) {
       return notFound(set);
     }
-    return servePage(set, showcase);
+    return servePage(set, showcase, request, await showcaseHead(request));
   };
 
   return (
@@ -281,6 +444,9 @@ export function webPageRoutes(surfaces: WebSurfaces) {
           pathname.startsWith('/_landing')
         ) {
           applyAdminUiSecurityHeaders(set);
+        }
+        if (pathname.startsWith('/admin')) {
+          applyRobotsNoindexHeader(set);
         }
       })
       // No compatibility shim: before the panel fallback could return its HTML, the old

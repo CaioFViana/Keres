@@ -26,6 +26,8 @@ export interface ClientSettings {
   showTutorials: boolean;
   /** Raw JSON `{version, seen[]}` with the tour ids already completed or skipped. */
   seenTutorials: string;
+  /** Raw JSON notification preferences (categories + digest interval; see `notificationSettings`). */
+  notificationSettings: string;
   createdAt: Date;
   updatedAt: Date;
   version: number; // For synchronization and conflict resolution

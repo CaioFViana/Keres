@@ -5,6 +5,7 @@ import type { AdminUserInfo, AgeVerificationMode, Tier, UserTierSource } from '@
 import { slugifyUserTag } from '@keres/shared/utils/userTag';
 import { GiftPlanSection } from './GiftPlanSection';
 import { RecoveryCodesModal } from './RecoveryCodesModal';
+import { Checkbox } from '@/components/Checkbox';
 import { Modal } from '@/components/Modal';
 import { AdminUserApiService } from '@/api/AdminUserApiService';
 import { RegistrationSettingsApiService } from '@/api/RegistrationSettingsApiService';
@@ -309,14 +310,9 @@ export function UserEditModal({
               </p>
             )}
             {tierError && <p className="error-text">{tierError}</p>}
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={isAdmin}
-                onChange={(e) => setIsAdmin(e.target.checked)}
-              />
+            <Checkbox checked={isAdmin} onChange={setIsAdmin}>
               {t('userForm.adminAccess')}
-            </label>
+            </Checkbox>
             {!isNew && verification && (
               <div className="verification-card" data-testid="verification">
                 <p>

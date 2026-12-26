@@ -12,7 +12,8 @@ import {
 } from '@keres/shared';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
@@ -244,7 +245,7 @@ const createStyles = (colors: ThemeColors, [overLimit]: [boolean]) =>
     },
     active: { backgroundColor: colors.primary, borderColor: colors.primary },
     input: {
-      fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+      fontFamily: getPlatformOS() === 'ios' ? 'Menlo' : 'monospace',
       fontSize: 14,
       minHeight: 220,
     },

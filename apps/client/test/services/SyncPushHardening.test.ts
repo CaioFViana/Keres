@@ -96,7 +96,7 @@ beforeEach(async () => {
     pushFailed: jest.fn(),
     syncFailed: jest.fn(),
     protocolMismatch: jest.fn(),
-    storyNotFound: jest.fn(),
+    scopeNotFound: jest.fn(),
     message: jest.fn(),
   };
   push = new SyncPush({

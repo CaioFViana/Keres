@@ -4,6 +4,7 @@ import { adminEvidenceHoldsRoutes } from './adminEvidenceHolds.route';
 import { adminActivityRoutes } from './adminActivity.route';
 import { adminApiLogRoutes } from './adminApiLog.route';
 import { adminMessageRoutes } from './adminMessage.route';
+import { adminNewsPostRoutes } from './adminNewsPost.route';
 import { adminPaymentRoutes } from './adminPayment.route';
 import { adminRecoveryRoutes } from './adminRecovery.route';
 import { adminRegistrationRoutes } from './adminRegistration.route';
@@ -29,6 +30,7 @@ export const adminRoutes = new Elysia()
   .group('/showcase-settings', (app) => app.use(adminShowcaseRoutes))
   .group('/recovery', (app) => app.use(adminRecoveryRoutes))
   .group('/messages', (app) => app.use(adminMessageRoutes))
+  .group('/news-posts', (app) => app.use(adminNewsPostRoutes))
   .group('/payments', (app) => app.use(adminPaymentRoutes))
   .group('/logs', (app) => app.use(adminApiLogRoutes))
   .group('/activity', (app) => app.use(adminActivityRoutes))

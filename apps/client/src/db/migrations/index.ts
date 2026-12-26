@@ -63,6 +63,8 @@ import migration_59 from './0058_lethal_phantom_reporter';
 import migration_60 from './0059_terms_accepted_columns';
 import migration_61 from './0060_flawless_titania';
 import migration_62 from './0061_allow_community_servers';
+import migration_63 from './0062_guest_servers';
+import migration_64 from './0063_glossy_matthew_murdock';
 
 const migrations = [
   { id: 1, name: '0000_curly_mockingbird', run: migration_1 },
@@ -127,6 +129,8 @@ const migrations = [
   { id: 60, name: '0059_terms_accepted_columns', run: migration_60 },
   { id: 61, name: '0060_flawless_titania', run: migration_61 },
   { id: 62, name: '0061_allow_community_servers', run: migration_62 },
+  { id: 63, name: '0062_guest_servers', run: migration_63 },
+  { id: 64, name: '0063_glossy_matthew_murdock', run: migration_64 },
 ];
 
 export default migrations;

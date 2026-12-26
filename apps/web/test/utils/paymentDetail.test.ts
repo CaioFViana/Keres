@@ -1,8 +1,11 @@
+import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { paymentDetailText } from '@/utils/paymentDetail';
 
-const t = (key: string, options?: Record<string, unknown>) =>
-  options && Object.keys(options).length > 0 ? `${key} ${JSON.stringify(options)}` : key;
+const t = ((key: string, options?: Record<string, unknown>) =>
+  options && Object.keys(options).length > 0
+    ? `${key} ${JSON.stringify(options)}`
+    : key) as unknown as TFunction;
 
 describe('paymentDetailText', () => {
   it('shows a dash when the event has no detail', () => {
@@ -22,6 +25,9 @@ describe('paymentDetailText', () => {
     );
     expect(paymentDetailText('Unpaid for 7 days.', t)).toBe(
       'payments.details.unpaidFor {"days":"7"}',
+    );
+    expect(paymentDetailText('Paid until 2026-10-01.', t)).toBe(
+      'payments.details.paidUntil {"until":"2026-10-01"}',
     );
     expect(paymentDetailText('Unmatched payment.succeeded', t)).toBe(
       'payments.details.unmatched {"type":"payment.succeeded"}',

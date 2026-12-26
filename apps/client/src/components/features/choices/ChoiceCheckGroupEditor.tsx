@@ -151,6 +151,7 @@ export default function ChoiceCheckGroupEditor({
                         placeholder={scenePlaceholder}
                         multiple={false}
                         allowDeselect={true}
+                        noOptionsText={t('no_scenes_available')}
                       />
                     </View>
                     <View style={styles.fieldFlex}>
@@ -180,6 +181,7 @@ export default function ChoiceCheckGroupEditor({
                         placeholder={t('select_item')}
                         multiple={false}
                         allowDeselect={true}
+                        noOptionsText={t('no_items_found')}
                       />
                     </View>
                     <View style={styles.fieldFlex}>

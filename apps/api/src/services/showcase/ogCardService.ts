@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { themes, type ThemeColors } from '@keres/shared';
+import { avatarColorFromSeed, DEFAULT_AVATAR_ICON, themes, type ThemeColors } from '@keres/shared';
 import sharp from 'sharp';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
 import { newsPostReadService } from '@/services/news/NewsPostReadService';
@@ -139,8 +139,11 @@ class OgCardService {
         kind: 'author',
         username: page.owner.username,
         tag: page.owner.tag,
-        avatarColor: page.owner.avatarColor,
-        avatarInner: avatarInnerMarkup(page.owner.avatarIcon),
+        // The same resolution the app's avatar makes: the seed colour and the default icon when
+        // the person never picked either (see OwnerAvatar in the showcase).
+        avatarColor: page.owner.avatarColor ?? avatarColorFromSeed(page.owner.username),
+        avatarInner:
+          avatarInnerMarkup(page.owner.avatarIcon) ?? avatarInnerMarkup(DEFAULT_AVATAR_ICON),
         rows: shown.map((story) => ({
           title: story.snapshot.title,
           genre: story.snapshot.genre,

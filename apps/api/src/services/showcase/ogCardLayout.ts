@@ -1,5 +1,5 @@
 import type { Font } from 'opentype.js';
-import type { ThemeColors } from '@keres/shared';
+import { isColorLight, type ThemeColors } from '@keres/shared';
 
 /**
  * The shared 1200x630 social-card layout (see docs/structure/seo.md, decision 3): one frame
@@ -50,7 +50,7 @@ export type OgCardSpec =
       username: string;
       tag: string;
       avatarColor: string | null;
-      /** Inner SVG artwork of the chosen avatar icon, or null for the monogram fallback. */
+      /** Inner SVG artwork of the avatar icon (the default icon when none was chosen), or null when no artwork resolved. */
       avatarInner: string | null;
       rows: Array<{ title: string; genre: string | null }>;
       moreCount: number;
@@ -290,16 +290,31 @@ function avatarArt(
 ): string {
   const box = { x: MARGIN, y: 150, width: 230, height: 230 };
   const background = spec.avatarColor ?? colors.primary;
-  const inner =
-    spec.avatarInner ??
-    `<path d="${assets.medium.getPath(spec.username.charAt(0).toUpperCase() || '?', 0, 0, 150).toPathData(2)}" transform="translate(35 165)"/>`;
-  const scale = 170 / 512;
-  const offsetX = box.x + (box.width - 170) / 2;
-  const offsetY = box.y + (box.height - 170) / 2;
-  return (
-    `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="28" fill="${background}"/>` +
-    `<g fill="#FFFFFF" transform="translate(${offsetX} ${offsetY}) scale(${scale})">${inner}</g>`
-  );
+  // The app's avatar rules (OwnerAvatar): the icon sits inset 21% on every side inside the
+  // colour tile, tinted by the background's luminance so it never competes with it.
+  const onLight = isColorLight(background);
+  const tint = onLight ? '#000000' : '#FFFFFF';
+  const tintOpacity = onLight ? 0.6 : 0.75;
+  const rect = `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="28" fill="${background}"/>`;
+  if (spec.avatarInner) {
+    const iconSize = box.width * (1 - 2 * 0.21);
+    const scale = iconSize / 512;
+    const offsetX = box.x + (box.width - iconSize) / 2;
+    const offsetY = box.y + (box.height - iconSize) / 2;
+    return (
+      rect +
+      `<g fill="${tint}" fill-opacity="${tintOpacity}" transform="translate(${offsetX} ${offsetY}) scale(${scale})">${spec.avatarInner}</g>`
+    );
+  }
+  // No artwork resolved anywhere: a monogram at full box size, centred - never the icon-sized
+  // rendering, which would shrink it to a speck in the corner.
+  const char = spec.username.charAt(0).toUpperCase() || '?';
+  const fontSize = 150;
+  const advance = assets.medium.getAdvanceWidth(char, fontSize);
+  const x = box.x + (box.width - advance) / 2;
+  const baselineY = box.y + box.height / 2 + fontSize * 0.35;
+  const glyph = assets.medium.getPath(char, x, baselineY, fontSize).toPathData(2);
+  return rect + `<path d="${glyph}" fill="${tint}" fill-opacity="${tintOpacity}"/>`;
 }
 
 function authorBody(

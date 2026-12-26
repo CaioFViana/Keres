@@ -82,5 +82,34 @@ describe('og card layout', () => {
 
     expect(visualSlot).toBeNull();
     expect(svg).toContain('#3366cc');
+    // The monogram fallback draws at box size with the dark-background tint, never scaled down.
+    expect(svg).not.toContain('scale(');
+    expect(svg).toContain('fill-opacity="0.75"');
+  });
+
+  it('insets the avatar icon like the app avatar and tints it by the background luminance', async () => {
+    const assets = await ogCardAssets();
+    const inner = '<path d="M0 0h512v512H0z"/>';
+    const base = {
+      kind: 'author' as const,
+      username: 'ana',
+      tag: 'ana',
+      avatarInner: inner,
+      rows: [],
+      moreCount: 0,
+    };
+
+    const dark = buildCardSvg({ ...base, avatarColor: '#3366cc' }, assets, colors, 'Keres').svg;
+    const iconSize = 230 * (1 - 2 * 0.21);
+    const match = dark.match(
+      /fill-opacity="0.75" transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+)\)/,
+    );
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBeCloseTo(56 + (230 - iconSize) / 2, 6);
+    expect(Number(match![2])).toBeCloseTo(150 + (230 - iconSize) / 2, 6);
+    expect(Number(match![3])).toBeCloseTo(iconSize / 512, 10);
+
+    const light = buildCardSvg({ ...base, avatarColor: '#f2f2f2' }, assets, colors, 'Keres').svg;
+    expect(light).toContain('fill="#000000" fill-opacity="0.6"');
   });
 });

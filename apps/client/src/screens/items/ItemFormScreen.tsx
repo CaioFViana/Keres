@@ -219,6 +219,7 @@ const ItemFormScreen = () => {
             ending: characterOwnerEnding,
           })}
           multiple={false}
+          noOptionsText={t('no_characters_found')}
         />
       </FormField>
 

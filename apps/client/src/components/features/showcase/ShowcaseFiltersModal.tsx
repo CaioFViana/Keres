@@ -68,6 +68,7 @@ const ShowcaseFiltersModal: React.FC<ShowcaseFiltersModalProps> = ({
           options={optionsOf(facets?.genres, filters.genre)}
           placeholder={t('showcase_filter_genre')}
           allowDeselect
+          noOptionsText={t('no_genres_available')}
         />
         <SingleSelectPill
           value={filters.language}
@@ -75,6 +76,7 @@ const ShowcaseFiltersModal: React.FC<ShowcaseFiltersModalProps> = ({
           options={optionsOf(facets?.languages, filters.language)}
           placeholder={t('showcase_filter_language')}
           allowDeselect
+          noOptionsText={t('no_languages_available')}
         />
         <SingleSelectPill
           value={filters.type}
@@ -92,6 +94,7 @@ const ShowcaseFiltersModal: React.FC<ShowcaseFiltersModalProps> = ({
           options={optionsOf(facets?.mediums, filters.medium, (value) => t(`arc_medium_${value}`))}
           placeholder={t('showcase_filter_medium')}
           allowDeselect
+          noOptionsText={t('no_mediums_available')}
         />
       </ScrollView>
       <View style={styles.footer}>

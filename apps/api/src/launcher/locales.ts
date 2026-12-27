@@ -36,6 +36,8 @@ Usage:
   data_dir_prompt: 'Data folder (database, media, config)',
   admin_user_prompt: 'Admin username',
   admin_password_prompt: 'Admin password (empty = generate one)',
+  admin_password_too_short:
+    'Password too short: use at least {{minimum}} characters (or leave empty to generate one)',
   default_marker: '(default — press Enter)',
   default_value: 'Default — press Enter: {{value}}',
   choice_prompt: 'Type 1 or 2, or press Enter for the default:',
@@ -107,6 +109,8 @@ Uso:
   data_dir_prompt: 'Pasta de dados (banco, mídia, config)',
   admin_user_prompt: 'Utilizador admin',
   admin_password_prompt: 'Senha admin (vazio = gerar uma)',
+  admin_password_too_short:
+    'Senha muito curta: use pelo menos {{minimum}} caracteres (ou deixe vazio para gerar uma)',
   default_marker: '(padrão — prima Enter)',
   default_value: 'Padrão — prima Enter: {{value}}',
   choice_prompt: 'Escreva 1 ou 2, ou prima Enter para o padrão:',

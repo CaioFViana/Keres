@@ -1,7 +1,8 @@
 import { KeyboardAwareContext } from '@/src/components/layout/KeyboardAwareScreen/KeyboardAwareScreen';
 import React, { useContext, useState } from 'react';
 import type { TextInputInstance, TextInputProps } from 'react-native';
-import { Platform, TextInput as RNTextInput, StyleSheet } from 'react-native';
+import { TextInput as RNTextInput, StyleSheet } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useTheme } from '@/src/theme';
 import { getCommonInputStyles } from '@/src/theme/commonStyles';
 
@@ -50,7 +51,7 @@ const TextInput = React.forwardRef<TextInputInstance, CustomTextInputProps>(
     const requestedMinHeight = StyleSheet.flatten(style)?.minHeight;
     const heightOverride = requestedMinHeight ? { height: undefined } : null;
     const interactionStyle =
-      !suppressInteractionBorder && (isFocused || (Platform.OS === 'web' && isHovered))
+      !suppressInteractionBorder && (isFocused || (isWebPlatform() && isHovered))
         ? {
             borderColor: colors.primary,
             borderStyle: 'solid' as const,

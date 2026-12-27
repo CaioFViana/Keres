@@ -13,6 +13,12 @@ import {
 import type { FirstStoryProgress, TutorialProgress } from '@/src/utils/ui/tutorialProgress';
 import { normalizeLocalUsername } from '@/src/utils/auth/localUsername';
 import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  encodeNotificationSettings,
+  parseNotificationSettings,
+  type NotificationSettings,
+} from '@/src/utils/ui/notificationSettings';
+import {
   defaultTutorialProgress,
   encodeTutorialProgress,
   parseTutorialProgress,
@@ -42,6 +48,8 @@ interface UserSettingsState {
   warnPaymentDue: boolean;
   /** Whether servers other than the official one may be added by address. */
   allowCommunityServers: boolean;
+  /** Which notification categories reach this device, and the digest window between summaries. */
+  notificationSettings: NotificationSettings;
   tutorialProgress: TutorialProgress;
   activeServer: ServerSelect | null;
   initializeSettings: (db: AppDrizzleClient) => Promise<ClientSettings | null>;
@@ -61,6 +69,11 @@ interface UserSettingsState {
   setShowTutorials: (db: AppDrizzleClient, showTutorials: boolean) => Promise<void>;
   setWarnPaymentDue: (db: AppDrizzleClient, warnPaymentDue: boolean) => Promise<void>;
   setAllowCommunityServers: (db: AppDrizzleClient, allowCommunityServers: boolean) => Promise<void>;
+  /** Merges into the notification preferences (categories and digest interval), persisted as JSON. */
+  setNotificationSettings: (
+    db: AppDrizzleClient,
+    patch: Partial<NotificationSettings>,
+  ) => Promise<void>;
   /** Records a completed or skipped tour; already-seen ids write nothing. */
   markTutorialSeen: (db: AppDrizzleClient, screenId: string) => Promise<void>;
   /** Merges an update into the "first story" trail progress. */
@@ -87,6 +100,7 @@ export const useUserSettingsStore = create<UserSettingsState>((set, get) => ({
   showTutorials: true,
   warnPaymentDue: true,
   allowCommunityServers: false,
+  notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
   tutorialProgress: defaultTutorialProgress(),
   activeServer: null,
 
@@ -105,6 +119,7 @@ export const useUserSettingsStore = create<UserSettingsState>((set, get) => ({
         showTutorials: settings.showTutorials ?? true,
         warnPaymentDue: settings.warnPaymentDue ?? true,
         allowCommunityServers: settings.allowCommunityServers ?? false,
+        notificationSettings: parseNotificationSettings(settings.notificationSettings),
         tutorialProgress: parseTutorialProgress(settings.seenTutorials),
       });
     }
@@ -167,6 +182,12 @@ export const useUserSettingsStore = create<UserSettingsState>((set, get) => ({
     set({ allowCommunityServers });
   },
 
+  setNotificationSettings: async (db: AppDrizzleClient, patch: Partial<NotificationSettings>) => {
+    const next = { ...get().notificationSettings, ...patch };
+    await updateClientSettings(db, { notificationSettings: encodeNotificationSettings(next) });
+    set({ notificationSettings: next });
+  },
+
   markTutorialSeen: async (db: AppDrizzleClient, screenId: string) => {
     const next = withTutorialSeen(get().tutorialProgress, screenId);
     if (next === get().tutorialProgress) return;
@@ -210,6 +231,7 @@ export const useUserSettingsStore = create<UserSettingsState>((set, get) => ({
       showTutorials: true,
       warnPaymentDue: true,
       allowCommunityServers: false,
+      notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
       tutorialProgress: defaultTutorialProgress(),
       activeServer: null,
     });

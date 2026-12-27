@@ -17,8 +17,10 @@ import { PACKAGES, run, runInPackage, scriptsOf } from './lib/packages';
  * the local script carries (`--maxWorkers=2`, 512 MB) while a runner, which has the machine to itself, does not.
  *
  * `--only <name>` restricts the run to a single package (CI's per-package matrix jobs use
- * this); a package without the script is a clean skip, not a failure. The repository's own
- * scripts are only checked on unfiltered `typecheck` runs - CI covers them in a dedicated job.
+ * this); a named package without the script is a failure, not a skip - the caller asked for
+ * that package's script by name, and a silent skip is a green job that ran nothing. The
+ * repository's own scripts are only checked on unfiltered `typecheck` runs - CI covers them
+ * in a dedicated job.
  */
 const script = process.argv[2];
 if (!script || script.startsWith('--')) {
@@ -44,8 +46,11 @@ if (only && candidates.length === 0) {
 const targets = candidates.filter((pkg) => scriptsOf(pkg).includes(script));
 if (targets.length === 0) {
   if (only) {
-    console.log(`Skipping "${script}": package "${only}" does not declare it.`);
-    process.exit(0);
+    console.error(
+      `Package "${only}" does not declare the script "${script}": refusing to skip silently. ` +
+        'Add the script to the package, or do not ask for it by name.',
+    );
+    process.exit(1);
   }
   console.error(`No package declares the script "${script}".`);
   process.exit(1);

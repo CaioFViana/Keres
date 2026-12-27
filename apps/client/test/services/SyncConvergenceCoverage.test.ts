@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { OperationLogEntityType } from '@keres/shared';
-import { MODELLED_ENTITY_TYPES } from '@/test/helpers/syncDevices';
+import { MODELLED_ENTITY_TYPES } from '@/test/helpers/charonDevices';
 
 /**
  * The convergence fuzz only vouches for the kinds of row it makes. A new synced type that nobody

@@ -53,12 +53,7 @@ export function parseLcov(
   return files;
 }
 
-/**
- * Merges reports from the same project by source location.
- *
- * The API has two suites (unit and integration) covering the same files: adding both lcov files
- * would count every line twice. Here the highest count for each item wins.
- */
+/** Totals of one or more reports over the same files, counting each source location once. */
 export function mergeCoverage(reports: (LcovReport | null)[]): CoverageTotals {
   const merged = mergeLcovReports(reports);
 

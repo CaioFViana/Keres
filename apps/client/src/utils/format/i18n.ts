@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import i18n from 'i18next';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { initReactI18next } from 'react-i18next';
 
 import en from '@/src/locales/en.json';
@@ -37,7 +37,7 @@ fireAndLog(
  * has no document, and what it reads is the OS's own setting.
  */
 export function syncDocumentLanguage(language: string | undefined): void {
-  if (Platform.OS !== 'web' || typeof document === 'undefined' || !language) return;
+  if (!isWebPlatform() || typeof document === 'undefined' || !language) return;
   document.documentElement.lang = language;
 }
 

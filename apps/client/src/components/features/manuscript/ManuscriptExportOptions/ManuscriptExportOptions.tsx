@@ -2,12 +2,12 @@ import {
   type ArcMedium,
   MANUSCRIPT_PRESETS,
   type ManuscriptFormat,
-  type ManuscriptPageEstimate,
   type ManuscriptSizeAssessment,
   type ManuscriptStyle,
   pageLayoutFor,
   type ScreenplayEstimate,
 } from '@keres/shared';
+import type { ManuscriptPageEstimate } from '@keres/shared/manuscript/compile/export/manuscriptPdf';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';

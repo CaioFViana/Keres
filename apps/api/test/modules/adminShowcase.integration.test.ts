@@ -43,6 +43,8 @@ describe('GET /admin/showcase-settings', () => {
       isShowcaseEnabled: false,
       isHostedClientEnabled: true,
       isLandingEnabled: false,
+      isFavoriteCountsPublic: false,
+      isNewsTimelineLoginRequired: true,
       siteName: 'Keres',
       sitePalette: 'default',
       logoContentType: null,
@@ -105,6 +107,18 @@ describe('PUT /admin/showcase-settings', () => {
     });
 
     expect(data).toMatchObject({ isShowcaseEnabled: true, siteName: 'Acme' });
+  });
+
+  it('toggles whether favourites totals are public and whether posts require a sign-in', async () => {
+    const { data } = await request('PUT', '/admin/showcase-settings', {
+      token: admin.token,
+      body: { isFavoriteCountsPublic: true, isNewsTimelineLoginRequired: false },
+    });
+
+    expect(data).toMatchObject({
+      isFavoriteCountsPublic: true,
+      isNewsTimelineLoginRequired: false,
+    });
   });
 
   it('toggles the landing page at the root', async () => {

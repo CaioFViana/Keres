@@ -135,6 +135,7 @@ const StatRankingScreen = () => {
           value={statId}
           onValueChange={setStatId}
           placeholder={t('stats_title')}
+          noOptionsText={t('no_stats_available')}
         />
         <View style={styles.controlRow}>
           <TouchableOpacity

@@ -205,7 +205,7 @@ function buildRelationSummary(
       unknown,
       nameOf: (entityType, entityId) =>
         nameOf(names, entityType, typeof entityId === 'string' ? entityId : undefined, unknown),
-      translate: (key, values) => t(key, values),
+      translate: (key, values) => t(key, values ?? {}),
     }) ?? {
       title: t(getEntityConflictLabelKey(conflict.entityType)),
       detail: conflict.entityId,

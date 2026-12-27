@@ -408,6 +408,7 @@ const LocationGraphScreen = () => {
         placeholder={term('Location', true)}
         searchPlaceholder={t('search')}
         triggerStyle={{ marginHorizontal: 8, marginTop: 10, minHeight: 42, paddingVertical: 5 }}
+        noOptionsText={t('no_locations_available')}
       />
       {selectedIds.length > 0 && (
         <GraphFilterSummary

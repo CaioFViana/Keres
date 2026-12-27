@@ -2,6 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ChoiceSelect, SceneSelect } from '@/src/db/schema';
 import ChapterSceneBranchTree from '@/src/components/features/chapters/ChapterSceneBranchTree';
 import ChapterScenesList from '@/src/components/features/chapters/ChapterScenesList';
+import type { SceneListItemData } from '@/src/utils/scene/sceneListItemData';
 
 jest.mock('@/src/theme', () => ({
   useTheme: () => ({
@@ -107,7 +108,7 @@ describe('ChapterScenesList', () => {
     );
 
     const rendered = mockSceneListItem.mock.calls.map(
-      (call) => (call[0] as { scene: SceneSelect }).scene.id,
+      (call) => (call[0] as { scene: SceneListItemData }).scene.id,
     );
     expect(rendered).toEqual(['scene-1', 'scene-2']);
     expect((mockSceneListItem.mock.calls[0][0] as { storyType: string }).storyType).toBe('linear');
@@ -131,7 +132,7 @@ describe('ChapterScenesList', () => {
     );
 
     const rendered = mockSceneListItem.mock.calls.map(
-      (call) => (call[0] as { scene: SceneSelect }).scene.id,
+      (call) => (call[0] as { scene: SceneListItemData }).scene.id,
     );
     expect(rendered).toEqual(['a', 'b']);
     // Reorder has no meaning without a 1..N spine.
@@ -142,7 +143,7 @@ describe('ChapterScenesList', () => {
     await render(<ChapterScenesList {...baseProps} sortBy="index" sortDirection="desc" />);
 
     const rendered = mockSceneListItem.mock.calls.map(
-      (call) => (call[0] as { scene: SceneSelect }).scene.id,
+      (call) => (call[0] as { scene: SceneListItemData }).scene.id,
     );
     expect(rendered).toEqual(['scene-2', 'scene-1']);
   });
@@ -224,7 +225,7 @@ describe('ChapterSceneBranchTree', () => {
 
     expect(view.getAllByText('chapter_outline_layer')).toHaveLength(3);
     const rendered = mockSceneListItem.mock.calls.map(
-      (call) => (call[0] as { scene: SceneSelect }).scene.id,
+      (call) => (call[0] as { scene: SceneListItemData }).scene.id,
     );
     expect(rendered).toEqual(['scene-1', 'scene-2', 'scene-3']);
   });

@@ -27,7 +27,7 @@ import { useDetailRecord } from '@/src/hooks/lists/useDetailRecord';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import type { NarrativeElementsStackParamList } from '@/src/navigation/drawer/MainSystemDrawer';
-import type { NarrativeElementsScreenNavigationProp } from '@/src/screens/narrative-elements/chapters/NarrativeElementsListScreen';
+import type { NarrativeElementsScreenNavigationProp } from '@/src/navigation/navigationProps';
 import { describeEffect } from '@/src/utils/analysis/choiceCheckEffectDescriptions';
 import { SceneDetailContent } from './SceneDetailContent';
 import { useSceneDetailLists } from './useSceneDetailLists';

@@ -7,7 +7,7 @@ import type { ServerService } from '@/src/services/servers/ServerService';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import i18n from '@/src/utils/format/i18n';
 import { createULID } from '@/src/utils/entity/entityUtils';
-import { withOpLogLock } from '@/src/utils/sync/opLogMutex';
+import { withOpLogLock } from '@keres/charon/client';
 import { logger } from '@/src/utils/logging/logger';
 import type { WireValues } from '@/src/types/wireValues';
 

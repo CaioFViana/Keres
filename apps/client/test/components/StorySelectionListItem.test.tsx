@@ -4,10 +4,12 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import type { Story } from '@keres/shared/entities/story/Story';
 import StorySelectionListItem from '@/src/components/features/list-items/StorySelectionListItem';
+import { useStoryPendingStore } from '@/src/state/ui/storyPendingStore';
 
 jest.mock('@/src/theme/useThemeColors', () => ({
   useThemeColors: () => ({
     primary: '#B58500',
+    onPrimary: '#FFFFFF',
     primaryContainer: '#FFE08A',
     onPrimaryContainer: '#241A00',
     text: '#171C22',
@@ -40,6 +42,50 @@ const story = {
 } as Story;
 
 describe('StorySelectionListItem', () => {
+  beforeEach(() => useStoryPendingStore.getState().reset());
+
+  const renderItem = () =>
+    render(
+      <StorySelectionListItem
+        story={story}
+        serverName="Local Atlas"
+        onSelectStory={jest.fn()}
+        onToggleFavorite={jest.fn()}
+        onEditStory={jest.fn()}
+      />,
+    );
+
+  it('shows no pending badge while the server is not ahead', async () => {
+    const view = await renderItem();
+
+    expect(view.queryByTestId('story-pending-updates-story-1')).toBeNull();
+  });
+
+  it('badges the pending count, capped, and names it accessibly', async () => {
+    useStoryPendingStore.getState().setPending('story-1', 3);
+    const view = await renderItem();
+
+    expect(view.getByTestId('story-pending-updates-story-1')).toBeTruthy();
+    expect(view.getByText('3')).toBeTruthy();
+    expect(view.getByLabelText(/story_pending_updates/)).toBeTruthy();
+    await view.unmount();
+
+    useStoryPendingStore.getState().setPending('story-1', 150);
+    const capped = await renderItem();
+    expect(capped.getByText('99+')).toBeTruthy();
+  });
+
+  it('hides the badge once the pending count reaches zero', async () => {
+    useStoryPendingStore.getState().setPending('story-1', 5);
+    const view = await renderItem();
+    expect(view.getByTestId('story-pending-updates-story-1')).toBeTruthy();
+    await view.unmount();
+
+    useStoryPendingStore.getState().setPending('story-1', 0);
+    const cleared = await renderItem();
+    expect(cleared.queryByTestId('story-pending-updates-story-1')).toBeNull();
+  });
+
   it('opens the story from the card and keeps actions separate', async () => {
     const onSelectStory = jest.fn();
     const onToggleFavorite = jest.fn();

@@ -2,14 +2,8 @@ import { formatAttributeDateForDisplay } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import DatePickerModal from '@/src/components/common/inputs/DatePickerInput/DatePickerModal';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
@@ -68,6 +62,7 @@ const DatePickerInput: React.FC<DatePickerInputProps> = ({
           <Ionicons name={value ? 'calendar' : 'calendar-outline'} size={20} color={colors.text} />
         </View>
         <TextInput
+          suppressInteractionBorder
           style={styles.textInput}
           value={displayValue}
           placeholder={resolvedPlaceholder}

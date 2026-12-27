@@ -1,0 +1,80 @@
+{
+  "name": "@keres/charon",
+  "version": "0.1.0",
+  "description": "Offline-first synchronization engine: OCC, operation log, conflict review, cursors and compaction.",
+  "license": "MPL-2.0",
+  "type": "module",
+  "main": "index.ts",
+  "types": "index.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.ts",
+    "./client": "./client/index.ts",
+    "./server": "./server/index.ts",
+    "./testing": "./testing/index.ts",
+    "./adapters/memory": "./adapters/memory/index.ts",
+    "./adapters/http": "./adapters/http/index.ts",
+    "./codec/zod": "./codec/zod/index.ts"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./client": {
+        "types": "./dist/client/index.d.ts",
+        "import": "./dist/client/index.js"
+      },
+      "./server": {
+        "types": "./dist/server/index.d.ts",
+        "import": "./dist/server/index.js"
+      },
+      "./testing": {
+        "types": "./dist/testing/index.d.ts",
+        "import": "./dist/testing/index.js"
+      },
+      "./adapters/memory": {
+        "types": "./dist/adapters/memory/index.d.ts",
+        "import": "./dist/adapters/memory/index.js"
+      },
+      "./adapters/http": {
+        "types": "./dist/adapters/http/index.d.ts",
+        "import": "./dist/adapters/http/index.js"
+      },
+      "./codec/zod": {
+        "types": "./dist/codec/zod/index.d.ts",
+        "import": "./dist/codec/zod/index.js"
+      }
+    }
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "zod": ">=4 <5"
+  },
+  "peerDependenciesMeta": {
+    "zod": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/rewrite-dist-imports.mjs dist",
+    "prepack": "node ../../scripts/pack-manifest.mjs apply",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "biome lint --error-on-warnings .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "zod": "^4.6.7"
+  }
+}

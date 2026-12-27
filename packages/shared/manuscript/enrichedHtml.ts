@@ -39,7 +39,7 @@ const TAG_TO_MARK: Record<string, ManuscriptMark> = {
   del: 'strikethrough',
 };
 
-const MARK_TO_TAG: Record<ManuscriptMark, string> = {
+const MARK_TO_TAG: Partial<Record<ManuscriptMark, string>> = {
   bold: 'b',
   italic: 'i',
   underline: 'u',
@@ -338,10 +338,9 @@ export function documentToEnrichedHtml(doc: ManuscriptDocument): string {
   if (normalized.blocks.length === 0) return '';
   const wrapMark = (text: string, marks: ManuscriptMark[]): string => {
     for (const mark of [...HTML_OUTER_FIRST].reverse()) {
-      if (marks.includes(mark)) {
-        const tag = MARK_TO_TAG[mark];
-        text = `<${tag}>${text}</${tag}>`;
-      }
+      if (!marks.includes(mark)) continue;
+      const tag = MARK_TO_TAG[mark]!;
+      text = `<${tag}>${text}</${tag}>`;
     }
     return text;
   };

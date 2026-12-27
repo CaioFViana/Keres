@@ -12,7 +12,7 @@ import {
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { storySchemaFields } from '@/db/schema';
-import { BaseSyncEntityHandler, duplicateOf } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class StorySchemaFieldSyncHandler extends BaseSyncEntityHandler<
   typeof CreateStorySchemaFieldDataSchema,
@@ -50,7 +50,7 @@ export class StorySchemaFieldSyncHandler extends BaseSyncEntityHandler<
     }
 
     if (validatedData.type === AttributeType.ENTITY && !validatedData.targetEntityType) {
-      throw new Error('Entity attributes require a target entity type.');
+      throw new SyncConflictError('validation', 'Entity attributes require a target entity type.');
     }
 
     await database.insert(storySchemaFields).values({

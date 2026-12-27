@@ -28,4 +28,13 @@ export const serverCardStyleDefs = (colors: ThemeColors) => ({
     color: colors.text,
     textAlign: 'right' as const,
   },
+  /** A usage bar under a label/value line: the track, and the fill whose width is the share used. */
+  barTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    marginTop: 8,
+    overflow: 'hidden' as const,
+  },
+  barFill: { height: '100%' as const, borderRadius: 3 },
 });

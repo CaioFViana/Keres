@@ -37,6 +37,7 @@ const PublicationResponseSchema = t.Object({
   manuscriptFormat: t.Nullable(t.String()),
   manuscriptByteSize: t.Nullable(t.Number()),
   readerByteSize: t.Nullable(t.Number()),
+  documentByteSize: t.Nullable(t.Number()),
   packageIncluded: t.Boolean(),
   createdAt: t.Date(),
 });
@@ -143,6 +144,8 @@ const PublishJsonBody = t.Object({
   manuscript: t.Optional(ManuscriptRequestSchema),
   /** When present, an online reader page is compiled and published alongside the package. */
   reader: t.Optional(ReaderRequestSchema),
+  /** When present, a compiled story document is published alongside the package for native in-app reading. */
+  document: t.Optional(ReaderRequestSchema),
   /** Off only together with a manuscript and/or a reader; the server refuses a version with nothing in it. */
   includePackage: t.Optional(t.Boolean()),
   /** Releases this one work (arc) of the story: manuscript and/or reader only, never the package. */
@@ -162,6 +165,7 @@ const PublishMultipartBody = t.Object({
   data: t.Union([t.String(), t.Record(t.String(), t.Unknown()), t.File()]),
   manuscript: t.Optional(t.Any()),
   reader: t.Optional(t.Any()),
+  document: t.Optional(t.Any()),
 });
 
 /**
@@ -176,6 +180,7 @@ const MultipartPublishDataSchema = z.object({
   password: z.string().min(4).max(200).optional(),
   manuscript: z.unknown().optional(),
   reader: z.unknown().optional(),
+  document: z.unknown().optional(),
   includePackage: z.boolean().optional(),
   arcId: z.string().optional(),
 });
@@ -213,7 +218,7 @@ async function uploadedFileOf(
 async function publishWithClientBytes(
   userId: string,
   storyId: string,
-  body: { data: unknown; manuscript?: unknown; reader?: unknown },
+  body: { data: unknown; manuscript?: unknown; reader?: unknown; document?: unknown },
 ) {
   const dataRaw =
     typeof body.data === 'string'
@@ -242,6 +247,8 @@ async function publishWithClientBytes(
   if (manuscript) uploaded.manuscript = manuscript;
   const reader = await uploadedFileOf(body.reader, 'reader');
   if (reader) uploaded.reader = reader;
+  const document = await uploadedFileOf(body.document, 'document');
+  if (document) uploaded.document = document;
   return storyPublicationService.publish(
     userId,
     storyId,
@@ -254,7 +261,8 @@ async function publishWithClientBytes(
     // A release of one work never carries the package, so asking for none is implied.
     options.includePackage ?? options.arcId === undefined,
     options.arcId,
-    manuscript || reader ? uploaded : undefined,
+    manuscript || reader || document ? uploaded : undefined,
+    options.document as ReaderOptionsInput | undefined,
   );
 }
 
@@ -310,6 +318,8 @@ export const publicationRoutes = new Elysia()
         // A release of one work never carries the package, so asking for none is implied.
         body.includePackage ?? body.arcId === undefined,
         body.arcId,
+        undefined,
+        body.document,
       );
     },
     {

@@ -303,6 +303,7 @@ const GenericFilterSortList = <T,>({
       selectedValues={selectedFilter}
       onSelectionChange={handleFilterSelection}
       placeholder={filterPlaceholder ?? t('filter_by_tags')}
+      noOptionsText={t('no_tags_available')}
       style={{ marginBottom: 0 }}
       triggerStyle={{
         borderColor: colors.primary,
@@ -324,6 +325,7 @@ const GenericFilterSortList = <T,>({
       selectedValues={selectedFilter}
       onSelectionChange={handleFilterSelection}
       placeholder={filterPlaceholder ?? t('filter_by_tags')}
+      noOptionsText={t('no_tags_available')}
       disabled={disableTagFilter}
       style={styles.compactSelect}
     />

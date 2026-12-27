@@ -1,12 +1,19 @@
 import type { CreateStoryUpdate, DeleteStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { eq } from 'drizzle-orm';
 import type { AppDrizzleClient, AppDrizzleTransaction } from '@/src/db';
+import {
+  CLIENT_COMMON_PROTECTED_FIELDS,
+  normalizeEntityColumns,
+  omitProtectedFields,
+} from '@/src/db/entityColumns';
 import * as schema from '@/src/db/schema';
-import { omitClientProtectedFields, toEntityColumns } from '@/src/db/entityTableRegistry';
 import type { ClientSyncEntityHandler } from './ClientSyncEntityHandler';
+
+const PROTECTED_FIELDS: ReadonlySet<string> = new Set(CLIENT_COMMON_PROTECTED_FIELDS);
 
 export class SuggestionClientSyncHandler implements ClientSyncEntityHandler {
   entityName = 'Suggestion';
+  readonly protectedFields = CLIENT_COMMON_PROTECTED_FIELDS;
   private dbInstance: AppDrizzleClient | AppDrizzleTransaction | null = null;
 
   setDb(dbInstance: AppDrizzleClient | AppDrizzleTransaction): void {
@@ -23,9 +30,9 @@ export class SuggestionClientSyncHandler implements ClientSyncEntityHandler {
   async applyCreate(update: CreateStoryUpdate, storyId: string): Promise<void> {
     if (update.entity !== this.entityName || !update.id) return;
 
-    const data = omitClientProtectedFields(this.entityName, update.data);
+    const data = omitProtectedFields(PROTECTED_FIELDS, update.data);
     await this.db.insert(schema.suggestions).values({
-      ...toEntityColumns(this.entityName, data),
+      ...normalizeEntityColumns(schema.suggestions, PROTECTED_FIELDS, data),
       id: update.id,
       storyId,
       type: data.type,
@@ -41,9 +48,10 @@ export class SuggestionClientSyncHandler implements ClientSyncEntityHandler {
   async applyUpdate(update: UpdateStoryUpdate): Promise<void> {
     if (update.entity !== this.entityName || !update.id) return;
 
-    const columns = toEntityColumns(
-      this.entityName,
-      omitClientProtectedFields(this.entityName, update.changes),
+    const columns = normalizeEntityColumns(
+      schema.suggestions,
+      PROTECTED_FIELDS,
+      omitProtectedFields(PROTECTED_FIELDS, update.changes),
     );
     if (Object.keys(columns).length === 0) return;
 

@@ -7,10 +7,10 @@ import {
   LIVE_SYNC_INTERVAL_MS,
   OFFLINE_RETRY_MS,
   SYNC_INTERVAL_MS,
-  SyncScheduler,
   failedRetryDelayMs,
-} from '@/src/services/sync/SyncScheduler';
-import type { SyncCycleOutcome } from '@/src/services/sync/SyncScheduler';
+  type SyncCycleOutcome,
+} from '@keres/charon/client';
+import { SyncScheduler } from '@/src/services/sync/SyncScheduler';
 
 const flush = async () => {
   for (let index = 0; index < 8; index += 1) await Promise.resolve();

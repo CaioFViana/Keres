@@ -1,5 +1,5 @@
-import { expect, type Page } from '@playwright/test';
-import { dismissTour } from './app';
+import { type Page } from '@playwright/test';
+import { acceptLegalDocument, dismissTour } from './app';
 
 /** The moves of a person using the web client with a server: an account, a story sent to it, a second device. */
 
@@ -17,19 +17,8 @@ async function openRegisterServer(page: Page) {
 }
 
 /** Reads a server's terms or privacy policy to its end, as the app asks, and accepts it. */
-async function acceptServerDocument(page: Page, which: 'terms' | 'privacy') {
-  const scroll = page.getByTestId(`server-${which}-modal-scroll`);
-  await scroll.waitFor();
-  const accept = page.getByTestId(`server-${which}-modal-accept`);
-  await expect(async () => {
-    await scroll.evaluate((node) => {
-      node.scrollTop = node.scrollHeight;
-    });
-    await expect(accept).toBeEnabled({ timeout: 1_000 });
-  }).toPass({ timeout: 60_000 });
-  await accept.click();
-  await scroll.waitFor({ state: 'detached' });
-}
+const acceptServerDocument = (page: Page, which: 'terms' | 'privacy') =>
+  acceptLegalDocument(page, 'server', which);
 
 /** Creates an account on the server that served this page (the only one a browser can use). */
 export async function createAccount(page: Page, username: string) {

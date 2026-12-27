@@ -4,8 +4,12 @@ import { repoRoot } from './packages';
 
 /**
  * The released version of Keres lives in several files, and all of them have to say the same
- * thing: every package's `package.json`, Expo's `app.json`, and the `AppRelease.ts` that client
- * and API display. This module is the only place that writes to those files.
+ * thing: every shipped package's `package.json`, Expo's `app.json`, and the `AppRelease.ts` that
+ * client and API display. This module is the only place that writes to those files.
+ *
+ * Deliberately absent: `apps/e2e` (a test harness, never shipped - its version means nothing),
+ * and the Charon family below (its own schedule). The satellite services (`payments`,
+ * `verification`) ride the application version like everything else that ships.
  */
 export const VERSIONED_JSON_FILES = [
   'package.json',
@@ -13,9 +17,22 @@ export const VERSIONED_JSON_FILES = [
   'apps/client/package.json',
   'apps/desktop/package.json',
   'apps/web/package.json',
-  'apps/site/package.json',
   'apps/payments/package.json',
+  'apps/verification/package.json',
   'packages/shared/package.json',
+];
+
+/**
+ * Charon's own versioned files. The sync engine is versioned on its own schedule - it only
+ * moves when a release says so (`version:set --charon`), never as a side effect of the
+ * application version, and `release:check` does not hold it to the application version.
+ */
+export const CHARON_VERSIONED_JSON_FILES = [
+  'packages/charon/package.json',
+  'packages/charon-drizzle-core/package.json',
+  'packages/charon-drizzle-mysql/package.json',
+  'packages/charon-drizzle-postgres/package.json',
+  'packages/charon-drizzle-sqlite/package.json',
 ];
 export const APP_JSON_FILE = 'apps/client/app.json';
 export const APP_RELEASE_FILE = 'packages/shared/metadata/AppRelease.ts';
@@ -71,6 +88,18 @@ export function setPackageVersions(version: string): void {
   appJson.expo.version = version;
   writeJson(appJsonPath, appJson);
   console.log(`Set version ${version} in ${APP_JSON_FILE}`);
+}
+
+/** Stamps only Charon's files, on the schedule its own releases choose. */
+export function setCharonVersions(version: string): void {
+  assertTagVersion(version);
+  for (const relativePath of CHARON_VERSIONED_JSON_FILES) {
+    const filePath = join(repoRoot, relativePath);
+    const json = JSON.parse(readFileSync(filePath, 'utf8')) as { version?: string };
+    json.version = version;
+    writeJson(filePath, json);
+    console.log(`Set Charon version ${version} in ${relativePath}`);
+  }
 }
 
 const APP_RELEASE_BLOCK_PATTERN = /(export const APP_RELEASE = \{)([\s\S]*?)(\} as const;)/;

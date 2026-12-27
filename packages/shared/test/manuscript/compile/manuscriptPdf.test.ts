@@ -11,6 +11,7 @@ import {
   buildManuscriptPdf,
   buildManuscriptPdfAsync,
 } from '../../../manuscript/compile/export/manuscriptPdf';
+import { memoizeMeasure } from '../../../manuscript/compile/export/manuscriptPdfLayout';
 import { TIMES_WIDTHS } from '../../../manuscript/compile/export/timesWidths';
 
 const LABELS = { goToPage: 'Go to page', tocHeading: 'Contents' };
@@ -689,5 +690,22 @@ describe('buildManuscriptPdfAsync', () => {
     // One page stream plus one subset stream per face.
     expect(text.match(/\/Filter \/FlateDecode/g)).toHaveLength(1 + 8);
     expect(shownEmbeddedText(bytes)).toContain('Hi there.');
+  });
+});
+
+describe('memoizeMeasure', () => {
+  it('measures each distinct text/font/size once and answers identically afterwards', () => {
+    let calls = 0;
+    const measure = memoizeMeasure((text, font, size) => {
+      calls += 1;
+      return text.length * size * (font === 'times-bold' ? 2 : 1);
+    });
+
+    expect(measure('word', 'times', 11)).toBe(44);
+    expect(measure('word', 'times', 11)).toBe(44);
+    expect(measure('word', 'times-bold', 11)).toBe(88);
+    expect(measure('word', 'times', 12)).toBe(48);
+    expect(measure('other', 'times', 11)).toBe(55);
+    expect(calls).toBe(4);
   });
 });

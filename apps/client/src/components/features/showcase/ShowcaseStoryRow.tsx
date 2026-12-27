@@ -29,6 +29,8 @@ const ShowcaseStoryRow: React.FC<ShowcaseStoryRowProps> = ({
     snapshot.genre,
     t(snapshot.type === 'branching' ? 'showcase_type_branching' : 'showcase_type_linear'),
     t('showcase_version_count', { count: story.versionCount }),
+    // The favourites total, only when this viewer may see one (see ShowcaseStoryCard).
+    story.favoritesCount !== undefined ? `★ ${story.favoritesCount}` : null,
   ].filter(Boolean);
 
   return (

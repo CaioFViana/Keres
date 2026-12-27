@@ -1,3 +1,4 @@
+import type { NewsPostReactionSummary } from '@keres/shared';
 import { Elysia } from 'elysia';
 import type { JWTPayload } from '@/index';
 import { storyPermissionService } from '@/services/stories/StoryPermissionService';
@@ -24,6 +25,11 @@ const realtimeSessions = new RealtimeSessionService({
 export const createWebSocketTicket = (user: JWTPayload) => realtimeSessions.createTicket(user);
 export const emitUserEvent = (userId: string, event: RealtimeEvent) =>
   realtimeSessions.emitUserEvent(userId, event);
+/** News is public: a post's publication nudges every connected client, not one user's. */
+export const emitNewsChanged = () => realtimeSessions.broadcastNewsChanged();
+/** A reaction's fresh counts (mine stripped by the caller), for every watcher to patch in place. */
+export const emitNewsReactionChanged = (postId: string, summary: NewsPostReactionSummary) =>
+  realtimeSessions.broadcastNewsReactionChanged(postId, summary);
 
 /**
  * Testable seam over the module's session registry. No ws upgrade exists in-process

@@ -108,6 +108,8 @@ describe('how the client is delivered', () => {
     return app.handle(new Request(`http://localhost${path}`, { headers }));
   };
 
+  // The delivery tests below compress the real bundle (seconds of CPU at quality 9, more with
+  // the three projects running at once), so they carry an explicit timeout instead of the default.
   it('compresses the bundle for a browser that takes brotli, and the bytes are the file', async () => {
     if (!clientBuilt()) return;
     const path = bundlePath();
@@ -120,7 +122,7 @@ describe('how the client is delivered', () => {
     const body = new Uint8Array(await response.arrayBuffer());
     expect(body.length).toBeLessThan(original.length / 2);
     expect(Buffer.from(brotliDecompressSync(body)).equals(original)).toBe(true);
-  });
+  }, 30_000);
 
   it('compresses it in gzip for one on plain HTTP, and not at all for one that accepts nothing', async () => {
     if (!clientBuilt()) return;
@@ -136,7 +138,7 @@ describe('how the client is delivered', () => {
     const plain = await get(path, { 'accept-encoding': 'identity' });
     expect(plain.headers.get('content-encoding')).toBeNull();
     expect(Buffer.from(await plain.arrayBuffer()).equals(original)).toBe(true);
-  });
+  }, 30_000);
 
   it('lets a browser keep the hashed files for good, and asks it to check the entry page', async () => {
     if (!clientBuilt()) return;
@@ -174,7 +176,7 @@ describe('how the client is delivered', () => {
       expect([path, again.status]).toEqual([path, 304]);
       expect((await again.arrayBuffer()).byteLength).toBe(0);
     }
-  });
+  }, 30_000);
 
   it('keeps the isolation headers on every answer, 304 included', async () => {
     if (!clientBuilt()) return;
@@ -188,5 +190,5 @@ describe('how the client is delivered', () => {
       expect(response.headers.get('Cross-Origin-Embedder-Policy')).toBe('require-corp');
       expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
     }
-  });
+  }, 30_000);
 });

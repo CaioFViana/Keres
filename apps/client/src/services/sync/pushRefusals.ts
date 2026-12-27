@@ -1,9 +1,7 @@
 import type { SyncConflict as SharedSyncConflict } from '@keres/shared';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
-import type { AppDrizzleClient } from '@/src/db';
-import * as schema from '@/src/db/schema';
-import type { OperationLogSelect } from '@/src/db/schema';
 import { isFoldableDuplicate } from './duplicateFold';
+import type { SyncDatabase } from './syncDatabase';
+import type { OperationLogSelect } from '@/src/db/schema';
 
 /**
  * The order and the patience with which a push settles the server's refusals.
@@ -41,7 +39,7 @@ export const waitingOperationIds = (conflicts: readonly SharedSyncConflict[]) =>
  * still queued and unsettled: what a refused operation points at may be that one.
  */
 export async function createStillOnItsWay(
-  db: AppDrizzleClient,
+  database: SyncDatabase,
   pushedOperations: readonly OperationLogSelect[],
   entityType: string,
   entityId: string,
@@ -54,19 +52,5 @@ export async function createStillOnItsWay(
       !(op.entityType === entityType && op.entityId === entityId),
   );
   if (creates.length === 0) return false;
-  const pending = await db
-    .select({ id: schema.operationLogs.id })
-    .from(schema.operationLogs)
-    .where(
-      and(
-        inArray(
-          schema.operationLogs.id,
-          creates.map((op) => op.id),
-        ),
-        eq(schema.operationLogs.isSynced, false),
-        isNull(schema.operationLogs.conflictState),
-      ),
-    )
-    .all();
-  return pending.length > 0;
+  return database.anyOperationPending(creates.map((op) => op.id));
 }

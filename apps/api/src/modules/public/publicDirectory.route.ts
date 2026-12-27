@@ -51,7 +51,11 @@ export const publicDirectoryRoutes = new Elysia()
       }
       const includeNsfw = await showcaseService.viewerIncludesNsfw(user);
       set.headers['vary'] = 'Authorization';
-      const { items, total } = await showcaseAuthorService.listAuthors(includeNsfw, parsed.data);
+      const { items, total } = await showcaseAuthorService.listAuthors(
+        includeNsfw,
+        parsed.data,
+        user?.userId ?? null,
+      );
       set.headers['x-total-count'] = String(total);
       return items;
     },
@@ -73,7 +77,11 @@ export const publicDirectoryRoutes = new Elysia()
     '/authors/:username',
     async ({ params, set, user }) => {
       const includeNsfw = await showcaseService.viewerIncludesNsfw(user);
-      const page = await showcaseAuthorService.getAuthorPage(params.username, includeNsfw);
+      const page = await showcaseAuthorService.getAuthorPage(
+        params.username,
+        includeNsfw,
+        user?.userId ?? null,
+      );
       if (!page) {
         // An account with nothing on show answers like one that does not exist.
         throw new AppError(404, 'Not found.');
@@ -111,6 +119,8 @@ export const publicDirectoryRoutes = new Elysia()
         throw new AppError(404, 'Not found.');
       }
       set.headers['content-type'] = cover.mimeType;
+      // Another-origin app clients under COEP may only embed a public image carrying CORP.
+      set.headers['cross-origin-resource-policy'] = 'cross-origin';
       set.headers['x-content-type-options'] = 'nosniff';
       set.headers['cache-control'] = (await showcaseService.isNsfwStory(params.storyId))
         ? 'private, max-age=300'

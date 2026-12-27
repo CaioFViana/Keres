@@ -6,6 +6,7 @@ import {
   PROFILE_LINKS_MAX,
   ProfileLinkSchema,
   UpdateOwnPublicProfileSchema,
+  profileLinkPlatformForUrl,
 } from '../../index';
 
 describe('isPublicWebUrl', () => {
@@ -52,6 +53,42 @@ describe('ProfileLinkSchema', () => {
     expect(ProfileLinkSchema.safeParse({ label: 'x', url: 'javascript:alert(1)' }).success).toBe(
       false,
     );
+  });
+
+  it('accepts a known platform and refuses an unknown one', () => {
+    expect(
+      ProfileLinkSchema.safeParse({
+        label: 'AO3',
+        url: 'https://archiveofourown.org/users/ana',
+        platform: 'ao3',
+      }).success,
+    ).toBe(true);
+    expect(
+      ProfileLinkSchema.safeParse({
+        label: 'x',
+        url: 'https://example.com',
+        platform: 'no-such-platform',
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('profileLinkPlatformForUrl', () => {
+  it.each([
+    ['https://archiveofourown.org/users/ana', 'ao3'],
+    ['https://www.instagram.com/ana', 'instagram'],
+    ['https://bsky.app/profile/ana.example.com', 'bluesky'],
+    ['https://twitter.com/ana', 'x'],
+    ['https://store.steampowered.com/app/1', 'steam'],
+  ])('recognises %s as %s', (url, id) => {
+    expect(profileLinkPlatformForUrl(url)?.id).toBe(id);
+  });
+
+  it('recognises nothing for an unknown host or a broken address', () => {
+    expect(profileLinkPlatformForUrl('https://example.com/me')).toBeNull();
+    expect(profileLinkPlatformForUrl('not a url')).toBeNull();
+    expect(profileLinkPlatformForUrl('https://notinstagram.com/ana')).toBeNull();
+    expect(profileLinkPlatformForUrl('https://instagram.com.evil.example/ana')).toBeNull();
   });
 });
 

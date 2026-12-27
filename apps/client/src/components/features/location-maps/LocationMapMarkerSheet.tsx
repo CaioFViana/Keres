@@ -1,5 +1,6 @@
 import Button from '@/src/components/common/controls/Button/Button';
 import ColorPickerInput from '@/src/components/common/inputs/ColorPickerInput/ColorPickerInput';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import IconPickerInput from '@/src/components/common/inputs/IconPickerInput/IconPickerInput';
 import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 import ModalHeader from '@/src/components/layout/ModalHeader/ModalHeader';
@@ -12,7 +13,7 @@ import {
 } from '@keres/shared';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { space } from '@/src/theme/tokens';
@@ -125,6 +126,7 @@ const LocationMapMarkerSheet: React.FC<Props> = ({
             placeholder={t('location_map_destination_none')}
             multiple={false}
             allowDeselect
+            noOptionsText={t('no_maps_available')}
           />
         )}
         {destinationMapId ? (

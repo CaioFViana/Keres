@@ -2,7 +2,7 @@ import type { CreateBoardDataType, CreateStoryUpdate } from '@keres/shared';
 import { CreateBoardDataSchema, PartialBoardSchema } from '@keres/shared';
 import { db } from '@/db';
 import { boards } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
 
 /**
  * Boards arriving from a client.
@@ -30,7 +30,7 @@ export class BoardSyncHandler extends BaseSyncEntityHandler<
 
     const existing = await this.findById(update.id!, database);
     if (existing) {
-      throw new Error(`Conflict: Board with ID ${update.id} already exists.`);
+      throw duplicateOf(existing, `Conflict: Board with ID ${update.id} already exists.`);
     }
 
     await database.insert(boards).values({

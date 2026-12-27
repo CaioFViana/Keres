@@ -18,8 +18,9 @@ const SITE_LINKS = join(
   '..',
   '..',
   'apps',
-  'site',
+  'web',
   'src',
+  'site',
   'content',
   'links.ts',
 );
@@ -66,7 +67,7 @@ describe('appRelease', () => {
     expect(KERES_OFFICIAL_URL).toBe(`https://${KERES_OFFICIAL_HOST}`);
   });
 
-  it('matches the copy the marketing site keeps in apps/site/src/content/links.ts', () => {
+  it('matches the copy the landing keeps in apps/web/src/site/content/links.ts', () => {
     const siteSource = readFileSync(SITE_LINKS, 'utf8');
     expect(siteSource).toContain(`export const KERES_OFFICIAL_URL = '${KERES_OFFICIAL_URL}';`);
     const match = /export const KERES_OFFICIAL_URL = '([^']+)';/.exec(siteSource);

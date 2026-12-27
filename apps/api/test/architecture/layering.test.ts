@@ -270,7 +270,13 @@ describe('database portability boundary', () => {
   });
 
   it('passes the active transaction into sync handlers from the push coordinator', () => {
-    const push = readFileSync(resolve(SOURCE_ROOT, 'services/sync/SyncPushService.ts'), 'utf8');
+    // The coordinator now lives in the shared sync engine; the invariant it must keep is the
+    // same, so the test reads the engine where it lives. The apply half moved to PushApply.ts
+    // when the server side split, so both files are read.
+    const push = [
+      readFileSync(resolve(SOURCE_ROOT, '../../../packages/charon/server/PushService.ts'), 'utf8'),
+      readFileSync(resolve(SOURCE_ROOT, '../../../packages/charon/server/PushApply.ts'), 'utf8'),
+    ].join('\n');
 
     expect(push).toContain('handler.findById(entityId, tx)');
     for (const method of ['create', 'update', 'delete']) {

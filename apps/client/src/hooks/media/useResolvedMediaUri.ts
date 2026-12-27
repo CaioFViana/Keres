@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import {
   DESKTOP_MEDIA_URI_PREFIX,
   resolveBlobUri,
@@ -16,7 +16,7 @@ import { logger } from '@/src/utils/logging/logger';
  * the effect completes.
  */
 function passThroughMediaPath(path: string): string | null {
-  if (Platform.OS !== 'web' || !path.startsWith(DESKTOP_MEDIA_URI_PREFIX)) {
+  if (!isWebPlatform() || !path.startsWith(DESKTOP_MEDIA_URI_PREFIX)) {
     return path;
   }
   return null;

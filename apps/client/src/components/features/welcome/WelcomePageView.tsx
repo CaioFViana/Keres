@@ -23,6 +23,9 @@ import {
 /** Stacked: the picture over the text, for narrow screens. Split: the two side by side, for wide ones. */
 export type WelcomeLayout = 'stacked' | 'split';
 
+/** A split page shorter than this gets the smaller picture: the large panel would not fit it. */
+const LARGE_PICTURE_MIN_HEIGHT = 420;
+
 /** Where the text starts in a split page: the picture takes this share of the width, and a gap. */
 const SPLIT_PICTURE_SHARE = 0.46;
 const SPLIT_GAP = 48;
@@ -43,6 +46,14 @@ interface WelcomePageViewProps {
   accountRequired?: boolean;
   /** What goes under the rows, such as the form of the last page. */
   children?: React.ReactNode;
+  /**
+   * The fixed height of a split page: what the screen has left once the bars around the pager are
+   * paid for. Given, the picture is centered in it for good and the text scrolls on its own; the
+   * stacked layout ignores it and scrolls as one column, picture included.
+   */
+  pageHeight?: number;
+  /** Reports this page's measured height, so the pager can be exactly as tall as the step on screen. */
+  onHeightChange?: (height: number) => void;
 }
 
 /**
@@ -60,12 +71,17 @@ const WelcomePageView: React.FC<WelcomePageViewProps> = ({
   eyebrow,
   accountRequired,
   children,
+  pageHeight,
+  onHeightChange,
 }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const split = layout === 'split';
+  // Only a split page has a height of its own to center the picture in (see the prop): the
+  // stacked pages keep scrolling as one column, picture included.
+  const fixedHeight = split ? pageHeight : undefined;
   const pictureWidth = split ? Math.round(pageWidth * SPLIT_PICTURE_SHARE) : pageWidth;
-  const styles = useThemedStyles(createStyles, [split, pageWidth]);
+  const styles = useThemedStyles(createStyles, [split, pageWidth, fixedHeight]);
 
   const bodyStyle = useAnimatedStyle(() => {
     const distance = (scrollX.value - index * pageWidth) / pageWidth;
@@ -75,49 +91,98 @@ const WelcomePageView: React.FC<WelcomePageViewProps> = ({
     };
   });
 
+  const bodyContent = (
+    <>
+      {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+      <Text style={styles.title}>{t(WELCOME_TITLE_KEYS[page])}</Text>
+      {welcomeRows(page, flavor, accountRequired).map((row) => (
+        <View key={row.textKey} style={styles.row}>
+          <View style={styles.badge}>
+            <Ionicons name={row.icon} size={split ? 24 : 20} color={colors.onPrimaryContainer} />
+          </View>
+          <Text style={styles.text}>{t(row.textKey)}</Text>
+        </View>
+      ))}
+      {children}
+    </>
+  );
+  const entering = index === 0 ? FadeInDown.duration(480).delay(180) : undefined;
+  // Split only: the right inset lives on a plain view inside the scroll, because padding on the
+  // scroll itself does not inset its content on web - fields ran flush to the right edge there.
+  const paddedBody = split ? (
+    <View style={styles.bodyInner} testID="welcome-page-body-inner">
+      {bodyContent}
+    </View>
+  ) : (
+    bodyContent
+  );
+
   return (
     <View
       style={styles.page}
+      onLayout={
+        onHeightChange ? (event) => onHeightChange(event.nativeEvent.layout.height) : undefined
+      }
       testID={`welcome-page-${page}`}
       pointerEvents={active ? 'auto' : 'none'}
       accessibilityElementsHidden={!active}
       importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
     >
-      <WelcomeHero
-        icon={welcomeHeroIcon(page, flavor)}
-        index={index}
-        scrollX={scrollX}
-        pageWidth={pageWidth}
-        width={pictureWidth}
-        size={split ? 'large' : 'regular'}
-        entrance={index === 0}
-      />
-      <Animated.View
-        style={[styles.body, bodyStyle]}
-        entering={index === 0 ? FadeInDown.duration(480).delay(180) : undefined}
-      >
-        {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-        <Text style={styles.title}>{t(WELCOME_TITLE_KEYS[page])}</Text>
-        {welcomeRows(page, flavor, accountRequired).map((row) => (
-          <View key={row.textKey} style={styles.row}>
-            <View style={styles.badge}>
-              <Ionicons name={row.icon} size={split ? 24 : 20} color={colors.onPrimaryContainer} />
-            </View>
-            <Text style={styles.text}>{t(row.textKey)}</Text>
-          </View>
-        ))}
-        {children}
-      </Animated.View>
+      <View style={split ? styles.heroColumn : undefined}>
+        <WelcomeHero
+          icon={welcomeHeroIcon(page, flavor)}
+          index={index}
+          scrollX={scrollX}
+          pageWidth={pageWidth}
+          width={pictureWidth}
+          size={
+            split && (!fixedHeight || fixedHeight >= LARGE_PICTURE_MIN_HEIGHT) ? 'large' : 'regular'
+          }
+          entrance={index === 0}
+        />
+      </View>
+      {fixedHeight ? (
+        <Animated.ScrollView
+          style={[styles.body, bodyStyle]}
+          contentContainerStyle={styles.bodyContent}
+          entering={entering}
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator
+        >
+          {paddedBody}
+        </Animated.ScrollView>
+      ) : (
+        <Animated.View style={[styles.body, bodyStyle]} entering={entering}>
+          {paddedBody}
+        </Animated.View>
+      )}
     </View>
   );
 };
 
-const createStyles = (colors: ThemeColors, [split, pageWidth]: [boolean, number]) =>
+const createStyles = (
+  colors: ThemeColors,
+  [split, pageWidth, fixedHeight]: [boolean, number, number | undefined],
+) =>
   StyleSheet.create({
-    page: { width: pageWidth, flexDirection: split ? 'row' : 'column', alignItems: 'center' },
+    // Fixed height (split pages only): the picture column takes the whole height and centers the
+    // square in it, so the square sits at the same place whatever the text beside it does, and
+    // the text scrolls on its own. Without a fixed height the picture simply starts at the top.
+    page: {
+      width: pageWidth,
+      height: fixedHeight,
+      flexDirection: split ? 'row' : 'column',
+      alignItems: split ? (fixedHeight ? 'stretch' : 'flex-start') : 'center',
+    },
+    heroColumn: { justifyContent: 'center' },
+    // The text column ends before the edge (and, on split, before its own scrollbar): fields and
+    // switches sit a little in from the border instead of running under it.
+    bodyContent: { paddingBottom: 24 },
+    bodyInner: { paddingRight: 16 },
     body: split
-      ? { flex: 1, marginLeft: SPLIT_GAP, paddingRight: 8 }
-      : { width: '100%', paddingTop: 22, paddingHorizontal: 4 },
+      ? { flex: 1, marginLeft: SPLIT_GAP }
+      : { width: '100%', paddingTop: 22, paddingHorizontal: 12 },
     eyebrow: {
       fontSize: 13,
       fontWeight: '700',

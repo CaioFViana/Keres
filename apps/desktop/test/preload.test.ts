@@ -67,6 +67,18 @@ describe('preload bridge', () => {
       ['auth:write', 'server-1', tokens],
       ['auth:remove', 'server-1'],
     ]);
-    expect(electronMocks.exposeInMainWorld).toHaveBeenCalledTimes(2);
+    expect(electronMocks.exposeInMainWorld).toHaveBeenCalledTimes(3);
+  });
+
+  it('exposes only the notification show operation and forwards it', async () => {
+    const notify = exposed('keresNotify');
+    expect(notify).toEqual({ show: expect.any(Function) });
+
+    await notify.show('Keres updates', 'Stories: 2');
+
+    expect(electronMocks.invoke.mock.calls.at(-1)).toEqual([
+      'notify:show',
+      { title: 'Keres updates', body: 'Stories: 2' },
+    ]);
   });
 });

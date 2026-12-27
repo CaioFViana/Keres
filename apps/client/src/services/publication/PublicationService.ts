@@ -8,6 +8,11 @@ import type { ServerSelect } from '@/src/db/schemas/servers';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { AppDrizzleClient } from '@/src/db';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
+import {
+  isNotifyWorthyWork,
+  originFavoritesOf,
+  useTimelineFavoritesStore,
+} from '@/src/state/ui/timelineFavoritesStore';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import i18n from '@/src/utils/format/i18n';
 import { isOfflineError } from '@/src/services/api/apiClient';
@@ -70,6 +75,10 @@ export class PublicationService {
     }
 
     const stories = await this.localStories(remote.map((publication) => publication.storyId));
+    // A new version only reaches the person when the work or its author is favourited on this
+    // server — the mirror below tracks every version either way, the notice is the favourited half.
+    await useTimelineFavoritesStore.getState().hydrate();
+    const favorites = originFavoritesOf(useTimelineFavoritesStore.getState().byOrigin, server.url);
     const notifications: string[] = [];
 
     await this.db.transaction(async (tx) => {
@@ -116,8 +125,15 @@ export class PublicationService {
           const story = stories.get(publication.storyId);
           // The publisher is the owner, so telling them about what they have just done themselves is noise. The
           // event still reaches their devices - it is what keeps this list up to date -,
-          // but the on-screen notice is only for whoever reads or writes somebody else's story.
-          if (story?.myRole !== 'owner') {
+          // but the on-screen notice is only for whoever reads or writes somebody else's story,
+          // and only for a work they favourited (or whose author they did).
+          if (
+            story?.myRole !== 'owner' &&
+            isNotifyWorthyWork(favorites, {
+              storyId: publication.storyId,
+              ownerUserId: publication.ownerUserId,
+            })
+          ) {
             notifications.push(
               i18n.t('story_version_published', {
                 title: story?.title ?? i18n.t('a_story'),

@@ -498,7 +498,7 @@ describe('MarkdownPreview', () => {
 
   it('renders list items with markers and sequential numbers', async () => {
     const view = await render(
-      <MarkdownPreview text={'- one\n- two\n\n7. seven\n9. nine'} testID="preview" />,
+      <MarkdownPreview text={'-- one\n-- two\n\n7. seven\n9. nine'} testID="preview" />,
     );
 
     expect(view.getAllByText('•')).toHaveLength(2);

@@ -88,6 +88,7 @@ const SharePackModal: React.FC<SharePackModalProps> = ({
           value={serverId}
           onValueChange={setServerId}
           placeholder={t('packs_browse_choose_server')}
+          noOptionsText={t('no_servers_available')}
           multiple={false}
         />
       </View>

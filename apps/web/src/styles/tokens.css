@@ -1,0 +1,64 @@
+/*
+ * Palette inspired by apps/client/src/theme/palettes/default.ts
+ * Effective theme is set via <html data-theme="light|dark"> by ThemeProvider.
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --color-primary: #6200ee;
+  --color-primary-variant: #3700b3;
+  --color-primary-hover: #4b00c4;
+  --color-on-primary: #ffffff;
+  --color-bg: #f5f5f5;
+  --color-surface: #ffffff;
+  --color-card: #ffffff;
+  --color-text: #000000;
+  --color-text-secondary: #666666;
+  --color-border: #e0e0e0;
+  --color-error: #b00020;
+  --color-success: #00c853;
+  --color-warn: #b9770e;
+  --color-accent: #00c853;
+  --color-shadow: rgba(0, 0, 0, 0.08);
+  --color-sidebar-bg: #3700b3;
+  --color-sidebar-text: #eaddff;
+  --color-sidebar-muted: #d0bcff;
+  --color-sidebar-hover: #4f378b;
+  --color-row-hover: #f3eefc;
+  --color-table-head: #f5f5f5;
+  --color-pre-bg: #f3eefc;
+  --color-focus: #6200ee;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-card: 0 1px 4px var(--color-shadow);
+  --shadow-login: 0 2px 12px var(--color-shadow);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary: #bb86fc;
+  --color-primary-variant: #3700b3;
+  --color-primary-hover: #d0bcff;
+  --color-on-primary: #000000;
+  --color-bg: #121212;
+  --color-surface: #1e1e1e;
+  --color-card: #1e1e1e;
+  --color-text: #ffffff;
+  --color-text-secondary: #aaaaaa;
+  --color-border: #333333;
+  --color-error: #cf6679;
+  --color-success: #69f0ae;
+  --color-warn: #ffc107;
+  --color-accent: #69f0ae;
+  --color-shadow: rgba(255, 255, 255, 0.08);
+  --color-sidebar-bg: #1e1e1e;
+  --color-sidebar-text: #eaddff;
+  --color-sidebar-muted: #aaaaaa;
+  --color-sidebar-hover: #4f378b;
+  --color-row-hover: #2a2a2a;
+  --color-table-head: #252525;
+  --color-pre-bg: #252525;
+  --color-focus: #bb86fc;
+}

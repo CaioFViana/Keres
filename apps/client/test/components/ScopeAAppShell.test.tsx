@@ -75,6 +75,9 @@ describe('WebScrollbarTheme', () => {
     expect(style?.textContent).toContain(mockColors.primaryContainer);
     expect(style?.textContent).toContain(mockColors.primary);
     expect(style?.textContent).toContain(mockColors.surface);
+    // The focus ring skips text fields: they already draw their own focused border, and the
+    // ring around them read as a second, offset border.
+    expect(style?.textContent).toContain('*:not(input):not(textarea):focus-visible');
   });
 
   it('reuses the same style element on later renders', async () => {

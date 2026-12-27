@@ -1,4 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
+import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type {
   CreateChoiceDataType,
   CreateStoryUpdate,
@@ -9,7 +10,6 @@ import { CreateChoiceDataSchema, PartialChoiceSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { choices, scenes, stories } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class ChoiceSyncHandler extends BaseSyncEntityHandler<
   typeof CreateChoiceDataSchema,
@@ -74,7 +74,8 @@ export class ChoiceSyncHandler extends BaseSyncEntityHandler<
     // Linear stories never have Choice rows - they're deleted on conversion to linear, and
     // only (re)created by converting to branching. See StoryService.convertStoryType.
     if (await this._isStoryLinear(storyId, database)) {
-      throw new Error(
+      throw new SyncConflictError(
+        'validation',
         'Cannot create choices directly in a linear story. Convert the story to branching first.',
       );
     }
@@ -84,7 +85,7 @@ export class ChoiceSyncHandler extends BaseSyncEntityHandler<
 
     const currentChoice = await this.findById(update.id!, database);
     if (currentChoice) {
-      throw new Error(`Conflict: Choice with ID ${update.id} already exists.`);
+      throw duplicateOf(currentChoice, `Conflict: Choice with ID ${update.id} already exists.`);
     }
 
     await this.validateRelatedEntities(
@@ -114,7 +115,8 @@ export class ChoiceSyncHandler extends BaseSyncEntityHandler<
     const { storyId, database = db } = ctx;
     // If story is linear, prevent direct updates of choices
     if (await this._isStoryLinear(storyId, database)) {
-      throw new Error(
+      throw new SyncConflictError(
+        'validation',
         'Cannot update choices directly in a linear story. Convert the story to branching first.',
       );
     }
@@ -146,7 +148,8 @@ export class ChoiceSyncHandler extends BaseSyncEntityHandler<
     const { storyId, database = db } = ctx;
     // If story is linear, prevent direct deletion of choices
     if (await this._isStoryLinear(storyId, database)) {
-      throw new Error(
+      throw new SyncConflictError(
+        'validation',
         'Cannot delete choices directly in a linear story. Convert the story to branching first.',
       );
     }

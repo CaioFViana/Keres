@@ -1,7 +1,6 @@
-import { avatarColorFromSeed, DEFAULT_AVATAR_ICON } from '@keres/shared';
+import { avatarColorFromSeed, DEFAULT_AVATAR_ICON, isColorLight } from '@keres/shared';
 import React from 'react';
 import { View } from 'react-native';
-import { isColorLight } from '@/src/theme/commonStyles';
 import MapIcon from '@/src/components/common/display/MapIcon/MapIcon';
 
 /**

@@ -6,7 +6,11 @@ const mockT = (key: string) => key;
 const mockI18n = { t: mockT, i18n: { language: 'en' } };
 const mockAlert = jest.fn();
 const mockGoBack = jest.fn();
-const mockNavigation = { goBack: (...args: unknown[]) => mockGoBack(...args) };
+const mockNavigate = jest.fn();
+const mockNavigation = {
+  goBack: (...args: unknown[]) => mockGoBack(...args),
+  navigate: (...args: unknown[]) => mockNavigate(...args),
+};
 const mockRoute: { params: { serverId: string } } = { params: { serverId: 'srv-1' } };
 const mockDrizzle = {};
 const mockGetServerById = jest.fn();
@@ -173,6 +177,15 @@ describe('MyProfileScreen', () => {
     expect(view.getByTestId('icon-picker').props.children).toBe('select_avatar_icon:heart');
     expect(view.getByPlaceholderText('bio_placeholder').props.value).toBe('hello');
     expect(view.getByText(/5\/200/)).toBeTruthy();
+  });
+
+  it('leads from the profile to the author page editor', async () => {
+    const view = await render(<MyProfileScreen />);
+    await view.findByText('avatar_color');
+
+    await fireEvent.press(view.getByTestId('my-profile-author-page'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('PublicProfile', { serverId: 'srv-1' });
   });
 
   it('shows the error screen without a server', async () => {

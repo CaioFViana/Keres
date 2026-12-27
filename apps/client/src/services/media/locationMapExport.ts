@@ -1,6 +1,6 @@
 import type { LocationMapContentType } from '@keres/shared';
 import { mediaFileService } from '@/src/services/media/MediaFileService';
-import { bytesToBase64 } from './locationMapMedia';
+import { bytesToBase64 } from '@keres/shared';
 import { renderLocationMapSvg } from '@/src/utils/location-map/locationMapSvg';
 import type { LocationMapSvgOptions } from '@/src/utils/location-map/locationMapSvg';
 import { logger } from '@/src/utils/logging/logger';

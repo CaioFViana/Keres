@@ -137,5 +137,5 @@ Não há build iOS de release automatizado no momento: ele exige identificador d
 
 - [Fluxo de telas](../../docs/structure/screen_flow.md)
 - [Estrutura do projeto](../../docs/structure/file_structure.md)
-- [Sincronização e resolução de conflitos](../../docs/structure/conflict_resolution_client_strategy.md)
-- [Mecânicas de escolhas](../../docs/structure/choice_mechanics.md)
+- [Sincronização, conflitos e modos de falha](../../docs/structure/sync.md)
+- [Estrutura narrativa, escolhas e status](../../docs/structure/narrative-structure.md)

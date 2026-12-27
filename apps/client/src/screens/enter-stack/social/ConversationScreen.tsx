@@ -5,21 +5,14 @@ import type { RouteProp } from '@react-navigation/native';
 import { useRoute } from '@react-navigation/native';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  FlatList,
-  Platform,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import MessageBubble from '@/src/components/features/messages/MessageBubble';
 import MessageComposer from '@/src/components/features/messages/MessageComposer';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useConversation } from '@/src/screens/enter-stack/social/useConversation';
 import { useKeyboardOverlap } from '@/src/hooks/ui/useKeyboardOverlap';
-import type { FriendshipStackParamList } from '@/src/navigation/stacks/StorySelectionStack';
+import type { FriendshipStackParamList } from '@/src/navigation/stacks/FriendshipStack';
 import type { MessagePeerRef } from '@/src/services/api/MessageApiService';
 import { useTheme } from '@/src/theme';
 import { getCommonContainerStyles } from '@/src/theme/commonStyles';
@@ -30,7 +23,7 @@ const KEYBOARD_ROOM_MIN = 40;
 const KEYBOARD_ROOM_ANDROID_MARGIN = 12;
 
 const androidStatusBarHeight = () =>
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
+  getPlatformOS() === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
 
 /**
  * Extra room left above the keyboard, on top of what is measured. The measurement is of one container against the

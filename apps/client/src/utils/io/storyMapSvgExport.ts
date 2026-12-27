@@ -1,10 +1,9 @@
-import type { BoardContentType, LocationMapContentType } from '@keres/shared';
+import type { BoardContentType, LocationMapContentType, BoardEntitySummary } from '@keres/shared';
 import type {
   LocationMapConnection,
   LocationMapContains,
 } from '@/src/components/features/location-maps/LocationMapCanvas';
 import { mediaFileService } from '@/src/services/media/MediaFileService';
-import type { BoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 import type { SvgExportColors } from '@/src/utils/svg/svgExport';
 import type { BoardGalleryMediaById } from '@/src/utils/board/boardLayout';
 import { renderBoardSvg, type BoardSvgOptions } from '@/src/utils/board/boardSvg';
@@ -12,7 +11,7 @@ import {
   buildLocationMapSvg as buildLocationMapSvgFile,
   type LocationMapExportMedia,
 } from '@/src/services/media/locationMapExport';
-import { bytesToBase64 } from '@/src/services/media/locationMapMedia';
+import { bytesToBase64 } from '@keres/shared';
 import { logger } from '@/src/utils/logging/logger';
 
 interface BuildLocationMapSvgOptions {

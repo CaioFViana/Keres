@@ -19,6 +19,11 @@ contextBridge.exposeInMainWorld('keresMedia', {
   openInOs: (relativePath: string): Promise<void> => ipcRenderer.invoke('media:open', relativePath),
 });
 
+contextBridge.exposeInMainWorld('keresNotify', {
+  show: (title: string, body: string): Promise<boolean> =>
+    ipcRenderer.invoke('notify:show', { title, body }),
+});
+
 contextBridge.exposeInMainWorld('keresAuth', {
   status: (): Promise<{ available: boolean }> => ipcRenderer.invoke('auth:status'),
   read: (serverId: string): Promise<{ accessToken: string; refreshToken: string } | null> =>

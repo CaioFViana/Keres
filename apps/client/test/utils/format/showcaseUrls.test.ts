@@ -1,6 +1,7 @@
 import {
   buildAuthorPublicUrl,
   buildPackPublicUrl,
+  buildPostPublicUrl,
   buildShowcaseUrl,
   buildStoryPublicUrl,
   buildStoryReaderUrl,
@@ -21,6 +22,12 @@ describe('showcase addresses', () => {
         'https://keres.example/showcase/story/S1/read/P1',
       );
       expect(buildPackPublicUrl(server, 'K1')).toBe('https://keres.example/showcase/pack/K1');
+      expect(buildPostPublicUrl(server, 'official', 'N1')).toBe(
+        'https://keres.example/showcase/news/N1',
+      );
+      expect(buildPostPublicUrl(server, 'user', 'T1')).toBe(
+        'https://keres.example/showcase/timeline/T1',
+      );
     }
   });
 

@@ -46,12 +46,18 @@ export interface MainDrawerMenuInput {
   t: (key: string) => string;
   term: (key: 'Character' | 'Location' | 'Item', plural: boolean) => string;
   showLiteraryDevices: boolean;
+  /**
+   * Offered only while the story's server session needs signing in again: a story with no
+   * server linked has no session to renew, and a living session needs no way back in.
+   */
+  showStoryServerReLogin: boolean;
 }
 
 export function buildMainDrawerMenu({
   t,
   term,
   showLiteraryDevices,
+  showStoryServerReLogin,
 }: MainDrawerMenuInput): MainDrawerMenuModel {
   const groups: MenuGroup<MenuGroupId>[] = [
     {
@@ -244,6 +250,16 @@ export function buildMainDrawerMenu({
       icon: 'settings-outline',
     },
     { id: 'HelpDrawer', route: 'HelpDrawer', label: t('help_title'), icon: 'help-circle-outline' },
+    ...(showStoryServerReLogin
+      ? [
+          {
+            id: 'StoryServerReLoginDrawer',
+            route: 'StoryServerReLoginDrawer',
+            label: t('server_relogin_title'),
+            icon: 'log-in-outline',
+          } satisfies MenuLeaf,
+        ]
+      : []),
     {
       id: 'StorySelection',
       route: 'StorySelection',

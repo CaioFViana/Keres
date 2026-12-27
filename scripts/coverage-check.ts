@@ -8,9 +8,9 @@ import {
   filterLcov,
   type LcovReport,
   mergeCoverage,
-  mergeLcovReports,
   parseLcov,
 } from './lib/coverage';
+import { COVERAGE_SCOPES_BY_PROJECT, SCOPED_COVERAGE } from './lib/coverageScopes';
 import { repoRoot } from './lib/packages';
 
 /**
@@ -29,62 +29,19 @@ import { repoRoot } from './lib/packages';
  * floor starts with `✗` and says by how much, and a list below names each failure with how many
  * more lines/functions/branches would clear it and the files that miss the most.
  */
+/** The scopes' shapes live in `lib/coverageScopes.ts`, shared with `coverage-update.ts`. */
 interface Scope {
   threshold: string;
   reports: [string, string][];
   prefixes: string[];
 }
 
-const scopesByProject: Record<string, Scope[]> = {
-  client: [
-    {
-      threshold: 'clientSyncCore',
-      reports: [['apps/client', 'coverage']],
-      prefixes: [
-        'src/services/sync/',
-        'src/services/sync/SyncEngineService.ts',
-        'src/services/sync/SyncConflictService.ts',
-        'src/services/sync/ConflictSummaryService.ts',
-      ],
-    },
-    {
-      threshold: 'clientSyncHandlers',
-      reports: [['apps/client', 'coverage']],
-      prefixes: ['src/services/entity-sync-handlers/'],
-    },
-    {
-      threshold: 'clientStoryServices',
-      reports: [['apps/client', 'coverage']],
-      prefixes: ['src/services/storymanagement/'],
-    },
-  ],
-  api: [
-    {
-      threshold: 'apiSyncCore',
-      reports: [
-        ['apps/api', 'coverage'],
-        ['apps/api', 'coverage-integration'],
-      ],
-      prefixes: ['src/services/sync/SyncService.ts'],
-    },
-    {
-      threshold: 'apiSyncHandlers',
-      reports: [
-        ['apps/api', 'coverage'],
-        ['apps/api', 'coverage-integration'],
-      ],
-      prefixes: ['src/services/entity-sync-handlers/'],
-    },
-    {
-      threshold: 'apiExportImport',
-      reports: [
-        ['apps/api', 'coverage'],
-        ['apps/api', 'coverage-integration'],
-      ],
-      prefixes: ['src/services/stories/StoryExportImportService.ts'],
-    },
-  ],
-};
+const scopesByProject: Record<string, Scope[]> = Object.fromEntries(
+  Object.entries(COVERAGE_SCOPES_BY_PROJECT).map(([project, thresholds]) => [
+    project,
+    thresholds.map((threshold) => ({ threshold, ...SCOPED_COVERAGE[threshold] })),
+  ]),
+);
 
 interface Cell {
   kind: CoverageKind;
@@ -179,7 +136,8 @@ for (const scope of scopes) {
   const reports = scope.reports.map(([path, directory]) =>
     filterLcov(parseLcov(repoRoot, path, directory), scope.prefixes),
   );
-  if (reports.some((report) => report === null)) {
+  const report = reports[0];
+  if (!report) {
     rows.push({ scope: scope.threshold, cells: COVERAGE_KINDS.map(() => '✗ report missing') });
     failures.push({
       scope: scope.threshold,
@@ -189,8 +147,7 @@ for (const scope of scopes) {
     continue;
   }
 
-  const merged = mergeLcovReports(reports);
-  const coverage = mergeCoverage([merged]);
+  const coverage = mergeCoverage([report]);
   const cells = COVERAGE_KINDS.map((kind) => measure(coverage, kind, floors[kind]));
   rows.push({ scope: scope.threshold, cells });
 
@@ -200,7 +157,7 @@ for (const scope of scopes) {
       message:
         `${cell.kind} ${percent(cell.measured)} is under the floor of ${cell.minimum}%: ` +
         `${cell.missing} more of ${cell.found} must be covered (${cell.hit}/${cell.found} now).`,
-      worstFiles: worstFiles(merged, cell.kind),
+      worstFiles: worstFiles(report, cell.kind),
     });
   }
 }

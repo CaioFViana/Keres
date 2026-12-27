@@ -4,9 +4,11 @@ import { useSearchParams } from 'react-router-dom';
 import type { ShowcaseAuthorCard } from '@keres/shared';
 import { fetchAuthors } from '@/showcase/api/showcaseApi';
 import { useShowcaseAuth } from '@/showcase/auth/ShowcaseAuthProvider';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { AuthorCard } from '@/showcase/components/AuthorCard';
+import { SearchInput } from '@/showcase/components/SearchInput';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadPage } from '@/thread/ThreadPage';
 
 /** How many authors a page of the directory holds; "show more" asks for another one on top. */
 const AUTHOR_PAGE_SIZE = 48;
@@ -17,6 +19,7 @@ const TYPING_PAUSE_MS = 300;
 /** The people who published here, searchable by name. The search lives in the address, like the home page's. */
 export function AuthorsPage() {
   const { t } = useTranslation('showcase');
+  useDocumentTitle(t('authors.title'));
   const { status: authStatus } = useShowcaseAuth();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
@@ -78,9 +81,7 @@ export function AuthorsPage() {
         </div>
 
         <form className="story-filters" role="search" onSubmit={(event) => event.preventDefault()}>
-          <input
-            type="search"
-            className="filter-search"
+          <SearchInput
             aria-label={t('authors.search')}
             placeholder={t('authors.searchPlaceholder')}
             value={draft}

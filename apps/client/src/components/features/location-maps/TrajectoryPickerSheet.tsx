@@ -114,6 +114,7 @@ const TrajectoryPickerSheet: React.FC<TrajectoryPickerSheetProps> = ({
                 onValueChange={(value) => onSelectRoute(value || null)}
                 placeholder={t('trajectory_route')}
                 multiple={false}
+                noOptionsText={t('no_routes')}
               />
             )}
           </>

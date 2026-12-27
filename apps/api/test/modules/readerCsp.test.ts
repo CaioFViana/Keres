@@ -1,11 +1,7 @@
 import { compileStoryReader, readerScriptBundles } from '@keres/shared';
 import type { CompileStoryReaderInput, ReaderOptionsInput } from '@keres/shared';
-import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { READER_CSP, READER_SCRIPT_HASHES } from '@/modules/public/readerCsp';
-
-const hashOf = (source: string) =>
-  `'sha256-${createHash('sha256').update(source, 'utf8').digest('base64')}'`;
+import { READER_CSP } from '@/modules/public/readerCsp';
 
 /** The executable engine block of a compiled reader page (not its JSON story data). */
 function executableScriptOf(html: string): string {
@@ -49,19 +45,15 @@ function branchingInput(): CompileStoryReaderInput {
 }
 
 describe('reader Content-Security-Policy', () => {
-  it('names exactly the three served bundles, keeping inline as the legacy fallback', () => {
-    const bundles = readerScriptBundles();
-    const expected = [bundles.branching, bundles.linear, bundles.comic].map(hashOf);
-
-    expect(READER_SCRIPT_HASHES).toEqual(expected);
-
+  it('does not pin script hashes, so a page published under an older engine still runs', () => {
     const scriptSrc = READER_CSP.split(';')
       .map((part) => part.trim())
       .find((part) => part.startsWith('script-src'))!;
-    const sources = scriptSrc.replace('script-src', '').trim().split(/\s+/).sort();
-    // A browser that understands hashes ignores `unsafe-inline` and runs only the three known
-    // bundles; one without hash support still opens the reader through the fallback.
-    expect(sources).toEqual([...expected, "'unsafe-inline'"].sort());
+    const sources = scriptSrc.replace('script-src', '').trim().split(/\s+/);
+    // A pinned hash goes stale the moment the engine changes, and a published page never
+    // changes: the sandbox, not the hash, is the boundary (see readerCsp.ts).
+    expect(sources).toEqual(["'unsafe-inline'"]);
+    expect(READER_CSP).not.toContain('sha256-');
   });
 
   it('keeps the sandbox, the style fallback and the no-fetch rules', () => {
@@ -78,13 +70,14 @@ describe('reader Content-Security-Policy', () => {
     ['linear', linearInput(false), {}],
     ['comic', linearInput(true), { pageLayout: 'sheet' }],
   ] as [string, CompileStoryReaderInput, ReaderOptionsInput][])(
-    'serves a %s page whose engine hashes into the policy',
+    'serves a %s page the policy lets run',
     (_kind, input, options) => {
       const { bytes } = compileStoryReader(input, options);
       const html = new TextDecoder().decode(bytes);
 
-      expect(READER_SCRIPT_HASHES).toContain(hashOf(executableScriptOf(html)));
-      // The in-page fallback for a header-less open stays as it was.
+      // The compiled engine is an inline script the policy must admit, whatever its bytes:
+      // the served script's own hash being unpinned is the point (see the first test).
+      expect(executableScriptOf(html)).toContain('readerBridge');
       expect(html).toContain("script-src 'unsafe-inline'");
     },
   );

@@ -95,6 +95,7 @@ const ScenePlotModal: React.FC<ScenePlotModalProps> = ({
             placeholder={sceneCopy.select}
             multiple={false}
             allowDeselect
+            noOptionsText={t('no_scenes_available')}
           />
           {errors.sceneId ? <Text style={styles.errorText}>{errors.sceneId}</Text> : null}
         </View>

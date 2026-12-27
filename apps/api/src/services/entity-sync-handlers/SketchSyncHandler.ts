@@ -2,7 +2,7 @@ import type { CreateSketchDataType, CreateStoryUpdate } from '@keres/shared';
 import { CreateSketchDataSchema, PartialSketchSchema } from '@keres/shared';
 import { db } from '@/db';
 import { sketches } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
 
 /**
  * Sketches arriving from a client.
@@ -30,7 +30,7 @@ export class SketchSyncHandler extends BaseSyncEntityHandler<
 
     const existing = await this.findById(update.id!, database);
     if (existing) {
-      throw new Error(`Conflict: Sketch with ID ${update.id} already exists.`);
+      throw duplicateOf(existing, `Conflict: Sketch with ID ${update.id} already exists.`);
     }
 
     await database.insert(sketches).values({

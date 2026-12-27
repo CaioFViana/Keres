@@ -119,6 +119,9 @@ export function Layout() {
             <NavLink to="/stories" className={({ isActive }) => (isActive ? 'active' : '')}>
               {t('nav.stories')}
             </NavLink>
+            <NavLink to="/news" className={({ isActive }) => (isActive ? 'active' : '')}>
+              {t('nav.news')}
+            </NavLink>
           </div>
           <div className="nav-group">
             <span className="nav-group-title">{t('nav.groupSystem')}</span>

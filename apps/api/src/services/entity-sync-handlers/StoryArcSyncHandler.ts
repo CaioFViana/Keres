@@ -7,6 +7,7 @@ import {
   BaseSyncEntityHandler,
   type SyncEntityRow,
   type SyncWriteContext,
+  duplicateOf,
 } from './BaseSyncEntityHandler';
 
 export class StoryArcSyncHandler extends BaseSyncEntityHandler<
@@ -33,7 +34,7 @@ export class StoryArcSyncHandler extends BaseSyncEntityHandler<
     const data: CreateStoryArcDataType = this.createSchema.parse(update.data);
     const existing = await this.findById(update.id!, database);
     if (existing) {
-      throw new Error(`Conflict: StoryArc with ID ${update.id} already exists.`);
+      throw duplicateOf(existing, `Conflict: StoryArc with ID ${update.id} already exists.`);
     }
 
     const siblings = await database.query.storyArcs.findMany({

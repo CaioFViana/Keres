@@ -4,7 +4,6 @@ import {
   type ManuscriptOptions,
   ManuscriptOptionsSchema,
   type ScreenplayEstimate,
-  compileScreenplayManuscript,
   estimateScreenplayPages,
   screenplayFountainOf,
   screenplayPreset,
@@ -104,5 +103,3 @@ export function screenplayEstimateOf(
   const { text } = screenplayFountainOf(input, options);
   return estimateScreenplayPages(text, screenplayPreset(settings.screenplay.paper));
 }
-
-export { compileScreenplayManuscript };

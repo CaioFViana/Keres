@@ -32,6 +32,8 @@ export interface ShowcaseVersion {
   manuscript: ManuscriptInfo | null;
   /** The version's online reader page, when one was published alongside it. */
   reader: ReaderInfo | null;
+  /** The version's compiled story document (native in-app reading), when one was published. Absent from older servers. */
+  document?: ReaderInfo | null;
 }
 
 /** A card on the Showcase's home page. */
@@ -48,6 +50,12 @@ export interface ShowcaseStoryCard {
   latestVersion: ShowcaseVersion;
   /** The story has a cover the site can show: it is served at `/stories/:storyId/cover`. */
   hasCover?: boolean;
+  /**
+   * How many accounts favourited this story on the Timeline. Present only when this viewer may
+   * see totals - its owner, or everyone when the server opened the counts up; absent otherwise,
+   * never a guessed zero.
+   */
+  favoritesCount?: number;
   updatedAt: string;
 }
 
@@ -64,6 +72,8 @@ export interface ShowcaseStoryDetail {
    * `/stories/:storyId/works/:arcId/cover`. Absent from servers that predate work covers.
    */
   workCovers?: string[];
+  /** The card's `favoritesCount`, under the same rule. */
+  favoritesCount?: number;
   updatedAt: string;
 }
 
@@ -103,6 +113,11 @@ export interface ShowcaseFacets {
 export interface ShowcaseAuthorCard {
   owner: ShowcaseOwner;
   storyCount: number;
+  /**
+   * How many accounts favourited this author on the Timeline. Present only when this viewer may
+   * see totals - the author themself, or everyone when the server opened the counts up.
+   */
+  favoritesCount?: number;
   /** When the author last published or removed something. */
   updatedAt: string;
 }
@@ -117,6 +132,8 @@ export interface ShowcaseAuthorPage {
   links: ProfileLink[];
   /** The palette the page is tinted with; `null` takes the site's own. */
   theme: string | null;
+  /** The author card's `favoritesCount`, under the same rule. */
+  favoritesCount?: number;
   stories: ShowcaseStoryCard[];
   updatedAt: string;
 }

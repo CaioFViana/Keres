@@ -4,8 +4,8 @@ import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import { adminAliases } from './vite.alias';
-import { keresAvatarIcons, keresFavicon, keresLogo } from './vite.keresIcon';
+import { adminAliases } from './vite.alias.ts';
+import { keresAvatarIcons, keresFavicon, keresLogo } from './vite.keresIcon.ts';
 
 const webDirectory = path.dirname(fileURLToPath(import.meta.url));
 

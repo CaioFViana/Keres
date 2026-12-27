@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { AdminUserInfo, Tier } from '@keres/shared';
 import { AdminUserApiService } from '@/api/AdminUserApiService';
 import { TierApiService } from '@/api/TierApiService';
+import { Checkbox } from '@/components/Checkbox';
 import { Modal } from '@/components/Modal';
 import { Pagination } from '@/components/Pagination';
 import { useAdminList } from '@/hooks/useAdminList';
@@ -93,28 +94,24 @@ export function UsersListPage() {
             aria-label={t('users.searchAriaLabel')}
           />
         </label>
-        <label className="checkbox-label switch">
-          <input
-            type="checkbox"
-            checked={showDeleted}
-            onChange={(e) => {
-              setShowDeleted(e.target.checked);
-              setPage(1);
-            }}
-          />
+        <Checkbox
+          checked={showDeleted}
+          onChange={(checked) => {
+            setShowDeleted(checked);
+            setPage(1);
+          }}
+        >
           {t('users.showDeleted')}
-        </label>
-        <label className="checkbox-label switch">
-          <input
-            type="checkbox"
-            checked={verifiedOnly}
-            onChange={(e) => {
-              setVerifiedOnly(e.target.checked);
-              setPage(1);
-            }}
-          />
+        </Checkbox>
+        <Checkbox
+          checked={verifiedOnly}
+          onChange={(checked) => {
+            setVerifiedOnly(checked);
+            setPage(1);
+          }}
+        >
           {t('users.verifiedOnly')}
-        </label>
+        </Checkbox>
         <button type="submit">{t('common.search')}</button>
       </form>
 

@@ -214,6 +214,7 @@ export function ChoiceViewContent(props: ChoiceViewContentProps) {
               selectedValues={selectedPlotIds}
               onSelectionChange={setSelectedPlotIds}
               placeholder={t('story_map_filter_plots')}
+              noOptionsText={t('no_plots')}
             />
           </View>
         ) : null}

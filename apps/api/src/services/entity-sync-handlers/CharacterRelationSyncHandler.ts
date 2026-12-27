@@ -37,7 +37,10 @@ export class CharacterRelationSyncHandler extends BaseSyncEntityHandler<
     database: CompatibleDb = db,
   ): Promise<void> {
     if (character1Id === character2Id) {
-      throw new Error('Validation Error: character1Id and character2Id cannot be identical.');
+      throw new SyncConflictError(
+        'validation',
+        'Validation Error: character1Id and character2Id cannot be identical.',
+      );
     }
 
     const char1Exists = await database.query.characters.findFirst({

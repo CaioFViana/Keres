@@ -1,0 +1,41 @@
+{
+  "name": "@keres/charon-drizzle-core",
+  "version": "0.1.0",
+  "description": "Dialect-parameterized core of the Drizzle adapters for @keres/charon. The host owns the driver and the tables.",
+  "license": "MPL-2.0",
+  "type": "module",
+  "main": "index.ts",
+  "types": "index.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@keres/charon": "0.1.0",
+    "drizzle-orm": ">=0.44.7 <0.46.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "node ../../scripts/pack-manifest.mjs apply",
+    "postpack": "node ../../scripts/pack-manifest.mjs restore",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "biome lint --error-on-warnings ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "5.9.3"
+  }
+}

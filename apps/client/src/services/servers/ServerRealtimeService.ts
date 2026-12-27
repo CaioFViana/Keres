@@ -1,3 +1,4 @@
+import type { NewsPostReactionSummary } from '@keres/shared';
 import type { AppDrizzleClient } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
 import { apiBaseUrl, apiUrl, createKeresAxiosInstance } from '@/src/services/api/apiClient';
@@ -7,6 +8,7 @@ import { createMessageService } from '@/src/services/social/MessageService';
 import { createPublicationService } from '@/src/services/publication/PublicationService';
 import { createStoryInvitationService } from '@/src/services/social/StoryInvitationService';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
+import { NEWS_CHANGED, NEWS_REACTION_CHANGED } from '@/src/state/events/entityEvents';
 import { PAYMENTS_CHANGED } from '@/src/utils/billing/paymentEvents';
 import type { ServerStoryPreview } from '@/src/services/sync/SyncEngineService';
 import {
@@ -28,7 +30,7 @@ const WATCHDOG_MS = 15_000;
 const SILENCE_LIMIT_MS = 75_000;
 
 type ServerEvent =
-  | { type: 'story.changed'; storyId: string }
+  | { type: 'story.changed'; storyId: string; maxOperationVersion?: number }
   | { type: 'friendships.changed' }
   | { type: 'stories.catalog-changed' }
   | {
@@ -42,6 +44,8 @@ type ServerEvent =
   | { type: 'story.published'; storyId: string }
   | { type: 'messages.changed' }
   | { type: 'payments.changed' }
+  | { type: 'news.changed' }
+  | { type: 'news.reaction-changed'; postId: string; summary: NewsPostReactionSummary }
   | { type: 'server.heartbeat' };
 
 export interface RealtimeSyncEngine {
@@ -212,6 +216,27 @@ export class ServerRealtimeService {
               ),
             ),
         );
+        // And the story versions: nudges emitted while this client was disconnected are never
+        // redelivered, so each preview's server version is re-observed here — whoever counts
+        // unfocused stories (the notification digest) recomputes its pendings from these.
+        this.track(
+          (async () => {
+            const previews = (await this.syncEngine.fetchServerStoryPreviews(this.server)) ?? [];
+            for (const preview of previews) {
+              entityEventEmitter.emit(
+                'story_remote_changed',
+                preview.storyId,
+                this.server.id,
+                preview.lastOperationVersion,
+              );
+            }
+          })().catch((error) =>
+            logger.debug(
+              'Realtime story-version refresh failed:',
+              (error as Error)?.message || error,
+            ),
+          ),
+        );
       };
       socket.onmessage = (event) => {
         this.lastMessageAt = Date.now();
@@ -255,6 +280,14 @@ export class ServerRealtimeService {
       return;
     }
     if (event.type === 'story.changed') {
+      // Announced before the sync request: the request only pulls the open story, so a listener
+      // that cares about the rest (the notification digest, opt-in) needs the nudge itself.
+      entityEventEmitter.emit(
+        'story_remote_changed',
+        event.storyId,
+        this.server.id,
+        event.maxOperationVersion,
+      );
       this.syncEngine.requestSync('websocket');
     } else if (event.type === 'friendships.changed') {
       await createFriendshipService(this.db).syncFriendshipsWithServer(this.userId, this.server);
@@ -267,6 +300,14 @@ export class ServerRealtimeService {
       // `dropRevokedServerStories`): the reason is noted so the drop explains itself with the
       // story's title instead of the generic access-lost message.
       noteAccessRevocation(event.storyId, event.reason);
+      // Announced while the copy still exists, so an occluded notification can name what was
+      // lost before the drop takes it away.
+      entityEventEmitter.emit(
+        'story_access_revoked',
+        event.storyId,
+        event.storyTitle,
+        this.server.id,
+      );
     } else if (event.type === 'stories.catalog-changed') {
       // A grant or revocation only takes effect on this socket's subscriptions at open: without a
       // fresh connection the socket keeps receiving nudges for stories it can no longer read (each
@@ -285,6 +326,13 @@ export class ServerRealtimeService {
     } else if (event.type === 'payments.changed') {
       // A payment arrived, a period ran out or a subscription was cancelled: whoever shows the plan reads it again.
       entityEventEmitter.emit(PAYMENTS_CHANGED, this.server.id);
+    } else if (event.type === 'news.changed') {
+      // A post was published on this server: whoever shows the feed reads it again, and every other
+      // screen ignores the nudge - no background refetch is spent on news.
+      entityEventEmitter.emit(NEWS_CHANGED, this.server.id);
+    } else if (event.type === 'news.reaction-changed') {
+      // Somebody reacted: whoever shows the feed patches that one post's counts, no re-read.
+      entityEventEmitter.emit(NEWS_REACTION_CHANGED, this.server.id, event.postId, event.summary);
     }
   }
 

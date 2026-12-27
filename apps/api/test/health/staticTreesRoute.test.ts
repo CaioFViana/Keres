@@ -88,6 +88,7 @@ describe('the admin panel around its static files', () => {
     const route = await get('/admin/users');
     expect(route.status).toBe(200);
     expect(route.headers.get('content-type')).toContain('text/html');
+    expect(route.headers.get('cache-control')).toBe('no-cache');
     expect(await route.text()).toContain('<div id="root">');
 
     const api = await get('/admin/api/users');

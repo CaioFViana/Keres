@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { mediaFileService } from '@/src/services/media/MediaFileService';
 import { wantsImageThumbnail } from '@/src/services/platform-web/webImageThumbnail';
 import { useResolvedMediaUri } from './useResolvedMediaUri';
@@ -26,7 +26,7 @@ export interface GalleryThumbnailSource {
 export function useGalleryThumbnailUri(
   media: GalleryThumbnailSource | null | undefined,
 ): string | null {
-  const isWeb = Platform.OS === 'web';
+  const isWeb = isWebPlatform();
   const mediaType = media?.mediaType;
   const wantsThumbnail =
     isWeb &&

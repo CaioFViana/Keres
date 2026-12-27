@@ -9,7 +9,7 @@ import { CreateRouteDataSchema, PartialRouteSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { routes, stories } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class RouteSyncHandler extends BaseSyncEntityHandler<
   typeof CreateRouteDataSchema,
@@ -33,8 +33,9 @@ export class RouteSyncHandler extends BaseSyncEntityHandler<
   async create(update: CreateStoryUpdate, { storyId, database = db }: SyncWriteContext) {
     const data: CreateRouteDataType = this.createSchema.parse(update.data);
     await this.assertBranching(storyId, database);
-    if (await this.findById(update.id!, database))
-      throw new Error(`Conflict: Route with ID ${update.id} already exists.`);
+    const existing = await this.findById(update.id!, database);
+    if (existing)
+      throw duplicateOf(existing, `Conflict: Route with ID ${update.id} already exists.`);
     await database.insert(routes).values({
       id: update.id!,
       storyId,

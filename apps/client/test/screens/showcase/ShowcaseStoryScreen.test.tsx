@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { Linking } from 'react-native';
 import { withSilencedConsole } from '@/test/helpers/silenceConsole';
 import ShowcaseStoryScreen from '@/src/screens/showcase/ShowcaseStoryScreen';
+import { useTimelineFavoritesStore } from '@/src/state/ui/timelineFavoritesStore';
 
 const mockGoBack = jest.fn();
 const mockParentNavigate = jest.fn();
@@ -21,6 +22,21 @@ const mockDeliver = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = { params: {} };
 const mockUser: { userId: string | null } = { userId: 'user-1' };
 
+jest.mock('@react-native-async-storage/async-storage', () => {
+  const storage = new Map<string, string>();
+  return {
+    __esModule: true,
+    default: {
+      getItem: async (key: string) => storage.get(key) ?? null,
+      setItem: async (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: async (key: string) => {
+        storage.delete(key);
+      },
+    },
+  };
+});
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
@@ -100,6 +116,7 @@ jest.mock('@/src/services/api/apiClient', () => ({
   isNotFoundError: (error: { response?: { status?: number } } | null) =>
     error?.response?.status === 404,
   isOfflineError: (error: { code?: string } | null) => error?.code === 'NO_RESPONSE',
+  getServerAccessToken: () => null,
 }));
 jest.mock('@/src/services/api/ShowcaseApiService', () => {
   class ShowcaseUnlockError extends Error {
@@ -169,6 +186,7 @@ describe('ShowcaseStoryScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    useTimelineFavoritesStore.getState().reset();
     mockRoute.params = { serverId: 'srv-1', storyId: 'S1' };
     mockUser.userId = 'user-1';
     mockGetServerById.mockResolvedValue(server);
@@ -201,6 +219,40 @@ describe('ShowcaseStoryScreen', () => {
     // Each of the two versions says how big its package is.
     expect(view.getAllByText(/2\.0 KB/)).toHaveLength(2);
     expect(view.queryByTestId('showcase-guest-banner')).toBeNull();
+  });
+
+  it('stars the story from its own page, filing the favourite under their server', async () => {
+    const view = await render(<ShowcaseStoryScreen />);
+    await openStory(view);
+
+    const star = view.getByTestId('showcase-story-favorite-S1');
+    expect(star.props.accessibilityLabel).toBe('news_favorite_story');
+    await fireEvent.press(star);
+
+    expect(useTimelineFavoritesStore.getState().byOrigin['https://keres.example']?.stories).toEqual(
+      [{ storyId: 'S1', title: 'Casa' }],
+    );
+    await waitFor(() =>
+      expect(view.getByTestId('showcase-story-favorite-S1').props.accessibilityLabel).toBe(
+        'news_unfavorite_story',
+      ),
+    );
+
+    await fireEvent.press(view.getByTestId('showcase-story-favorite-S1'));
+    expect(useTimelineFavoritesStore.getState().byOrigin['https://keres.example']?.stories).toEqual(
+      [],
+    );
+    expect(
+      useTimelineFavoritesStore.getState().byOrigin['https://keres.example']?.pendingStoryRemovals,
+    ).toEqual(['S1']);
+  });
+
+  it('offers no star on the author’s own story page', async () => {
+    mockGetServerById.mockResolvedValue({ ...server, userName: 'ana' });
+    const view = await render(<ShowcaseStoryScreen />);
+    await openStory(view);
+
+    expect(view.queryByTestId('showcase-story-favorite-S1')).toBeNull();
   });
 
   it('groups the versions of a work under its title, after those of the whole universe', async () => {
@@ -633,17 +685,18 @@ describe('ShowcaseStoryScreen', () => {
     });
   });
 
-  it("offers the story's page in the browser, in the header and at the foot", async () => {
+  it("offers the story's page in the browser, in the header only", async () => {
     const view = await render(<ShowcaseStoryScreen />);
     await openStory(view);
 
     const header = mockHeader.mock.calls.at(-1)![0];
+    expect(header.title).toBe('Casa');
     expect(header.actions[0]).toMatchObject({ id: 'open-in-browser', visible: true });
     header.actions[0].onPress();
-    await fireEvent.press(view.getByTestId('showcase-story-browser'));
 
-    expect(openUrl).toHaveBeenCalledTimes(2);
+    expect(openUrl).toHaveBeenCalledTimes(1);
     expect(openUrl).toHaveBeenCalledWith('https://keres.example/showcase/story/S1');
+    expect(view.queryByTestId('showcase-story-browser')).toBeNull();
   });
 
   it('offers nothing to open in the browser before it knows whose site this is', async () => {

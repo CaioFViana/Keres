@@ -7,9 +7,9 @@ import type { KeresIconCategory } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import {
   FlatList,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -190,7 +190,7 @@ const IconPickerModal: React.FC<IconPickerModalProps> = ({
           onChangeText={setQuery}
           placeholder={t('icon_picker_search')}
           returnKeyType="search"
-          autoFocus={Platform.OS === 'web'}
+          autoFocus={isWebPlatform()}
         />
       </View>
       <View testID="icon-picker-categories" style={styles.chips}>

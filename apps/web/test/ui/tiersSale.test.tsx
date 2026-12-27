@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   createTier: vi.fn(),
   updateTier: vi.fn(),
   softDeleteTier: vi.fn(),
+  getSettings: vi.fn(),
 }));
 
 vi.mock('@/api/TierApiService', () => ({
@@ -17,6 +18,13 @@ vi.mock('@/api/TierApiService', () => ({
     create: mocks.createTier,
     update: mocks.updateTier,
     softDelete: mocks.softDeleteTier,
+  },
+}));
+
+vi.mock('@/api/RegistrationSettingsApiService', () => ({
+  RegistrationSettingsApiService: {
+    get: mocks.getSettings,
+    update: vi.fn(),
   },
 }));
 
@@ -67,9 +75,43 @@ const field = (container: HTMLElement, label: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.updateTier.mockResolvedValue(bareTier());
+  mocks.getSettings.mockResolvedValue({ currency: 'USD' });
 });
 
 describe('tiers page: what is sold', () => {
+  it('says the currency could not be loaded and shows prices without a guessed label', async () => {
+    mocks.listTiers.mockResolvedValue([{ ...bareTier(), priceMonthlyCents: 1990 }]);
+    mocks.getSettings.mockRejectedValue(new Error('settings down'));
+    const view = await render(
+      <MemoryRouter>
+        <ThemeProvider>
+          <TiersPage />
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+    await flush();
+
+    expect(view.container.textContent).toContain('Could not load the server currency');
+    expect(view.container.textContent).toContain('19.90');
+    expect(view.container.textContent).not.toContain('BRL');
+    expect(view.container.textContent).not.toContain('USD');
+  });
+
+  it('labels prices with the loaded currency', async () => {
+    mocks.listTiers.mockResolvedValue([{ ...bareTier(), priceMonthlyCents: 1990 }]);
+    const view = await render(
+      <MemoryRouter>
+        <ThemeProvider>
+          <TiersPage />
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+    await flush();
+
+    expect(view.container.textContent).not.toContain('Could not load the server currency');
+    expect(view.container.textContent).toContain('$19.90');
+  });
+
   it('shows the sale fields of a plan that has none as off for sale, with the web methods on', async () => {
     const view = await open();
 

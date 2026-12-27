@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { READER_ENGINE_SOURCE } from '../../../manuscript/reader/readerEngine';
+import { READER_ENGINE_SOURCE } from '../../../manuscript/reader/readerEngineSource';
 import {
   applySimulationEffects,
   emptyStorySimulationState,

@@ -142,14 +142,12 @@ describe('import boundaries', () => {
       'utf8',
     );
 
-    expect(engine).toContain(
-      'public constructor(private readonly dependencies: SyncEngineDependencies)',
-    );
+    // The implementation moved to the package engine in Phase 4; this shim keeps the injected
+    // dependencies constructor and the legacy story-id surface the app and its tests call.
+    expect(engine).toContain('public constructor(dependencies: SyncEngineDependencies)');
+    expect(engine).toContain('extends ClientSyncEngine');
     expect(engine).toContain('public activateStory(');
     expect(engine).toContain('public deactivateStory(');
-    expect(engine).toContain('private transitionContext(');
-    expect(engine).toContain('await this.scheduler.stopAndWait()');
-    expect(engine).toContain('public get lifecycle()');
     expect(engine).not.toMatch(/static\s+(?:instance|getInstance)/);
     expect(engine).not.toMatch(/entityEventEmitter|authTokenManager|createAppSyncNotifier/);
 
@@ -162,7 +160,8 @@ describe('import boundaries', () => {
     const transfer = readFileSync(join(SOURCE_ROOT, 'services/sync/StoryTransfer.ts'), 'utf8');
     expect(push).not.toMatch(/notificationStore|useNotificationStore/);
     expect(transfer).not.toMatch(/notificationStore|useNotificationStore/);
-    expect(push).toContain('this.context.notifier()');
+    expect(push).toContain('extends GenericSyncPush');
+    expect(push).toContain('toGenericClientContext(context)');
     expect(transfer).toContain('notifier: SyncNotifier');
   });
 

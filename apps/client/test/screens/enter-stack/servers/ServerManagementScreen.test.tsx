@@ -1,4 +1,9 @@
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import {
+  GuestServerUrlAlreadySavedError,
+  ServerUrlNotSecureError,
+} from '@/src/services/servers/GuestServerService';
 import ServerManagementScreen from '@/src/screens/enter-stack/servers/ServerManagementScreen';
 import { withSilencedConsole } from '@/test/helpers/silenceConsole';
 
@@ -10,6 +15,15 @@ const mockNavigation = { navigate: (...args: unknown[]) => mockNavigate(...args)
 const mockUseScreenHeader = jest.fn();
 const mockDrizzle = {};
 const mockGetAllServers = jest.fn();
+const mockGetServerByUrl = jest.fn();
+const mockGetAllGuests = jest.fn<Promise<{ id: string; url: string; createdAt?: Date }[]>, []>(() =>
+  Promise.resolve([]),
+);
+const mockGetGuestByUrl = jest.fn();
+const mockCreateGuest = jest.fn();
+const mockDeleteGuest = jest.fn();
+const mockGetConfig = jest.fn();
+const mockAppAlert = jest.fn();
 const mockApiGet = jest.fn();
 const mockSetTheme = jest.fn();
 const mockColors = {
@@ -49,10 +63,17 @@ jest.mock('@expo/vector-icons', () => {
 
 const mockIsFocused = { value: true };
 
-jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => mockNavigation,
-  useIsFocused: () => mockIsFocused.value,
-}));
+jest.mock('@react-navigation/native', () => {
+  const React = require('react');
+  return {
+    useNavigation: () => mockNavigation,
+    useIsFocused: () => mockIsFocused.value,
+    useFocusEffect: (callback: () => void | (() => void)) => {
+      const focused = mockIsFocused.value;
+      React.useEffect(() => (focused ? callback() : undefined), [focused, callback]);
+    },
+  };
+});
 
 jest.mock('@/src/theme', () => {
   const actual = jest.requireActual('@/src/theme');
@@ -82,6 +103,11 @@ jest.mock('@/src/state/app/userSettingsStore', () => ({
 
 // The hosted web client talks to the one server that serves it; the official server is then that origin.
 const mockFlavor = { hosted: false };
+const mockNeedingReLogin: { current: { id: string }[] } = { current: [] };
+jest.mock('@/src/screens/enter-stack/servers/useServersNeedingReLogin', () => ({
+  useServersNeedingReLogin: () => mockNeedingReLogin.current,
+}));
+
 jest.mock('@/src/utils/platform/clientFlavor', () => ({
   ...jest.requireActual('@/src/utils/platform/clientFlavor'),
   isHostedByApi: () => mockFlavor.hosted,
@@ -94,7 +120,28 @@ jest.mock('@/src/services/auth/browserCookieSession', () => ({
 jest.mock('@/src/services/servers/ServerService', () => ({
   createServerService: () => ({
     getAllServers: (...args: unknown[]) => mockGetAllServers(...args),
+    getServerByUrl: (...args: unknown[]) => mockGetServerByUrl(...args),
   }),
+  ServerUrlNotSecureError: class ServerUrlNotSecureError extends Error {},
+}));
+
+jest.mock('@/src/services/servers/GuestServerService', () => ({
+  createGuestServerService: () => ({
+    getAllGuestServers: () => mockGetAllGuests(),
+    getGuestServerByUrl: (...args: unknown[]) => mockGetGuestByUrl(...args),
+    createGuestServer: (...args: unknown[]) => mockCreateGuest(...args),
+    deleteGuestServer: (...args: unknown[]) => mockDeleteGuest(...args),
+  }),
+  GuestServerUrlAlreadySavedError: class GuestServerUrlAlreadySavedError extends Error {},
+  ServerUrlNotSecureError: class ServerUrlNotSecureError extends Error {},
+}));
+
+jest.mock('@/src/services/api/ShowcaseApiService', () => ({
+  showcaseApiService: { getConfig: (...args: unknown[]) => mockGetConfig(...args) },
+}));
+
+jest.mock('@/src/state/ui/AppAlert', () => ({
+  AppAlert: { alert: (...args: unknown[]) => mockAppAlert(...args) },
 }));
 
 jest.mock('@/src/services/api/apiClient', () => ({
@@ -127,6 +174,7 @@ describe('ServerManagementScreen', () => {
     mockIsFocused.value = true;
     mockUserSettings.allowCommunityServers = false;
     mockFlavor.hosted = false;
+    mockNeedingReLogin.current = [];
     mockGetAllServers.mockResolvedValue([online, offline]);
     mockApiGet.mockImplementation((url: string) =>
       String(url).startsWith('https://a.example')
@@ -148,6 +196,18 @@ describe('ServerManagementScreen', () => {
     expect(view.getByText(/server_user_label:{"name":"alice"}.*@alice/)).toBeTruthy();
     expect(view.getByText(/server_user_label:{"name":"bob"}.*no_tag_set/)).toBeTruthy();
     expect(view.getByText(/last_sync/)).toBeTruthy();
+  });
+
+  it('puts the re-login on the row whose session expired, and it opens that server’s form', async () => {
+    mockNeedingReLogin.current = [online];
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+
+    expect(view.queryByTestId('server-relogin-button-srv-2')).toBeNull();
+    await fireEvent.press(view.getByTestId('server-relogin-button-srv-1'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('ServerReLogin', { serverId: 'srv-1' });
+    expect(mockNavigate).not.toHaveBeenCalledWith('ServerDetail', { serverId: 'srv-1' });
   });
 
   it('pings each of them, and says in words which answer', async () => {
@@ -337,6 +397,10 @@ describe('ServerManagementScreen: the official server and adding by address', ()
     ]);
     await fireEvent.press(view.getByTestId('add-server-by-url'));
     expect(mockNavigate).toHaveBeenCalledWith('ServerRegistration', {});
+    // Below the visited-servers section, with a margin of its own: the two buttons never touch.
+    expect(StyleSheet.flatten(view.getByTestId('add-server-by-url').props.style)).toEqual(
+      expect.objectContaining({ marginTop: 10 }),
+    );
 
     mockNavigate.mockClear();
     lastHeaderActions()[0].onPress();
@@ -428,5 +492,218 @@ describe('ServerManagementScreen: which server has news', () => {
     await view.findByText('Main');
 
     expect(view.queryByTestId('server-unseen-admin')).toBeNull();
+  });
+});
+
+describe('ServerManagementScreen: servers only visited', () => {
+  const visited = { id: 'guest-1', url: 'https://visit.example', createdAt: new Date() };
+  const newlyVisited = { id: 'guest-2', url: 'https://new.example', createdAt: new Date() };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsFocused.value = true;
+    mockUserSettings.allowCommunityServers = true;
+    mockFlavor.hosted = false;
+    mockGetAllServers.mockResolvedValue([online]);
+    mockGetServerByUrl.mockResolvedValue(undefined);
+    mockGetAllGuests.mockResolvedValue([visited]);
+    mockGetGuestByUrl.mockResolvedValue(undefined);
+    mockCreateGuest.mockResolvedValue(newlyVisited);
+    mockDeleteGuest.mockResolvedValue(undefined);
+    mockGetConfig.mockResolvedValue({ showcaseEnabled: true });
+    mockApiGet.mockResolvedValue({ status: 200, data: { version: '1.2.3' } });
+  });
+
+  afterEach(async () => {
+    await cleanup();
+  });
+
+  async function openAddForm(view: Awaited<ReturnType<typeof render>>) {
+    await fireEvent.press(view.getByTestId('add-guest-server'));
+    return view.getByTestId('guest-server-url-input');
+  }
+
+  it('lists a visited server under its title, badged as a visit, and offers to add one', async () => {
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+
+    expect(view.getByTestId('guest-servers-title')).toBeTruthy();
+    const row = within(view.getByTestId('guest-server-guest-1'));
+    expect(row.getByText('guest_server_badge')).toBeTruthy();
+    expect(row.getAllByText('https://visit.example')).toHaveLength(2);
+
+    const input = await openAddForm(view);
+    expect(input.props.placeholder).toBe('guest_server_url_placeholder');
+    // No focus border on this field, and a few px clear of the sides: it spans the footer's
+    // width, where the border would read cut off at the edges.
+    await fireEvent(input, 'focus');
+    expect(StyleSheet.flatten(view.getByTestId('guest-server-url-input').props.style)).toEqual(
+      expect.objectContaining({
+        borderColor: mockColors.border,
+        marginHorizontal: 4,
+        width: 'auto',
+      }),
+    );
+  });
+
+  it('saves a visit from a showcase link, after asking whether its site is on', async () => {
+    mockGetAllGuests.mockResolvedValueOnce([]).mockResolvedValue([newlyVisited]);
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://new.example/showcase/story/S1');
+    await fireEvent.press(view.getByTestId('guest-server-save'));
+
+    expect(mockGetConfig).toHaveBeenCalledWith({ kind: 'guest', origin: 'https://new.example' });
+    expect(mockCreateGuest).toHaveBeenCalledWith('https://new.example');
+    await view.findByTestId('guest-server-guest-2');
+    expect(view.queryByTestId('guest-server-url-input')).toBeNull();
+  });
+
+  it('saves nothing when the server cannot be reached, and says so in place', async () => {
+    mockGetConfig.mockResolvedValue(null);
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://down.example');
+    await fireEvent.press(view.getByTestId('guest-server-save'));
+
+    expect(await view.findByTestId('guest-server-error')).toBeTruthy();
+    expect(view.getByText(/showcase_link_unreachable:/)).toBeTruthy();
+    expect(mockCreateGuest).not.toHaveBeenCalled();
+  });
+
+  it('saves nothing when the server has no public site, and says so in place', async () => {
+    mockGetConfig.mockResolvedValue({ showcaseEnabled: false });
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://off.example');
+    await fireEvent.press(view.getByTestId('guest-server-save'));
+
+    expect(await view.findByTestId('guest-server-error')).toBeTruthy();
+    expect(mockCreateGuest).not.toHaveBeenCalled();
+  });
+
+  it('refuses an address that is already an own server, without probing it', async () => {
+    mockGetServerByUrl.mockResolvedValue(online);
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://a.example');
+    await fireEvent.press(view.getByTestId('guest-server-save'));
+
+    expect(await view.findByText('server_url_already_registered')).toBeTruthy();
+    expect(mockGetConfig).not.toHaveBeenCalled();
+    expect(mockCreateGuest).not.toHaveBeenCalled();
+  });
+
+  it('removes a visit only after confirming, and forgets just that address', async () => {
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+
+    await fireEvent.press(view.getByTestId('guest-server-remove-guest-1'));
+
+    expect(mockAppAlert).toHaveBeenCalledWith(
+      'guest_server_remove_title',
+      expect.stringContaining('guest_server_remove_message'),
+      expect.anything(),
+    );
+    const buttons = mockAppAlert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    expect(buttons.map(({ text }) => text)).toEqual(['cancel', 'remove']);
+    await act(async () => {
+      buttons[1].onPress?.();
+    });
+    expect(mockDeleteGuest).toHaveBeenCalledWith('guest-1');
+  });
+
+  it('says the address is already saved when saving loses the race to it', async () => {
+    mockCreateGuest.mockRejectedValue(new GuestServerUrlAlreadySavedError('https://new.example'));
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://new.example');
+    await fireEvent.press(view.getByTestId('guest-server-save'));
+
+    expect(await view.findByText('server_url_already_registered')).toBeTruthy();
+  });
+
+  it('says the address must be secure when the service refuses it', async () => {
+    mockCreateGuest.mockRejectedValue(new ServerUrlNotSecureError());
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://new.example');
+    await fireEvent.press(view.getByTestId('guest-server-save'));
+
+    expect(await view.findByText('server_url_must_be_https')).toBeTruthy();
+  });
+
+  it('says saving failed when the service fails to save', async () => {
+    mockCreateGuest.mockRejectedValue(new Error('db down'));
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://new.example');
+    await withSilencedConsole(['error'], async () => {
+      await fireEvent.press(view.getByTestId('guest-server-save'));
+      expect(await view.findByText('failed_to_save_server')).toBeTruthy();
+    });
+  });
+
+  it('says saving failed when asking first fails, and keeps the form open', async () => {
+    mockGetGuestByUrl.mockRejectedValueOnce(new Error('db down'));
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://new.example');
+    await fireEvent.press(view.getByTestId('guest-server-save'));
+
+    expect(await view.findByText('failed_to_save_server')).toBeTruthy();
+    expect(view.getByTestId('guest-server-url-input')).toBeTruthy();
+    expect(mockCreateGuest).not.toHaveBeenCalled();
+  });
+
+  it('closes the form without saving when cancelled', async () => {
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+    await fireEvent.changeText(input, 'https://new.example');
+
+    await fireEvent.press(view.getByTestId('guest-server-cancel-add'));
+
+    expect(view.queryByTestId('guest-server-url-input')).toBeNull();
+    expect(mockCreateGuest).not.toHaveBeenCalled();
+  });
+
+  it('saves from the submit key of the field', async () => {
+    mockGetAllGuests.mockResolvedValueOnce([]).mockResolvedValue([newlyVisited]);
+    const view = await render(<ServerManagementScreen />);
+    await view.findByText('Main');
+    const input = await openAddForm(view);
+
+    await fireEvent.changeText(input, 'https://new.example');
+    await fireEvent(input, 'submitEditing');
+
+    expect(mockCreateGuest).toHaveBeenCalledWith('https://new.example');
+    await view.findByTestId('guest-server-guest-2');
+  });
+
+  it('still lists the own servers when reading the visits fails', async () => {
+    mockGetAllGuests.mockRejectedValueOnce(new Error('db down'));
+    await withSilencedConsole(['error'], async () => {
+      const view = await render(<ServerManagementScreen />);
+      await view.findByText('Main');
+      expect(view.queryByTestId('guest-servers-title')).toBeNull();
+      expect(view.getByTestId('add-guest-server')).toBeTruthy();
+    });
   });
 });

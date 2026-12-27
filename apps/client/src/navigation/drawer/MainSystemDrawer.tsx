@@ -56,6 +56,7 @@ import {
   NarrativeElementsStackNavigator,
   NoteStackNavigator,
   OperationLogStackNavigator,
+  ServerReLoginInStoryStackNavigator,
   PlotsStackNavigator,
   SketchStackNavigator,
   SongStackNavigator,
@@ -72,6 +73,7 @@ import {
   type NotesStackParamList,
   type OperationLogStackParamList,
   type PlotsStackParamList,
+  type ServerReLoginInStoryStackParamList,
   type SketchStackParamList,
   type SongStackParamList,
   type StoryAnalysisStackParamList,
@@ -91,6 +93,7 @@ export type {
   NotesStackParamList,
   OperationLogStackParamList,
   PlotsStackParamList,
+  ServerReLoginInStoryStackParamList,
   SketchStackParamList,
   SongStackParamList,
   StoryAnalysisStackParamList,
@@ -126,6 +129,7 @@ export type MainSystemDrawerParamList = {
   ArcsStack: NavigatorScreenParams<ArcsStackParamList> | undefined;
   CalendarsStack: NavigatorScreenParams<CalendarsStackParamList> | undefined;
   StatsStack: NavigatorScreenParams<StatsStackParamList> | undefined;
+  StoryServerReLoginDrawer: NavigatorScreenParams<ServerReLoginInStoryStackParamList>;
   StorySelection: undefined;
   StoryDevicesDrawer: NavigatorScreenParams<StoryDevicesStackParamList>;
   HelpDrawer: NavigatorScreenParams<HelpStackParamList>;
@@ -486,6 +490,16 @@ const MainSystemNavigator = () => {
           component={StorySettingsStackNavigator}
           options={{ title: t('story_settings_title'), drawerIcon: drawerIcon('settings-outline') }}
           listeners={drawerItemListeners('StorySettings', 'StorySettingsIndex')}
+        />
+        <Drawer.Screen
+          name="StoryServerReLoginDrawer"
+          component={ServerReLoginInStoryStackNavigator}
+          options={{
+            title: t('server_relogin_title'),
+            drawerLabel: t('server_relogin_title'),
+            drawerIcon: drawerIcon('log-in-outline'),
+          }}
+          listeners={drawerItemListeners('StoryServerReLoginDrawer', 'StoryServerReLogin')}
         />
         <Drawer.Screen
           name="StorySelection"

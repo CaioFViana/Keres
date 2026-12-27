@@ -471,6 +471,7 @@ const ManuscriptScreen = () => {
               setRouteId(value);
             }}
             placeholder={t('manuscript_route')}
+            noOptionsText={t('no_routes')}
           />
         )}
         <ManuscriptSearchToolbar

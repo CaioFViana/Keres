@@ -2,6 +2,7 @@ import { getColorLuminance, themes } from '@keres/shared';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShowcaseApp } from '@/showcase/App';
+import { isOfficialShowcaseHost } from '@/showcase/components/Layout';
 import { SHOWCASE_THEME_KEY } from '@/showcase/theme/ShowcaseThemeProvider';
 import { applyShowcasePalette } from '@/showcase/theme/showcasePalette';
 import { click, flush, render } from '@test/helpers/react';
@@ -159,6 +160,15 @@ describe('showcase branding', () => {
     await view.unmount();
   });
 
+  it('names an inner page after itself in the document title', async () => {
+    const view = await renderAt('/about');
+    await flush();
+    await flush();
+
+    expect(document.title).toBe('Acme Stories — About this page');
+    await view.unmount();
+  });
+
   it('applies the configured palette to the site frame', async () => {
     const view = await renderAt('/');
     await flush();
@@ -174,7 +184,7 @@ describe('showcase branding', () => {
     await flush();
     expect(cssVar('--color-primary')).toBe(themes.twilight.lightColors.primary);
 
-    const toggle = view.container.querySelector('.theme-toggle')!;
+    const toggle = view.container.querySelector('[data-testid="theme-toggle"]')!;
     await click(toggle); // system -> light
     await click(toggle); // light -> dark
     await flush();
@@ -200,6 +210,61 @@ describe('showcase branding', () => {
     expect(fallbackFooter.querySelector('.brand-name')?.textContent).toBe('Keres');
     expect(fallbackFooter.querySelector('.disclaimer')?.textContent).toContain('not affiliated');
     await fallback.unmount();
+  });
+
+  it('recognizes only the official server’s own host as official', () => {
+    expect(isOfficialShowcaseHost('keres.me')).toBe(true);
+    expect(isOfficialShowcaseHost('www.keres.me')).toBe(true);
+    expect(isOfficialShowcaseHost('KERES.ME')).toBe(true);
+    expect(isOfficialShowcaseHost('localhost')).toBe(false);
+    expect(isOfficialShowcaseHost('keres.me.evil.example')).toBe(false);
+    expect(isOfficialShowcaseHost('sub.keres.me')).toBe(false);
+  });
+
+  it('drops the no-affiliation sentence on the official host, keeping who the stories belong to', async () => {
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: new URL('https://keres.me/'),
+    });
+    try {
+      const view = await renderAt('/');
+      await flush();
+      await flush();
+
+      const text = view.container.querySelector('.disclaimer')?.textContent ?? '';
+      expect(text).not.toContain('not affiliated');
+      expect(text).toContain('writing companion');
+      expect(text).toContain('belongs to the person who published it');
+      await view.unmount();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    }
+  });
+
+  it('gives the about page the same treatment: no-affiliation off the official host only', async () => {
+    const offOfficial = await renderAt('/about');
+    await flush();
+    await flush();
+    expect(offOfficial.container.textContent).toContain('takes no position on them');
+    await offOfficial.unmount();
+
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: new URL('https://keres.me/'),
+    });
+    try {
+      const onOfficial = await renderAt('/about');
+      await flush();
+      await flush();
+
+      expect(onOfficial.container.textContent).not.toContain('takes no position on them');
+      expect(onOfficial.container.textContent).toContain('belong to the people who published them');
+      await onOfficial.unmount();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    }
   });
 
   it('falls back to the Keres header, eyebrow and palette when the config cannot be read', async () => {
@@ -228,23 +293,20 @@ describe('showcase branding', () => {
     await view.unmount();
   });
 
-  it('offers the way back to the landing page only when the server has one', async () => {
-    mocks.fetchConfig.mockResolvedValue({ ...brandedConfig, landingEnabled: true });
-    const withLanding = await renderAt('/');
-    await flush();
-    await flush();
-    const back = withLanding.container.querySelector('.site-nav [data-testid="nav-landing"]');
-    expect(back?.getAttribute('href')).toBe('/');
-    expect(back?.textContent).toBe('Home');
-    await withLanding.unmount();
-
-    for (const config of [{ ...brandedConfig, landingEnabled: false }, brandedConfig]) {
+  it('never offers a way back to the landing page in the showcase header', async () => {
+    // Whoever is browsing the showcase is not shopping for the product: no Home tab, whatever
+    // the server configured for its landing page.
+    for (const config of [
+      { ...brandedConfig, landingEnabled: true },
+      { ...brandedConfig, landingEnabled: false },
+      brandedConfig,
+    ]) {
       mocks.fetchConfig.mockResolvedValue(config);
-      const without = await renderAt('/');
+      const view = await renderAt('/');
       await flush();
       await flush();
-      expect(without.container.querySelector('[data-testid="nav-landing"]')).toBeNull();
-      await without.unmount();
+      expect(view.container.querySelector('[data-testid="nav-landing"]')).toBeNull();
+      await view.unmount();
     }
   });
 });

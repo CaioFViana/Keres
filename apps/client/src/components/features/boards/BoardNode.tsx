@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { BoardNodeType } from '@keres/shared';
+import type { BoardNodeType, BoardEntitySummary } from '@keres/shared';
 import { Image } from 'expo-image';
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useTheme } from '@/src/theme';
 import { useResolvedMediaUri } from '@/src/hooks/media/useResolvedMediaUri';
 import { capturePointer, releasePointer } from '@/src/utils/ui/pointerCapture';
@@ -17,7 +18,6 @@ import {
   BOARD_NOTE_BODY_MAX_LINES,
   type BoardGalleryMedia,
 } from '@/src/utils/board/boardLayout';
-import type { BoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 import { usePanResponder } from '@/src/hooks/ui/usePanResponder';
 
 const DRAG_THRESHOLD = 5;
@@ -205,7 +205,7 @@ const BoardNodeView: React.FC<Props> = ({
           justifyContent: hasGalleryImage ? 'flex-start' : 'center',
           overflow: 'hidden',
           zIndex: node.zIndex ?? 0,
-          ...(Platform.OS === 'web'
+          ...(isWebPlatform()
             ? ({ userSelect: 'none', cursor: 'grab' } as Record<string, string>)
             : {}),
         },

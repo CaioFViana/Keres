@@ -1,0 +1,93 @@
+/* A dialog over the page with scrollable content. */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.45);
+  animation: overlay-in 150ms ease;
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: min(36rem, 100%);
+  max-height: min(85vh, 60rem);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-login);
+  animation: modal-in 180ms ease;
+}
+
+/* A dialog opened over another dialog (giving a plan, recovery codes) sits above it. */
+.modal-overlay .modal-overlay {
+  z-index: 60;
+}
+
+/* The row of secondary actions below a modal form (activity, gift, recovery). */
+.modal-secondary-actions {
+  margin-top: 1rem;
+}
+
+.modal-head {
+  padding: 1.25rem 1.25rem 0;
+}
+
+.modal-head h3 {
+  margin: 0;
+}
+
+.modal-body {
+  padding: 1rem 1.25rem 1.25rem;
+  overflow-y: auto;
+}
+
+/* A card form keeps its selectors when hosted inside a modal instead of the page. */
+.modal-body .form-card {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Native dropdown lists follow the page instead of the OS defaults. */
+select option {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none;
+    transition: none;
+  }
+}

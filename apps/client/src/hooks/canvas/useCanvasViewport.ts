@@ -1,7 +1,8 @@
 import type React from 'react';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { ViewInstance } from 'react-native';
-import { Animated, Platform } from 'react-native';
+import { Animated } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import { useSharedValue } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { capturePointer, releasePointer } from '@/src/utils/ui/pointerCapture';
@@ -445,7 +446,7 @@ export function useCanvasViewport(
 
   // Mouse wheel and keyboard on web; native and the test renderer attach nothing.
   useEffect(
-    () => attachCanvasWebInput(containerRef, Platform.OS, { zoomAt, panBy, fit: fitToScreen }),
+    () => attachCanvasWebInput(containerRef, getPlatformOS(), { zoomAt, panBy, fit: fitToScreen }),
     [fitToScreen, panBy, zoomAt],
   );
 

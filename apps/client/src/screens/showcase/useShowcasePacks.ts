@@ -1,39 +1,8 @@
-import type { ShowcasePackCard, ShowcasePackDetail } from '@keres/shared';
+import type { ShowcasePackDetail } from '@keres/shared';
 import { useMemo } from 'react';
 import { useLoadedResource } from '@/src/hooks/lists/useLoadedResource';
 import { showcaseApiService, type ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
 import { showcaseReadFailure } from './showcaseReadStatus';
-
-const NO_PACKS: ShowcasePackCard[] = [];
-
-export interface ShowcasePacksHandle {
-  packs: ShowcasePackCard[];
-  loading: boolean;
-  failed: boolean;
-  reload: () => void;
-}
-
-/**
- * The packs on show on a server. The server hands them out whole (it has few, and they are small), so there are
- * no pages: the screen narrows them as the person searches.
- */
-export function useShowcasePacks(
-  source: ShowcaseSource | null,
-  enabled: boolean,
-): ShowcasePacksHandle {
-  const load = useMemo(
-    () => (source && enabled ? () => showcaseApiService.listPacks(source) : null),
-    [source, enabled],
-  );
-  const {
-    data: packs,
-    loading,
-    failed,
-    retry,
-  } = useLoadedResource({ load, initial: NO_PACKS, label: 'the packs', quiet: true });
-
-  return { packs, loading, failed, reload: retry };
-}
 
 export type ShowcasePackState =
   | { status: 'loading' }

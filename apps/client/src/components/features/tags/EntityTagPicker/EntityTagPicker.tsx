@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import MultiSelectPill from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 
 interface EntityTagPickerProps {
@@ -19,6 +20,7 @@ export default function EntityTagPicker({
   label,
   defaultColor,
 }: EntityTagPickerProps) {
+  const { t } = useTranslation();
   return (
     <MultiSelectPill
       options={tags.map((tag) => ({
@@ -30,6 +32,7 @@ export default function EntityTagPicker({
       onSelectionChange={onSelectionChange}
       placeholder={placeholder}
       label={label}
+      noOptionsText={t('no_tags_available')}
     />
   );
 }

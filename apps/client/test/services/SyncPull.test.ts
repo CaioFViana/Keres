@@ -82,7 +82,7 @@ beforeEach(async () => {
           pushFailed: jest.fn(),
           syncFailed: jest.fn(),
           protocolMismatch: jest.fn(),
-          storyNotFound: jest.fn(),
+          scopeNotFound: jest.fn(),
           message: jest.fn(),
         }) as never,
     },
@@ -496,6 +496,25 @@ describe('fetching remote updates', () => {
     expect(get.mock.calls[1][0]).toContain('lastOperationVersion=500');
     expect(result.updates).toHaveLength(MAX_SYNC_PULL_BATCH + 1);
     expect(result.role).toBe('writer');
+  });
+
+  it('keeps the server operation order across pages', async () => {
+    const firstPage = Array.from({ length: MAX_SYNC_PULL_BATCH }, (_, index) =>
+      update({ operationVersion: index + 1 }),
+    );
+    const secondPage = [update({ operationVersion: MAX_SYNC_PULL_BATCH + 1 })];
+    const get = jest
+      .fn()
+      .mockResolvedValueOnce(page({ updates: firstPage }))
+      .mockResolvedValueOnce(page({ updates: secondPage }));
+    const fetcher = pullWithClient(get);
+
+    const result = await fetcher.fetchRemoteUpdates(fetchInput());
+
+    // The page builder only concatenates; it must not sort or reorder what the server sent.
+    expect(result.updates.map((entry) => entry.operationVersion)).toEqual(
+      Array.from({ length: MAX_SYNC_PULL_BATCH + 1 }, (_, index) => index + 1),
+    );
   });
 
   it('sends the favorites fingerprint only for public stories', async () => {

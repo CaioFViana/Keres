@@ -5,8 +5,28 @@
   },
   "shared": {
     "lines": 93.2,
-    "functions": 93.3,
-    "branches": 77.2
+    "functions": 93.7,
+    "branches": 81.6
+  },
+  "charon": {
+    "lines": 97,
+    "functions": 97,
+    "branches": 90
+  },
+  "charonDrizzlePostgres": {
+    "lines": 95,
+    "functions": 95,
+    "branches": 92.6
+  },
+  "charonDrizzleSqlite": {
+    "lines": 95,
+    "functions": 95,
+    "branches": 92.6
+  },
+  "charonDrizzleMysql": {
+    "lines": 95,
+    "functions": 95,
+    "branches": 90
   },
   "client": {
     "lines": 90.3,
@@ -29,18 +49,23 @@
     "branches": 80
   },
   "apiUnit": {
-    "lines": 23.1,
-    "functions": 29.1,
-    "branches": 13.6
+    "lines": 27.9,
+    "functions": 31.2,
+    "branches": 20.3
   },
   "apiIntegration": {
-    "lines": 81.4,
-    "functions": 77.9,
+    "lines": 84.3,
+    "functions": 82.3,
     "branches": 78.6
   },
-  "apiCombined": {
-    "lines": 89.5,
-    "functions": 83.3,
+  "apiSqlite": {
+    "lines": 84.6,
+    "functions": 83,
+    "branches": 78.6
+  },
+  "api": {
+    "lines": 91.2,
+    "functions": 88.1,
     "branches": 87.6
   },
   "apiSyncCore": {
@@ -59,9 +84,14 @@
     "branches": 97
   },
   "payments": {
-    "lines": 80,
+    "lines": 80.2,
     "functions": 80.9,
     "branches": 67.3
+  },
+  "verification": {
+    "lines": 87.6,
+    "functions": 92.3,
+    "branches": 79.9
   },
   "web": {
     "lines": 96.8,
@@ -69,13 +99,8 @@
     "branches": 94
   },
   "desktop": {
-    "lines": 95.3,
-    "functions": 94,
-    "branches": 81.5
-  },
-  "site": {
-    "lines": 96.2,
+    "lines": 97,
     "functions": 97,
-    "branches": 91.8
+    "branches": 86.4
   }
 }

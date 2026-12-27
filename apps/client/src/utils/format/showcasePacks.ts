@@ -1,6 +1,7 @@
+import type { TFunction } from 'i18next';
 import type { PackContentSummary } from '@keres/shared';
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+type Translate = TFunction;
 
 /**
  * What a pack brings, as short phrases for chips, in the words the app's own pack list uses: only what is there

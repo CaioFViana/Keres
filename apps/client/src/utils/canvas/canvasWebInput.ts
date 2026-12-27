@@ -1,4 +1,4 @@
-import type { Platform } from 'react-native';
+import type { PlatformOS } from '@/src/utils/platform/clientFlavor';
 import { KEY_PAN_STEP, KEY_ZOOM_STEP, wheelZoomFactor } from './canvasCameraMath';
 
 export interface CanvasWebInputHandlers {
@@ -43,7 +43,7 @@ const TEXT_ENTRY_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
  */
 export function attachCanvasWebInput(
   container: { current: unknown },
-  platformOS: typeof Platform.OS,
+  platformOS: PlatformOS,
   handlers: CanvasWebInputHandlers,
 ): (() => void) | undefined {
   if (platformOS !== 'web') return undefined;

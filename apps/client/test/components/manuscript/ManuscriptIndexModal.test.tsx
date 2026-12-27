@@ -297,6 +297,45 @@ describe('ManuscriptIndexModal', () => {
     expect(baseProps.onSelectSection).toHaveBeenCalledWith(3);
   });
 
+  it('in chapter-only mode lists chapters alone and reports the container index', async () => {
+    const onSelectSection = jest.fn();
+    const sections: ManuscriptSection[] = [
+      {
+        key: 'chapter-ch-1',
+        kind: 'container',
+        containerId: 'ch-1',
+        name: 'Arrival',
+        index: 1,
+        containerType: 'chapter',
+      },
+      {
+        key: 'chapter-ch-2',
+        kind: 'container',
+        containerId: 'ch-2',
+        name: 'Departure',
+        index: 2,
+        containerType: 'chapter',
+      },
+    ];
+    const view = await render(
+      <ManuscriptIndexModal
+        {...baseProps}
+        sections={sections}
+        chapterOnly
+        currentSectionIndex={1}
+        onSelectSection={onSelectSection}
+      />,
+    );
+
+    expect(view.getByText('1. Arrival')).toBeTruthy();
+    expect(view.getByText('2. Departure')).toBeTruthy();
+    expect(
+      view.getByTestId('manuscript-index-chapter-ch-2').props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    await fireEvent.press(view.getByTestId('manuscript-index-chapter-ch-2'));
+    expect(onSelectSection).toHaveBeenCalledWith(1);
+  });
+
   it('closes from the close button', async () => {
     const onClose = jest.fn();
     const view = await render(<ManuscriptIndexModal {...baseProps} onClose={onClose} />);

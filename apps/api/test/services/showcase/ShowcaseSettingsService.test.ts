@@ -32,6 +32,9 @@ const existingRow = () => ({
   isShowcaseEnabled: false,
   isHostedClientEnabled: true,
   isLandingEnabled: false,
+  isFavoriteCountsPublic: false,
+  isNewsTimelineLoginRequired: true,
+  isSearchEngineDiscoverable: false,
   siteName: 'Keres',
   sitePalette: 'default',
   logoContentType: null,
@@ -127,6 +130,45 @@ describe('ShowcaseSettingsService validation', () => {
       siteName: 'Acme',
       sitePalette: 'forest',
     });
+  });
+
+  it('persists the favourites-counts and posts-login toggles', async () => {
+    const service = new ShowcaseSettingsService();
+    mocks.returning.mockResolvedValue([
+      { ...existingRow(), isFavoriteCountsPublic: true, isNewsTimelineLoginRequired: false },
+    ]);
+
+    await service.update({ isFavoriteCountsPublic: true, isNewsTimelineLoginRequired: false });
+
+    expect(captured.patch).toMatchObject({
+      isFavoriteCountsPublic: true,
+      isNewsTimelineLoginRequired: false,
+    });
+  });
+
+  it('persists the search-engine discoverability toggle and reads it back', async () => {
+    const service = new ShowcaseSettingsService();
+    mocks.returning.mockResolvedValue([{ ...existingRow(), isSearchEngineDiscoverable: true }]);
+
+    await service.update({ isSearchEngineDiscoverable: true });
+
+    expect(captured.patch).toMatchObject({ isSearchEngineDiscoverable: true });
+    await expect(service.isSearchEngineDiscoverable()).resolves.toBe(false);
+
+    mocks.findFirst.mockResolvedValue({ ...existingRow(), isSearchEngineDiscoverable: true });
+    await expect(service.isSearchEngineDiscoverable()).resolves.toBe(true);
+  });
+
+  it('lets only the owner see a favourites total while the counts are private', async () => {
+    const service = new ShowcaseSettingsService();
+
+    await expect(service.canViewFavoriteCount('ana', 'ana')).resolves.toBe(true);
+    await expect(service.canViewFavoriteCount('bia', 'ana')).resolves.toBe(false);
+    await expect(service.canViewFavoriteCount(null, 'ana')).resolves.toBe(false);
+
+    mocks.findFirst.mockResolvedValue({ ...existingRow(), isFavoriteCountsPublic: true });
+    await expect(service.canViewFavoriteCount(null, 'ana')).resolves.toBe(true);
+    await expect(service.isNewsTimelineLoginRequired()).resolves.toBe(true);
   });
 
   it('records a logo upload with its content type and instant', async () => {

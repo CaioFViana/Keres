@@ -88,6 +88,9 @@ export interface PublishReaderOptions extends Omit<PublishManuscriptOptions, 'fo
   readerLabels: ReaderLabels;
 }
 
+/** The compiled story document: shaped by the same choices as the online reader. */
+export type PublishDocumentOptions = PublishReaderOptions;
+
 /**
  * The publication routes, spoken to a specific server.
  *
@@ -188,6 +191,7 @@ export class PublicationApiService {
     includePackage = true,
     arcId?: string,
     options?: PublishRequestOptions,
+    document?: PublishDocumentOptions,
   ): Promise<StoryPublication> {
     const response = await this.clientFor(server).post(
       `/stories/${storyId}/publications`,
@@ -198,6 +202,7 @@ export class PublicationApiService {
         password,
         manuscript,
         reader,
+        document,
         includePackage,
         // One work of the story: a manuscript and/or the reader of it, never the package.
         ...(arcId ? { arcId } : {}),
@@ -235,8 +240,13 @@ export class PublicationApiService {
     reader?: PublishReaderOptions,
     includePackage = true,
     arcId?: string,
-    files?: { manuscript?: CompiledPublishUpload; reader?: CompiledPublishUpload },
+    files?: {
+      manuscript?: CompiledPublishUpload;
+      reader?: CompiledPublishUpload;
+      document?: CompiledPublishUpload;
+    },
     options?: PublishRequestOptions,
+    document?: PublishDocumentOptions,
   ): Promise<StoryPublication> {
     const form = new FormData();
     form.append(
@@ -248,6 +258,7 @@ export class PublicationApiService {
         password,
         manuscript,
         reader,
+        document,
         includePackage,
         // One work of the story: a manuscript and/or the reader of it, never the package.
         ...(arcId ? { arcId } : {}),
@@ -270,6 +281,15 @@ export class PublicationApiService {
         'reader',
         new Blob([files.reader.bytes as unknown as BlobPart], { type: files.reader.mimeType }),
         files.reader.filename,
+      );
+    }
+    if (files?.document) {
+      form.append(
+        'document',
+        new Blob([files.document.bytes as unknown as BlobPart], {
+          type: files.document.mimeType,
+        }),
+        files.document.filename,
       );
     }
     const response = await this.clientFor(server).post(`/stories/${storyId}/publications`, form, {

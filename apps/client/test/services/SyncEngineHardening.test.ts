@@ -504,11 +504,11 @@ describe('pull batch edge containment', () => {
 
 describe('post-cursor failures', () => {
   async function runCycleWithRoleListener(listener: () => void) {
-    entityEventEmitter.on('story_role_changed', listener);
+    entityEventEmitter.on('scope_role_changed', listener);
     try {
       return await runOneCycle();
     } finally {
-      entityEventEmitter.off('story_role_changed', listener);
+      entityEventEmitter.off('scope_role_changed', listener);
     }
   }
 

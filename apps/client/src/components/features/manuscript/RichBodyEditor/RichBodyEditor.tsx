@@ -1,7 +1,8 @@
 import type { ManuscriptMark } from '@keres/shared';
 import { createElement, useCallback, useMemo, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View, type NativeSyntheticEvent } from 'react-native';
+import { StyleSheet, View, type NativeSyntheticEvent } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import {
   EnrichedTextInput,
   type EnrichedTextInputInstance,
@@ -79,7 +80,7 @@ export const RICH_BODY_EDITOR_WEB_CSS = [
 ].join('');
 
 function ManuscriptEditorWebChrome() {
-  if (Platform.OS !== 'web') return null;
+  if (!isWebPlatform()) return null;
   // `dangerouslySetInnerHTML` (not a string child): identical DOM output, and
   // it keeps the RN test renderer — which only allows text inside `<Text>` —
   // able to mount this branch.
@@ -101,7 +102,7 @@ export function RichBodyEditor(props: RichBodyEditorProps) {
   // content is lost. Native applies `editable` live.
   const editable = props.editable ?? true;
   const canEdit = props.canEdit ?? editable;
-  const inputKey = Platform.OS === 'web' ? `canedit-${canEdit}` : 'input';
+  const inputKey = isWebPlatform() ? `canedit-${canEdit}` : 'input';
   return <RichBodyEditorInner key={inputKey} {...props} canEdit={canEdit} editable={editable} />;
 }
 
@@ -146,18 +147,16 @@ function RichBodyEditorInner({
           color: colors.text,
           // Web-only: without it the bare host div falls back to the browser
           // default face instead of the app's system stack (see metrics).
-          // (Plain `Platform.OS` check like the gates above: `Platform.select`
+          // (Plain flavor check like the gates above: OS-keyed style selection
           // is hardcoded per bundle platform and ignores OS overrides.)
-          fontFamily: Platform.OS === 'web' ? manuscriptTextMetrics.webFontFamily : undefined,
+          fontFamily: isWebPlatform() ? manuscriptTextMetrics.webFontFamily : undefined,
           fontSize: manuscriptTextMetrics.fontSize,
           lineHeight: manuscriptTextMetrics.lineHeight,
           // Web keeps the wrapper padding-free: it lives on the inner
           // contenteditable via RICH_BODY_EDITOR_WEB_CSS so padding clicks
           // focus the editor (read-mode metrics, same values).
-          paddingHorizontal:
-            Platform.OS === 'web' ? 0 : manuscriptTextMetrics.containerPaddingHorizontal,
-          paddingVertical:
-            Platform.OS === 'web' ? 0 : manuscriptTextMetrics.containerPaddingVertical,
+          paddingHorizontal: isWebPlatform() ? 0 : manuscriptTextMetrics.containerPaddingHorizontal,
+          paddingVertical: isWebPlatform() ? 0 : manuscriptTextMetrics.containerPaddingVertical,
         },
       }),
     [colors],

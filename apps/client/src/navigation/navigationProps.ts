@@ -1,7 +1,11 @@
 import type { DrawerNavigationProp } from '@react-navigation/drawer';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { CharacterStackParamList, MainSystemDrawerParamList } from './drawer/MainSystemDrawer';
+import type {
+  CharacterStackParamList,
+  MainSystemDrawerParamList,
+  NarrativeElementsStackParamList,
+} from './drawer/MainSystemDrawer';
 
 /**
  * Navigation types shared between screens.
@@ -13,4 +17,9 @@ import type { CharacterStackParamList, MainSystemDrawerParamList } from './drawe
 export type CharactersScreenNavigationProp = CompositeNavigationProp<
   DrawerNavigationProp<MainSystemDrawerParamList, 'CharactersStack'>,
   NativeStackNavigationProp<CharacterStackParamList, 'CharacterDetail'>
+>;
+
+export type NarrativeElementsScreenNavigationProp = CompositeNavigationProp<
+  DrawerNavigationProp<MainSystemDrawerParamList, 'NarrativeElementsStack'>,
+  NativeStackNavigationProp<NarrativeElementsStackParamList, 'ChapterDetail'>
 >;

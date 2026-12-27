@@ -1,6 +1,6 @@
 import React from 'react';
 import ThemedFullscreenModal from '@/src/components/layout/ThemedFullscreenModal/ThemedFullscreenModal';
-import ShippedPacksContent from '@/src/screens/packs/ShippedPacksContent';
+import ShippedPacksContent from '@/src/components/features/packs/ShippedPacksContent';
 import { useShippedPacksInstallerStore } from '@/src/state/app/shippedPacksInstallerStore';
 
 /**

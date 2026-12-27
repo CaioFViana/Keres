@@ -94,6 +94,9 @@ afterEach(() => {
 });
 
 it('subscribes after connecting and requests a sync for a changed story notification', async () => {
+  const { entityEventEmitter } = jest.requireActual('@/src/state/events/EventEmitter');
+  const remoteChanged = jest.fn();
+  entityEventEmitter.on('story_remote_changed', remoteChanged);
   const service = new ServerRealtimeService({} as any, server, 'me', mockSyncEngine);
   service.start('story');
   await flush();
@@ -108,6 +111,16 @@ it('subscribes after connecting and requests a sync for a changed story notifica
   socket.onmessage?.({ data: JSON.stringify({ type: 'story.changed', storyId: 'story' }) });
   await flush();
   expect(mockSyncEngine.requestSync).toHaveBeenCalledWith('websocket');
+  // The nudge itself is announced too: the sync request above only pulls the open story, so a
+  // listener counting unfocused stories (the notification digest) needs it.
+  expect(remoteChanged).toHaveBeenCalledWith('story', 'server', undefined);
+
+  socket.onmessage?.({
+    data: JSON.stringify({ type: 'story.changed', storyId: 'story', maxOperationVersion: 42 }),
+  });
+  await flush();
+  expect(remoteChanged).toHaveBeenCalledWith('story', 'server', 42);
+  entityEventEmitter.off('story_remote_changed', remoteChanged);
 
   await service.stop();
   expect(socket.close).toHaveBeenCalled();
@@ -125,6 +138,25 @@ it('requests a catch-up sync on every (re)connect, so events missed while offlin
   socket.onopen?.();
 
   expect(mockSyncEngine.requestSync).toHaveBeenCalledWith('websocket');
+  await service.stop();
+});
+
+it('re-observes every preview version on connect, for nudges missed while offline', async () => {
+  const { entityEventEmitter } = jest.requireActual('@/src/state/events/EventEmitter');
+  const remoteChanged = jest.fn();
+  entityEventEmitter.on('story_remote_changed', remoteChanged);
+  mockSyncEngine.fetchServerStoryPreviews.mockResolvedValue([
+    { storyId: 'other-story', lastOperationVersion: 9, role: 'reader' },
+  ]);
+  const service = new ServerRealtimeService({} as any, server, 'me', mockSyncEngine);
+  service.start();
+  await flush();
+  const socket = MockWebSocket.instances[0];
+  socket.onopen?.();
+  await flush();
+
+  expect(remoteChanged).toHaveBeenCalledWith('other-story', 'server', 9);
+  entityEventEmitter.off('story_remote_changed', remoteChanged);
   await service.stop();
 });
 
@@ -320,6 +352,57 @@ describe('payments.changed', () => {
     expect(listener).toHaveBeenCalledWith('server');
     expect(mockSyncEngine.requestSync).not.toHaveBeenCalled();
     entityEventEmitter.off('payments_changed', listener);
+    await service.stop();
+  });
+});
+
+describe('news.changed', () => {
+  it('tells whoever shows the feed which server changed, without syncing', async () => {
+    const { entityEventEmitter } = jest.requireActual('@/src/state/events/EventEmitter');
+    const listener = jest.fn();
+    entityEventEmitter.on('news_changed', listener);
+    const service = new ServerRealtimeService({} as any, server, 'me', mockSyncEngine);
+    service.start('story');
+    await flush();
+    const socket = MockWebSocket.instances[0];
+    socket.onopen?.();
+    mockSyncEngine.requestSync.mockClear();
+
+    socket.onmessage?.({ data: JSON.stringify({ type: 'news.changed' }) });
+    await flush();
+
+    expect(listener).toHaveBeenCalledWith('server');
+    expect(mockSyncEngine.requestSync).not.toHaveBeenCalled();
+    entityEventEmitter.off('news_changed', listener);
+    await service.stop();
+  });
+});
+
+describe('news.reaction-changed', () => {
+  it('hands the feed the post and its fresh counts, without syncing', async () => {
+    const { entityEventEmitter } = jest.requireActual('@/src/state/events/EventEmitter');
+    const listener = jest.fn();
+    entityEventEmitter.on('news_reaction_changed', listener);
+    const service = new ServerRealtimeService({} as any, server, 'me', mockSyncEngine);
+    service.start('story');
+    await flush();
+    const socket = MockWebSocket.instances[0];
+    socket.onopen?.();
+    mockSyncEngine.requestSync.mockClear();
+
+    const summary = {
+      counts: { like: 2, love: 0, fire: 0, applause: 0, wow: 0, joy: 0 },
+      total: 2,
+      mine: null,
+    };
+    socket.onmessage?.({
+      data: JSON.stringify({ type: 'news.reaction-changed', postId: 'post-1', summary }),
+    });
+    await flush();
+
+    expect(listener).toHaveBeenCalledWith('server', 'post-1', summary);
+    expect(mockSyncEngine.requestSync).not.toHaveBeenCalled();
+    entityEventEmitter.off('news_reaction_changed', listener);
     await service.stop();
   });
 });

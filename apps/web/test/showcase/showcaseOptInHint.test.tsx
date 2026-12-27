@@ -25,6 +25,11 @@ vi.mock('@/showcase/api/showcaseApi', () => ({
   fetchConfig: mocks.fetchConfig,
   fetchPacks: vi.fn(),
   fetchPack: vi.fn(),
+  // The story page now offers its favourite star to a signed-in reader.
+  fetchTimelineFavorites: vi.fn(async () => ({ authors: [], stories: [], posts: [] })),
+  setTimelineFavoriteAuthor: vi.fn(async () => ({ favorited: true })),
+  setTimelineFavoriteStory: vi.fn(async () => ({ favorited: true })),
+  setTimelineFavoritePost: vi.fn(async () => ({ favorited: true })),
 }));
 
 const viewer = { userId: 'user-1', username: 'ana', tag: 'ana#1', showNsfw: false };

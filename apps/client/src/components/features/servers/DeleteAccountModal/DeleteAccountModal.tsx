@@ -47,13 +47,16 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
   return (
     <ResponsiveModal visible={visible} onClose={close} inset="regular" tone="raised">
-      <ModalHeader
-        title={t('delete_account_title')}
-        subtitle={serverName}
-        onClose={close}
-        bordered
-        closeTestID={`${testID}-close`}
-      />
+      {/* Bleeds over the regular surface padding (see the headerBand style): full-width line, title
+          padded once, still aligned with the body below. */}
+      <View style={[styles.headerBand, { borderBottomColor: colors.border }]}>
+        <ModalHeader
+          title={t('delete_account_title')}
+          subtitle={serverName}
+          onClose={close}
+          closeTestID={`${testID}-close`}
+        />
+      </View>
       <View style={styles.body}>
         <Text style={[typography.body, { color: colors.text }]}>
           {t('delete_account_disclaimer', { days: eraseDays })}
@@ -88,6 +91,17 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 };
 
 const styles = StyleSheet.create({
+  // Bleeds over the regular surface padding above and to the sides, then pads back in: the title
+  // keeps the alignment it had with the body, the top space is paid once, and the line under the
+  // header runs edge to edge. The bottom padding tops up the header's own margin to the old gap.
+  headerBand: {
+    marginHorizontal: -space.xl,
+    marginTop: -space.xl,
+    paddingHorizontal: space.xl + space.xl,
+    paddingTop: space.xl,
+    paddingBottom: space.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   body: { gap: space.md, padding: space.xl },
 });
 

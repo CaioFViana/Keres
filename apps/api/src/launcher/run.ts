@@ -6,6 +6,7 @@ import {
   applyLauncherEnv,
   loadPublicConfig,
   loadSecrets,
+  ROOT_ADMIN_PASSWORD_MIN_LENGTH,
   saveLauncherFiles,
   type LauncherPublicConfig,
   type LauncherSecrets,
@@ -77,7 +78,19 @@ export async function runLauncher(
     }
     return;
   }
-  const needsWizard = args.setup || !existing;
+  let needsWizard = args.setup || !existing;
+  if (!needsWizard && existing) {
+    // A password saved by an older wizard can be shorter than the boot schema allows; sending
+    // the operator through setup again (the JWT secrets stay) repairs it instead of failing
+    // every boot with the same env error.
+    const saved = loadSecrets(existing.dataDir);
+    if (
+      saved.rootAdminPassword &&
+      saved.rootAdminPassword.length < ROOT_ADMIN_PASSWORD_MIN_LENGTH
+    ) {
+      needsWizard = true;
+    }
+  }
 
   if (needsWizard && (args.nonInteractive || !io.isInteractive())) {
     io.print(t0('missing_config'));

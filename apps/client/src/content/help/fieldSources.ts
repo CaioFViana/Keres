@@ -190,6 +190,7 @@ export const entityPropertyClassifications: Record<string, EntityPropertyClassif
       'showTutorials',
       'warnPaymentDue',
       'allowCommunityServers',
+      'notificationSettings',
       'seenTutorials',
       'suggestLiteraryDevices',
       'exportFormat',

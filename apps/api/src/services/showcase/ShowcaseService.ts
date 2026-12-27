@@ -18,7 +18,9 @@ import {
   storyShowcaseEntries,
   users,
 } from '@/db/schema';
-import { loadCatalog, visibleEntry } from './showcaseCatalog';
+import { favoriteCountsService } from './FavoriteCountsService';
+import { loadCatalog, visibleEntry, type CatalogEntry } from './showcaseCatalog';
+import { showcaseSettingsService } from './ShowcaseSettingsService';
 import { facetsOf, searchCatalog } from './showcaseSearch';
 import { COVER_MIME_TYPES, ownerOf, versionOf } from './showcaseShapes';
 
@@ -58,7 +60,11 @@ export class ShowcaseService {
    * exactly what the viewer class may see, and tagged with that class: an NSFW publication must never
    * validate an anonymous cached copy, nor the reverse.
    */
-  async listEtag(includeNsfw: boolean, querySignature = ''): Promise<string> {
+  async listEtag(
+    includeNsfw: boolean,
+    querySignature = '',
+    viewerId: string | null = null,
+  ): Promise<string> {
     const [row] = await db
       .select({
         count: count(),
@@ -73,7 +79,12 @@ export class ShowcaseService {
     const asked = querySignature
       ? `-${createHash('sha1').update(querySignature).digest('hex').slice(0, 12)}`
       : '';
-    return `W/"showcase-${viewerClass}-${row?.count ?? 0}-${row?.latest ?? 'empty'}${asked}"`;
+    // A signed-in viewer's cards may carry their own stories' favourites totals, which no other
+    // viewer's may: their listing validates only against their own tag.
+    const mine = viewerId
+      ? `-v${createHash('sha1').update(viewerId).digest('hex').slice(0, 8)}`
+      : '';
+    return `W/"showcase-${viewerClass}-${row?.count ?? 0}-${row?.latest ?? 'empty'}${asked}${mine}"`;
   }
 
   /**
@@ -82,17 +93,46 @@ export class ShowcaseService {
    * an NSFW story for anyone but a signed-in age-verified viewer. NSFW-ness follows the story's
    * live flag, not the frozen snapshot, so flagging is effective immediately.
    */
-  async listPublicStories(includeNsfw: boolean): Promise<ShowcaseStoryCard[]> {
-    return (await loadCatalog(includeNsfw)).map((entry) => entry.card);
+  async listPublicStories(
+    includeNsfw: boolean,
+    viewerId: string | null = null,
+  ): Promise<ShowcaseStoryCard[]> {
+    const entries = await loadCatalog(includeNsfw);
+    await this.attachStoryCounts(entries, viewerId);
+    return entries.map((entry) => entry.card);
   }
 
   /** The listing, filtered and ordered as asked, and how many matched before the page was cut. */
   async searchStories(
     includeNsfw: boolean,
     query: ShowcaseSearchQuery,
+    viewerId: string | null = null,
   ): Promise<{ items: ShowcaseStoryCard[]; total: number }> {
     const { items, total } = searchCatalog(await loadCatalog(includeNsfw), query);
+    await this.attachStoryCounts(items, viewerId);
     return { items: items.map((entry) => entry.card), total };
+  }
+
+  /**
+   * Each entry's favourites total, attached only where this viewer may see one: the story's owner
+   * always, everyone when the host opened the counts up. The catalog is built fresh per request,
+   * so attaching on its cards in place is safe.
+   */
+  async attachStoryCounts(entries: CatalogEntry[], viewerId: string | null): Promise<void> {
+    if (entries.length === 0) {
+      return;
+    }
+    const countsPublic = (await showcaseSettingsService.getOrCreate()).isFavoriteCountsPublic;
+    const visible = entries.filter((entry) => countsPublic || viewerId === entry.ownerUserId);
+    if (visible.length === 0) {
+      return;
+    }
+    const totals = await favoriteCountsService.forStories(
+      visible.map((entry) => entry.card.storyId),
+    );
+    for (const entry of visible) {
+      entry.card.favoritesCount = totals.get(entry.card.storyId) ?? 0;
+    }
   }
 
   /** What the listing can be filtered by, counted over what this viewer may see. */
@@ -164,13 +204,18 @@ export class ShowcaseService {
     return includeNsfw || !row.isNsfw;
   }
 
-  async getStoryDetail(storyId: string, includeNsfw: boolean): Promise<ShowcaseStoryDetail | null> {
+  async getStoryDetail(
+    storyId: string,
+    includeNsfw: boolean,
+    viewerId: string | null = null,
+  ): Promise<ShowcaseStoryDetail | null> {
     if (!(await this.isVisibleTo(storyId, includeNsfw))) {
       return null;
     }
     const [entry] = await db
       .select({
         storyId: storyShowcaseEntries.storyId,
+        ownerUserId: storyShowcaseEntries.ownerUserId,
         updatedAt: storyShowcaseEntries.updatedAt,
         username: users.username,
         tag: users.tag,
@@ -196,10 +241,18 @@ export class ShowcaseService {
 
     const releasedWorks = [...new Set(versions.flatMap((version) => version.arcId ?? []))];
 
+    const maySeeCount = await showcaseSettingsService.canViewFavoriteCount(
+      viewerId,
+      entry.ownerUserId,
+    );
+    const favorites = maySeeCount
+      ? await favoriteCountsService.forStories([storyId])
+      : new Map<string, number>();
     return {
       storyId,
       snapshot: versions[0].snapshot as StoryPublicationSnapshot,
       owner: ownerOf(entry),
+      ...(favorites.has(storyId) ? { favoritesCount: favorites.get(storyId) } : {}),
       versions: versions.map(versionOf),
       hasCover: (await this.coverOf(storyId)) !== null,
       workCovers: await this.workCoverIds(storyId, releasedWorks),

@@ -28,21 +28,58 @@ jobs:
       matrix:
         include:
           - name: shared
+          - name: charon
+          - name: charon-drizzle-postgres
+          - name: charon-drizzle-sqlite
+          - name: charon-drizzle-mysql
           - name: client
           - name: api
           - name: payments
           - name: web
           - name: desktop
-          - name: site
     name: verify (${{ matrix.name }})
     runs-on: ubuntu-latest
+    # The charon-drizzle-postgres/mysql entries run their conformance and convergence suites
+    # against these databases: their global setups fail fast when unreachable, and without real
+    # databases the coverage floors would measure the failure, not the adapter. Other entries
+    # ignore the variables.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: keres_test
+          POSTGRES_PASSWORD: keres_test
+          POSTGRES_DB: keres_test
+        ports:
+          - 45432:5432
+        options: >-
+          --tmpfs /var/lib/postgresql/data:rw
+          --health-cmd "pg_isready -U keres_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: keres_test
+          MYSQL_DATABASE: keres_charon_test
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -u root -pkeres_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      KERES_CHARON_CONFORMANCE_PG_URL: postgres://keres_test:keres_test@localhost:45432/keres_test
+      KERES_CHARON_CONFORMANCE_MYSQL_URL: mysql://root:keres_test@localhost:3307/keres_charon_test?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      # `--only` runs the script in one package (see scripts/run-all.ts), skipping cleanly
-      # when the package does not declare it.
+      # `--only` runs the script in one package (see scripts/run-all.ts); naming a package that
+      # does not declare the script fails loudly instead of skipping a green job.
       - run: bun scripts/run-all.ts typecheck --only ${{ matrix.name }}
       # Lint here is ESLint, in the client and the web app only: Biome's packages are checked once, for
       # all of them, by the `static` job below. The web app's cache is restored first, keyed by file
@@ -66,12 +103,16 @@ jobs:
       # workspace. Without it the floors would sit in the file and never be checked. `CI` is set
       # here, so the client runs its `test:coverage:ci` variant: the local script caps Jest at two
       # workers and 512 MB each so a laptop stays usable; a runner has the machine to itself.
-      - run: bun scripts/run-all.ts test:coverage --only ${{ matrix.name }}
+      # The API keeps its own job below (`integration`): its coverage is the single run over the
+      # unit, Postgres and SQLite projects, which needs Postgres and SeaweedFS - services this
+      # matrix job does not carry.
+      - if: matrix.name != 'api'
+        run: bun scripts/run-all.ts test:coverage --only ${{ matrix.name }}
       - if: matrix.name == 'client'
         run: bun scripts/coverage-check.ts client
 
   # Biome for the whole repository in one pass (about a second): the formatter over every file and the
-  # linter over the packages that use it (shared, api, payments, desktop, site, verification), warnings
+  # linter over the packages that use it (shared, api, payments, desktop, verification), warnings
   # counted as errors. It runs apart from the matrix so a stray tab or an unused import is reported in
   # seconds instead of after a package's tests. Biome does not type-check - `tsc` stays in `verify`.
   static:
@@ -88,6 +129,10 @@ jobs:
       - run: bun run docs:audit
       # No workspace of ours with a private copy of zod, drizzle-orm or elysia (`scripts/verify-single-versions.ts`).
       - run: bun run deps:audit
+      # The committed Times widths table must be what the generator in `scripts/` produces today.
+      - run: bun scripts/generate-times-widths.ts --check
+      # The published reader's engine string must be what the generator produces from its core.
+      - run: bun scripts/generate-reader-engine.ts --check
 
   # The repository's own scripts are not a package, but they are TypeScript. `run-all.ts`
   # checks them on unfiltered local `typecheck` runs; here they get their own tiny job so the
@@ -102,12 +147,12 @@ jobs:
       - run: bun run typecheck:scripts
 
   # Separate from `verify` so a database failure is not mistaken for a code failure, and so both
-  # run in parallel. The local equivalent is
-  # `docker compose -f apps/api/docker-compose.test.yml up -d && bun run test:integration`.
-  #
-  # The Postgres and SQLite runs are two jobs because each one is serial by design (one shared
-  # database per run, see `vitest.integration.config.ts`): in one job their times added up, in two
-  # the run takes as long as the slower one.
+  # run in parallel. The local equivalent is simply `bun run --cwd apps/api test:coverage`: the
+  # API's test command is the whole suite in one run - unit, Postgres integration and SQLite
+  # integration as Vitest projects, one coverage report, one floor. With `DATABASE_URL` set (the
+  # service below) its wrapper leaves compose alone and runs against the service database. The
+  # SQLite project is what executes `test/db/migrationParity.integration.test.ts` (it skips itself
+  # under Postgres): a column added to `drizzle/` and forgotten in `drizzle-sqlite/` fails here.
   integration:
     runs-on: ubuntu-latest
     services:
@@ -152,49 +197,15 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - run: bun run --cwd apps/api test:integration:coverage
-      # The critical API floors use the union of unit and integration coverage. Produce the small unit
-      # report here as well so the sync/export ratchets cannot be hidden by either suite in isolation.
       - run: bun run --cwd apps/api test:coverage
-      - run: bun run api:coverage:merge
       - run: bun scripts/coverage-check.ts api
-
-  # The same suite over SQLite, which is what the Keres Server home binary actually runs. It is
-  # also the only thing that executes `test/db/migrationParity.integration.test.ts`: that test
-  # skips itself under Postgres, and without this job a column added to `drizzle/` and forgotten
-  # in `drizzle-sqlite/` reaches a release green, breaking every home server on its first boot.
-  integration-sqlite:
-    runs-on: ubuntu-latest
-    services:
-      seaweedfs:
-        image: chrislusf/seaweedfs
-        env:
-          AWS_ACCESS_KEY_ID: admin
-          AWS_SECRET_ACCESS_KEY: secret
-          S3_BUCKET: my-bucket
-        ports:
-          - 8333:8333
-        options: >-
-          --health-cmd "wget -q -O /dev/null http://localhost:9333/cluster/status"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      JWT_SECRET: ci-jwt-secret-that-is-at-least-thirty-two-characters
-      JWT_SECRET_REFRESH: ci-refresh-secret-that-is-at-least-thirty-two-characters
-    steps:
-      - uses: actions/checkout@v5
-      - uses: ./.github/actions/setup
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - run: bun run --cwd apps/api test:integration:sqlite
 
   # The client's sync engine against the real API, not against its in-memory reference model: three
   # devices of one user edit one story at random and have to converge on the server's rows. The unit and
   # integration suites each test one side; this is the one run where the two meet over HTTP. The local
-  # equivalent is `docker compose -f apps/api/docker-compose.test.yml up -d && bun run test:sync-fuzz-api`
-  # (`SYNC_FUZZ_SEEDS=200` for a deeper run; a failing seed is reproduced with `SYNC_FUZZ_FIRST_SEED`).
-  sync-fuzz:
+  # equivalent is `docker compose -f apps/api/docker-compose.test.yml up -d && bun run test:charon-fuzz-api`
+  # (`CHARON_FUZZ_SEEDS=200` for a deeper run; a failing seed is reproduced with `CHARON_FUZZ_FIRST_SEED`).
+  charon-fuzz:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -217,14 +228,14 @@ jobs:
       JWT_SECRET_REFRESH: ci-refresh-secret-that-is-at-least-thirty-two-characters
       # 24 seeds of 40 steps is the test's own default: about two minutes. Pinned here so a change of the
       # default for local use does not silently change what CI checks.
-      SYNC_FUZZ_SEEDS: '24'
-      SYNC_FUZZ_STEPS: '40'
+      CHARON_FUZZ_SEEDS: '24'
+      CHARON_FUZZ_STEPS: '40'
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - run: bun run test:sync-fuzz-api
+      - run: bun run test:charon-fuzz-api
 
   # The web client's build, served the way GitHub Pages serves it, opened in a real browser: the bundle boots under
   # the Pages path, the service worker isolates the page, the WASM SQLite opens and what it stores survives a reload.
@@ -288,6 +299,12 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Build the hosted web client
         run: bun run --cwd apps/client build:hosted
+      # The news journey also reads the landing blog and the showcase, both served by the same API:
+      # without their bundles those pages answer 404 and the journey cannot tell a missing build from a bug.
+      - name: Build the web admin and showcase
+        run: bun run --cwd apps/web build
+      - name: Build the landing the API serves
+        run: bun run --cwd apps/web build:landing
       - name: Install the browser
         working-directory: apps/e2e
         run: bunx playwright install --with-deps chromium

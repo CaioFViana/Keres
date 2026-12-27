@@ -51,6 +51,14 @@ export const tiers = table('tiers', {
   maxContributorsPerStory: integer('max_contributors_per_story'),
   /** Messages to other users in any rolling 24 hours (see `message_log`); 0 silences the user. */
   maxMessagesPerDay: integer('max_messages_per_day'),
+  /** News/Timeline posts published in any rolling 24 hours (see `news_post_log`); 0 forbids publishing. */
+  maxNewsPostsPerDay: integer('max_news_posts_per_day'),
+  /** Media bytes one post may carry, at the blob's true size; 0 allows no media. */
+  maxNewsMediaBytesPerPost: bigintNumber('max_news_media_bytes_per_post'),
+  /** Images one post may carry; 0 allows none. */
+  maxNewsImagesPerPost: integer('max_news_images_per_post'),
+  /** Total media bytes the account's live posts may hold, drafts included. */
+  maxNewsStorageBytesTotal: bigintNumber('max_news_storage_bytes_total'),
   /** Monthly price in the system's currency minor units; `null` = not priced monthly, 0 = free. */
   priceMonthlyCents: integer('price_monthly_cents'),
   /** Yearly price in the system's currency minor units; `null` = not priced yearly, 0 = free. */

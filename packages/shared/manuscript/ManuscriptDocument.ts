@@ -49,6 +49,12 @@ const MARKER: Record<ManuscriptMark, string> = {
   strikethrough: '~~',
 };
 
+/** The marks written as a doubled character pair, keyed by that character. */
+const PAIR_MARK_BY_CHAR: Record<string, ManuscriptMark> = {
+  _: 'underline',
+  '~': 'strikethrough',
+};
+
 /** Serialization wraps outside-in in this order, so output is deterministic. */
 const SERIALIZE_OUTER_FIRST: readonly ManuscriptMark[] = [
   'strikethrough',
@@ -122,27 +128,32 @@ export function clampListIndex(index: number): number {
   return Math.min(9999, Math.max(1, Math.floor(index)));
 }
 
-/** A stored marker backslash-escaped, so it reads as literal prose. */
-const LIST_ESCAPE_PATTERN = /^ {0,3}\\(- |\d{1,9}\. )/;
+/**
+ * The bullet marker is `--`, never a bare `-`: dialogue lines start with a single
+ * dash (`- Fala`), and a list marker there made every spoken line a bullet. A lone
+ * `- ` is prose; only `-- ` opens an item.
+ */
+/** A stored marker backslash-escaped, so it reads as literal prose (`\-- x`, legacy `\- x`). */
+const LIST_ESCAPE_PATTERN = /^ {0,3}\\(-- |\d{1,9}\. |- )/;
 
-/** Drops one escape backslash, keeping any indent: `  \- x` reads as `  - x`. */
+/** Drops one escape backslash, keeping any indent: `  \-- x` reads as `  -- x`. */
 export function unescapeListMarker(line: string): string {
-  return line.replace(/^(\s{0,3})\\(- |\d{1,9}\. )/, '$1$2');
+  return line.replace(/^(\s{0,3})\\(-- |\d{1,9}\. |- )/, '$1$2');
 }
 
-/** Strips one list marker for reader-visible text (`- x` reads as `x`). */
+/** Strips one list marker for reader-visible text (`-- x` reads as `x`). */
 export function stripListMarker(line: string): string {
   if (LIST_ESCAPE_PATTERN.test(line)) return unescapeListMarker(line);
-  return line.replace(/^ {0,3}(?:- |\d{1,9}\. )/, '');
+  return line.replace(/^ {0,3}(?:-- |\d{1,9}\. )/, '');
 }
 
-/** Whether this raw line opens a list item (and which kind). A bare `-` or `1.` is an empty item. */
+/** Whether this raw line opens a list item (and which kind). A bare `--` or `1.` is an empty item. */
 function listMarkerOf(
   line: string,
 ): { kind: 'bullet' } | { kind: 'ordered'; index: number } | null {
   if (LIST_ESCAPE_PATTERN.test(line)) return null;
-  if (/^ {0,3}- ?$/.test(line)) return { kind: 'bullet' };
-  const bullet = line.match(/^ {0,3}- (.*)$/);
+  if (/^ {0,3}-- ?$/.test(line)) return { kind: 'bullet' };
+  const bullet = line.match(/^ {0,3}-- (.*)$/);
   if (bullet) return { kind: 'bullet' };
   const bareOrdered = line.match(/^ {0,3}(\d{1,9})\.$/);
   if (bareOrdered) return { kind: 'ordered', index: clampListIndex(Number(bareOrdered[1])) };
@@ -216,22 +227,30 @@ export function parseInlineLine(line: string): ManuscriptSpan[] {
       i += 1;
       continue;
     }
-    if ((char === '_' || char === '~') && line[i + 1] === char) {
-      const mark: ManuscriptMark = char === '_' ? 'underline' : 'strikethrough';
-      if (current().marker === mark) closeTopFrame();
-      else stack.push({ marker: mark, parts: [] });
+    const pairMark = PAIR_MARK_BY_CHAR[char];
+    if (pairMark && line[i + 1] === char) {
+      if (current().marker === pairMark) closeTopFrame();
+      else stack.push({ marker: pairMark, parts: [] });
       i += 2;
       continue;
     }
     // Plain run: consecutive chars that can never open markup merge into the
     // same unmarked span either way, so consume them in one slice instead of
     // one pushText per char (a 15MB unstyled line must parse in milliseconds).
-    // Lone `_`, `~` and `\` are literal, so the run starts at `i` itself and
-    // only stops before a char that may start a marker or an escape.
+    // Lone `_`, `~`, `^`, `%` and `\` are literal, so the run starts at `i`
+    // itself and only stops before a char that may start a marker or an escape.
     let j = i + 1;
     while (j < line.length) {
       const next = line[j];
-      if (next === '\\' || next === '*' || next === '_' || next === '~') break;
+      if (
+        next === '\\' ||
+        next === '*' ||
+        next === '_' ||
+        next === '~' ||
+        next === '^' ||
+        next === '%'
+      )
+        break;
       j += 1;
     }
     pushText(current(), line.slice(i, j));
@@ -304,10 +323,10 @@ export function stripInlineMarkup(line: string): string {
       i += 1;
       continue;
     }
-    if ((char === '_' || char === '~') && line[i + 1] === char) {
-      const mark: ManuscriptMark = char === '_' ? 'underline' : 'strikethrough';
-      if (top()?.marker === mark) closeTop(i, 2);
-      else stack.push({ marker: mark, openAt: i, openLength: 2, innerConsumed: 0 });
+    const pairMark = PAIR_MARK_BY_CHAR[char];
+    if (pairMark && line[i + 1] === char) {
+      if (top()?.marker === pairMark) closeTop(i, 2);
+      else stack.push({ marker: pairMark, openAt: i, openLength: 2, innerConsumed: 0 });
       i += 2;
       continue;
     }
@@ -350,9 +369,9 @@ function paragraphFromLines(lines: string[]): ManuscriptBlock {
 }
 
 function listItemRest(line: string): string {
-  const withContent = line.match(/^ {0,3}(?:- |\d{1,9}\. )(.*)$/);
+  const withContent = line.match(/^ {0,3}(?:-- |\d{1,9}\. )(.*)$/);
   if (withContent) return withContent[1];
-  if (/^ {0,3}(?:-|\d{1,9}\.)$/.test(line)) return '';
+  if (/^ {0,3}(?:--|\d{1,9}\.)$/.test(line)) return '';
   return line;
 }
 
@@ -444,7 +463,7 @@ function escapeLineSegments(segments: LineSegment[]): LineSegment[] {
     segments.some((segment) => segment.marks.includes('strikethrough')) ||
     TILDE_PAIR_PATTERN.test(raw);
   return segments.map((segment) => {
-    let text = segment.text.replace(/\\(?=[\\*_~#])/g, '\\\\');
+    let text = segment.text.replace(/\\(?=[\\*_~#^%])/g, '\\\\');
     if (escapeStars) text = text.replace(/\*/g, '\\*');
     if (escapeUnderscores) text = text.replace(/_/g, '\\_');
     if (escapeTildes) text = text.replace(/~/g, '\\~');
@@ -473,7 +492,7 @@ function emitLine(segments: LineSegment[]): string {
 function escapeParagraphLine(line: string, isFirst: boolean): string {
   let out = line;
   if (isFirst && LEADING_HASH_PATTERN.test(out)) out = `\\${out}`;
-  out = out.replace(/^(\s{0,3})(- |\d{1,9}\. )/, '$1\\$2');
+  out = out.replace(/^(\s{0,3})(-- |\d{1,9}\. )/, '$1\\$2');
   return out;
 }
 
@@ -490,8 +509,8 @@ function emitBlock(block: ManuscriptBlock): string {
   // space so the marker can never leak onto its own line.
   if (block.kind === 'bullet' || block.kind === 'ordered') {
     const text = lines.map(emitLine).join(' ').replace(/\s+/g, ' ').trim();
-    if (text === '') return block.kind === 'bullet' ? '-' : `${block.index}.`;
-    return block.kind === 'bullet' ? `- ${text}` : `${clampListIndex(block.index)}. ${text}`;
+    if (text === '') return block.kind === 'bullet' ? '--' : `${block.index}.`;
+    return block.kind === 'bullet' ? `-- ${text}` : `${clampListIndex(block.index)}. ${text}`;
   }
   return lines
     .map(emitLine)

@@ -2,7 +2,7 @@ import type { CreateStoryUpdate, CreateWorldRuleDataType } from '@keres/shared';
 import { CreateWorldRuleDataSchema, PartialWorldRuleSchema } from '@keres/shared';
 import { db } from '@/db';
 import { worldRules } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
 
 export class WorldRuleSyncHandler extends BaseSyncEntityHandler<
   typeof CreateWorldRuleDataSchema,
@@ -29,7 +29,10 @@ export class WorldRuleSyncHandler extends BaseSyncEntityHandler<
 
     const currentWorldRule = await this.findById(update.id!, database);
     if (currentWorldRule) {
-      throw new Error(`Conflict: WorldRule with ID ${update.id} already exists.`);
+      throw duplicateOf(
+        currentWorldRule,
+        `Conflict: WorldRule with ID ${update.id} already exists.`,
+      );
     }
 
     await this.validateRelatedEntities();

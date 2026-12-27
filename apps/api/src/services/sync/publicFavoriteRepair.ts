@@ -89,24 +89,29 @@ export async function ensurePublicFavoriteOperationLogs(
         const missingFavorites = favoriteRows.filter((favorite) => !loggedIds.has(favorite.id));
         let nextOperationVersion = storyRow.at(0)?.lastOperationVersion || 0;
 
-        for (const favorite of missingFavorites) {
-          nextOperationVersion += 1;
-          await tx.insert(operationLog).values({
-            id: ulid(),
-            storyId,
-            userId: favorite.userId,
-            operationVersion: nextOperationVersion,
-            operationType: 'create',
-            entityType: 'Favorite',
-            entityId: favorite.id,
-            payload: {
-              entityId: favorite.entityId,
-              entityType: favorite.entityType,
+        // One batch insert for the whole missing set: the versions are allocated here, in
+        // order, and the statement lands atomically with the counter bump below.
+        if (missingFavorites.length > 0) {
+          const rows = missingFavorites.map((favorite) => {
+            nextOperationVersion += 1;
+            return {
+              id: ulid(),
+              storyId,
               userId: favorite.userId,
-            },
-            entityVersion: favorite.version,
-            createdAt: favorite.createdAt,
+              operationVersion: nextOperationVersion,
+              operationType: 'create' as const,
+              entityType: 'Favorite',
+              entityId: favorite.id,
+              payload: {
+                entityId: favorite.entityId,
+                entityType: favorite.entityType,
+                userId: favorite.userId,
+              },
+              entityVersion: favorite.version,
+              createdAt: favorite.createdAt,
+            };
           });
+          await tx.insert(operationLog).values(rows);
         }
         if (missingFavorites.length > 0) {
           await tx

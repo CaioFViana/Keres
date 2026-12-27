@@ -109,21 +109,21 @@ export function PublishManuscriptSection({
         />
       </View>
       <View style={styles.switchRow}>
-        <Text style={styles.label}>{t('publish_reader_attach')}</Text>
+        <Text style={styles.label}>{t('publish_reading_attach')}</Text>
         <ThemedSwitch
-          value={manuscript.publishReader}
-          onValueChange={manuscript.setPublishReader}
+          value={manuscript.publishReading}
+          onValueChange={manuscript.setPublishReading}
           disabled={disabled}
-          testID={`publish-reader-switch-${storyId}`}
+          testID={`publish-reading-switch-${storyId}`}
         />
       </View>
-      <Text style={styles.hint}>{t('publish_reader_hint')}</Text>
+      <Text style={styles.hint}>{t('publish_reading_hint')}</Text>
       {releasingWork && manuscript.settings.includeLooseScenes && (
         <Text style={styles.hint} testID={`publish-release-loose-hint-${storyId}`}>
           {t('publish_release_loose_hint')}
         </Text>
       )}
-      {(manuscript.attachManuscript || manuscript.publishReader) && (
+      {(manuscript.attachManuscript || manuscript.publishReading) && (
         <View
           style={[styles.options, disabled && styles.optionsDisabled]}
           pointerEvents={disabled ? 'none' : 'auto'}

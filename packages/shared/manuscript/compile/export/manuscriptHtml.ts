@@ -200,8 +200,10 @@ export function buildManuscriptHtml(
   body { font-family: Georgia, 'Times New Roman', serif; line-height: 1.6; color: #111; max-width: 42rem; margin: 0 auto; padding: 1rem; }
   .title { text-align: center; font-size: 2rem; margin: 2rem 0 0.5rem; }
   .subtitle { text-align: center; font-style: italic; color: #555; margin: 0 0 3rem; }
-  .chapter { font-size: 1.5rem; margin: 2.5rem 0 1rem; page-break-before: always; }
-  h1.title + .chapter, .subtitle + .chapter { page-break-before: avoid; }
+  .chapter { font-size: 1.5rem; text-align: center; margin: 3.5rem 0 1.25rem; page-break-before: always; }
+  .chapter::before { content: ''; display: block; width: 3rem; height: 1px; margin: 0 auto 1.75rem; background: currentColor; opacity: 0.35; }
+  h1.title + .chapter, .subtitle + .chapter { page-break-before: avoid; margin-top: 1.5rem; }
+  h1.title + .chapter::before, .subtitle + .chapter::before { display: none; }
   .scene { font-size: 1.1rem; color: #444; margin: 2rem 0 0.75rem; }
   p { text-indent: 2em; margin: 0 0 0.6rem; }
   p.choice, p.choice-detail, .subtitle { text-indent: 0; }

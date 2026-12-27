@@ -2,7 +2,8 @@ import { resolveMapIcon } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { Canvas, ImageSVG, Skia } from '@shopify/react-native-skia';
 import React, { useMemo } from 'react';
-import { Image, Platform, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { buildKeresSvgMarkup, keresIconDataUri } from '@/src/utils/svg/keresIconMarkup';
 import { KERES_ICON_PATHS } from '@/src/utils/svg/keresIconPaths';
 import { mapIconGlyph } from '@/src/utils/svg/mapIconGlyph';
@@ -87,7 +88,7 @@ const MapIcon: React.FC<MapIconProps> = ({ name, size, color, testID }) => {
       ? (KERES_ICON_PATHS[resolved.glyph] ?? null)
       : null;
   if (shapes) {
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       return <WebKeresIcon shapes={shapes} size={size} color={color} testID={testID} />;
     }
     return (

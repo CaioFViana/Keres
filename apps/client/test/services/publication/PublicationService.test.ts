@@ -6,12 +6,22 @@ import { servers, stories, storyPublications } from '@/src/db/schema';
 import { publicationApiService } from '@/src/services/api/PublicationApiService';
 import { createPublicationService } from '@/src/services/publication/PublicationService';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
+import { useTimelineFavoritesStore } from '@/src/state/ui/timelineFavoritesStore';
 import { createTestDatabase, type TestDatabase } from '@/test/helpers/testDb';
 
 jest.mock('@/src/services/api/PublicationApiService', () => ({
   __esModule: true,
   publicationApiService: {
     listVisible: jest.fn(),
+  },
+}));
+
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
   },
 }));
 
@@ -88,7 +98,22 @@ async function setMyRole(myRole: StoryRole) {
   await database.db.update(stories).set({ myRole }).where(eq(stories.id, STORY_ID)).run();
 }
 
+/** Favourites this story on this device, as the Timeline star does. */
+function favoriteStory() {
+  useTimelineFavoritesStore
+    .getState()
+    .setStoryFavorite(server().url, { storyId: STORY_ID, title: 'O Vale Silencioso' }, true);
+}
+
+/** Favourites the publications' owner (the fixture's `ownerUserId`) on this device. */
+function favoriteAuthor() {
+  useTimelineFavoritesStore
+    .getState()
+    .setAuthorFavorite(server().url, { username: 'Ana', tag: 'ana', userId: 'user-1' }, true);
+}
+
 beforeEach(async () => {
+  useTimelineFavoritesStore.getState().reset();
   database = await createTestDatabase();
   service = createPublicationService(database.db);
   await database.db.insert(servers).values(server());
@@ -132,6 +157,7 @@ describe('syncPublicationsWithServer', () => {
   });
 
   it('notifies about a version that appeared since the last sync', async () => {
+    favoriteStory();
     listVisible.mockResolvedValue([publication('pub-1', 'v7-2026-08-19')]);
     await service.syncPublicationsWithServer(server() as never);
 
@@ -148,6 +174,7 @@ describe('syncPublicationsWithServer', () => {
   });
 
   it('does not notify twice about the same version', async () => {
+    favoriteStory();
     listVisible.mockResolvedValue([publication('pub-1', 'v7-2026-08-19')]);
     await service.syncPublicationsWithServer(server() as never);
 
@@ -259,11 +286,30 @@ describe('who gets notified', () => {
     expect(rows.map((row) => row.id).sort()).toEqual(['pub-1', 'pub-2']);
   });
 
-  it.each<StoryRole>(['reader', 'writer'])('notifies a %s of the story', async (role) => {
+  it.each<StoryRole>(['reader', 'writer'])('notifies a %s of a favourited story', async (role) => {
+    favoriteStory();
     await setMyRole(role);
     await publishOneMore();
 
     expect(shown).toHaveLength(1);
     expect(shown[0].message).toContain('v8-2026-08-20');
+  });
+
+  it('notifies a reader when the work\u2019s author is favourited instead of the work', async () => {
+    favoriteAuthor();
+    await publishOneMore();
+
+    expect(shown).toHaveLength(1);
+    expect(shown[0].message).toContain('v8-2026-08-20');
+  });
+
+  // The mirror tracks every version; only the notice is gated. An unfavourited work's new
+  // version still lands locally, quietly.
+  it('stays quiet about a work that is not favourited, and still mirrors it', async () => {
+    await publishOneMore();
+
+    expect(shown).toEqual([]);
+    const rows = await service.getPublicationsForStory(STORY_ID);
+    expect(rows.map((row) => row.id).sort()).toEqual(['pub-1', 'pub-2']);
   });
 });

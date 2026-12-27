@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import Button from '@/src/components/common/controls/Button/Button';
 import CommentThreadModal from '@/src/components/features/comments/CommentThreadModal/CommentThreadModal';
 import { manuscriptTextMetrics } from '@/src/components/features/manuscript/manuscriptTextMetrics';
@@ -91,7 +92,7 @@ export function ManuscriptReviewTools({
                 {bar.sceneLabel}
               </Text>
               {/* A phone cannot read a selection: the passage is quoted from what was copied. */}
-              {Platform.OS !== 'web' && canComment ? (
+              {!isWebPlatform() && canComment ? (
                 <Text style={styles.hint} numberOfLines={2}>
                   {t('manuscript_comment_copy_hint')}
                 </Text>

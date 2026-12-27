@@ -187,6 +187,7 @@ const ChapterFormScreen = () => {
             onValueChange={setArcId}
             placeholder={arcCopy.select}
             allowDeselect={false}
+            noOptionsText={t('no_story_arcs_available')}
           />
         </FormField>
       ) : null}

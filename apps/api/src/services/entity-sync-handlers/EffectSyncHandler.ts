@@ -1,9 +1,9 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
+import { duplicateOf, BaseSyncEntityHandler } from './BaseSyncEntityHandler';
 import type { CreateStoryUpdate, DeleteStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateEffectDataSchema, PartialEffectSchema } from '@keres/shared';
 import { db, type CompatibleDb } from '@/db';
 import { effects } from '@/db/schema';
-import { BaseSyncEntityHandler } from './BaseSyncEntityHandler';
 
 export class EffectSyncHandler extends BaseSyncEntityHandler<
   typeof CreateEffectDataSchema,
@@ -44,7 +44,7 @@ export class EffectSyncHandler extends BaseSyncEntityHandler<
 
     const currentEffect = await this.findById(update.id!, database);
     if (currentEffect) {
-      throw new Error(`Conflict: Effect with ID ${update.id} already exists.`);
+      throw duplicateOf(currentEffect, `Conflict: Effect with ID ${update.id} already exists.`);
     }
 
     await database.insert(effects).values({

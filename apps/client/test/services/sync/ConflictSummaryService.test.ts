@@ -776,4 +776,143 @@ describe('buildConflictSummaries - a route path', () => {
       }),
     ]);
   });
+
+  it('shows the empty label for an empty path and the raw id for an unnamed scene', () => {
+    const [summary] = buildConflictSummaries(
+      [
+        conflict({
+          entityType: 'Route',
+          entityId: 'route-1',
+          localValues: { steps: [] },
+          serverValues: { steps: [{ sceneId: 'scene-9', selectedChoiceId: null }] },
+          contestedFields: ['steps'],
+        }),
+      ],
+      noSnapshots,
+      new Map(),
+      t,
+    );
+
+    expect(summary!.diffFields).toEqual([
+      expect.objectContaining({
+        field: 'steps',
+        localDisplay: 'conflict_empty_value',
+        serverDisplay: 'scene-9',
+      }),
+    ]);
+  });
+
+  it('skips route steps that carry no usable scene id when collecting references', () => {
+    const refs = collectEntityRefs(
+      [
+        conflict({
+          entityType: 'Route',
+          entityId: 'route-1',
+          localValues: {
+            steps: [{ sceneId: 7 }, {}, { sceneId: 'scene-1' }] as never,
+          },
+          serverValues: null,
+          contestedFields: [],
+        }),
+      ],
+      noSnapshots,
+    );
+
+    expect(refs).toEqual([{ entityType: 'Scene', entityId: 'scene-1' }]);
+  });
+});
+
+describe('buildConflictSummaries - sparse and fallback shapes', () => {
+  it('truncates an overlong server message instead of flooding the summary', () => {
+    const [summary] = buildConflictSummaries(
+      [
+        conflict({
+          entityType: 'Character',
+          reason: 'validation',
+          message: 'x'.repeat(250),
+          localValues: { name: 'Mine' },
+          serverValues: { name: 'Theirs' },
+          contestedFields: [],
+        }),
+      ],
+      noSnapshots,
+      new Map(),
+      t,
+    );
+
+    expect(summary!.detail).toContain('…');
+    expect(summary!.detail).not.toContain('x'.repeat(200));
+  });
+
+  it('falls back to serverValues for a contested id field the local side did not touch', () => {
+    const refs = collectEntityRefs(
+      [
+        conflict({
+          entityType: 'Scene',
+          localValues: {},
+          serverValues: { chapterId: 'chapter-9' },
+          contestedFields: ['chapterId'],
+        }),
+      ],
+      noSnapshots,
+    );
+
+    expect(refs).toEqual([{ entityType: 'Chapter', entityId: 'chapter-9' }]);
+  });
+
+  it('ignores a contested id field whose value is not a string', () => {
+    const refs = collectEntityRefs(
+      [
+        conflict({
+          entityType: 'Scene',
+          localValues: { chapterId: 42 as never },
+          serverValues: {},
+          contestedFields: ['chapterId'],
+        }),
+      ],
+      noSnapshots,
+    );
+
+    expect(refs).toEqual([]);
+  });
+
+  it('offers a sketch clone instead of a field-by-field diff when the drawing clashes', () => {
+    const [summary] = buildConflictSummaries(
+      [
+        conflict({
+          entityType: 'Sketch',
+          entityId: 'sketch-1',
+          localValues: { content: { strokes: [] } },
+          serverValues: { content: { strokes: [{ id: 1 }] } },
+          contestedFields: ['content'],
+        }),
+      ],
+      noSnapshots,
+      new Map(),
+      t,
+    );
+
+    expect(summary!.offerSketchClone).toBe(true);
+    expect(summary!.canQuickResolve).toBe(true);
+    expect(summary!.diffFields).toEqual([]);
+  });
+
+  it('names unknown participants when a relation conflict carries no ids on either side', () => {
+    const [summary] = buildConflictSummaries(
+      [
+        conflict({
+          entityType: 'CharacterRelation',
+          entityId: 'relation-9',
+          localValues: { relationType: 'allies' },
+          serverValues: {},
+        }),
+      ],
+      noSnapshots,
+      new Map(),
+      t,
+    );
+
+    expect(summary!.kind).toBe('relation');
+    expect(summary!.detail).toContain('unknown_entity');
+  });
 });

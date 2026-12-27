@@ -5,7 +5,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
  * `apps/api/src/services/payments/connector/signing.ts` implements for the server side. Kept as
  * its own copy on purpose: this service ships alone in its own image and cannot import the
  * server's code. The two copies are held together by the conformance tests (`test/signing.test.ts`),
- * which pin the canonical strings, and by `docs/compliance/payment_connectors.md`, which is the contract.
+ * which pin the canonical strings, and by `docs/compliance/payments.md`, which is the contract.
  *
  * Summary: every request Keres sends is HMAC-SHA256 over
  * `KERES-CONNECT-V1\nkeres-to-connector\nMETHOD\n/path?query\ntimestamp\nnonce\nbody-sha256`,
@@ -143,8 +143,7 @@ export class NonceCache {
 export type Rejection = 'missing' | 'malformed' | 'stale' | 'signature' | 'replay';
 export type Verdict = { ok: true } | { ok: false; reason: Rejection };
 
-/** Checks a request from the Keres server. The reason is for the log, never for the caller. */
-export function verifyRequest(input: {
+interface VerifyInput {
   method: string;
   path: string;
   headers: Record<string, string | undefined>;
@@ -152,7 +151,18 @@ export function verifyRequest(input: {
   secrets: readonly string[];
   nonces: NonceCache;
   now?: number;
-}): Verdict {
+}
+
+/**
+ * The shared check: the headers are present and well formed, the timestamp is inside the window,
+ * the signature matches one of the accepted secrets, and the nonce is new. The reason is for the
+ * log, never the caller. Structurally the same core as the age-verification service's copy: the
+ * two files differ only in scheme tag and direction words, and the conformance tests pin both.
+ */
+function verifyCanonical(
+  input: VerifyInput,
+  canonicalOf: (timestamp: number, nonce: string) => string,
+): Verdict {
   const now = input.now ?? Date.now();
   const timestampText = input.headers[HEADER_TIMESTAMP];
   const nonce = input.headers[HEADER_NONCE];
@@ -165,18 +175,24 @@ export function verifyRequest(input: {
   if (Math.abs(Math.floor(now / 1000) - timestamp) > MAX_CLOCK_SKEW_SECONDS) {
     return { ok: false, reason: 'stale' };
   }
-  const canonical = canonicalRequest({
-    method: input.method,
-    path: input.path,
-    timestamp,
-    nonce,
-    body: input.body,
-  });
-  if (!signatureMatches(input.secrets, canonical, signature)) {
+  if (!signatureMatches(input.secrets, canonicalOf(timestamp, nonce), signature)) {
     return { ok: false, reason: 'signature' };
   }
   if (input.nonces.replayed(nonce, now)) return { ok: false, reason: 'replay' };
   return { ok: true };
+}
+
+/** Checks a request from the Keres server. */
+export function verifyRequest(input: VerifyInput): Verdict {
+  return verifyCanonical(input, (timestamp, nonce) =>
+    canonicalRequest({
+      method: input.method,
+      path: input.path,
+      timestamp,
+      nonce,
+      body: input.body,
+    }),
+  );
 }
 
 /** The headers of an answer to the Keres server, signed with the connector key. */

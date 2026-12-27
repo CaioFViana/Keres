@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { DrawerActions, useFocusEffect, useNavigation } from '@react-navigation/native';
-import { BackHandler, Platform } from 'react-native';
+import { BackHandler } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useHeaderBackActionStore } from '@/src/state/ui/headerBackActionStore';
 
 interface BackButtonHandlerOptions {
@@ -105,7 +106,7 @@ export const useBackButtonHandler = ({
   useEffect(() => {
     // The web build has no hardware back button; registering only logs
     // "BackHandler is not supported on web" noise on every screen mount.
-    if (Platform.OS === 'web') {
+    if (isWebPlatform()) {
       return;
     }
 

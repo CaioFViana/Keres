@@ -515,7 +515,7 @@ describe('manuscript lists across formats', () => {
         chapterId: 'ch-1',
         name: 'Opening',
         index: 1,
-        body: 'Intro.\n\n- one\n- **two**\n\n5. five\n7. seven',
+        body: 'Intro.\n\n-- one\n-- **two**\n\n5. five\n7. seven',
         isDeleted: false,
       },
     ],
@@ -528,8 +528,8 @@ describe('manuscript lists across formats', () => {
     const md = buildManuscriptMarkdown(listed, { goToScene: 'See', tocHeading: 'Contents' });
     const text = buildManuscriptText(listed, { goToScene: 'See', tocHeading: 'Contents' });
 
-    expect(md).toContain('Intro.\n\n- one\n\n- **two**\n\n1. five\n\n2. seven\n');
-    expect(text).toContain('Intro.\n\n- one\n\n- two\n\n1. five\n\n2. seven\n');
+    expect(md).toContain('Intro.\n\n-- one\n\n-- **two**\n\n1. five\n\n2. seven\n');
+    expect(text).toContain('Intro.\n\n-- one\n\n-- two\n\n1. five\n\n2. seven\n');
   });
 
   it('renders grouped items as one html list element', () => {

@@ -9,7 +9,7 @@ import { CreatePlotDataSchema, PartialPlotSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { plots, stories } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class PlotSyncHandler extends BaseSyncEntityHandler<
   typeof CreatePlotDataSchema,
@@ -39,8 +39,9 @@ export class PlotSyncHandler extends BaseSyncEntityHandler<
   ): Promise<void> {
     const data: CreatePlotDataType = this.createSchema.parse(update.data);
     await this.assertLinear(storyId, database);
-    if (await this.findById(update.id!, database))
-      throw new Error(`Conflict: Plot with ID ${update.id} already exists.`);
+    const existing = await this.findById(update.id!, database);
+    if (existing)
+      throw duplicateOf(existing, `Conflict: Plot with ID ${update.id} already exists.`);
     await database.insert(plots).values({
       id: update.id!,
       storyId,

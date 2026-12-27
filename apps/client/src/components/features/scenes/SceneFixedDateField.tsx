@@ -114,6 +114,7 @@ const SceneFixedDateField: React.FC<Props> = ({
             }}
             placeholder={t('scene_fixed_date_calendar')}
             multiple={false}
+            noOptionsText={t('no_calendars_available')}
           />
           <CalendarDateFields
             calendar={definition}

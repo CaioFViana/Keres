@@ -12,6 +12,11 @@ import type { AppDrizzleClient, AppDrizzleTransaction } from '@/src/db';
 export interface ClientSyncEntityHandler {
   entityName: string;
   /**
+   * Local-only columns a remote payload must never overwrite for this entity, beyond the common
+   * set. The registry folds them into the entity definition.
+   */
+  protectedFields?: readonly string[];
+  /**
    * Binds the database handle. The pull holds a transaction across each remote operation's
    * apply and record steps, so it briefly rebinds the handler to that transaction (and back);
    * both shapes expose the same query surface.

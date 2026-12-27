@@ -25,8 +25,8 @@ the tag push is handled by [`.github/workflows/release.yml`](../../.github/workf
 
 - [ ] Decide the new semver version and a codename in the spirit of
       [`docs/extras/fluff_release_names.md`](../extras/fluff_release_names.md).
-- [ ] Run `bun run version:set 1.2.3 Galatea` (replace both values). It updates every
-      workspace `package.json`, Expo's `app.json`, and the `name`/`version` fields of
+- [ ] Run `bun run version:set 1.2.3 Galatea` (replace both values). It updates the
+      version-controlled manifests listed in `scripts/lib/version.ts`, Expo's `app.json`, and the `name`/`version` fields of
       [`packages/shared/metadata/AppRelease.ts`](../../packages/shared/metadata/AppRelease.ts),
       the one human-facing identity consumed by both client and server. The rest of that
       file is hand-owned and survives the stamp.
@@ -34,9 +34,9 @@ the tag push is handled by [`.github/workflows/release.yml`](../../.github/workf
 - [ ] Add the release's entry to
       [`docs/extras/fluff_release_names.md`](../extras/fluff_release_names.md).
 
-> The release workflow repeats the version stamp from the tag as a safeguard. The local
-> command includes `apps/site` as well, so every workspace manifest and the packaged
-> application version stay aligned before the tag is created.
+> The release workflow repeats the version stamp from the tag as a safeguard, so the stamped
+> manifests and the packaged application version stay aligned before the tag is created. `apps/e2e`,
+> `apps/verification` and the charon packages keep their own versions and are not stamped.
 
 ## 3. Tag and push
 
@@ -77,5 +77,5 @@ Nothing here needs manual intervention unless a job fails.
 ## 5. Development builds
 
 A tag like `v1.2.3-dev1` runs `.github/workflows/dev-build.yml` instead: it compiles the same artifacts
-without creating a GitHub Release, without publishing a Docker image and without touching `latest`. A newer
-dev tag cancels an older build. Releases themselves always use a plain `vMAJOR.MINOR.PATCH` tag.
+without creating a GitHub Release, without publishing a Docker image and without touching `latest`. Re-pushing the same
+dev tag cancels its earlier build; different dev tags run side by side. Releases themselves always use a plain `vMAJOR.MINOR.PATCH` tag.

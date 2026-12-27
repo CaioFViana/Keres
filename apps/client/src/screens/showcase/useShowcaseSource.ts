@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDrizzle } from '@/src/db';
-import type { ShowcaseSourceParams } from '@/src/navigation/stacks/StorySelectionStack';
+import type { ShowcaseSourceParams } from '@/src/navigation/stacks/ShowcaseStack';
 import type { ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { logger } from '@/src/utils/logging/logger';

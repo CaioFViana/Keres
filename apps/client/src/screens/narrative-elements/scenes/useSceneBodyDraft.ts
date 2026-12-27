@@ -149,6 +149,7 @@ export function useSceneBodyDraft({
   const onMarksChange = useCallback((marks: ManuscriptMark[]) => {
     setActiveMarks(marks);
   }, []);
+
   const applyFormat = useCallback((kind: ManuscriptMark | 'bullet' | 'ordered') => {
     const instance = editorRef.current;
     if (!instance) return;

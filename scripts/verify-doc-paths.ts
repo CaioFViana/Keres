@@ -18,14 +18,14 @@ import * as path from 'path';
  * machine. The one exception is a build output folder (`dist`, `dist-server`...): a document may say where a build
  * writes, and that folder is ignored by git by design.
  *
- * Plans under `docs/decisions/` and `docs/extras/` are history: they describe the code as it was when they
+ * Plans under `docs/legacy/` and `docs/extras/` are history: they describe the code as it was when they
  * were written, so they are not held to this.
  */
 
 const ROOT = path.resolve(__dirname, '..');
 const EXTENSIONS = /\.(ts|tsx|js|cjs|mjs|json|md|yml|yaml|sql|sh|css|html|png|svg|toml|ttf|webp)$/;
 const TOP_FOLDERS = /^(apps|packages|docs|scripts|src|test|\.github)\//;
-const HISTORY = [path.join('docs', 'decisions'), path.join('docs', 'extras')];
+const HISTORY = [path.join('docs', 'legacy'), path.join('docs', 'extras')];
 
 /** The documents a newcomer reads: the root ones, everything under docs/, and each workspace's own README. */
 function markdownFiles(): string[] {

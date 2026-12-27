@@ -95,9 +95,11 @@ a {
 }
 
 .site-header-inner {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
   height: 64px;
 }
 
@@ -107,6 +109,10 @@ a {
   align-items: center;
   gap: 10px;
   color: var(--color-primary);
+}
+
+.brand {
+  flex: 0 0 auto;
 }
 
 .brand-name {
@@ -140,27 +146,138 @@ a {
   gap: 18px;
   font-size: 0.92rem;
   color: var(--color-text-secondary);
+  /* One row, whatever the width: items never shrink-wrap their text onto two lines
+     ("Linha do tempo" breaking in half), the row scrolls instead. */
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Language, theme and the account sit outside the scrolling nav: they never shrink,
+   wrap or scroll away, so the sign-out button cannot be cut off at any width. */
+.site-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.site-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.site-nav > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .site-nav a:hover {
   color: var(--color-text);
 }
 
-/* Same shape as the theme button beside it, so the two read as a pair of controls. */
-.language-select {
+/* The menu entry is plain larger text, no button chrome: it has to be found at a glance.
+   Hidden on wide screens, where the links themselves are the navigation. */
+.nav-toggle {
+  display: none;
   padding: 6px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
+  border: 0;
+  background: none;
+  color: var(--color-text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.language-select:hover {
+.nav-toggle:hover {
+  color: var(--color-primary);
+}
+
+@media (max-width: 760px) {
+  /* The menu button takes the free space between the brand and the controls, centred in it;
+     the links fold into a panel hanging below the header. */
+  .nav-toggle {
+    display: inline-flex;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .site-nav {
+    display: none;
+  }
+
+  .site-nav.is-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    padding: 8px;
+    overflow: visible;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.25);
+  }
+
+  .site-nav.is-open a {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+  }
+}
+
+/* The language modal: a small centred card over a dimmed page, one row per language. */
+.language-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.language-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--color-text);
-  border-color: var(--color-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.language-option:hover {
+  background: var(--color-border);
+}
+
+.language-option[aria-current="true"] {
+  font-weight: 700;
+  color: var(--color-primary);
 }
 
 .theme-toggle {
@@ -180,12 +297,6 @@ a {
 .theme-toggle:hover {
   color: var(--color-text);
   border-color: var(--color-primary);
-}
-
-@media (max-width: 640px) {
-  .theme-toggle-text {
-    display: none;
-  }
 }
 
 /* ---------- main / hero ---------- */
@@ -376,9 +487,16 @@ a {
   gap: 8px;
 }
 
-.auth-name {
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
+/* The signed-in viewer's avatar: the way to their own author page, in the header. */
+.auth-avatar-link {
+  display: inline-flex;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.auth-avatar-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .button-secondary {
@@ -1071,9 +1189,29 @@ a.download-button {
   display: block;
 }
 
-.author-head .avatar {
+/* Avatar, name and handle share one row, the star hugging its right end - the app's profile row. */
+.author-head-main {
   display: flex;
-  margin-bottom: 14px;
+  align-items: center;
+  gap: 18px;
+  margin-top: 10px;
+}
+
+.author-head-main .avatar {
+  flex: 0 0 auto;
+}
+
+.author-head-text {
+  min-width: 0;
+}
+
+.author-head-text .hero-title {
+  margin: 0;
+}
+
+.author-head-main .favorite-star {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .author-head p {
@@ -1124,6 +1262,21 @@ a.download-button {
 .author-links a:hover {
   border-color: var(--page-tint, var(--color-primary));
   transform: translateY(-1px);
+}
+
+/* The monogram of the platform a link lives on, in that platform's colour; generic links have none. */
+.author-link-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .author-link-label {
@@ -1220,4 +1373,330 @@ a.download-button {
   .author-link-arrow {
     transition: none;
   }
+}
+
+/* News and Timeline posts: cards in the feeds, the opened post, and the reaction row. */
+/* The one header every post shares: Admin badge, author, then 18+/edited/date pushed right. */
+.post-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.post-owner {
+  gap: 7px;
+}
+
+.post-author-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+
+.post-author-tag {
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+}
+
+.post-meta-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 0.82rem;
+}
+
+.post-meta .owner:hover .post-author-name {
+  color: var(--story-primary, var(--color-primary));
+}
+
+.badge-admin {
+  color: var(--color-primary);
+  border-color: currentColor;
+}
+
+.post-card-cover {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.post-card-cover img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.post-reference {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.favorite-star {
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+
+.favorite-star-lg {
+  font-size: 2.3rem;
+}
+
+/* A favourites total beside its star: plain text, sized to sit with the words around it. */
+.favorite-count {
+  color: var(--color-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.favorite-count-lg {
+  font-size: 1.3rem;
+}
+
+/* Date and its star never split across lines: the star always sits right after the date. */
+.post-date-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* (The author's star alignment lives with the head row above: .author-head-main.) */
+
+/* The story's star takes the head grid's second row, spanning both columns and hugging the
+   right edge - under the cover, where the app puts its profile star. */
+.story-head .favorite-star {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-top: 2px;
+}
+
+.favorite-star[aria-pressed="true"] {
+  color: var(--color-primary);
+}
+
+.favorite-star:hover {
+  color: var(--color-primary);
+}
+
+.timeline-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.timeline-favorites-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.timeline-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.timeline-picker-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.timeline-suggestions {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.timeline-suggestion {
+  border: 0;
+  background: var(--color-surface);
+  padding: 6px 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.timeline-suggestion:hover {
+  background: var(--color-border);
+}
+
+.timeline-quick-picks,
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary, #fff);
+  font-size: 0.85rem;
+}
+
+button.filter-chip {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.filter-chip-remove {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.reaction-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.reaction-btn,
+.reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.reaction-btn {
+  cursor: pointer;
+}
+
+.reaction-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.reaction-btn.is-mine {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft, var(--color-surface));
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.reaction-hint {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.post-detail-page .post-meta {
+  margin: 10px 0 16px;
+}
+
+.post-body {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.post-gallery {
+  display: grid;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.post-gallery figure {
+  margin: 0;
+}
+
+.post-gallery img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.post-gallery figcaption {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.post-image-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.92);
+  touch-action: none;
+}
+
+/* Scoped under the backdrop so a card cover's cropped-banner rules can never win here. */
+.image-lightbox .image-lightbox-image {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: grab;
+  user-select: none;
+}
+
+.image-lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.post-detail-page .reaction-bar {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
 }

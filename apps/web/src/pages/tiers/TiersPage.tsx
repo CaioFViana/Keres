@@ -5,6 +5,7 @@ import type { Tier, TierCreateInput } from '@keres/shared';
 import { yearlyDiscountPercent } from '@keres/shared/utils/tierPricing';
 import { RegistrationSettingsApiService } from '@/api/RegistrationSettingsApiService';
 import { TierApiService } from '@/api/TierApiService';
+import { Checkbox } from '@/components/Checkbox';
 import { Modal } from '@/components/Modal';
 import { StorageLimitInput } from './components/StorageLimitInput';
 import { formatStorage } from '@/utils/storageUnits';
@@ -22,6 +23,10 @@ const emptyForm: TierCreateInput = {
   maxCommentsPerStory: null,
   maxContributorsPerStory: null,
   maxMessagesPerDay: null,
+  maxNewsPostsPerDay: null,
+  maxNewsMediaBytesPerPost: null,
+  maxNewsImagesPerPost: null,
+  maxNewsStorageBytesTotal: null,
   priceMonthlyCents: null,
   priceYearlyCents: null,
   playMonthlyProductId: null,
@@ -71,8 +76,10 @@ export function TiersPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  // The one system currency prices are expressed in; falls back to BRL until it loads.
-  const [currency, setCurrency] = useState('BRL');
+  // The one system currency prices are expressed in. Unknown until the settings load: no price
+  // is ever labelled with a guessed currency, and a failed load says so above the prices.
+  const [currency, setCurrency] = useState<string | null>(null);
+  const [currencyError, setCurrencyError] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -81,8 +88,15 @@ export function TiersPage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
     RegistrationSettingsApiService.get()
-      .then((settings) => setCurrency(settings.currency ?? 'BRL'))
-      .catch(() => {});
+      .then((settings) => {
+        if (settings.currency) {
+          setCurrency(settings.currency);
+          setCurrencyError(false);
+        } else {
+          setCurrencyError(true);
+        }
+      })
+      .catch(() => setCurrencyError(true));
   };
   useEffect(load, []);
 
@@ -102,6 +116,10 @@ export function TiersPage() {
       maxCommentsPerStory: tier.maxCommentsPerStory ?? null,
       maxContributorsPerStory: tier.maxContributorsPerStory ?? null,
       maxMessagesPerDay: tier.maxMessagesPerDay,
+      maxNewsPostsPerDay: tier.maxNewsPostsPerDay ?? null,
+      maxNewsMediaBytesPerPost: tier.maxNewsMediaBytesPerPost ?? null,
+      maxNewsImagesPerPost: tier.maxNewsImagesPerPost ?? null,
+      maxNewsStorageBytesTotal: tier.maxNewsStorageBytesTotal ?? null,
       priceMonthlyCents: tier.priceMonthlyCents ?? null,
       priceYearlyCents: tier.priceYearlyCents ?? null,
       playMonthlyProductId: tier.playMonthlyProductId ?? null,
@@ -138,6 +156,10 @@ export function TiersPage() {
       form.maxCommentsPerStory,
       form.maxContributorsPerStory,
       form.maxMessagesPerDay,
+      form.maxNewsPostsPerDay,
+      form.maxNewsImagesPerPost,
+      form.maxNewsMediaBytesPerPost,
+      form.maxNewsStorageBytesTotal,
     ];
     if (
       ceilings.some(
@@ -188,7 +210,8 @@ export function TiersPage() {
 
   const priceInput = (label: string, key: 'priceMonthlyCents' | 'priceYearlyCents') => (
     <label>
-      {label} ({currency}) <span className="hint">{t('tiers.priceHint')}</span>
+      {label}
+      {currency ? ` (${currency})` : ''} <span className="hint">{t('tiers.priceHint')}</span>
       <input
         type="number"
         min="0"
@@ -217,6 +240,9 @@ export function TiersPage() {
   const formatPrice = (cents: number | null | undefined): string => {
     if (cents === null || cents === undefined) return t('common.none');
     if (cents === 0) return t('tiers.free');
+    // No currency known (still loading, or the load failed and said so above): the bare amount,
+    // never a guessed label.
+    if (!currency) return (cents / 100).toFixed(2);
     try {
       return new Intl.NumberFormat(i18n.language, {
         style: 'currency',
@@ -244,6 +270,7 @@ export function TiersPage() {
       </div>
 
       {error && <p className="error-text">{error}</p>}
+      {currencyError && <p className="error-text">{t('tiers.currencyLoadFailed')}</p>}
 
       {editingId && (
         <Modal
@@ -259,14 +286,12 @@ export function TiersPage() {
                 required
               />
             </label>
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.isDefault}
-                onChange={(e) => setForm((f) => ({ ...f, isDefault: e.target.checked }))}
-              />
+            <Checkbox
+              checked={form.isDefault}
+              onChange={(checked) => setForm((f) => ({ ...f, isDefault: checked }))}
+            >
               {t('tiers.isDefault')}
-            </label>
+            </Checkbox>
             <p className="hint" data-testid="default-note">
               {t('tiers.defaultNote')}
             </p>
@@ -296,34 +321,43 @@ export function TiersPage() {
               {t('tiers.contributorsNote')}
             </p>
             {limitInput(t('tiers.maxMessagesPerDay'), 'maxMessagesPerDay')}
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.isPublicForSale ?? false}
-                onChange={(e) => setForm((f) => ({ ...f, isPublicForSale: e.target.checked }))}
-              />
+            {limitInput(t('tiers.maxNewsPostsPerDay'), 'maxNewsPostsPerDay')}
+            {limitInput(t('tiers.maxNewsImagesPerPost'), 'maxNewsImagesPerPost')}
+            <StorageLimitInput
+              key={`${formVersion}-news-media`}
+              label={t('tiers.maxNewsMediaBytesPerPost')}
+              value={form.maxNewsMediaBytesPerPost ?? null}
+              onChange={(bytes) => setForm((f) => ({ ...f, maxNewsMediaBytesPerPost: bytes }))}
+            />
+            <StorageLimitInput
+              key={`${formVersion}-news-total`}
+              label={t('tiers.maxNewsStorageBytesTotal')}
+              value={form.maxNewsStorageBytesTotal ?? null}
+              onChange={(bytes) => setForm((f) => ({ ...f, maxNewsStorageBytesTotal: bytes }))}
+            />
+
+            <Checkbox
+              checked={form.isPublicForSale ?? false}
+              onChange={(checked) => setForm((f) => ({ ...f, isPublicForSale: checked }))}
+            >
               {t('tiers.forSale')}
-            </label>
+            </Checkbox>
             {priceInput(t('tiers.priceMonthly'), 'priceMonthlyCents')}
             {priceInput(t('tiers.priceYearly'), 'priceYearlyCents')}
             {productInput(t('tiers.playMonthlyProduct'), 'playMonthlyProductId')}
             {productInput(t('tiers.playYearlyProduct'), 'playYearlyProductId')}
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.webMonthlyEnabled ?? true}
-                onChange={(e) => setForm((f) => ({ ...f, webMonthlyEnabled: e.target.checked }))}
-              />
+            <Checkbox
+              checked={form.webMonthlyEnabled ?? true}
+              onChange={(checked) => setForm((f) => ({ ...f, webMonthlyEnabled: checked }))}
+            >
               {t('tiers.webMonthly')} <span className="hint">{t('tiers.webHint')}</span>
-            </label>
-            <label className="checkbox-label switch">
-              <input
-                type="checkbox"
-                checked={form.webYearlyEnabled ?? true}
-                onChange={(e) => setForm((f) => ({ ...f, webYearlyEnabled: e.target.checked }))}
-              />
+            </Checkbox>
+            <Checkbox
+              checked={form.webYearlyEnabled ?? true}
+              onChange={(checked) => setForm((f) => ({ ...f, webYearlyEnabled: checked }))}
+            >
               {t('tiers.webYearly')} <span className="hint">{t('tiers.webHint')}</span>
-            </label>
+            </Checkbox>
             {discount !== null && (
               <p className="hint">{t('tiers.yearlyDiscount', { percent: discount })}</p>
             )}
@@ -390,6 +424,8 @@ export function TiersPage() {
                     tier.maxContributorsPerStory ?? '∞',
                   )}
                   {fact(t('tiers.columnMaxMessagesPerDay'), tier.maxMessagesPerDay ?? '∞')}
+                  {fact(t('tiers.maxNewsPostsPerDay'), tier.maxNewsPostsPerDay ?? '∞')}
+                  {fact(t('tiers.maxNewsImagesPerPost'), tier.maxNewsImagesPerPost ?? '∞')}
                 </dl>
               </section>
               <section aria-label={t('tiers.groupStorage')}>
@@ -400,6 +436,14 @@ export function TiersPage() {
                     formatStorage(tier.maxStorageBytesPerStory),
                   )}
                   {fact(t('tiers.columnMaxStorageTotal'), formatStorage(tier.maxStorageBytesTotal))}
+                  {fact(
+                    t('tiers.maxNewsMediaBytesPerPost'),
+                    formatStorage(tier.maxNewsMediaBytesPerPost ?? null),
+                  )}
+                  {fact(
+                    t('tiers.maxNewsStorageBytesTotal'),
+                    formatStorage(tier.maxNewsStorageBytesTotal ?? null),
+                  )}
                 </dl>
               </section>
               <section aria-label={t('tiers.groupPrices')}>

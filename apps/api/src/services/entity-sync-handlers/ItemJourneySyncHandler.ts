@@ -1,4 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
+import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type {
   CreateItemJourneyDataType,
   CreateStoryUpdate,
@@ -9,7 +10,6 @@ import { CreateItemJourneyDataSchema, PartialItemJourneySchema } from '@keres/sh
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { characters, itemJourneys, items, scenes } from '@/db/schema';
-import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class ItemJourneySyncHandler extends BaseSyncEntityHandler<
   typeof CreateItemJourneyDataSchema,
@@ -83,7 +83,10 @@ export class ItemJourneySyncHandler extends BaseSyncEntityHandler<
 
     const currentItemJourney = await this.findById(update.id!, database);
     if (currentItemJourney) {
-      throw new Error(`Conflict: ItemJourney with ID ${update.id} already exists.`);
+      throw duplicateOf(
+        currentItemJourney,
+        `Conflict: ItemJourney with ID ${update.id} already exists.`,
+      );
     }
 
     await database.insert(itemJourneys).values({

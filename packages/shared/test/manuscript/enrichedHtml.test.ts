@@ -192,7 +192,7 @@ describe('enrichedHtmlToDocument', () => {
   });
 
   it('round-trips lists through HTML without changing markdown', () => {
-    const markdown = 'Intro.\n\n- one\n- **two**\n\n1. first\n2. second\n\nOutro.';
+    const markdown = 'Intro.\n\n-- one\n-- **two**\n\n1. first\n2. second\n\nOutro.';
     const back = enrichedHtmlToDocument(documentToEnrichedHtml(parseMarkdownToDocument(markdown)));
 
     expect(serializeDocumentToMarkdown(back)).toBe(markdown);

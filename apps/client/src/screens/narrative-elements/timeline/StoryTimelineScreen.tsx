@@ -143,6 +143,7 @@ const StoryTimelineScreen = () => {
         selectedValues={chapterIds}
         onSelectionChange={setChapterIds}
         placeholder={term('Chapter', true)}
+        noOptionsText={t('no_chapters_available')}
         searchPlaceholder={t('search')}
         selectionSummary={
           chapterIds.length === chapters.length ? t('story_timeline_all_chapters') : undefined

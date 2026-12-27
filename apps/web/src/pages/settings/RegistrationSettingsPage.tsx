@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { AgeVerificationMode, RegistrationSettings, Tier, TiersDisplay } from '@keres/shared';
 import { RegistrationSettingsApiService } from '@/api/RegistrationSettingsApiService';
 import { TierApiService } from '@/api/TierApiService';
+import { Checkbox } from '@/components/Checkbox';
 import { AppearanceCard } from './components/AppearanceCard';
 import { ShowcaseSettingsCard } from './components/ShowcaseSettingsCard';
 
@@ -112,49 +113,39 @@ export function RegistrationSettingsPage() {
           tab === SECTION_IDS[0] && (
             <form className="form-card settings-section" onSubmit={(e) => void save(e)}>
               <h2>{t('settings.registration')}</h2>
-              <label className="checkbox-label switch">
-                <input
-                  type="checkbox"
-                  checked={settings.autoManage}
-                  onChange={(e) => setSettings({ ...settings, autoManage: e.target.checked })}
-                />
+              <Checkbox
+                checked={settings.autoManage}
+                onChange={(checked) => setSettings({ ...settings, autoManage: checked })}
+              >
                 {t('settings.autoManage')}
-              </label>
+              </Checkbox>
 
               {!settings.autoManage && (
-                <label className="checkbox-label switch">
-                  <input
-                    type="checkbox"
-                    checked={settings.isRegistrationOpen}
-                    onChange={(e) =>
-                      setSettings({ ...settings, isRegistrationOpen: e.target.checked })
-                    }
-                  />
+                <Checkbox
+                  checked={settings.isRegistrationOpen}
+                  onChange={(checked) => setSettings({ ...settings, isRegistrationOpen: checked })}
+                >
                   {t('settings.registrationOpen')}
-                </label>
+                </Checkbox>
               )}
 
-              <label className="checkbox-label switch">
-                <input
-                  type="checkbox"
-                  checked={settings.requireAccountOnboarding}
-                  onChange={(e) =>
-                    setSettings({ ...settings, requireAccountOnboarding: e.target.checked })
-                  }
-                />
+              <Checkbox
+                checked={settings.requireAccountOnboarding}
+                onChange={(checked) =>
+                  setSettings({ ...settings, requireAccountOnboarding: checked })
+                }
+              >
                 {t('settings.requireAccountOnboarding')}{' '}
                 <span className="hint">{t('settings.requireAccountOnboardingHint')}</span>
-              </label>
+              </Checkbox>
 
-              <label className="checkbox-label switch">
-                <input
-                  type="checkbox"
-                  checked={settings.allowNsfw}
-                  onChange={(e) => setSettings({ ...settings, allowNsfw: e.target.checked })}
-                />
+              <Checkbox
+                checked={settings.allowNsfw}
+                onChange={(checked) => setSettings({ ...settings, allowNsfw: checked })}
+              >
                 {t('settings.allowNsfw')}{' '}
                 <span className="hint">{t('settings.allowNsfwHint')}</span>
-              </label>
+              </Checkbox>
               <p className="hint" data-testid="nsfw-verified-only-hint">
                 {t('settings.allowNsfwVerifiedOnly')}
               </p>

@@ -93,6 +93,9 @@ beforeEach(() => {
     id: 'singleton',
     isShowcaseEnabled: false,
     isHostedClientEnabled: true,
+    isLandingEnabled: false,
+    isFavoriteCountsPublic: false,
+    isNewsTimelineLoginRequired: true,
     updatedAt: '2026-08-19T00:00:00.000Z',
   });
   mocks.updateShowcaseSettings.mockImplementation(async (patch: Record<string, unknown>) => ({
@@ -352,6 +355,9 @@ describe('showcase settings card', () => {
       isShowcaseEnabled: true,
       isHostedClientEnabled: true,
       isLandingEnabled: false,
+      isFavoriteCountsPublic: false,
+      isNewsTimelineLoginRequired: true,
+      isSearchEngineDiscoverable: false,
       siteName: 'Keres',
       sitePalette: 'default',
     });

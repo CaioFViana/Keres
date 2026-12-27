@@ -1,6 +1,6 @@
 import { and, desc, eq } from 'drizzle-orm';
 import { ulid } from 'ulid';
-import { db } from '@/db';
+import { db, type CompatibleDb } from '@/db';
 import { termsAcceptances, type LegalDocumentKind } from '@/db/schema/tables/termsAcceptances';
 import { PRIVACY_POLICY_VERSION, privacyPolicyDigest } from '@/legal/privacyPolicy';
 import { SERVER_TERMS_VERSION, serverTermsDigest } from '@/legal/serverTerms';
@@ -51,17 +51,18 @@ export class TermsAcceptanceService {
     userId: string,
     kind: LegalDocumentKind,
     method: LegalAcceptanceMethod,
+    database: CompatibleDb = db,
   ): Promise<void> {
     const { version, digest } = CURRENT[kind];
     const textHash = digest();
-    const [latest] = await db
+    const [latest] = await database
       .select({ version: termsAcceptances.version, textHash: termsAcceptances.textHash })
       .from(termsAcceptances)
       .where(and(eq(termsAcceptances.userId, userId), eq(termsAcceptances.kind, kind)))
       .orderBy(desc(termsAcceptances.acceptedAt), desc(termsAcceptances.id))
       .limit(1);
     if (latest && latest.version === version && latest.textHash === textHash) return;
-    await db.insert(termsAcceptances).values({
+    await database.insert(termsAcceptances).values({
       id: ulid(),
       userId,
       kind,

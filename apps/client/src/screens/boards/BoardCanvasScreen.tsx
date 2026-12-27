@@ -11,7 +11,12 @@ import BoardConnectionModal from '@/src/components/features/boards/BoardConnecti
 import BoardNodeSheet from '@/src/components/features/boards/BoardNodeSheet';
 import OverlaySheet from '@/src/components/features/graphs/CanvasOverlay/OverlaySheet';
 import GraphCanvasControls from '@/src/components/features/graphs/GraphCanvasControls/GraphCanvasControls';
-import type { BoardContentType, BoardNodeType, BoardPinEntity } from '@keres/shared';
+import type {
+  BoardContentType,
+  BoardNodeType,
+  BoardPinEntity,
+  BoardEntitySummary,
+} from '@keres/shared';
 import { generateBoardLocalId } from '@keres/shared';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -39,10 +44,7 @@ import { useStoryStore } from '@/src/state/story/storyStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import {
-  loadBoardEntitySummary,
-  type BoardEntitySummary,
-} from '@/src/services/storymanagement/entities/boardEntitySummary';
+import { loadBoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 import type { BoardGalleryMedia, BoardGalleryMediaById } from '@/src/utils/board/boardLayout';
 import { galleryMediaForNode, nextStaggeredPosition } from '@/src/utils/board/boardLayout';
 import type { NavigableEntityType } from '@/src/utils/entity/entityNavigation';

@@ -74,7 +74,10 @@ jest.mock('@/src/theme', () => ({
   __esModule: true,
   useTheme: jest.fn(),
 }));
-jest.mock('@/src/theme/commonStyles', () => ({ __esModule: true, isColorLight: jest.fn() }));
+jest.mock('@keres/shared', () => ({
+  ...jest.requireActual('@keres/shared'),
+  isColorLight: jest.fn(),
+}));
 jest.mock('@/src/theme/ThemeProvider', () => ({
   __esModule: true,
   ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,

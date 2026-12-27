@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 const noop = () => {};
 
@@ -16,7 +16,7 @@ const noop = () => {};
  * Returns what undoes both. A no-op off the web.
  */
 export function keepPageOutOfBackForwardCache(): () => void {
-  if (Platform.OS !== 'web' || typeof globalThis.addEventListener !== 'function') return noop;
+  if (!isWebPlatform() || typeof globalThis.addEventListener !== 'function') return noop;
 
   globalThis.addEventListener('unload', noop);
 

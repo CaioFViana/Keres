@@ -1,5 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { BoardCardDisplayMode, BoardContentType, BoardNodeType } from '@keres/shared';
+import type {
+  BoardCardDisplayMode,
+  BoardContentType,
+  BoardNodeType,
+  BoardEntitySummary,
+} from '@keres/shared';
 import { generateBoardLocalId, MAX_BOARD_BODY_LENGTH, MAX_BOARD_TITLE_LENGTH } from '@keres/shared';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +23,6 @@ import {
 import { getCommonCardStyles } from '@/src/theme/commonStyles';
 import { useTheme } from '@/src/theme';
 import { boardPinTypeKey } from '@/src/utils/board/boardPinAppearance';
-import type { BoardEntitySummary } from '@/src/services/storymanagement/entities/boardEntitySummary';
 import type { BoardGalleryMedia } from '@/src/utils/board/boardLayout';
 import BoardNodeSheetGalleryPreview from './BoardNodeSheetGalleryPreview';
 import ThemedText from '@/src/components/common/display/ThemedText/ThemedText';
@@ -310,6 +314,7 @@ const BoardNodeSheet: React.FC<Props> = ({
               onSelectionChange={(values) => setConnectTo(values[0] ?? null)}
               singleSelect
               placeholder={t('board_connect_pick')}
+              noOptionsText={t('no_nodes_available')}
             />
             <View style={styles.switchRow}>
               <ThemedText>{t('board_edge_directed')}</ThemedText>

@@ -38,7 +38,7 @@ describe('web bundles', () => {
   it('falls back to the checkout build folder when nothing is packaged', () => {
     vi.stubEnv('KERES_RESOURCE_ROOT', bundleRoot([]));
     const found = webBundlePath('landing').replaceAll('\\', '/');
-    expect(found).toMatch(/apps\/site\/dist-landing$/);
+    expect(found).toMatch(/apps\/web\/dist-landing$/);
   });
 });
 

@@ -1,9 +1,8 @@
 import type { FavoriteEntityType } from '@keres/shared';
-import { eq } from 'drizzle-orm';
 import { useMemo } from 'react';
 import { useDrizzle } from '@/src/db';
-import { servers, stories } from '@/src/db/schema';
 import { createFavoriteService } from '@/src/services/storymanagement/notes-tags-comments/FavoriteService';
+import { createUserProfileService } from '@/src/services/social/UserProfileService';
 import {
   type EntityEventSubscription,
   useEntityEventSubscriptions,
@@ -19,6 +18,7 @@ const HIDDEN: Roster = { isPublic: false, profiles: [] };
 /** Public-favorite roster for one entity. Hidden when the story does not publish who starred it. */
 export function useFavoriters(storyId: string, entityId: string, entityType: FavoriteEntityType) {
   const db = useDrizzle();
+  const userProfileService = useMemo(() => createUserProfileService(db), [db]);
   const resolveProfile = useUserProfileResolver();
 
   const load = useMemo(
@@ -27,13 +27,7 @@ export function useFavoriters(storyId: string, entityId: string, entityType: Fav
       const behavior = await favoriteService.getBehavior(storyId);
       if (behavior !== 'individual_public') return HIDDEN;
 
-      const story = await db.query.stories.findFirst({
-        where: eq(stories.id, storyId),
-        columns: { serverId: true },
-      });
-      const storyServer = story?.serverId
-        ? await db.query.servers.findFirst({ where: eq(servers.id, story.serverId) })
-        : undefined;
+      const storyServer = await userProfileService.getServerForStory(storyId);
       const userIds = await favoriteService.getFavoriterIds(storyId, entityId, entityType);
       const profiles = await Promise.all(
         userIds.map((userId) => resolveProfile(userId, storyServer)),
@@ -43,7 +37,7 @@ export function useFavoriters(storyId: string, entityId: string, entityType: Fav
       );
       return { isPublic: true, profiles };
     },
-    [db, entityId, entityType, resolveProfile, storyId],
+    [db, entityId, entityType, resolveProfile, storyId, userProfileService],
   );
   const { data, loading, reload } = useLoadedResource({
     load,

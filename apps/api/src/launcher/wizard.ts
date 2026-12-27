@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import type { Translate } from './i18n';
 import type { LauncherIo } from './io';
 import type { LauncherPublicConfig, LauncherSecrets } from './config';
-import { generatePassword, generateSecret } from './config';
+import { generatePassword, generateSecret, ROOT_ADMIN_PASSWORD_MIN_LENGTH } from './config';
 import { detectSystemLanguage } from './language';
 import type { LauncherLanguage } from './locales';
 import { defaultDataDir, defaultMediaPathFor, sqliteUrlFor } from './paths';
@@ -172,7 +172,11 @@ export async function runSetupWizard(options: {
     options.existing?.rootAdminUsername ?? 'root',
   );
   io.print(t('admin_password_prompt'));
-  const typedPassword = await io.prompt(t('input_prompt'));
+  let typedPassword = await io.prompt(t('input_prompt'));
+  while (typedPassword.length > 0 && typedPassword.length < ROOT_ADMIN_PASSWORD_MIN_LENGTH) {
+    io.print(t('admin_password_too_short', { minimum: ROOT_ADMIN_PASSWORD_MIN_LENGTH }));
+    typedPassword = await io.prompt(t('input_prompt'));
+  }
   let rootAdminPassword = typedPassword;
   let generatedPassword: string | undefined;
   if (!rootAdminPassword) {

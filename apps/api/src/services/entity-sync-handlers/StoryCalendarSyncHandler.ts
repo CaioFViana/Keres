@@ -2,7 +2,7 @@ import type { CreateStoryCalendarDataType, CreateStoryUpdate } from '@keres/shar
 import { CreateStoryCalendarDataSchema, PartialStoryCalendarSchema } from '@keres/shared';
 import { db } from '@/db';
 import { storyCalendars } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
 
 /**
  * A story's calendars.
@@ -32,7 +32,7 @@ export class StoryCalendarSyncHandler extends BaseSyncEntityHandler<
 
     const existing = await this.findById(update.id!, database);
     if (existing) {
-      throw new Error(`Conflict: StoryCalendar with ID ${update.id} already exists.`);
+      throw duplicateOf(existing, `Conflict: StoryCalendar with ID ${update.id} already exists.`);
     }
 
     await database.insert(storyCalendars).values({

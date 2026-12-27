@@ -149,6 +149,8 @@ import whatIsKeres_en from '@/src/content/help/content/what-is-keres/en';
 import whatIsKeres_pt from '@/src/content/help/content/what-is-keres/pt';
 import worldRules_en from '@/src/content/help/content/world-rules/en';
 import worldRules_pt from '@/src/content/help/content/world-rules/pt';
+import yourPosts_en from '@/src/content/help/content/your-posts/en';
+import yourPosts_pt from '@/src/content/help/content/your-posts/pt';
 import yourProfile_en from '@/src/content/help/content/your-profile/en';
 import yourProfile_pt from '@/src/content/help/content/your-profile/pt';
 
@@ -227,6 +229,7 @@ export type GeneratedHelpPageId =
   | 'what-is-a-server'
   | 'what-is-keres'
   | 'world-rules'
+  | 'your-posts'
   | 'your-profile';
 
 export const helpRegistry: Record<GeneratedHelpPageId, Record<string, HelpPage>> = {
@@ -525,6 +528,10 @@ export const helpRegistry: Record<GeneratedHelpPageId, Record<string, HelpPage>>
   'world-rules': {
     en: worldRules_en,
     pt: worldRules_pt,
+  },
+  'your-posts': {
+    en: yourPosts_en,
+    pt: yourPosts_pt,
   },
   'your-profile': {
     en: yourProfile_en,

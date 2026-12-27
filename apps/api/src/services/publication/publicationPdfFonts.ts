@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import type { PdfFontMatrices } from '@keres/shared/manuscript/export';
 import { apiPackageRoot } from '@/config/resourceRoot';
+import { logger } from '@/utils/logger';
 
 /**
  * The serif matrices for server-side PDF manuscripts, read once from the
@@ -28,7 +29,7 @@ export async function publicationPdfFontMatrices(): Promise<PdfFontMatrices | un
   cached = null;
   if (!warned) {
     warned = true;
-    console.warn(
+    logger.warn(
       `[publication] PDF serif matrices absent in ${dir} (run \`bun run fonts:fetch\`); manuscripts fall back to Times.`,
     );
   }

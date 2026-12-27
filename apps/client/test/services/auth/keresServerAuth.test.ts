@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import type { TFunction } from 'i18next';
 import { canTalkToServer } from '@keres/shared';
 import apiClient from '@/src/services/api/apiClient';
 import {
@@ -266,7 +267,7 @@ describe('login and registration', () => {
 describe('keresAuthAlertMessage', () => {
   const t = jest.fn((key: string, params?: Record<string, string>) =>
     params ? `${key}:${JSON.stringify(params)}` : key,
-  );
+  ) as unknown as TFunction;
 
   beforeEach(() => jest.clearAllMocks());
 

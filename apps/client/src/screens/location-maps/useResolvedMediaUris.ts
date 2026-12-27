@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import {
   DESKTOP_MEDIA_URI_PREFIX,
   resolveBlobUri,
@@ -45,7 +45,7 @@ export function useResolvedMediaUris(
         const next: Record<string, string | null> = {};
         await Promise.all(
           uniquePaths.map(async (path) => {
-            if (Platform.OS !== 'web' || !path.startsWith(DESKTOP_MEDIA_URI_PREFIX)) {
+            if (!isWebPlatform() || !path.startsWith(DESKTOP_MEDIA_URI_PREFIX)) {
               next[path] = path;
               return;
             }

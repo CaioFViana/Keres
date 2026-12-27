@@ -495,7 +495,7 @@ describe('compileLinearManuscript lists', () => {
     const manuscript = compileLinearManuscript({
       title: 'My Story',
       chapters: [makeChapter()],
-      scenes: [makeScene({ body: 'Intro.\n\n- one\n\n9. nine' })],
+      scenes: [makeScene({ body: 'Intro.\n\n-- one\n\n9. nine' })],
       choices: [],
       includeLooseScenes: true,
       looseHeadingLabel: 'Appendix',

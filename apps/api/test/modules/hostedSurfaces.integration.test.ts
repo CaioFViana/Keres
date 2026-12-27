@@ -128,7 +128,13 @@ describe('a server with every surface built', () => {
       expect(status).toBe(200);
       expect(text).toContain('landing');
       expect(headers.get('content-type')).toContain('text/html');
+      expect(headers.get('cache-control')).toBe('no-cache');
       expect(headers.get('content-security-policy')).toContain("default-src 'self'");
+
+      // Revalidation is conditional: the tag answers a 304 with no body until the build changes.
+      const again = await get(app, '/', { 'if-none-match': headers.get('etag')! });
+      expect(again.status).toBe(304);
+      expect(again.bytes.length).toBe(0);
     });
 
     it('sends the visitor to the hosted client when there is no landing page', async () => {
@@ -264,6 +270,8 @@ describe('a server with every surface built', () => {
       const on = await get(app, '/showcase');
       expect(on.status).toBe(200);
       expect(on.text).toContain('showcase');
+      // The entry names its bundle by hash: kept copies would go on asking for the previous build.
+      expect(on.headers.get('cache-control')).toBe('no-cache');
       expect((await get(app, '/showcase/story/abc')).text).toContain('showcase');
 
       await setSettings({ showcase: false });

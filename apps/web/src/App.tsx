@@ -9,6 +9,7 @@ import { EvidenceHoldsPage } from './pages/evidence-holds/EvidenceHoldsPage';
 import { PaymentsPage } from './pages/payments/PaymentsPage';
 import { LogsPage } from './pages/logs/LogsPage';
 import { MessagesPage } from './pages/messages/MessagesPage';
+import { NewsPage } from './pages/news/NewsPage';
 import { RecoveryPage } from './pages/recovery/RecoveryPage';
 import { RegistrationSettingsPage } from './pages/settings/RegistrationSettingsPage';
 import { StoriesPage } from './pages/stories/StoriesPage';
@@ -38,6 +39,7 @@ export function App() {
               <Route path="/logs" element={<LogsPage />} />
               <Route path="/tiers" element={<TiersPage />} />
               <Route path="/messages" element={<MessagesPage />} />
+              <Route path="/news" element={<NewsPage />} />
               <Route path="/stories" element={<StoriesPage />} />
               {/* The page used to be called Contact. */}
               <Route path="/contact" element={<Navigate to="/messages" replace />} />

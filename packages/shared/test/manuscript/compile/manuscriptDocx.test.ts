@@ -284,7 +284,7 @@ describe('buildManuscriptDocxBytes', () => {
     const listed = compileLinearManuscript({
       title: 'My Story',
       chapters: [makeChapter()],
-      scenes: [makeScene({ body: 'Intro.\n\n- one\n- two\n\n4. four\n5. five' })],
+      scenes: [makeScene({ body: 'Intro.\n\n-- one\n-- two\n\n4. four\n5. five' })],
       choices: [],
       includeLooseScenes: true,
       looseHeadingLabel: 'Loose',

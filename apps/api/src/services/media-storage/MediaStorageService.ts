@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm';
 import { db } from '@/db';
-import { galleries, mediaBlobs, stories } from '@/db/schema';
+import { galleries, mediaBlobs, newsPostAttachments, newsPosts, stories } from '@/db/schema';
 import type { BlobStorage } from './BlobStorage';
 import { createBlobStorage } from './createBlobStorage';
 
@@ -133,6 +133,29 @@ export class MediaStorageService {
     return !!referenced;
   }
 
+  /**
+   * Presence scoped to one post: only hashes an attachment of *this* post declares are ever
+   * reported - the same anti-probing rule as `filterPresentInStory`, without a story.
+   */
+  async filterPresentInPost(
+    postId: string,
+    hashes: string[],
+  ): Promise<{ present: string[]; missing: string[] }> {
+    if (hashes.length === 0) {
+      return { present: [], missing: [] };
+    }
+    const rows = await db
+      .selectDistinct({ hash: newsPostAttachments.hash })
+      .from(newsPostAttachments)
+      .where(
+        and(eq(newsPostAttachments.postId, postId), inArray(newsPostAttachments.hash, hashes)),
+      );
+    const referenced = new Set(rows.map((row) => row.hash));
+    const { present } = await this.filterPresent(hashes.filter((hash) => referenced.has(hash)));
+    const presentSet = new Set(present);
+    return { present, missing: hashes.filter((hash) => !presentSet.has(hash)) };
+  }
+
   async read(hash: string): Promise<{
     body: Blob | ReadableStream<Uint8Array>;
     mimeType: string;
@@ -152,7 +175,7 @@ export class MediaStorageService {
       return;
     }
 
-    const stillReferenced = await db
+    const inGallery = await db
       .select({ id: galleries.id })
       .from(galleries)
       .innerJoin(stories, eq(galleries.storyId, stories.id))
@@ -160,7 +183,15 @@ export class MediaStorageService {
         and(eq(galleries.hash, hash), eq(galleries.isDeleted, false), eq(stories.isDeleted, false)),
       )
       .limit(1);
-    if (stillReferenced.length > 0) {
+    // A live post - draft or published, hidden or not - holds its images: the byte sweeper checks
+    // both tables, or a post's media would be reaped seven days after its last story reference.
+    const inPost = await db
+      .select({ id: newsPostAttachments.id })
+      .from(newsPostAttachments)
+      .innerJoin(newsPosts, eq(newsPostAttachments.postId, newsPosts.id))
+      .where(and(eq(newsPostAttachments.hash, hash), eq(newsPosts.isDeleted, false)))
+      .limit(1);
+    if (inGallery.length > 0 || inPost.length > 0) {
       // A resurrection (a conflict resolution that kept the media, a re-import): the grace stamp
       // dies with it, even if the reference landed while the blob was already expired - the sweep
       // below re-checks here before deleting anything, so a stamp can never outlive its reference.
@@ -224,6 +255,21 @@ export class MediaStorageService {
       .selectDistinct({ hash: galleries.hash })
       .from(galleries)
       .where(eq(galleries.storyId, storyId));
+    for (const { hash } of referencedHashes) {
+      await this.deleteBlobIfUnreferenced(hash);
+    }
+  }
+
+  /**
+   * Starts the grace clock for the images a deleted post was the only holder of. The attachment
+   * rows stay (the post is a tombstone); the reference check above ignores a deleted post, so the
+   * sweep frees the bytes after the grace period unless a live post or gallery still uses them.
+   */
+  async releasePostBlobs(postId: string): Promise<void> {
+    const referencedHashes = await db
+      .selectDistinct({ hash: newsPostAttachments.hash })
+      .from(newsPostAttachments)
+      .where(eq(newsPostAttachments.postId, postId));
     for (const { hash } of referencedHashes) {
       await this.deleteBlobIfUnreferenced(hash);
     }

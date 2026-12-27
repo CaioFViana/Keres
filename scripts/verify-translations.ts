@@ -67,7 +67,7 @@ const adminSrcPath = path.join(repoRoot, 'apps', 'web', 'src');
 const adminLocalesPath = path.join(adminSrcPath, 'i18n', 'locales');
 const showcaseSrcPath = path.join(adminSrcPath, 'showcase');
 const adminLanguageSelectPath = path.join(adminSrcPath, 'i18n', 'LanguageSelect.tsx');
-const siteSrcPath = path.join(repoRoot, 'apps', 'site', 'src');
+const siteSrcPath = path.join(adminSrcPath, 'site');
 const siteLocalesPath = path.join(siteSrcPath, 'i18n', 'locales');
 // Everywhere a translation key can plausibly originate: the app itself, and the shared
 // package whose `entityFields.ts` feeds form-field labels into `t()` indirectly.
@@ -89,8 +89,9 @@ const AUDIT_TARGETS: LocaleAuditTarget[] = [
     localesPath: adminLocalesPath,
     localeFilePattern: /^admin\.(en|pt)\.json$/,
     scanRoots: [adminSrcPath],
-    // The showcase is a different bundle and a different namespace, even though it lives in the same Vite app.
-    excludedPaths: [showcaseSrcPath],
+    // The showcase and the landing (site) are different bundles and different namespaces, even
+    // though they live in the same Vite app.
+    excludedPaths: [showcaseSrcPath, siteSrcPath],
   },
   {
     name: 'showcase',
@@ -357,10 +358,14 @@ function scanFile(filePath: string): ScanResult {
       // An empty literal is the absence of a label (a MultiSelectPill's single group has no header),
       // never a key: `t('')` does not exist, and treating it as one only produces a "Missing key ''"
       // that cannot be fixed in the locale.
-      // Nor is a label that cannot be one (the `½` or `2` on a note-length button): keys are identifiers.
+      // Nor is a label that cannot be one: keys handed down this way are snake_case with at least one
+      // underscore (`gallery_add_playable`, `field_name`), while display labels are proper nouns
+      // (`X`, `Wattpad`, `itch.io`), single words (`tags`) or symbols (`½`, `2`). The shape before
+      // this was `/^[A-Za-z_][w.]*$/` - a missing backslash made the class literal `w` and `.`, so
+      // real keys never matched and the only label in the repo it caught was the one-letter `X`.
       if (
         (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) &&
-        /^[A-Za-z_][w.]*$/.test(init.text)
+        /^[a-z_][a-z0-9_]*(_[a-z0-9_]+)+$/.test(init.text)
       ) {
         exactUsages.push({
           key: init.text,
@@ -402,8 +407,23 @@ function toRelative(filePath: string): string {
 
 // --- Main ---------------------------------------------------------------------------
 
-function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): boolean {
+interface AuditFindings {
+  target: string;
+  /** One line per distinct issue, in the order the steps found it, for the closing summary. */
+  findings: string[];
+}
+
+function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): AuditFindings {
   let hasErrors = false;
+  const findings: string[] = [];
+  const seenFindings = new Set<string>();
+  // The same key missing from the same file is reported by both the missing-key step (with its
+  // use site) and the cross-locale step; the summary keeps the first, richer line only.
+  const addFinding = (id: string, message: string) => {
+    if (seenFindings.has(id)) return;
+    seenFindings.add(id);
+    findings.push(message);
+  };
   console.log(`\n========== ${target.name.toUpperCase()} ==========`);
 
   // --- Step 1: Read, Sort, and Write all locale JSON files ---
@@ -412,7 +432,7 @@ function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): boo
     .filter((file) => target.localeFilePattern.test(file));
   if (localeFiles.length === 0) {
     console.error(`❌ No locale JSON files found for ${target.name}.`);
-    return true;
+    return { target: target.name, findings: [`No locale JSON files found for ${target.name}.`] };
   }
 
   const allLocalesContent: { [key: string]: Record<string, any> } = {};
@@ -475,6 +495,10 @@ function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): boo
         console.error(
           `❌ Missing key '${key}' in '${localeFile}' (used at ${toRelative(usage.file)}:${usage.line})`,
         );
+        addFinding(
+          `missing:${key}:${localeFile}`,
+          `Missing key '${key}' in '${localeFile}' (used at ${toRelative(usage.file)}:${usage.line})`,
+        );
         hasErrors = true;
       }
     }
@@ -488,6 +512,10 @@ function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): boo
       if (!hasMatch) {
         console.error(
           `❌ Dynamic key ${dynamic.raw} (${toRelative(dynamic.file)}:${dynamic.line}) matches no key in '${localeFile}'`,
+        );
+        addFinding(
+          `dynamic:${dynamic.raw}:${localeFile}`,
+          `Dynamic key ${dynamic.raw} (${toRelative(dynamic.file)}:${dynamic.line}) matches no key in '${localeFile}'`,
         );
         hasErrors = true;
       }
@@ -506,6 +534,10 @@ function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): boo
       if (!allLocaleKeysFlattened[localeFile].has(uniqueKey)) {
         console.error(
           `❌ Missing key '${uniqueKey}' in locale file '${localeFile}' (present in other locale files)`,
+        );
+        addFinding(
+          `missing:${uniqueKey}:${localeFile}`,
+          `Missing key '${uniqueKey}' in locale file '${localeFile}' (present in other locale files)`,
         );
         crossLocaleErrors = true;
       }
@@ -548,6 +580,7 @@ function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): boo
     } else {
       for (const unusedKey of [...unusedKeys].sort()) {
         console.warn(`⚠️ Unused translation key: '${unusedKey}'`);
+        addFinding(`unused:${unusedKey}`, `Unused translation key: '${unusedKey}'`);
       }
       console.warn(
         `\n${unusedKeys.size} unused key(s) found. Re-run with --force to remove them from every locale file.`,
@@ -563,21 +596,36 @@ function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): boo
       ? `\n🚫 ${target.name}: translation key issues found.`
       : `\n✅ ${target.name}: translations audited and consistent.`,
   );
-  return hasErrors;
+  return { target: target.name, findings };
 }
 
 async function auditLocales() {
   const args = process.argv.slice(2);
   const forceRemoveUnused = args.includes('--force');
-  let hasErrors = false;
 
-  for (const target of AUDIT_TARGETS) {
-    const targetHasErrors = auditTarget(target, forceRemoveUnused);
-    hasErrors = targetHasErrors || hasErrors;
-  }
+  // Every catalog is audited even when an earlier one failed, so the summary below can
+  // name every issue in every catalog instead of stopping at the first broken one.
+  const results = AUDIT_TARGETS.map((target) => auditTarget(target, forceRemoveUnused));
+  const failed = results.filter((result) => result.findings.length > 0);
 
-  if (hasErrors) {
-    console.error('\n🚫 Some translation key issues were found.');
+  if (failed.length > 0) {
+    console.error('\n========== SUMMARY ==========');
+    for (const result of failed) {
+      console.error(`\n🚫 ${result.target}: ${result.findings.length} issue(s)`);
+      for (const finding of result.findings) {
+        console.error(`  - ${finding}`);
+      }
+    }
+    const passed = results.filter((result) => result.findings.length === 0);
+    if (passed.length > 0) {
+      console.error(`\n✅ Consistent: ${passed.map((result) => result.target).join(', ')}.`);
+    }
+    const total = failed.reduce((sum, result) => sum + result.findings.length, 0);
+    console.error(
+      `\nTotal: ${total} issue(s) in ${failed.length} catalog(s) (${failed
+        .map((result) => result.target)
+        .join(', ')}).`,
+    );
     process.exit(1);
   }
   console.log('\n✅ All translation catalogs are correctly audited and consistent.');

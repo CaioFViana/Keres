@@ -190,7 +190,7 @@ non-consensual imagery carries the diligent-removal duty (Marco Civil Art. 21).
 ## Self-hoster checklist
 
 For servers run by someone other than the Keres team. Work through it before
-the server opens. The reviewer handbook is `docs/compliance/age_verification_reviewer.md`.
+the server opens. The reviewer handbook is the final section of `docs/compliance/age_verification.md`.
 
 1. **Choose the mode** (`AGE_VERIFICATION_MODE`):
    - `required`: new accounts are created pending and become active only when
@@ -210,7 +210,7 @@ the server opens. The reviewer handbook is `docs/compliance/age_verification_rev
      withdraw; with `required` the service gives it.
 3. **With `required`, run your own verification service before you turn the adults-only area on.**
    Do not point `AGE_VERIFICATION_URL` at a service someone else operates for
-   you. The reference service (`apps/verification`) is planned; another service
+   you. The reference service is `apps/verification`; another service
    must follow `KERES-AGE-V1` and be run under your own responsibility. Test the
    whole path with reviewers you trust before opening registrations.
 4. **Fill in your identity and contact** in the terms and the privacy policy you

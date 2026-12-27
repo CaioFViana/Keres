@@ -22,7 +22,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import {
   ScreenError,
   ScreenLoading,
@@ -323,7 +324,7 @@ const SketchCanvasScreen = () => {
   // Ctrl/Cmd+Z / Ctrl+Shift+Z / Ctrl+Y and single-key tool shortcuts on desktop web. Skipped inside
   // text fields so typing keeps the platform's own behavior.
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (!isWebPlatform() || typeof window === 'undefined') return;
     const shortcuts: Record<string, SketchTool> = {
       b: 'brush',
       e: 'eraser',

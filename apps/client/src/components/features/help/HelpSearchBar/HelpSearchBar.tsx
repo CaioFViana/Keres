@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { TextInput, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 
 export function HelpSearchBar({
   value,

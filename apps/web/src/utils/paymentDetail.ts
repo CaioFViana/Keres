@@ -4,6 +4,8 @@
  * write are recognised and said again from the panel's texts, and a line it does not know is shown as it was
  * written.
  */
+import type { TFunction } from 'i18next';
+
 interface DetailForm {
   pattern: RegExp;
   key: string;
@@ -68,10 +70,7 @@ const FORMS: DetailForm[] = [
 ];
 
 /** What to show for a payment event's detail: the line in the panel's language when it is a known one. */
-export function paymentDetailText(
-  detail: string | null,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
+export function paymentDetailText(detail: string | null, t: TFunction): string {
   if (!detail) return '-';
   for (const form of FORMS) {
     const match = form.pattern.exec(detail);

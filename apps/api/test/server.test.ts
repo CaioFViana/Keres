@@ -55,7 +55,9 @@ beforeAll(async () => {
     ),
   });
   await import('@/server');
-});
+  // Booting the server module pays its whole import graph cold; under a full parallel run that
+  // passes the default hook timeout on a loaded machine.
+}, 30_000);
 
 describe('production server bootstrap', () => {
   it('prepares persistence and media before listening for requests', () => {

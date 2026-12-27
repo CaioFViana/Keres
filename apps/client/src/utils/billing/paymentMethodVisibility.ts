@@ -1,11 +1,15 @@
 import type { PaymentMethodOption } from '@keres/shared';
-import { Platform } from 'react-native';
-import { getClientFlavor, type ClientFlavor } from '@/src/utils/platform/clientFlavor';
+import {
+  getClientFlavor,
+  getPlatformOS,
+  type ClientFlavor,
+  type PlatformOS,
+} from '@/src/utils/platform/clientFlavor';
 
 /** What this build can execute, for payment-method filtering. */
 export interface DevicePaymentCapabilities {
   flavor: ClientFlavor;
-  platform: typeof Platform.OS;
+  platform: PlatformOS;
   /**
    * Whether a native store purchase can run here: the Android app with the store SDK linked. Anywhere
    * else a native-only method is unusable, and the screen says so instead of offering a payment that
@@ -16,7 +20,7 @@ export interface DevicePaymentCapabilities {
 
 export function devicePaymentCapabilities(): DevicePaymentCapabilities {
   const flavor = getClientFlavor();
-  const platform = Platform.OS;
+  const platform = getPlatformOS();
   return { flavor, platform, nativePay: flavor === 'native' && platform === 'android' };
 }
 

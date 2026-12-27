@@ -81,6 +81,7 @@ export const storyDeviceSections: StoryDeviceSection[] = [
     icon: 'color-wand-outline',
     pageIds: [
       'pacing',
+      'kill-your-darlings',
       'rule-of-three',
       'chapter-hook',
       'point-of-view',

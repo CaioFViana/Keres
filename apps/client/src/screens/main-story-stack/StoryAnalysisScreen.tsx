@@ -422,7 +422,7 @@ const StoryAnalysisScreen = () => {
                     <Text style={styles.findingEntityName}>{finding.entityName}</Text>
                   )}
                   <Text style={styles.findingMessage}>
-                    {t(finding.messageKey, finding.messageParams)}
+                    {t(finding.messageKey, finding.messageParams ?? {})}
                   </Text>
                 </View>
                 {!!finding.entityId && (

@@ -35,7 +35,7 @@ const ShowcaseAuthorRow: React.FC<ShowcaseAuthorRowProps> = ({ author, onPress }
           {owner.username}
         </Text>
         <Text style={[styles.detail, { color: colors.textSecondary }]} numberOfLines={1}>
-          {`@${owner.tag} · ${t('showcase_story_count', { count: author.storyCount })}`}
+          {`@${owner.tag} · ${t('showcase_story_count', { count: author.storyCount })}${author.favoritesCount !== undefined ? ` · ★ ${author.favoritesCount}` : ''}`}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />

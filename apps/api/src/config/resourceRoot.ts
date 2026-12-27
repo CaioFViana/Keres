@@ -69,8 +69,7 @@ export function migrationsFolder(usingSqlite: boolean): string {
  * monorepo, relative to `apps/`; `buildScript` is the root script that produces it.
  *
  * Each is an export made for its own prefix (its base path is part of every URL in it), so none can
- * stand in for a `dist` made for another place: the client's is not the one Electron loads over `app://`,
- * the landing page's is not the one GitHub Pages publishes.
+ * stand in for a `dist` made for another place: the client's is not the one Electron loads over `app://`.
  */
 export const WEB_BUNDLES = {
   admin: { packaged: 'dist-admin', checkout: ['web', 'dist'], buildScript: 'web:build' },
@@ -81,8 +80,8 @@ export const WEB_BUNDLES = {
   },
   landing: {
     packaged: 'dist-landing',
-    checkout: ['site', 'dist-landing'],
-    buildScript: 'site:build:landing',
+    checkout: ['web', 'dist-landing'],
+    buildScript: 'web:build:landing',
   },
   client: {
     packaged: 'dist-client',
@@ -115,6 +114,23 @@ export const adminDistPath = () => webBundlePath('admin');
 export const showcaseDistPath = () => webBundlePath('showcase');
 export const landingDistPath = () => webBundlePath('landing');
 export const clientDistPath = () => webBundlePath('client');
+
+/**
+ * The `.env` file: beside the executable in the package, `apps/api/.env` in the checkout.
+ * Undefined when none exists - in the compiled binary the checkout candidate points into the
+ * virtual filesystem, and loading from there would only log a path that cannot be read.
+ */
+export function envFilePath(): string | undefined {
+  const override = resourceOverride();
+  const inCheckout = path.join(thisDirectory, '..', '..', '.env');
+  return firstExistingPath(
+    [
+      override ? path.join(override, '.env') : undefined,
+      path.join(executableDirectory(), '.env'),
+      inCheckout,
+    ].filter((value): value is string => Boolean(value)),
+  );
+}
 
 export function desktopIconPath(): string {
   const override = resourceOverride();

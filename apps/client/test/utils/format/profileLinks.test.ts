@@ -21,6 +21,17 @@ describe('cleanLinkDrafts', () => {
     ).toEqual({ links: [{ label: 'Site', url: 'https://example.com' }], problem: null });
   });
 
+  it('recognises the platform an address lives on, and none for a personal site', () => {
+    expect(
+      cleanLinkDrafts([{ label: 'Archive', url: 'archiveofourown.org/users/ana' }]).links,
+    ).toEqual([
+      { label: 'Archive', url: 'https://archiveofourown.org/users/ana', platform: 'ao3' },
+    ]);
+    expect(cleanLinkDrafts([{ label: 'Site', url: 'example.com' }]).links).toEqual([
+      { label: 'Site', url: 'https://example.com' },
+    ]);
+  });
+
   it('names the first row and field that is wrong, and keeps what came before it', () => {
     expect(
       cleanLinkDrafts([

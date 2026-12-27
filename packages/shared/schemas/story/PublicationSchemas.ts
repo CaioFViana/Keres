@@ -100,6 +100,8 @@ export const ShowcaseStoryCardSchema = z.object({
   versionCount: z.number().int(),
   latestVersion: ShowcaseVersionSchema,
   hasCover: z.boolean().default(false),
+  /** Absent unless this viewer may see the story's favourites total. */
+  favoritesCount: z.number().int().nonnegative().optional(),
   updatedAt: z.string(),
 });
 
@@ -109,6 +111,7 @@ export const ShowcaseStoryDetailSchema = z.object({
   owner: ShowcaseOwnerSchema,
   versions: z.array(ShowcaseVersionSchema),
   hasCover: z.boolean().default(false),
+  favoritesCount: z.number().int().nonnegative().optional(),
   updatedAt: z.string(),
 });
 

@@ -402,6 +402,7 @@ describe('the cover of a released work', () => {
     expect(cover.status).toBe(200);
     expect(cover.headers.get('content-type')).toBe('image/png');
     expect(cover.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(cover.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
   });
 
   it('is not there for a work with none, one that was deleted, or a picture a page may not draw', async () => {

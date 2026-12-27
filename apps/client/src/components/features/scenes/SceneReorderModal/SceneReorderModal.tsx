@@ -87,6 +87,7 @@ const SceneReorderModal: React.FC<SceneReorderModalProps> = ({
               onValueChange={setSelectedChapterId}
               placeholder={t('select_chapter_to_reorder')}
               multiple={false}
+              noOptionsText={t('no_chapters_available')}
             />
           </View>
         )

@@ -499,8 +499,14 @@ describe('TierEnforcementService getAccountPlan', () => {
       maxPublishedArcs: null,
       maxCommentsPerStory: null,
       maxContributorsPerStory: null,
+      maxNewsPostsPerDay: null,
+      maxNewsMediaBytesPerPost: null,
+      maxNewsImagesPerPost: null,
+      maxNewsStorageBytesTotal: null,
       storiesUsed: 1,
       entitiesUsedTotal: 0,
+      newsPostsPublishedToday: 0,
+      newsStorageBytesUsed: 0,
     });
   });
 
@@ -524,8 +530,14 @@ describe('TierEnforcementService getAccountPlan', () => {
       maxPublishedArcs: 1,
       maxCommentsPerStory: null,
       maxContributorsPerStory: null,
+      maxNewsPostsPerDay: null,
+      maxNewsMediaBytesPerPost: null,
+      maxNewsImagesPerPost: null,
+      maxNewsStorageBytesTotal: null,
       storiesUsed: 1,
       entitiesUsedTotal: 0,
+      newsPostsPublishedToday: 0,
+      newsStorageBytesUsed: 0,
     });
   });
 

@@ -2,17 +2,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearUnlockToken,
   fetchAuthor,
+  fetchAuthorPosts,
   fetchAuthors,
   fetchConfig,
   fetchCoverUrl,
   fetchDownloadUrl,
   fetchFacets,
   fetchManuscriptDownloadUrl,
+  fetchNews,
   fetchPack,
+  fetchPostMediaObjectUrl,
+  fetchTimeline,
+  fetchTimelineFavorites,
+  setTimelineFavoriteAuthor,
+  setTimelineFavoritePost,
+  setTimelineFavoriteStory,
   fetchPacks,
+  fetchPostDetail,
   fetchReaderUrl,
   fetchStories,
   fetchStory,
+  postMediaUrl,
+  reactToPost,
   readUnlockToken,
   storeUnlockToken,
   unlockStory,
@@ -67,6 +78,81 @@ afterEach(() => {
   vi.unstubAllGlobals();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   sessionStorage.clear();
+});
+
+describe('news and timeline posts', () => {
+  it('reads a feed page with its total from the header', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: [{ id: 'p1' }], total: 21 }));
+
+    await expect(fetchNews(0, 20)).resolves.toEqual({ items: [{ id: 'p1' }], total: 21 });
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/news?limit=20&offset=0');
+  });
+
+  it('asks for one author’s posts under their name', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: [], total: 0 }));
+
+    await expect(fetchAuthorPosts('ana maria', 20, 20)).resolves.toEqual({ items: [], total: 0 });
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/public/authors/ana%20maria/posts?limit=20&offset=20',
+    );
+  });
+
+  it('opens a post from the collection it belongs to', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: { id: 'p1' } }));
+
+    await fetchPostDetail('user', 'p1');
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/timeline/p1');
+  });
+
+  it('reacts with the session and answers the new aggregate', async () => {
+    sessionStorage.setItem('keres_showcase_session', 'jwt-1');
+    const summary = { counts: { like: 1 }, total: 1, mine: 'like' };
+    fetchMock.mockResolvedValueOnce(respond({ body: summary }));
+
+    await expect(reactToPost('p1', 'like')).resolves.toEqual(summary);
+
+    const [, options] = fetchMock.mock.calls[0];
+    expect(options.method).toBe('PUT');
+    expect(options.headers.Authorization).toBe('Bearer jwt-1');
+    expect(JSON.parse(options.body)).toEqual({ reaction: 'like' });
+  });
+
+  it('builds the plain address of a post image', () => {
+    expect(postMediaUrl('p1', 'ab cd')).toBe('/api/public/news-posts/p1/media/ab%20cd');
+  });
+
+  it('opens an official post from the news collection', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: { id: 'n1' } }));
+
+    await fetchPostDetail('official', 'n1');
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/news/n1');
+  });
+
+  it('fails a feed page with the server message', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 503, body: { message: 'Feed down.' } }));
+
+    await expect(fetchNews(0, 20)).rejects.toThrow('Feed down.');
+  });
+
+  it('fails a post detail with the server message', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 404, body: { message: 'Not here.' } }));
+
+    await expect(fetchPostDetail('official', 'n1')).rejects.toThrow('Not here.');
+  });
+
+  it('fails a reaction with the server message', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 403, body: { message: 'Sign in first.' } }));
+
+    await expect(reactToPost('p1', 'like')).rejects.toThrow('Sign in first.');
+  });
+
+  it('fails the authors list with the server message', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 500, body: { message: 'Authors down.' } }));
+
+    await expect(fetchAuthors('', 20)).rejects.toThrow('Authors down.');
+  });
 });
 
 describe('unlock tokens', () => {
@@ -454,5 +540,147 @@ describe('fetchCoverUrl of a work', () => {
 
     expect(await fetchCoverUrl('story-1', 'arc 1')).toBe('blob:work');
     expect(fetchMock.mock.calls[0][0]).toBe('/api/public/stories/story-1/works/arc%201/cover');
+  });
+});
+
+describe('post feeds and media', () => {
+  it('reads the global timeline page with its total', async () => {
+    fetchMock.mockResolvedValue(respond({ body: [{ id: 'post-1' }], total: 7 }));
+
+    const page = await fetchTimeline(20, 20);
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/timeline?limit=20&offset=20');
+    expect(page).toEqual({ items: [{ id: 'post-1' }], total: 7 });
+  });
+
+  it('falls back to the page length when the total header is missing', async () => {
+    fetchMock.mockResolvedValue(respond({ body: [{ id: 'a' }, { id: 'b' }] }));
+
+    expect((await fetchNews(0, 20)).total).toBe(2);
+  });
+
+  it('draws an adults-only image from an object URL fetched with the session', async () => {
+    const create = vi.fn().mockReturnValue('blob:post');
+    URL.createObjectURL = create;
+    fetchMock.mockResolvedValue({
+      ...respond({}),
+      blob: () => Promise.resolve(new Blob(['img'], { type: 'image/png' })),
+    });
+    sessionStorage.setItem('keres_showcase_session', 'token-1');
+
+    expect(await fetchPostMediaObjectUrl('post 1', 'hash/1')).toBe('blob:post');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/news-posts/post%201/media/hash%2F1');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer token-1');
+  });
+
+  it('answers null when the server refuses the image', async () => {
+    fetchMock.mockResolvedValue(respond({ status: 403, body: { message: 'Adults only.' } }));
+
+    expect(await fetchPostMediaObjectUrl('post-1', 'hash-1')).toBeNull();
+  });
+
+  it('answers null when the request itself fails', async () => {
+    fetchMock.mockRejectedValue(new Error('offline'));
+
+    expect(await fetchPostMediaObjectUrl('post-1', 'hash-1')).toBeNull();
+  });
+});
+
+describe('timeline favourites', () => {
+  it('reads the signed-in viewer’s favourites with the session', async () => {
+    const token = 'jwt-1';
+    sessionStorage.setItem('keres_showcase_session', token);
+    const favorites = {
+      authors: [{ username: 'ana', tag: '0042' }],
+      stories: [{ storyId: 'story-1', title: 'My story' }],
+      posts: [{ postId: 'post-1', title: 'Teaser' }],
+    };
+    fetchMock.mockResolvedValueOnce(respond({ body: favorites }));
+
+    await expect(fetchTimelineFavorites()).resolves.toEqual(favorites);
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/public/timeline-favorites');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(`Bearer ${token}`);
+  });
+
+  it('refuses the favourites read with the server’s own words', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 401, body: { message: 'Sign in first.' } }));
+
+    await expect(fetchTimelineFavorites()).rejects.toThrow('Sign in first.');
+  });
+
+  it('sets an author favourite absolutely, as JSON under the session', async () => {
+    const token = 'jwt-1';
+    sessionStorage.setItem('keres_showcase_session', token);
+    fetchMock.mockResolvedValueOnce(respond({ body: { favorited: true } }));
+
+    await expect(setTimelineFavoriteAuthor('ana', true)).resolves.toEqual({ favorited: true });
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/public/timeline-favorites/author');
+    expect(options.method).toBe('PUT');
+    expect(options.headers['Content-Type']).toBe('application/json');
+    expect(options.headers.Authorization).toBe(`Bearer ${token}`);
+    expect(JSON.parse(options.body)).toEqual({ username: 'ana', favorite: true });
+  });
+
+  it('refuses a failed author write with the fallback words', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 500, body: {} }));
+
+    await expect(setTimelineFavoriteAuthor('ana', false)).rejects.toThrow('Request failed (500).');
+  });
+
+  it('sets a post favourite by its id', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: { favorited: false } }));
+
+    await expect(setTimelineFavoritePost('post-1', false)).resolves.toEqual({ favorited: false });
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/public/timeline-favorites/post');
+    expect(options.method).toBe('PUT');
+    expect(JSON.parse(options.body)).toEqual({ postId: 'post-1', favorite: false });
+  });
+
+  it('refuses a failed post write', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 403, body: { message: 'Not yours.' } }));
+
+    await expect(setTimelineFavoritePost('post-1', true)).rejects.toThrow('Not yours.');
+  });
+
+  it('sets a story favourite by its id', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: { favorited: true } }));
+
+    await expect(setTimelineFavoriteStory('story-1', true)).resolves.toEqual({ favorited: true });
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/public/timeline-favorites/story');
+    expect(options.method).toBe('PUT');
+    expect(JSON.parse(options.body)).toEqual({ storyId: 'story-1', favorite: true });
+  });
+
+  it('refuses a failed story write', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ status: 503, body: { message: 'Down.' } }));
+
+    await expect(setTimelineFavoriteStory('story-1', true)).rejects.toThrow('Down.');
+  });
+
+  it('filters the feed by stories', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: { items: [], total: 0 } }));
+
+    await fetchTimeline(0, 20, { stories: ['story-1'] });
+
+    expect(fetchMock.mock.calls[0][0]).toContain('stories=story-1');
+  });
+
+  it('leaves empty filters out of the feed url', async () => {
+    fetchMock.mockResolvedValueOnce(respond({ body: { items: [], total: 0 } }));
+
+    await fetchTimeline(0, 20, { authors: [], stories: [], posts: [], favoritesOnly: false });
+
+    const url = fetchMock.mock.calls[0][0] as string;
+    expect(url).not.toContain('authors=');
+    expect(url).not.toContain('stories=');
+    expect(url).not.toContain('posts=');
+    expect(url).not.toContain('favoritesOnly=');
   });
 });

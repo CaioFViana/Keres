@@ -3,6 +3,7 @@ import type { AppDrizzleClient } from '@/src/db';
 import type { ServerInsert, ServerSelect } from '@/src/db/schema';
 import {
   friendships,
+  guestServers,
   servers,
   serverPayments,
   stories,
@@ -71,6 +72,22 @@ export interface ServerService {
 /** The name a notice calls a server by: the official one from the translation, in the language now. */
 const nameOf = (server: ServerSelect) => serverDisplayName(server, (key) => i18n.t(key));
 
+type GuestDropDb = Pick<AppDrizzleClient, 'query' | 'delete'>;
+
+/**
+ * The two server lists never hold the same address: a visit row for a server the person now owns
+ * would list it twice, once as theirs and once as a guest. Drops every visit row at this address.
+ * Runs on the caller's client - the registration transaction, or the plain db after an update.
+ */
+async function dropGuestVisitForUrl(db: GuestDropDb, canonicalUrl: string): Promise<void> {
+  const visits = await db.query.guestServers.findMany();
+  for (const visit of visits) {
+    if (normalizeServerUrl(visit.url) === canonicalUrl) {
+      await db.delete(guestServers).where(eq(guestServers.id, visit.id)).run();
+    }
+  }
+}
+
 export const createServerService = (db: AppDrizzleClient): ServerService => {
   const { showNotification } = useNotificationStore.getState();
 
@@ -105,8 +122,12 @@ export const createServerService = (db: AppDrizzleClient): ServerService => {
         throw new ServerUrlAlreadyRegisteredError(existing);
       }
       const newServer = prepareNewEntityData<ServerInsert>({ ...serverData, url });
-      const result = await db.insert(servers).values(newServer).returning().get();
-      return result;
+      // Registering and dropping the matching visit are one step: the lists never overlap.
+      return db.transaction(async (tx) => {
+        const result = await tx.insert(servers).values(newServer).returning().get();
+        await dropGuestVisitForUrl(tx, url);
+        return result;
+      });
     },
 
     async updateServer(serverId: string, serverData): Promise<void> {
@@ -114,6 +135,7 @@ export const createServerService = (db: AppDrizzleClient): ServerService => {
         serverData.url === undefined
           ? serverData
           : { ...serverData, url: normalizeServerUrl(serverData.url) };
+      let adoptedUrl: string | null = null;
       if (nextData.url !== undefined) {
         const current = await this.getServerById(serverId);
         const urlChanged = !current || normalizeServerUrl(current.url) !== nextData.url;
@@ -125,6 +147,7 @@ export const createServerService = (db: AppDrizzleClient): ServerService => {
           if (existing && existing.id !== serverId) {
             throw new ServerUrlAlreadyRegisteredError(existing);
           }
+          adoptedUrl = nextData.url;
         }
       }
       await db
@@ -132,6 +155,10 @@ export const createServerService = (db: AppDrizzleClient): ServerService => {
         .set({ ...nextData, updatedAt: new Date() })
         .where(eq(servers.id, serverId))
         .run();
+      // Moving onto a visited address adopts it: the visit row goes, the lists never overlap.
+      if (adoptedUrl) {
+        await dropGuestVisitForUrl(db, adoptedUrl);
+      }
     },
 
     async getOwnedStories(serverId: string): Promise<OwnedServerStory[]> {

@@ -17,6 +17,7 @@ import { alias } from '@/db/schema/columns';
 import { apiLogs, auditEvents, stories, users } from '@/db/schema';
 import { insensitiveLike } from '@/db/sqlOperators';
 import { trackBackground } from '@/utils/backgroundWork';
+import { logger } from '@/utils/logger';
 
 const STARTED_AT = new Date();
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,13 +48,14 @@ const clip = (value: string | null | undefined): string | null =>
 export class AuditService {
   /**
    * Records an event without making anybody wait for it, and without ever failing them: the record is an
-   * observation, and losing a line is better than refusing the action it describes. A failure goes to the
-   * console only - the technical log writes through the database too, so it must not be used from here.
+   * observation, and losing a line is better than refusing the action it describes. A failure is logged through
+   * `logger` like anywhere else: the logger writes its console line first and its database sink can neither
+   * fail this caller nor recurse (the sink's own failure path never calls the logger).
    */
   record(input: AuditInput): void {
     trackBackground(
       this.recordNow(input).catch((error: unknown) => {
-        console.error('Failed to record an audit event', error);
+        logger.error('Failed to record an audit event', error);
       }),
     );
   }

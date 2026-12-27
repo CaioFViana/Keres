@@ -64,6 +64,8 @@ export const storyPublications = table(
     manuscriptByteSize: bigintNumber('manuscript_byte_size'),
     /** Size in bytes of the online reader page published alongside the package, or null when none. */
     readerByteSize: bigintNumber('reader_byte_size'),
+    /** Size in bytes of the compiled story document (.zip) published alongside, or null when none. */
+    documentByteSize: bigintNumber('document_byte_size'),
     snapshot: json('snapshot').$type<StoryPublicationSnapshot>().notNull(),
     createdAt: timestampNow('created_at'),
   },

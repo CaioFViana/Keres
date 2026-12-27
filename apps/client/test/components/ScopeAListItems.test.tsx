@@ -18,6 +18,7 @@ import type { WorldRuleWithTags } from '@/src/db/schemas/worldRules';
 import type { CharacterWithTags } from '@/src/services/storymanagement/entities/CharacterService';
 import type { LocationWithTags } from '@/src/services/storymanagement/entities/LocationService';
 import type { NoteWithTags } from '@/src/services/storymanagement/notes-tags-comments/NoteService';
+import { toSceneListItemData, type SceneListItemData } from '@/src/utils/scene/sceneListItemData';
 
 jest.mock('@/src/theme', () => ({
   useTheme: () => ({
@@ -411,11 +412,10 @@ describe('SceneListItem', () => {
   it('numbers linear chaptered scenes and shows their preview', async () => {
     const view = await render(
       <SceneListItem
-        scene={sceneRow()}
+        scene={toSceneListItemData(sceneRow(), [{ id: 'tag-1', name: 'Opening' }] as TagSelect[])}
         storyType="linear"
         onToggleFavorite={jest.fn()}
         onViewDetails={jest.fn()}
-        tags={[{ id: 'tag-1', name: 'Opening' }] as TagSelect[]}
       />,
     );
 
@@ -428,7 +428,7 @@ describe('SceneListItem', () => {
   it('keeps branching and unchaptered scenes unnumbered', async () => {
     const branching = await render(
       <SceneListItem
-        scene={sceneRow()}
+        scene={toSceneListItemData(sceneRow())}
         storyType="branching"
         onToggleFavorite={jest.fn()}
         onViewDetails={jest.fn()}
@@ -439,7 +439,7 @@ describe('SceneListItem', () => {
 
     const loose = await render(
       <SceneListItem
-        scene={sceneRow({ chapterId: null })}
+        scene={toSceneListItemData(sceneRow({ chapterId: null }))}
         storyType="linear"
         onToggleFavorite={jest.fn()}
         onViewDetails={jest.fn()}
@@ -452,7 +452,7 @@ describe('SceneListItem', () => {
     const onExpandedChange = jest.fn();
     await render(
       <SceneListItem
-        scene={sceneRow()}
+        scene={toSceneListItemData(sceneRow())}
         storyType="linear"
         onToggleFavorite={jest.fn()}
         onViewDetails={jest.fn()}
@@ -462,8 +462,8 @@ describe('SceneListItem', () => {
       />,
     );
 
-    expect(lastProps<SceneSelect>().density).toBe('nested');
-    expect(lastProps<SceneSelect>().isExpanded).toBe(true);
+    expect(lastProps<SceneListItemData>().density).toBe('nested');
+    expect(lastProps<SceneListItemData>().isExpanded).toBe(true);
   });
 });
 

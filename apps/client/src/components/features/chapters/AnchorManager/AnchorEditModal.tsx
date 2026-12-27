@@ -297,6 +297,7 @@ const AnchorEditModal: React.FC<Props> = ({
           }
           placeholder={t('anchor_scene_placeholder')}
           multiple={false}
+          noOptionsText={t('no_scenes_available')}
         />
         <View style={styles.positions}>
           {SCENE_POSITIONS.map((option) => {

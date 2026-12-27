@@ -1,11 +1,8 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { webOnlyStyle } from './webStyle';
 import type { ThemeColors } from '@keres/shared';
 import { saturateColor } from '@/src/utils/format/colorMath';
-
-// Compatibility re-export: color analysis stays in the pure utility module so it can be
-// shared by themed and non-themed components without an import cycle.
-export { isColorLight } from '@keres/shared';
 
 export const getCommonCardStyles = (colors: ThemeColors) =>
   StyleSheet.create({
@@ -66,7 +63,7 @@ export const getCommonInputStyles = (colors: ThemeColors) =>
       // React Native Web otherwise adds a browser outline on focus, which looks
       // like a second border on inputs and controls. Focus is still represented
       // by the component's own themed border/state.
-      ...(Platform.OS === 'web'
+      ...(isWebPlatform()
         ? webOnlyStyle({ outlineColor: 'transparent', outlineStyle: 'none', outlineWidth: 0 })
         : {}),
     },

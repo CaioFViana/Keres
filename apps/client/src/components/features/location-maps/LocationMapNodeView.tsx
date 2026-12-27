@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { LocationMapMarkerType, LocationMapNodeType } from '@keres/shared';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import MapIcon from '@/src/components/common/display/MapIcon/MapIcon';
 import { useTheme } from '@/src/theme';
 import { capturePointer, releasePointer } from '@/src/utils/ui/pointerCapture';
@@ -168,7 +169,7 @@ const LocationMapNodeView: React.FC<Props> = ({
           width: LOCATION_MAP_NODE_SIZE,
           alignItems: 'center',
           zIndex: node.zIndex ?? 0,
-          ...(Platform.OS === 'web'
+          ...(isWebPlatform()
             ? ({ userSelect: 'none', cursor: 'grab' } as Record<string, string>)
             : {}),
         },
@@ -183,7 +184,7 @@ const LocationMapNodeView: React.FC<Props> = ({
           borderColor: selected ? colors.primary : node.color,
         },
         label: {
-          fontSize: Platform.OS === 'web' ? 10 : 12,
+          fontSize: isWebPlatform() ? 10 : 12,
           fontWeight: '600',
           color: colors.text,
           textAlign: 'center',
@@ -191,8 +192,8 @@ const LocationMapNodeView: React.FC<Props> = ({
           // On a touch map the full place name is more useful than a compact, ambiguous label.
           // The canvas permits overflowing labels, so mobile can wrap freely rather than hiding
           // the identifying end of a name behind an ellipsis.
-          width: Platform.OS === 'web' ? undefined : 240,
-          maxWidth: Platform.OS === 'web' ? 96 : 240,
+          width: isWebPlatform() ? undefined : 240,
+          maxWidth: isWebPlatform() ? 96 : 240,
           // A soft halo in the background colour, so the name stays readable over the image
           // bases - the same treatment the exported SVG gives it.
           textShadowColor: colors.background,
@@ -287,7 +288,7 @@ const LocationMapNodeView: React.FC<Props> = ({
       )}
       <Text
         style={styles.label}
-        numberOfLines={Platform.OS === 'web' ? 1 : undefined}
+        numberOfLines={isWebPlatform() ? 1 : undefined}
         pointerEvents="none"
       >
         {name}

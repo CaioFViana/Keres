@@ -5,6 +5,7 @@ import { useUserProfileResolver } from '@/src/hooks/social/useUserProfileResolve
 import { friendshipApiService } from '@/src/services/api/FriendshipApiService';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
+import { logger } from '@/src/utils/logging/logger';
 
 jest.mock('@/src/db', () => ({ __esModule: true, useDrizzle: jest.fn() }));
 jest.mock('react-i18next', () => {
@@ -18,6 +19,10 @@ jest.mock('@/src/state/app/userSettingsStore', () => ({
 jest.mock('@/src/services/api/FriendshipApiService', () => ({
   __esModule: true,
   friendshipApiService: { getUserDetails: jest.fn() },
+}));
+jest.mock('@/src/utils/logging/logger', () => ({
+  __esModule: true,
+  logger: { error: jest.fn(), debug: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }));
 
 const db = { query: { users: { findFirst: jest.fn() } } };
@@ -78,4 +83,18 @@ it('caches remote profiles by server and drops that cache after friendship chang
   entityEventEmitter.emit('friendship_changed');
   await result.current('friend-1', server);
   expect(friendshipApiService.getUserDetails).toHaveBeenCalledTimes(2);
+});
+
+it('logs a failed remote lookup before falling back to the raw user id', async () => {
+  const failure = new Error('server unreachable');
+  (friendshipApiService.getUserDetails as jest.Mock).mockRejectedValue(failure);
+  const { result } = await renderHook(() => useUserProfileResolver());
+  const server = { id: 'server-9', idUser: 'owner' } as never;
+
+  await expect(result.current('friend-9', server)).resolves.toEqual({
+    id: 'friend-9',
+    name: 'friend-9',
+    isCurrentUser: false,
+  });
+  expect(logger.error).toHaveBeenCalledWith('Failed to resolve a user profile remotely:', failure);
 });

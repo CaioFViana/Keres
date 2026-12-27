@@ -3,10 +3,9 @@
  */
 import { eq } from 'drizzle-orm';
 import * as schema from '@/src/db/schema';
+import { findContestedFields, mergeLocalOperationPayloads } from '@keres/charon/client';
 import {
   createSyncConflictService,
-  findContestedFields,
-  mergeLocalOperationPayloads,
   type RecordConflictInput,
 } from '@/src/services/sync/SyncConflictService';
 import { createTestDatabase, type TestDatabase } from '@/test/helpers/testDb';

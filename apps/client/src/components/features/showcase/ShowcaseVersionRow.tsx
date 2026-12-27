@@ -13,10 +13,14 @@ interface ShowcaseVersionRowProps {
   /** The first of the list, which the site calls the newest. */
   newest: boolean;
   /** What is happening to this version right now (and how far along, 0–1, when the server says). */
-  busy: { action: 'read' | 'download' | 'manuscript' | 'import'; progress: number | null } | null;
+  busy: {
+    action: 'read' | 'document' | 'download' | 'manuscript' | 'import';
+    progress: number | null;
+  } | null;
   /** Another version is being worked on: this one waits. */
   disabled: boolean;
   onRead: () => void;
+  onDocument?: () => void;
   onDownload: () => void;
   onManuscript: () => void;
   onImport: () => void;
@@ -29,6 +33,7 @@ const ShowcaseVersionRow: React.FC<ShowcaseVersionRowProps> = ({
   busy,
   disabled,
   onRead,
+  onDocument,
   onDownload,
   onManuscript,
   onImport,
@@ -80,6 +85,17 @@ const ShowcaseVersionRow: React.FC<ShowcaseVersionRowProps> = ({
             testID={`showcase-read-${version.id}`}
           >
             {t('showcase_read_online')}
+          </Button>
+        ) : null}
+        {version.document && onDocument ? (
+          <Button
+            variant="secondary"
+            icon="phone-portrait-outline"
+            onPress={onDocument}
+            disabled={disabled}
+            testID={`showcase-document-${version.id}`}
+          >
+            {t('showcase_read_in_app')}
           </Button>
         ) : null}
         {version.manuscript ? (

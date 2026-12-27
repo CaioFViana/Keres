@@ -10,7 +10,13 @@ import { createServerService } from '@/src/services/servers/ServerService';
 import { createStoryService } from '@/src/services/storymanagement/story-lifecycle/StoryService';
 import type { SyncEngineService } from '@/src/services/sync/SyncEngineService';
 import { createAppSyncEngine } from '@/src/services/sync/appSyncEngine';
-import { isPlanLimitMessage } from '@/src/services/sync/StoryTransfer';
+import {
+  downloadAndImportStory,
+  fetchServerStoryPreviews,
+  fetchServerStoryPreviewsOrNull,
+  isPlanLimitMessage,
+  uploadNewStoryToServer,
+} from '@/src/services/sync/StoryTransfer';
 import { createTestDatabase, type TestDatabase } from '@/test/helpers/testDb';
 
 const mockShowNotification = jest.fn();
@@ -526,5 +532,36 @@ describe('isPlanLimitMessage', () => {
     ]) {
       expect(isPlanLimitMessage(message)).toBe(false);
     }
+  });
+});
+
+describe('StoryTransfer guards', () => {
+  it('reports previews as unknown when the server has no URL to ask', async () => {
+    await expect(fetchServerStoryPreviewsOrNull({ url: '' } as never)).resolves.toBeNull();
+    await expect(fetchServerStoryPreviews({ url: '' } as never)).resolves.toEqual([]);
+  });
+
+  it('refuses a download without a database before touching the network', async () => {
+    const notifier = { message: jest.fn() };
+    await downloadAndImportStory(null, SERVER.id, STORY_ID, LOCAL_USER, 'owner', notifier as never);
+    expect(notifier.message).toHaveBeenCalledWith(
+      `Failed to download story '${STORY_ID}': Database not set.`,
+      'error',
+    );
+    expect(seen).toEqual([]);
+  });
+
+  it('refuses an upload without a database before touching the network', async () => {
+    await expect(
+      uploadNewStoryToServer(null, STORY_ID, SERVER as never, LOCAL_USER),
+    ).resolves.toMatchObject({ success: false, reason: 'error', message: 'Database not set.' });
+    expect(seen).toEqual([]);
+  });
+
+  it('treats a 403 with no readable message as a generic error, not a refusal to relay', async () => {
+    await seedLocalStory();
+    routes['/stories/import'] = { refusedWith: '   ' };
+    const result = await engine.uploadNewStoryToServer(STORY_ID, SERVER, LOCAL_USER);
+    expect(result).toMatchObject({ success: false, reason: 'error' });
   });
 });

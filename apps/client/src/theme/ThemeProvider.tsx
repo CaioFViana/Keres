@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Appearance, Platform } from 'react-native';
+import { Appearance } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { AppDrizzleClient } from '@/src/db';
 import { useThemeStore } from '@/src/state/ui/themeStore';
 import { setEntityAppearanceScheme, setGraphEntityPaletteScheme, themes } from '@keres/shared';
@@ -55,7 +56,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   // dark app on a light phone kept white bars and buttons. Telling the OS which scheme the app is in
   // makes the native parts match.
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    if (isWebPlatform()) return;
     try {
       Appearance.setColorScheme(darkMode ? 'dark' : 'light');
     } catch {

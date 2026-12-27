@@ -38,6 +38,8 @@ export interface SingleSelectPillProps {
   triggerStyle?: StyleProp<ViewStyle>;
   /** Replaces the pill frame with a custom trigger; the list it opens is the same. */
   trigger?: (open: () => void) => React.ReactNode;
+  /** Overrides the trigger's testID (the shared `multiselect-trigger` by default). */
+  testID?: string;
 }
 
 interface MultiSelectPillBaseProps {
@@ -67,6 +69,8 @@ interface MultiSelectPillBaseProps {
    * stays identical. The frame's label and margins are skipped - the caller lays out.
    */
   trigger?: (open: () => void) => React.ReactNode;
+  /** Overrides the trigger's testID (the shared `multiselect-trigger` by default). */
+  testID?: string;
 }
 
 /**
@@ -98,6 +102,7 @@ const MultiSelectPill: React.FC<MultiSelectPillProps> = ({
   pillStyle,
   selectionSummary,
   trigger,
+  testID,
 }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -139,7 +144,7 @@ const MultiSelectPill: React.FC<MultiSelectPillProps> = ({
         trigger(disabled ? () => undefined : openModal)
       ) : (
         <TouchableOpacity
-          testID="multiselect-trigger"
+          testID={testID ?? 'multiselect-trigger'}
           onPress={openModal}
           disabled={disabled}
           style={[
@@ -217,6 +222,7 @@ export const SingleSelectPill: React.FC<SingleSelectPillProps> = ({
   style,
   triggerStyle,
   trigger,
+  testID,
 }) => (
   <MultiSelectPill
     options={options.map((option) => ({ ...option, color: option.color ?? undefined }))}
@@ -232,6 +238,7 @@ export const SingleSelectPill: React.FC<SingleSelectPillProps> = ({
     style={style}
     triggerStyle={triggerStyle}
     trigger={trigger}
+    testID={testID}
   />
 );
 

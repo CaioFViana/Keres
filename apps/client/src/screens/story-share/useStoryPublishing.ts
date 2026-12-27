@@ -8,8 +8,8 @@ import * as schema from '@/src/db/schema';
 import type { ServerSelect, StorySelect } from '@/src/db/schema';
 import { isAbortError, isOfflineError } from '@/src/services/api/apiClient';
 import {
-  type CompiledPublishUpload,
   publicationApiService,
+  type PublishDocumentOptions,
   type PublishManuscriptOptions,
   type PublishReaderOptions,
   type StoryShowcaseState,
@@ -22,46 +22,17 @@ import { useConnectivityStore } from '@/src/state/sync/connectivityStore';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import { usePublishManuscript } from './usePublishManuscript';
+import type {
+  CompiledPublishAttempt,
+  PublishBlocker,
+  PublishError,
+  PublishPhase,
+} from './publishTypes';
+import { usePublishRetry } from './usePublishRetry';
 import { buildStoryPublicUrl } from '@/src/utils/format/showcaseUrls';
 import { logger } from '@/src/utils/logging/logger';
 
-// A story's public address lives with the author's (see `showcaseUrls`); the publish screen reads it from here.
-export { buildStoryPublicUrl };
-
-/**
- * Why the story cannot be published at all, as opposed to not right now (`reason`): it never left this
- * device, or it is somebody else's. Publishing exposes the story to the world, and that decision belongs
- * to its owner.
- */
-export type PublishBlocker = 'no-server' | 'not-owner';
-
-/**
- * Where a publish stands, so the screen can tell compiling the bytes apart
- * from uploading them: one `busy` cannot say which is happening.
- */
-export type PublishPhase = 'idle' | 'compiling' | 'uploading';
-
-/**
- * A publish that did not finish: the message already toasted (the card
- * repeats it so it outlives the toast) and whether trying again can help. A
- * refused upload (409/429/403/400/413/415) fails the same bytes again, so it
- * offers no retry; a lost connection or an unknown failure does.
- */
-export interface PublishError {
-  message: string;
-  kind: 'compile' | 'upload';
-  retryable: boolean;
-}
-
-/** The bytes a failed upload keeps: a retry re-enters at the upload with these. */
-interface CompiledPublishAttempt {
-  storyId: string;
-  operationVersion: number;
-  manuscriptOptions: PublishManuscriptOptions | undefined;
-  readerOptions: PublishReaderOptions | undefined;
-  arcId: string | undefined;
-  files: { manuscript?: CompiledPublishUpload; reader?: CompiledPublishUpload };
-}
+export type { PublishBlocker, PublishError, PublishPhase } from './publishTypes';
 
 /**
  * Publishing the open story to its server's Showcase.
@@ -141,17 +112,10 @@ export function useStoryPublishing(storyId: string | undefined) {
       });
       setPendingOperations(pending.length);
 
-      // Where the server's sequence stands. `lastServerSyncedLog` counts in that same sequence (how far this
-      // device has read it); `lastOperationLog` is the device's own counter and never matches it after the
-      // story was sent up, since an upload restarts the server's sequence at 0.
-      const previews = await fetchServerStoryPreviews(linked);
-      setServerVersion(
-        previews.find((preview) => preview.storyId === found.id)?.lastOperationVersion,
-      );
-
-      setShowcaseEnabled(await publicationApiService.isShowcaseEnabled(linked));
-
-      // The local mirror is enough to show the versions; the server is what brings the current visibility.
+      // The local mirror is enough to show the versions - and to show the screen: everything above is
+      // local reads, so the loading state ends once it is set and the server calls below only refine what
+      // is already on screen (how far this device is behind the server, whether public pages are on, and
+      // the current visibility, which is the server's to bring when it answers).
       const localVersions = await createPublicationService(drizzleDb).getPublicationsForStory(
         found.id,
       );
@@ -172,6 +136,17 @@ export function useStoryPublishing(storyId: string | undefined) {
             }) as StoryPublication,
         ),
       });
+      setLoading(false);
+
+      // Where the server's sequence stands. `lastServerSyncedLog` counts in that same sequence (how far this
+      // device has read it); `lastOperationLog` is the device's own counter and never matches it after the
+      // story was sent up, since an upload restarts the server's sequence at 0.
+      const previews = await fetchServerStoryPreviews(linked);
+      setServerVersion(
+        previews.find((preview) => preview.storyId === found.id)?.lastOperationVersion,
+      );
+
+      setShowcaseEnabled(await publicationApiService.isShowcaseEnabled(linked));
 
       // The authoritative state, when the server answers. Failing here does not spoil the screen - the local
       // mirror above has already made it usable.
@@ -293,12 +268,14 @@ export function useStoryPublishing(storyId: string | undefined) {
       manuscriptOptions: PublishManuscriptOptions | undefined,
       readerOptions: PublishReaderOptions | undefined,
       passwordProtected: boolean,
+      documentOptions?: PublishDocumentOptions,
     ) => {
       // A server that predates these extras publishes the version and drops them without a word:
       // saying so beats a page that silently lacks the button.
       const droppedExtras =
         (manuscriptOptions && !published.manuscriptFormat) ||
-        (readerOptions && published.readerByteSize == null);
+        (readerOptions && published.readerByteSize == null) ||
+        (documentOptions && published.documentByteSize == null);
       if (droppedExtras) {
         showNotification(t('publish_extras_ignored'), 'error');
       }
@@ -343,6 +320,7 @@ export function useStoryPublishing(storyId: string | undefined) {
       // leave an old password in force.
       const manuscriptOptions = manuscript.buildOptions(story, t, i18n.language);
       const readerOptions = manuscript.buildReaderOptions(story, t, i18n.language);
+      const documentOptions = manuscript.buildDocumentOptions(story, t, i18n.language);
       // The server's sequence, as far as this device has read it - what the server checks against.
       const operationVersion = story.lastServerSyncedLog ?? 0;
       const visibility = usePassword ? 'password' : 'public';
@@ -351,7 +329,7 @@ export function useStoryPublishing(storyId: string | undefined) {
       // A fresh publish supersedes bytes kept for a retry: they belong to older choices.
       compiledAttempt.current = null;
       let published: Awaited<ReturnType<typeof publicationApiService.publish>>;
-      if (!manuscriptOptions && !readerOptions) {
+      if (!manuscriptOptions && !readerOptions && !documentOptions) {
         // The story file alone: no bytes to compile, the legacy call as it always was.
         setPhase('uploading');
         published = await publicationApiService.publish(
@@ -381,6 +359,8 @@ export function useStoryPublishing(storyId: string | undefined) {
           readerOptions,
           manuscript.includePackage,
           arcId,
+          undefined,
+          documentOptions,
         );
       } else {
         // The manuscript and the reader are compiled on this device - drawn
@@ -394,6 +374,7 @@ export function useStoryPublishing(storyId: string | undefined) {
             story,
             manuscriptOptions,
             readerOptions,
+            documentOptions,
             t,
             controller.signal,
           );
@@ -429,6 +410,15 @@ export function useStoryPublishing(storyId: string | undefined) {
                 },
               }
             : {}),
+          ...(compiled.document
+            ? {
+                document: {
+                  bytes: compiled.document.bytes,
+                  filename: 'document.zip',
+                  mimeType: compiled.document.mimeType,
+                },
+              }
+            : {}),
         };
         // The bytes for a retry: it re-enters at the upload with these.
         compiledAttempt.current = {
@@ -436,6 +426,7 @@ export function useStoryPublishing(storyId: string | undefined) {
           operationVersion,
           manuscriptOptions,
           readerOptions,
+          documentOptions,
           arcId,
           files,
         };
@@ -456,9 +447,18 @@ export function useStoryPublishing(storyId: string | undefined) {
             signal: controller.signal,
             onUploadProgress: (fraction) => setUploadProgress(fraction),
           },
+          documentOptions,
         );
       }
-      await finishPublish(server, story, published, manuscriptOptions, readerOptions, usePassword);
+      await finishPublish(
+        server,
+        story,
+        published,
+        manuscriptOptions,
+        readerOptions,
+        usePassword,
+        documentOptions,
+      );
       compiledAttempt.current = null;
     } catch (publishError) {
       // Cancelled mid-compile or mid-upload: stopping is the answer, not a notice.
@@ -491,89 +491,26 @@ export function useStoryPublishing(storyId: string | undefined) {
     usePassword,
   ]);
 
-  /**
-   * Tries a failed publish again. A failed upload re-enters at the upload
-   * with the kept bytes, compiling nothing again; anything else (a failed
-   * compile kept no bytes, a legacy call never compiled) starts over.
-   */
-  const retryPublish = useCallback(async () => {
-    // Only a failed publish offers a retry, and only one attempt runs at a time.
-    if (busy || !publishError?.retryable) return;
-    const attempt = compiledAttempt.current;
-    if (!attempt || !story || !server || attempt.storyId !== story.id) {
-      await runPublish();
-      return;
-    }
-    if (reason) {
-      showNotification(reason, 'error');
-      return;
-    }
-    const controller = new AbortController();
-    publishController.current = controller;
-    setBusy(true);
-    setPublishError(null);
-    setUploadProgress(null);
-    setPhase('uploading');
-    try {
-      // The bytes (and the choices they were compiled from) are the attempt's;
-      // the label, the padlock and the package are the person's latest.
-      const visibility = usePassword ? 'password' : 'public';
-      const publishPassword = usePassword ? password.trim() : undefined;
-      const published = await publicationApiService.publishCompiled(
-        server,
-        attempt.storyId,
-        attempt.operationVersion,
-        labelMode,
-        visibility,
-        publishPassword,
-        attempt.manuscriptOptions,
-        attempt.readerOptions,
-        manuscript.includePackage,
-        attempt.arcId,
-        attempt.files,
-        {
-          signal: controller.signal,
-          onUploadProgress: (fraction) => setUploadProgress(fraction),
-        },
-      );
-      await finishPublish(
-        server,
-        story,
-        published,
-        attempt.manuscriptOptions,
-        attempt.readerOptions,
-        usePassword,
-      );
-      compiledAttempt.current = null;
-    } catch (uploadError) {
-      // Cancelled mid-upload: stopping is the answer, not a notice.
-      if (isAbortError(uploadError)) {
-        return;
-      }
-      reportUploadError(uploadError, true);
-    } finally {
-      if (publishController.current === controller) {
-        publishController.current = null;
-      }
-      setPhase('idle');
-      setUploadProgress(null);
-      setBusy(false);
-    }
-  }, [
+  const retryPublish = usePublishRetry({
     busy,
-    finishPublish,
-    labelMode,
-    manuscript,
-    password,
     publishError,
-    reason,
-    reportUploadError,
-    runPublish,
-    server,
-    showNotification,
+    compiledAttempt,
+    publishController,
     story,
+    server,
+    reason,
+    labelMode,
     usePassword,
-  ]);
+    password,
+    includePackage: manuscript.includePackage,
+    runPublish,
+    finishPublish,
+    reportUploadError,
+    setBusy,
+    setPublishError,
+    setUploadProgress,
+    setPhase,
+  });
 
   const publish = useCallback(() => {
     if (usePassword && password.trim().length < 4) {

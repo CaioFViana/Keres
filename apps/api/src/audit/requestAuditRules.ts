@@ -393,6 +393,32 @@ export const AUDIT_RULES: readonly AuditRule[] = [
     targetType: 'evidence_hold',
     targetGroup: 'id',
   }),
+  // --- News and Timeline: the official text is written here, a user's text is only moderated
+  admin('POST', 'news-posts', 'admin.news_post_created'),
+  admin('GET', `news-posts/${id}`, 'admin.news_post_viewed', {
+    targetType: 'news_post',
+    targetGroup: 'id',
+  }),
+  admin('PUT', `news-posts/${id}`, 'admin.news_post_updated', {
+    targetType: 'news_post',
+    targetGroup: 'id',
+  }),
+  admin('DELETE', `news-posts/${id}`, 'admin.news_post_deleted', {
+    targetType: 'news_post',
+    targetGroup: 'id',
+  }),
+  admin('POST', `news-posts/${id}/publish`, 'admin.news_post_published', {
+    targetType: 'news_post',
+    targetGroup: 'id',
+  }),
+  admin('PATCH', `news-posts/${id}/moderation`, 'admin.news_post_moderated', {
+    targetType: 'news_post',
+    targetGroup: 'id',
+  }),
+  admin('POST', `news-posts/${id}/blobs/[^/]+`, 'admin.news_post_media_uploaded', {
+    targetType: 'news_post',
+    targetGroup: 'id',
+  }),
 ];
 
 export interface ClassifiedRequest {

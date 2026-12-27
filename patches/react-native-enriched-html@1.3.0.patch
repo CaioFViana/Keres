@@ -1,0 +1,28 @@
+diff --git a/lib/module/web/tiptapWatchers/useOnEditorChange.js b/lib/module/web/tiptapWatchers/useOnEditorChange.js
+index 25f1b8d86062f07b1c4de054a482b6248fdb65b6..9d51205ad379acb81ea77408c356a4c8c783e3be 100644
+--- a/lib/module/web/tiptapWatchers/useOnEditorChange.js
++++ b/lib/module/web/tiptapWatchers/useOnEditorChange.js
+@@ -5,7 +5,8 @@ import { adaptWebToNativeEvent } from "../nativeMappers/adaptWebToNativeEvent.js
+ export const useOnEditorChange = (editor, handler, getValue) => {
+   const lastValueRef = useRef('');
+   useEffect(() => {
+-    if (!handler) return;
++    // The editor of this render may already be destroyed, and reading it then throws.
++    if (!handler || !editor || editor.isDestroyed) return;
+     const handleUpdate = () => {
+       const value = getValue(editor);
+       if (value !== lastValueRef.current) {
+diff --git a/src/web/tiptapWatchers/useOnEditorChange.ts b/src/web/tiptapWatchers/useOnEditorChange.ts
+index 5dbe5f105d625b73c26119ac5d00b41949cbffbf..0c4b06d0a56731a60f9801044640cab205169f26 100644
+--- a/src/web/tiptapWatchers/useOnEditorChange.ts
++++ b/src/web/tiptapWatchers/useOnEditorChange.ts
+@@ -11,7 +11,8 @@ export const useOnEditorChange = <T extends { value: string }>(
+   const lastValueRef = useRef('');
+ 
+   useEffect(() => {
+-    if (!handler) return;
++    // The editor of this render may already be destroyed, and reading it then throws.
++    if (!handler || !editor || editor.isDestroyed) return;
+ 
+     const handleUpdate = () => {
+       const value = getValue(editor);

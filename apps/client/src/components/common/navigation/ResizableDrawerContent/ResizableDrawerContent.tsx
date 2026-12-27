@@ -2,7 +2,8 @@ import type { DrawerContentComponentProps } from '@react-navigation/drawer';
 import { DrawerContentScrollView } from '@react-navigation/drawer';
 import React, { useEffect, useRef, useState } from 'react';
 import type { ScrollViewInstance, ViewInstance } from 'react-native';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { GuideDrawerId } from '@/src/guides/types';
 import {
   registerGuideDrawer,
@@ -170,7 +171,7 @@ const createStyles = (colors: ThemeColors, [resizable]: [boolean]) =>
       top: 0,
       width: 10,
       zIndex: 10,
-      ...(Platform.OS === 'web' ? webOnlyStyle({ cursor: 'col-resize', userSelect: 'none' }) : {}),
+      ...(isWebPlatform() ? webOnlyStyle({ cursor: 'col-resize', userSelect: 'none' }) : {}),
     },
     resizeIndicator: {
       backgroundColor: colors.border,

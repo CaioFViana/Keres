@@ -42,10 +42,11 @@
     {
       "includes": [
         "packages/shared/**",
+        "packages/charon/**",
+        "packages/charon-drizzle-*/**",
         "apps/api/**",
         "apps/desktop/**",
         "apps/payments/**",
-        "apps/site/**",
         "apps/verification/**"
       ],
       "linter": {
@@ -82,7 +83,14 @@
       }
     },
     {
-      "includes": ["packages/shared/**", "apps/api/**", "apps/payments/**", "apps/verification/**"],
+      "includes": [
+        "packages/shared/**",
+        "packages/charon/**",
+        "packages/charon-drizzle-*/**",
+        "apps/api/**",
+        "apps/payments/**",
+        "apps/verification/**"
+      ],
       "linter": {
         "enabled": true,
         "rules": {
@@ -95,6 +103,8 @@
     {
       "includes": [
         "packages/shared/test/**",
+        "packages/charon/test/**",
+        "packages/charon-drizzle-*/test/**",
         "apps/api/test/**",
         "apps/payments/test/**",
         "apps/verification/test/**"

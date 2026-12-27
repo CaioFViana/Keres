@@ -256,6 +256,7 @@ const StatComparisonScreen = () => {
         placeholder={t('stat_compare_select_characters', { count: MAX_SERIES })}
         searchPlaceholder={t('search_entities', { entities: term('Character', true) })}
         style={{ marginBottom: 16 }}
+        noOptionsText={t('no_characters_found')}
       />
       {slots.length >= MAX_SERIES ? (
         <Text style={styles.limitHint}>{t('stat_compare_limit', { count: MAX_SERIES })}</Text>

@@ -21,6 +21,16 @@ export function applyAdminUiSecurityHeaders(set: {
   }
 }
 
+/**
+ * Keeps a surface out of search indexes (docs/structure/seo.md): applied to the hosted
+ * client's entry page and to the admin panel - never to the landing or the showcase, whose
+ * whole point is being found. A header rather than a meta tag because the hosted client's
+ * entry page is build output, not a file edited by hand.
+ */
+export function applyRobotsNoindexHeader(set: { headers: Record<string, string | number> }): void {
+  set.headers['x-robots-tag'] = 'noindex, nofollow';
+}
+
 export function applyClientAppIsolationHeaders(set: {
   headers: Record<string, string | number>;
 }): void {

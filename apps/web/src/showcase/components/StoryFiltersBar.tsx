@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SHOWCASE_SORTS } from '@keres/shared/metadata/ShowcaseSort';
 import type { ShowcaseFacet, ShowcaseFacets, ShowcaseSort } from '@keres/shared';
 import { hasActiveFilters, type StoryFilters } from '@/showcase/storyFilters';
+import { SearchInput } from './SearchInput';
 
 /** How long typing rests before the search is asked for: one request per pause, not per key. */
 const TYPING_PAUSE_MS = 300;
@@ -50,9 +51,7 @@ export function StoryFiltersBar({
 
   return (
     <form className="story-filters" role="search" onSubmit={(event) => event.preventDefault()}>
-      <input
-        type="search"
-        className="filter-search"
+      <SearchInput
         aria-label={t('filters.search')}
         placeholder={t('filters.searchPlaceholder')}
         value={draft}

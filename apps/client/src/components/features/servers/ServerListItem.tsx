@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useResponsiveLayout } from '@/src/hooks/ui/useResponsiveLayout';
 import type { ThemeColors } from '@/src/theme';
 import { useTheme } from '@/src/theme';
 import type { ServerStatusPillStatus } from './ServerStatusPill';
@@ -21,12 +22,19 @@ export interface ServerListItemProps {
   hasUnseenAdminMessage?: boolean;
   /** Marks the server the app points at by default: a border in the accent colour and this label beside the name. */
   badge?: string;
+  /** The server's id, for the re-login button's test id; absent outside server management. */
+  serverId?: string;
+  /** The saved session can no longer renew itself: the card carries its own way back in. */
+  needsReLogin?: boolean;
+  onReLogin?: () => void;
   onPress: () => void;
 }
 
 /**
  * A server of the list: where it is, who the user is there, and whether it answers. Nothing to
- * operate here - the server's own screen has everything the user can do with it.
+ * operate here - the server's own screen has everything the user can do with it - except the
+ * re-login: when the saved session can no longer renew itself the card carries the way back in,
+ * labelled on wider screens and icon-only on compact ones.
  */
 const ServerListItem: React.FC<ServerListItemProps> = ({
   name,
@@ -38,10 +46,14 @@ const ServerListItem: React.FC<ServerListItemProps> = ({
   apiVersion,
   hasUnseenAdminMessage,
   badge,
+  serverId,
+  needsReLogin,
+  onReLogin,
   onPress,
 }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { isCompact } = useResponsiveLayout();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
@@ -89,6 +101,29 @@ const ServerListItem: React.FC<ServerListItemProps> = ({
           </Text>
         ) : null}
       </View>
+      {needsReLogin && onReLogin ? (
+        <Pressable
+          onPress={(event) => {
+            event.stopPropagation();
+            onReLogin();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('server_relogin_title')}
+          testID={serverId ? `server-relogin-button-${serverId}` : 'server-relogin-button'}
+          style={({ pressed }) => [
+            styles.reloginButton,
+            { borderColor: colors.primary },
+            pressed && styles.cardPressed,
+          ]}
+        >
+          <Ionicons name="log-in-outline" size={18} color={colors.primary} />
+          {isCompact ? null : (
+            <Text style={[styles.reloginLabel, { color: colors.primary }]}>
+              {t('server_relogin_title')}
+            </Text>
+          )}
+        </Pressable>
+      ) : null}
       <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
     </Pressable>
   );
@@ -126,6 +161,16 @@ const createStyles = (colors: ThemeColors) =>
     meta: { fontSize: 12, color: colors.textSecondary },
     unseen: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     unseenText: { fontSize: 12, fontWeight: '600', color: colors.error },
+    reloginButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      borderWidth: 1,
+      borderRadius: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    reloginLabel: { fontSize: 13, fontWeight: '600' },
   });
 
 export default ServerListItem;

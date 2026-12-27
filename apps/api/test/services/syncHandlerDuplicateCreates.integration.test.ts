@@ -437,6 +437,15 @@ describe('duplicate sync creates', () => {
       await expect(handler.create(create(entity, id, data()), { userId, storyId })).rejects.toThrow(
         `Conflict: ${entity} with ID ${id} already exists.`,
       );
+      // A typed conflict, not a plain Error: the push answers per-operation and folds the
+      // client's row into the existing one instead of failing the whole batch with a 500.
+      await expect(
+        handler.create(create(entity, id, data()), { userId, storyId }),
+      ).rejects.toMatchObject({
+        name: 'SyncConflictError',
+        reason: 'duplicate',
+        existing: { id },
+      });
     },
   );
 

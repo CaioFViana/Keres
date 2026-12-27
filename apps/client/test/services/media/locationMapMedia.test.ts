@@ -1,4 +1,4 @@
-import { bytesToBase64 } from '@/src/services/media/locationMapMedia';
+import { bytesToBase64 } from '@keres/shared';
 
 describe('location map media', () => {
   it('encodes ordinary bytes and payloads larger than one conversion chunk', () => {

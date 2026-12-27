@@ -141,7 +141,7 @@ export function buildManuscriptMarkdown(
         lines.push(spansToMarkdown(block.spans).replace(/^(#{1,3} )/gm, '\\$1'), '');
         break;
       case 'bullet':
-        lines.push(`- ${spansToMarkdown(block.spans)}`, '');
+        lines.push(`-- ${spansToMarkdown(block.spans)}`, '');
         break;
       case 'ordered':
         orderedNumber += 1;
@@ -206,7 +206,7 @@ export function buildManuscriptText(
         lines.push(spansToText(block.spans), '');
         break;
       case 'bullet':
-        lines.push(`- ${spansToText(block.spans)}`, '');
+        lines.push(`-- ${spansToText(block.spans)}`, '');
         break;
       case 'ordered':
         orderedNumber += 1;

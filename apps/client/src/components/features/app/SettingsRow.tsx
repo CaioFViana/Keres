@@ -6,6 +6,8 @@ import { useTheme } from '@/src/theme';
 interface SettingsRowProps {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  /** A small pill after the label, for a warning the name alone does not carry (e.g. EXPERIMENTAL). */
+  badge?: string;
   hint?: string;
   /** What is changed on the row: a switch, a button. Sits at the right of the text. */
   control?: React.ReactNode;
@@ -21,6 +23,7 @@ interface SettingsRowProps {
 const SettingsRow: React.FC<SettingsRowProps> = ({
   icon,
   label,
+  badge,
   hint,
   control,
   below,
@@ -39,9 +42,24 @@ const SettingsRow: React.FC<SettingsRowProps> = ({
           <Ionicons name={icon} size={19} color={tone} />
         </View>
         <View style={styles.text}>
-          <Text style={[styles.label, { color: destructive ? colors.error : colors.text }]}>
-            {label}
-          </Text>
+          <View style={styles.labelLine}>
+            <Text style={[styles.label, { color: destructive ? colors.error : colors.text }]}>
+              {label}
+            </Text>
+            {badge ? (
+              <View
+                style={[styles.badge, { backgroundColor: colors.primaryContainer }]}
+                testID="settings-row-badge"
+              >
+                <Text
+                  style={[styles.badgeText, { color: colors.onPrimaryContainer }]}
+                  accessibilityLabel={badge}
+                >
+                  {badge}
+                </Text>
+              </View>
+            ) : null}
+          </View>
           {hint ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{hint}</Text> : null}
         </View>
         {control}
@@ -84,7 +102,10 @@ const styles = StyleSheet.create({
     width: 36,
   },
   text: { flexGrow: 1, flexShrink: 1 },
+  labelLine: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   label: { fontSize: 16, fontWeight: '600' },
+  badge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
   hint: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   below: { marginLeft: 48, marginTop: 10 },
 });

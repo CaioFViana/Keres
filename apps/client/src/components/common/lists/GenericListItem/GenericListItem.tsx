@@ -41,6 +41,11 @@ const GenericListItem: React.FC<GenericListItemProps> = ({
   const animatedHeight = useSharedValue(0);
   const contentHeight = useSharedValue(0); // This should be a shared value
   const opacity = useSharedValue(isOpen ? 1 : 0);
+  // A mirror of `isOpen`: a reaction only re-runs for the shared values its prepare worklet
+  // reads, so the plain prop alone never triggers it. (Passing `[isOpen]` as the reaction's
+  // dependencies instead is web-only with the worklets plugin off - and warns on native,
+  // where dependencies are always ignored.)
+  const isOpenValue = useSharedValue(isOpen);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -50,8 +55,12 @@ const GenericListItem: React.FC<GenericListItemProps> = ({
     }
   }, [isOpen, opacity]);
 
+  React.useEffect(() => {
+    isOpenValue.value = isOpen;
+  }, [isOpen, isOpenValue]);
+
   useAnimatedReaction(
-    () => ({ isOpen, contentHeight: contentHeight.value }),
+    () => ({ isOpen: isOpenValue.value, contentHeight: contentHeight.value }),
     (snapshot) => {
       if (snapshot.isOpen) {
         animatedHeight.value = withTiming(snapshot.contentHeight, { duration: 300 });
@@ -59,7 +68,6 @@ const GenericListItem: React.FC<GenericListItemProps> = ({
         animatedHeight.value = withTiming(0, { duration: 300 });
       }
     },
-    [isOpen],
   );
 
   const animatedContainerStyle = useAnimatedStyle(() => {

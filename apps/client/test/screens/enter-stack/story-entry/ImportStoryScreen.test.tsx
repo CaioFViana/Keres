@@ -93,13 +93,7 @@ jest.mock('@/src/services/media/MediaFileService', () => ({
 }));
 
 jest.mock('@/src/utils/io/storyTransfer', () => {
-  class StoryImportError extends Error {
-    reason: string;
-    constructor(reason: string) {
-      super(reason);
-      this.reason = reason;
-    }
-  }
+  const { StoryImportError } = jest.requireActual('@/src/utils/io/StoryImportError');
   return {
     StoryImportError,
     pickStoryExportFile: (...args: unknown[]) => mockPickFile(...args),

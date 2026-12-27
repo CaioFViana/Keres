@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { ChoiceSelect, SceneSelect, TagSelect } from '@/src/db/schema';
+import { toSceneListItemData } from '@/src/utils/scene/sceneListItemData';
 import { useTheme } from '@/src/theme';
 import SceneListItem from '@/src/components/features/list-items/SceneListItem';
 import ChapterSceneBranchTree from './ChapterSceneBranchTree';
@@ -139,14 +140,13 @@ const ChapterScenesList: React.FC<Props> = ({
         sorted.map((scene) => (
           <SceneListItem
             key={scene.id}
-            scene={scene}
+            scene={toSceneListItemData(scene, tagsBySceneId?.get(scene.id))}
             storyType="linear"
             density="nested"
             onViewDetails={onOpenScene}
             onToggleFavorite={onToggleFavorite}
             isExpanded={expandedSceneIds.has(scene.id)}
             onExpandedChange={(isExpanded) => onSceneExpandedChange(scene.id, isExpanded)}
-            tags={tagsBySceneId?.get(scene.id)}
           />
         ))
       )}

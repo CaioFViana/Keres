@@ -2,6 +2,7 @@ import type { Choice } from '../entities/narrative/Choice';
 import type { ChoiceCheck } from '../entities/narrative/ChoiceCheck';
 import type { ChoiceCheckGroup } from '../entities/narrative/ChoiceCheckGroup';
 import type { Effect } from '../entities/narrative/Effect';
+import { createReaderEngine, type ReaderEngineState } from '../manuscript/reader/readerEngineCore';
 
 export interface StorySimulationState {
   sceneVisits: ReadonlyMap<string, number>;
@@ -32,47 +33,54 @@ type SimulatedCheck = Pick<
 >;
 
 /**
- * Whether the raw condition holds in this state. It deliberately ignores `mode`: `block`
- * inverts the answer in `evaluateSimulatedChoice`, so this stays the single reading of the
- * condition shared by analysis, route replay and the navigator.
+ * The reading rules themselves live once, in `readerEngineCore.ts`, over plain serializable
+ * state - the same core the published reader page ships as a generated string. This module is
+ * the typed Map/Set face of that core: it converts state at the boundary, and each function's
+ * own contract (which groups and checks belong to a choice, which effects count) stays here.
  */
-function matches(check: SimulatedCheck, state: StorySimulationState) {
-  if (check.type === 'sceneCount')
-    return (
-      Boolean(check.sceneId) &&
-      (state.sceneVisits.get(check.sceneId!) ?? 0) >= (check.minVisits ?? 1)
-    );
-  if (check.type === 'inventory')
-    return (
-      Boolean(check.itemId) &&
-      (check.itemPresence === 'lacks'
-        ? !state.inventory.has(check.itemId!)
-        : state.inventory.has(check.itemId!))
-    );
-  return (
-    Boolean(check.triggerName) &&
-    (check.triggerState === 'unset'
-      ? !state.triggers.has(check.triggerName!)
-      : state.triggers.has(check.triggerName!))
-  );
+const engine = createReaderEngine();
+
+function toPlainState(state: StorySimulationState): ReaderEngineState {
+  return {
+    visits: Object.fromEntries(state.sceneVisits),
+    inventory: [...state.inventory],
+    triggers: [...state.triggers],
+  };
 }
 
-/** Evaluates runtime availability using the same block/enable and AND/OR semantics as analysis. */
+function fromPlainState(plain: ReaderEngineState): StorySimulationState {
+  return {
+    sceneVisits: new Map(Object.entries(plain.visits)),
+    inventory: new Set(plain.inventory),
+    triggers: new Set(plain.triggers),
+  };
+}
+
+/**
+ * Evaluates runtime availability using the same block/enable and AND/OR semantics as analysis.
+ * A check's raw condition (`matches` in the core) deliberately ignores `mode`: `block` inverts
+ * the answer here, so the condition stays the single reading shared by analysis, route replay
+ * and the navigator.
+ */
 export function evaluateSimulatedChoice(
   choice: Pick<Choice, 'id'>,
   groups: Pick<ChoiceCheckGroup, 'id' | 'choiceId' | 'combinator' | 'isDeleted' | 'order'>[],
   checks: SimulatedCheck[],
   state: StorySimulationState,
 ) {
+  const plain = toPlainState(state);
   const outcomes = groups
     .filter((group) => group.choiceId === choice.id)
     .map((group) => {
       const groupChecks = checks.filter((check) => check.groupId === group.id && !check.isDeleted);
-      const results = groupChecks.map((check) => ({
-        check,
-        matched: matches(check, state),
-        passes: check.mode === 'block' ? !matches(check, state) : matches(check, state),
-      }));
+      const results = groupChecks.map((check) => {
+        const matched = engine.matches(check, plain);
+        return {
+          check,
+          matched,
+          passes: check.mode === 'block' ? !matched : matched,
+        };
+      });
       return {
         group,
         results,
@@ -92,16 +100,11 @@ export function applySimulationEffects(
     'id' | 'entityType' | 'entityId' | 'effectType' | 'itemId' | 'triggerName' | 'isDeleted'
   >[],
 ): StorySimulationState {
-  const inventory = new Set(state.inventory);
-  const triggers = new Set(state.triggers);
-  for (const effect of effects.filter((effect) => !effect.isDeleted)) {
-    if (effect.effectType === 'itemGrant' && effect.itemId) inventory.add(effect.itemId);
-    if (effect.effectType === 'itemTake' && effect.itemId) inventory.delete(effect.itemId);
-    if (effect.effectType === 'triggerSet' && effect.triggerName) triggers.add(effect.triggerName);
-    if (effect.effectType === 'triggerUnset' && effect.triggerName)
-      triggers.delete(effect.triggerName);
-  }
-  return { sceneVisits: new Map(state.sceneVisits), inventory, triggers };
+  const plain = engine.applyEffects(
+    toPlainState(state),
+    effects.filter((effect) => !effect.isDeleted),
+  );
+  return fromPlainState(plain);
 }
 
 /**

@@ -352,6 +352,7 @@ const PresenceMatrixViewerContent: React.FC<{
             isCompleteView ? t('presence_matrix_selected_all', { count: ids.length }) : undefined
           }
           triggerStyle={{ marginHorizontal: 8, marginTop: 10, minHeight: 42, paddingVertical: 5 }}
+          noOptionsText={t('no_characters_found')}
         />
       )}
       {request.kind === 'item' && (
@@ -372,6 +373,7 @@ const PresenceMatrixViewerContent: React.FC<{
               : undefined
           }
           triggerStyle={{ marginHorizontal: 8, marginTop: 10, minHeight: 42, paddingVertical: 5 }}
+          noOptionsText={t('no_items_found')}
         />
       )}
       <View style={styles.bulkActions}>

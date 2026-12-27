@@ -29,9 +29,9 @@ import {
  * The two modes differ in what makes sense where: on a machine formatting is applied and the
  * repository has to end up clean; in CI formatting is only checked (an automatic fix there
  * never becomes a commit) and the worktree is dirty on purpose, from the version the workflow
- * itself writes out of the tag. The suites differ too: locally the full report runs, with
- * integration and coverage; in CI only the unit suites run, because the integration ones have
- * their own job, with Postgres and SeaweedFS up.
+ * itself writes out of the tag. The suites are the same commands in both modes (each package's
+ * `test:coverage`, databases included where a package needs them - its own command brings them
+ * up); locally they run through the full report, in CI one package slice at a time.
  */
 const ci = process.argv.includes('--ci');
 const onlyIndex = process.argv.indexOf('--only');

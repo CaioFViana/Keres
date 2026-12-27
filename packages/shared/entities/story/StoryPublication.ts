@@ -35,6 +35,8 @@ export interface StoryPublication {
   manuscriptFormat?: string | null;
   /** Size of the online reader page, when one was published; absent from servers that predate it. */
   readerByteSize?: number | null;
+  /** Size of the compiled story document (.zip), when one was published; absent from servers that predate it. */
+  documentByteSize?: number | null;
   createdAt: Date;
 }
 

@@ -28,7 +28,7 @@ jest.mock('@/src/components/layout/ThemedFullscreenModal/ThemedFullscreenModal',
   };
 });
 
-jest.mock('@/src/screens/packs/ShippedPacksContent', () => {
+jest.mock('@/src/components/features/packs/ShippedPacksContent', () => {
   const react = jest.requireActual('react') as typeof import('react');
   const native = jest.requireActual('react-native') as typeof import('react-native');
   return {

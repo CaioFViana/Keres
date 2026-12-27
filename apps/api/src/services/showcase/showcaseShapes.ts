@@ -45,5 +45,6 @@ export function versionOf(row: typeof storyPublications.$inferSelect): ShowcaseV
           }
         : null,
     reader: row.readerByteSize != null ? { byteSize: row.readerByteSize } : null,
+    document: row.documentByteSize != null ? { byteSize: row.documentByteSize } : null,
   };
 }

@@ -454,7 +454,7 @@ describe('SingleSelectPill, wording of the list', () => {
     await fireEvent.press(screen.getByTestId('multiselect-trigger'));
     await fireEvent.changeText(screen.getByPlaceholderText('search'), 'zzz');
 
-    expect(screen.getByText('no_tags_available')).toBeTruthy();
+    expect(screen.getByText('no_options_available')).toBeTruthy();
   });
 
   it('shows the chosen option as the value of the field', async () => {

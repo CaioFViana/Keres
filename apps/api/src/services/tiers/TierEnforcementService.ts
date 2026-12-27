@@ -1,7 +1,8 @@
 import { type AccountPlan, getTierCountedEntityTypes, type StoryPlan } from '@keres/shared';
-import { and, count, eq, gte, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, count, eq, gte, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { ulid } from 'ulid';
-import { db } from '@/db';
+import { db, type CompatibleDb } from '@/db';
+import { executeGroupedCount, lockUserForUpdate } from '@/db/sqlOperators';
 import {
   comments,
   galleries,
@@ -17,28 +18,27 @@ import {
 import { effectiveDefaultTierId } from './defaultTier';
 import { entitledTierId } from '@/services/payments/entitlement';
 import { syncService } from '@/services/sync/SyncService';
+import {
+  assertCanPublishNewsPost,
+  assertCanSaveNewsAttachments,
+  assertCanStoreNewsBlob,
+  countNewsPostsPublishedToday,
+  newsStorageUsed,
+  recordNewsPostPublication,
+} from './newsPostQuotas';
+import { TierLimitExceededError } from './tierErrors';
 
-/**
- * Refusal of an operation for exceeding the user's plan ceiling. Each call site decides how to
- * translate this into the appropriate error format (SyncConflictError in the sync pipeline, AppError
- * on import, a plain 403 on media upload).
- */
-export class TierLimitExceededError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'TierLimitExceededError';
-  }
-}
+export { NewsBlobNotReferencedError, TierLimitExceededError } from './tierErrors';
 
 type TierRow = typeof tiers.$inferSelect;
 
 /**
- * The server is the source of truth for plan ceilings. The checks here are done by simple counting
- * (`SELECT COUNT ...` followed by a comparison), with no lock and no dedicated transaction - there is
- * a race window where two concurrent writes right at the limit can both go through and exceed the
- * ceiling by 1. That is a deliberate choice: it is a plan ceiling, not a financial/integrity limit,
- * and the rest of the schema uses no optimistic/pessimistic locking for anything comparable. If strict
- * rigour ever becomes necessary, the fix is a `SELECT ... FOR UPDATE` per user, not new infrastructure.
+ * The server is the source of truth for plan ceilings. The entity ceilings are counted with one
+ * grouped query, and on the push path they are checked inside the creation transaction after
+ * locking the payer's account row (`lockUserForUpdate`), so two concurrent creations for the
+ * same payer serialise and the second counts the first's row. The story, comment, contributor
+ * and publication ceilings remain simple unlocked counts: a race there can overshoot by one,
+ * which for those ceilings is accepted (a plan ceiling, not a financial/integrity limit).
  */
 export class TierEnforcementService {
   /**
@@ -160,16 +160,20 @@ export class TierEnforcementService {
    * account was all it took to go past the owner's ceiling. Falls back to the acting user for a
    * story that does not exist yet.
    */
-  private async payerOf(actingUserId: string, storyId: string): Promise<string> {
-    const story = await db.query.stories.findFirst({
+  private async payerOf(
+    actingUserId: string,
+    storyId: string,
+    database: CompatibleDb = db,
+  ): Promise<string> {
+    const story = await database.query.stories.findFirst({
       where: eq(stories.id, storyId),
       columns: { userId: true },
     });
     return story?.userId ?? actingUserId;
   }
 
-  private async liveStoryIdsOf(userId: string): Promise<string[]> {
-    const userStories = await db.query.stories.findMany({
+  private async liveStoryIdsOf(userId: string, database: CompatibleDb = db): Promise<string[]> {
+    const userStories = await database.query.stories.findMany({
       where: and(eq(stories.userId, userId), eq(stories.isDeleted, false)),
       columns: { id: true },
     });
@@ -181,13 +185,13 @@ export class TierEnforcementService {
    * with the client, which reports the same count (`getTierCountedEntityTypes`): the Story, favorites and
    * comments are left out, and so are the links, values, parts and media files that no plan counts.
    */
-  private async countEntities(storyIds: string[]): Promise<number> {
+  private async countEntities(storyIds: string[], database: CompatibleDb = db): Promise<number> {
     const counted = new Set<string>(getTierCountedEntityTypes());
-    const handlers = [...syncService.getEntityHandlers().values()].filter((h) =>
-      counted.has(h.entityName),
-    );
-    const counts = await Promise.all(handlers.map((h) => h.countForStoryIds(storyIds)));
-    return counts.reduce((sum, c) => sum + c, 0);
+    const fragments = [...syncService.getEntityHandlers().values()]
+      .filter((h) => counted.has(h.entityName))
+      .map((h) => h.countEntitiesFragment(storyIds))
+      .filter((fragment): fragment is SQL => fragment !== null);
+    return executeGroupedCount(database, fragments);
   }
 
   /**
@@ -239,9 +243,82 @@ export class TierEnforcementService {
       maxPublishedArcs: tier?.maxPublishedArcs ?? null,
       maxCommentsPerStory: tier?.maxCommentsPerStory ?? null,
       maxContributorsPerStory: tier?.maxContributorsPerStory ?? null,
+      maxNewsPostsPerDay: tier?.maxNewsPostsPerDay ?? null,
+      maxNewsMediaBytesPerPost: tier?.maxNewsMediaBytesPerPost ?? null,
+      maxNewsImagesPerPost: tier?.maxNewsImagesPerPost ?? null,
+      maxNewsStorageBytesTotal: tier?.maxNewsStorageBytesTotal ?? null,
       storiesUsed: liveStoryIds.length,
       entitiesUsedTotal,
+      newsPostsPublishedToday: await this.countNewsPostsPublishedToday(userId),
+      newsStorageBytesUsed: await this.newsStorageUsed(userId),
     };
+  }
+
+  /** The live post images of one account, at the blob's true size once stored and the declared size before. */
+  private async newsStorageUsed(userId: string, excludingPostId?: string): Promise<number> {
+    return newsStorageUsed(userId, excludingPostId);
+  }
+
+  /** Posts this account published in the last 24 hours, counted from `news_post_log`. */
+  private async countNewsPostsPublishedToday(userId: string, now = new Date()): Promise<number> {
+    return countNewsPostsPublishedToday(userId, now);
+  }
+
+  /**
+   * Refuses one more publication once the account has published its plan's number of posts in the
+   * last 24 hours. A rolling window, counted from `news_post_log`, which deleting a post does not
+   * touch - the same shape as the publication ceiling.
+   */
+  async assertCanPublishNewsPost(userId: string, now = new Date()): Promise<void> {
+    await assertCanPublishNewsPost(await this.getEffectiveTier(userId), userId, now);
+  }
+
+  /** Notes a user post publication for the daily count and drops entries too old to matter. */
+  async recordNewsPostPublication(
+    runner: Pick<typeof db, 'insert' | 'delete'>,
+    userId: string,
+    postId: string,
+    now = new Date(),
+  ): Promise<void> {
+    await recordNewsPostPublication(runner, userId, postId, now);
+  }
+
+  /**
+   * Judges the whole image set of a draft before it is saved: images per post, bytes per post and
+   * the account's total post storage. `postId` is the draft being edited (its current images are
+   * excluded from the total, since the incoming set replaces them) or null for a new draft.
+   */
+  async assertCanSaveNewsAttachments(
+    userId: string,
+    postId: string | null,
+    attachments: readonly { hash: string; sizeBytes: number }[],
+  ): Promise<void> {
+    await assertCanSaveNewsAttachments(
+      await this.getEffectiveTier(userId),
+      userId,
+      postId,
+      attachments,
+    );
+  }
+
+  /**
+   * The upload of a post image's bytes: only for a hash one attachment of this post declares, and
+   * charged at the uploaded size in place of the declared one. Re-judges the post's whole set, so
+   * a declared-zero file cannot smuggle the plan's storage.
+   */
+  async assertCanStoreNewsBlob(
+    userId: string,
+    postId: string,
+    hash: string,
+    sizeBytes: number,
+  ): Promise<void> {
+    await assertCanStoreNewsBlob(
+      await this.getEffectiveTier(userId),
+      userId,
+      postId,
+      hash,
+      sizeBytes,
+    );
   }
 
   /**
@@ -342,18 +419,26 @@ export class TierEnforcementService {
     actingUserId: string,
     storyId: string,
     entityType: string,
+    database?: CompatibleDb,
   ): Promise<void> {
     if (!new Set<string>(getTierCountedEntityTypes()).has(entityType)) {
       return;
     }
-    const userId = await this.payerOf(actingUserId, storyId);
+    const runner = database ?? db;
+    const userId = await this.payerOf(actingUserId, storyId, runner);
     const tier = await this.getEffectiveTier(userId);
     if (!tier || (tier.maxEntitiesPerStory === null && tier.maxEntitiesTotal === null)) {
       return;
     }
 
+    // Inside the push transaction (`database` given): lock the payer's row first, so a
+    // concurrent creation for the same payer waits and then counts this one's row.
+    if (database) {
+      await lockUserForUpdate(database, userId);
+    }
+
     if (tier.maxEntitiesPerStory !== null) {
-      const total = await this.countEntities([storyId]);
+      const total = await this.countEntities([storyId], runner);
       if (total >= tier.maxEntitiesPerStory) {
         throw new TierLimitExceededError(
           `Entity limit for this story reached for your plan (${tier.maxEntitiesPerStory}).`,
@@ -362,7 +447,7 @@ export class TierEnforcementService {
     }
 
     if (tier.maxEntitiesTotal !== null) {
-      const total = await this.countEntities(await this.liveStoryIdsOf(userId));
+      const total = await this.countEntities(await this.liveStoryIdsOf(userId, runner), runner);
       if (total >= tier.maxEntitiesTotal) {
         throw new TierLimitExceededError(
           `Total entity limit reached for your plan (${tier.maxEntitiesTotal}).`,

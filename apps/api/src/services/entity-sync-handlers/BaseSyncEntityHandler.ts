@@ -3,21 +3,32 @@ import type {
   DeleteStoryUpdate,
   EffectiveStoryRole,
   StoryUpdate,
-  SyncConflictReason,
   UpdateStoryUpdate,
 } from '@keres/shared';
-import {
-  getSimpleDisplayName,
-  omitSyncImmutableFields,
-  SYNC_CLIENT_IMMUTABLE_FIELD_SET,
-} from '@keres/shared';
-import type { SQL } from 'drizzle-orm';
-import { and, count, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { getSimpleDisplayName } from '@keres/shared';
+import { StaleVersionError, type EntityStore, type UnitOfWork } from '@keres/charon';
+import { createEntityMechanics, type EntityMechanics } from '@keres/charon/server';
+import { and, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { db, type CompatibleDb } from '@/db';
-import { items, scenes } from '@/db/schema';
+import { createSyncAdapter } from '@/db/chooseDB';
 import { getApiEntityTable } from '@/services/entity-sync-handlers/ApiEntityTableRegistry';
-import { syncValuesMatch } from './syncValueComparison';
+import { clampOperationTime, SyncConflictError } from './SyncConflictError';
+import {
+  assertNoImmutableFieldWrites as assertNoImmutableFieldWritesTo,
+  createPayloadMatches as createPayloadMatchesWith,
+  defaultPayloadForLog,
+  keepOnlyProvidedKeys as keepOnlyProvidedKeysIn,
+  sanitizePayloadForLog as sanitizePayloadForLogWith,
+  stripImmutableFields as stripImmutableFieldsFrom,
+} from './SyncPayloadSanitization';
+import {
+  assertEntityInStory as assertEntityInStoryIn,
+  assertItemInStory as assertItemInStoryIn,
+  assertSceneAlive as assertSceneAliveIn,
+} from './SyncReferenceGuards';
+
+export { clampOperationTime, duplicateOf, SyncConflictError } from './SyncConflictError';
 
 /**
  * Shared API implementation for database-backed entity sync handlers. It provides generic OCC,
@@ -81,65 +92,6 @@ export type SyncEntityMutationPolicyContext = SyncOperationPolicyContext & {
   currentEntity: SyncEntityRow;
 };
 
-/**
- * Refusal of an operation the *user* can resolve, as opposed to a programming or infrastructure error.
- *
- * It exists so `SyncService` can tell the two apart: a conflict goes back to the client described in
- * the push's response (which then opens the resolution screen), and not as a 500 that takes the whole
- * batch down and tells the client nothing about what to do.
- */
-export class SyncConflictError extends Error {
-  readonly reason: SyncConflictReason;
-  readonly clientVersion?: number;
-  readonly serverVersion?: number;
-  /** For `duplicate`: the live row the operation would duplicate, returned as `serverEntity`. */
-  readonly existing?: SyncEntityRow;
-
-  constructor(
-    reason: SyncConflictReason,
-    message: string,
-    versions?: { clientVersion?: number; serverVersion?: number; existing?: SyncEntityRow },
-  ) {
-    super(message);
-    this.name = 'SyncConflictError';
-    this.reason = reason;
-    this.clientVersion = versions?.clientVersion;
-    this.serverVersion = versions?.serverVersion;
-    this.existing = versions?.existing;
-  }
-}
-
-/**
- * The refusal of an operation naming what a live row of another id already is (see the shared
- * `duplicate` reason): the client folds its row into `existing`.
- */
-export function duplicateOf(existing: SyncEntityRow, message: string): SyncConflictError {
-  return new SyncConflictError('duplicate', message, {
-    existing,
-    serverVersion: typeof existing.version === 'number' ? existing.version : undefined,
-  });
-}
-
-/**
- * A client clock running ahead must never place an operation after the server's own "now" - but
- * it must not cost the operation either. Refusing it (the previous behaviour) turned every edit of
- * a device whose clock drifted a couple of seconds into a `validation` conflict, and a refused
- * create resolves by discarding the user's work. Clamping keeps history free of future
- * timestamps while the edit itself goes through. A malformed value is still a refusal: no client
- * of ours sends one, so it is corruption or tampering, not drift.
- */
-export function clampOperationTime(
-  operationTime: string | undefined,
-  nowMs: number = Date.now(),
-): string | undefined {
-  if (!operationTime) return undefined;
-  const timestamp = new Date(operationTime).getTime();
-  if (Number.isNaN(timestamp)) {
-    throw new SyncConflictError('validation', `Operation time ${operationTime} is invalid.`);
-  }
-  return timestamp > nowMs ? new Date(nowMs).toISOString() : operationTime;
-}
-
 export interface SyncEntityHandler {
   entityName: string;
   /** Fields naming what a row is; two live rows never share them (see `findLiveTwin`). */
@@ -176,6 +128,12 @@ export interface SyncEntityHandler {
   isDeletedRow(entity: SyncEntityRow): boolean;
   /** Counts non-deleted rows of this entity in the given stories. Used by TierEnforcementService. */
   countForStoryIds(storyIds: string[], database?: CompatibleDb): Promise<number>;
+  /**
+   * This entity's live-row count over the given stories as one `SELECT COUNT(*) AS c` fragment,
+   * for the tier service to UNION into a single grouped count; `null` when the entity has no
+   * story column to count by.
+   */
+  countEntitiesFragment(storyIds: string[]): SQL | null;
   allowsReaderWrite(context: SyncOperationPolicyContext): boolean;
   assertOperationAllowed(context: SyncOperationPolicyContext): void;
   assertEntityMutationAllowed(context: SyncEntityMutationPolicyContext): void;
@@ -243,6 +201,29 @@ export abstract class BaseSyncEntityHandler<
     return this.table[name];
   }
 
+  private mechanicsCache: EntityMechanics<SyncEntityRow> | undefined;
+
+  /**
+   * The generic OCC/tombstone/lookup mechanics from `@keres/charon`, over this entity's adapter
+   * store. Built lazily from the dialect adapter `chooseDB` binds (its natural key is this
+   * handler's own declaration) and cached per handler instance.
+   */
+  protected get mechanics(): EntityMechanics<SyncEntityRow> {
+    // An unregistered entity keeps the host's plain error, not the adapter's missing-table one.
+    void this.table;
+    this.mechanicsCache ??= createEntityMechanics<SyncEntityRow>(
+      createSyncAdapter({ [this.entityName]: this.naturalKey }).entityStore(
+        this.entityName,
+      ) as EntityStore<SyncEntityRow>,
+    );
+    return this.mechanicsCache;
+  }
+
+  /** The caller's transaction handle as the mechanics' unit of work. */
+  protected asUnitOfWork(database?: CompatibleDb): UnitOfWork | undefined {
+    return database as unknown as UnitOfWork | undefined;
+  }
+
   constructor(
     idColumnName: string,
     versionColumnName: string,
@@ -271,12 +252,8 @@ export abstract class BaseSyncEntityHandler<
     id: string,
     database: CompatibleDb = db,
   ): Promise<SyncStoredEntityFor<CreateType> | undefined> {
-    const results = await database
-      .select()
-      .from(this.table)
-      .where(eq(this.column(this.idColumnName), id))
-      .limit(1);
-    return results.at(0) as SyncStoredEntityFor<CreateType> | undefined;
+    const row = await this.mechanics.findById(id, this.asUnitOfWork(database));
+    return row as SyncStoredEntityFor<CreateType> | undefined;
   }
 
   async findLiveTwin(
@@ -287,23 +264,7 @@ export abstract class BaseSyncEntityHandler<
     if (this.naturalKey.length === 0 || !this.storyIdColumnName || !this.isDeletedColumnName) {
       return undefined;
     }
-    const fields = row as Record<string, unknown>;
-    const conditions = [
-      eq(this.column(this.storyIdColumnName), storyId),
-      eq(this.column(this.isDeletedColumnName), false),
-      ne(this.column(this.idColumnName), String(fields[this.idColumnName] ?? '')),
-      ...this.naturalKey.map((field) =>
-        fields[field] === null || fields[field] === undefined
-          ? isNull(this.column(field))
-          : eq(this.column(field), fields[field]),
-      ),
-    ];
-    const results = await database
-      .select()
-      .from(this.table)
-      .where(and(...conditions))
-      .limit(1);
-    return results.at(0) as SyncEntityRow | undefined;
+    return this.mechanics.findLiveTwin(storyId, row, this.asUnitOfWork(database));
   }
 
   async findByIdOrThrow(
@@ -317,18 +278,29 @@ export abstract class BaseSyncEntityHandler<
     return entity;
   }
 
+  countEntitiesFragment(storyIds: string[]): SQL | null {
+    if (!this.storyIdColumnName || storyIds.length === 0) {
+      return null;
+    }
+    const storyColumn = this.column(this.storyIdColumnName);
+    const where = this.isDeletedColumnName
+      ? and(inArray(storyColumn, storyIds), eq(this.column(this.isDeletedColumnName), false))
+      : inArray(storyColumn, storyIds);
+    return sql`SELECT COUNT(*) AS c FROM ${this.table} WHERE ${where}`;
+  }
+
   async countForStoryIds(storyIds: string[], database: CompatibleDb = db): Promise<number> {
     if (!this.storyIdColumnName || storyIds.length === 0) {
       return 0;
     }
-    const conditions = [inArray(this.column(this.storyIdColumnName), storyIds)];
     if (this.isDeletedColumnName) {
-      conditions.push(eq(this.column(this.isDeletedColumnName), false));
+      return this.mechanics.countForScopes(storyIds, this.asUnitOfWork(database));
     }
+    // No tombstone column declared: the store's live count cannot apply, so count plainly.
     const [row] = await database
       .select({ count: count() })
       .from(this.table)
-      .where(and(...conditions));
+      .where(inArray(this.column(this.storyIdColumnName), storyIds));
     return row?.count ?? 0;
   }
 
@@ -348,14 +320,10 @@ export abstract class BaseSyncEntityHandler<
     if (!this.isDeletedColumnName) {
       return [];
     }
-    const conditions = [eq(this.column(this.isDeletedColumnName), true)];
-    if (storyId && this.storyIdColumnName) {
-      conditions.push(eq(this.column(this.storyIdColumnName), storyId));
-    }
-    const rows = await database
-      .select()
-      .from(this.table)
-      .where(and(...conditions));
+    const rows = await this.mechanics.findDeleted(
+      this.storyIdColumnName ? storyId : undefined,
+      this.asUnitOfWork(database),
+    );
     return rows.map((r) => {
       const row = r as Record<string, unknown>;
       const id = row[this.idColumnName];
@@ -383,7 +351,7 @@ export abstract class BaseSyncEntityHandler<
    */
   isDeletedRow(entity: SyncEntityRow): boolean {
     if (!this.isDeletedColumnName) return false;
-    return !!(entity as Record<string, unknown>)[this.isDeletedColumnName];
+    return this.mechanics.isDeletedRow(entity);
   }
 
   abstract create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void>;
@@ -433,7 +401,6 @@ export abstract class BaseSyncEntityHandler<
     const changes: Record<string, unknown> = {
       ...validatedChanges,
       updatedAt: clientOperationTime, // Use client's operationTime for updatedAt
-      [this.versionColumnName]: sql`${this.column(this.versionColumnName)} + 1` as SQL<number>,
     };
 
     if (restoreRequested && this.isDeletedColumnName && this.deletedAtColumnName) {
@@ -443,23 +410,20 @@ export abstract class BaseSyncEntityHandler<
 
     // The `checkVersionConflict` above only compares against the version this request read
     // before its transaction started - it can't see a second transaction that reads the same
-    // base version and commits first. Guarding the write itself with `version = <base>` closes
-    // that gap: Postgres serializes the two UPDATEs via row lock, the loser's WHERE no longer
-    // matches once the winner has committed a new version, and `.returning()` coming back empty
-    // is how we tell "genuinely raced" apart from "row just doesn't exist" (already ruled out by
-    // `currentEntity` being loaded above).
-    const [updated] = await database
-      .update(this.table)
-      .set(changes)
-      .where(
-        and(
-          eq(this.column(this.idColumnName), update.id!),
-          eq(this.column(this.versionColumnName), this.readVersion(currentEntity)),
-        ),
-      )
-      .returning({ id: this.column(this.idColumnName) });
-
-    if (!updated) {
+    // base version and commits first. The guarded write closes that gap: inside the push
+    // transaction (which holds the story lock) the store re-reads the row and refuses a stale
+    // base, so the loser conflicts instead of silently overwriting the winner.
+    try {
+      await this.mechanics.applyGuardedWrite(
+        {
+          id: update.id!,
+          expectedVersion: this.readVersion(currentEntity),
+          changes,
+        },
+        this.asUnitOfWork(database),
+      );
+    } catch (error) {
+      if (!(error instanceof StaleVersionError)) throw error;
       throw new SyncConflictError(
         'version_conflict',
         `Conflict: ${this.entityName} ${update.id} was modified concurrently.`,
@@ -493,23 +457,18 @@ export abstract class BaseSyncEntityHandler<
 
     const clientOperationTime = this.parseOperationTime(update.operationTime);
 
-    const [deleted] = await database
-      .update(this.table)
-      .set({
-        [this.isDeletedColumnName]: true,
-        [this.deletedAtColumnName]: clientOperationTime, // Use client's operationTime for deletedAt
-        [this.versionColumnName]: sql`${this.column(this.versionColumnName)} + 1` as SQL<number>,
-        updatedAt: clientOperationTime, // Use client's operationTime for updatedAt
-      })
-      .where(
-        and(
-          eq(this.column(this.idColumnName), update.id!),
-          eq(this.column(this.versionColumnName), this.readVersion(currentEntity)),
-        ),
-      )
-      .returning({ id: this.column(this.idColumnName) });
-
-    if (!deleted) {
+    try {
+      await this.mechanics.applyTombstone(
+        {
+          id: update.id!,
+          expectedVersion: this.readVersion(currentEntity),
+          at: clientOperationTime.toISOString(),
+          extraChanges: { updatedAt: clientOperationTime },
+        },
+        this.asUnitOfWork(database),
+      );
+    } catch (error) {
+      if (!(error instanceof StaleVersionError)) throw error;
       throw new SyncConflictError(
         'version_conflict',
         `Conflict: ${this.entityName} ${update.id} was modified concurrently.`,
@@ -584,175 +543,84 @@ export abstract class BaseSyncEntityHandler<
       );
     }
 
-    if (clientVersion === serverVersion) {
-      return;
+    try {
+      this.mechanics.assertBaseVersion(entityId, clientVersion, serverVersion);
+    } catch (error) {
+      if (!(error instanceof StaleVersionError)) throw error;
+      throw new SyncConflictError(
+        'version_conflict',
+        `Conflict: ${this.entityName} ${entityId} is outdated. Client base version ${clientVersion} != server version ${serverVersion}.`,
+        { clientVersion, serverVersion },
+      );
     }
-
-    throw new SyncConflictError(
-      'version_conflict',
-      `Conflict: ${this.entityName} ${entityId} is outdated. Client base version ${clientVersion} != server version ${serverVersion}.`,
-      { clientVersion, serverVersion },
-    );
   }
 
   sanitizePayloadForLog(update: StoryUpdate, actingUserId: string): Record<string, unknown> {
-    if (update.type === 'create') {
-      const parsed = this.createSchema.parse(update.data) as Record<string, unknown>;
-      return this.payloadForLog(parsed, actingUserId);
-    }
-    if (update.type === 'update') {
-      const incoming: Record<string, unknown> = { ...(update as UpdateStoryUpdate).changes };
-      for (const field of this.fixedFields) delete incoming[field];
-      const restoreRequested = incoming.isDeleted === false;
-      delete incoming.isDeleted;
-      delete incoming.deletedAt;
-      const parsed = this.updateSchema.parse(incoming) as Record<string, unknown>;
-      this.keepOnlyProvidedKeys(parsed, incoming);
-      const payload = this.payloadForLog(parsed, actingUserId);
-      if (restoreRequested) {
-        payload.isDeleted = false;
-        payload.deletedAt = null;
-      }
-      return payload;
-    }
-    if (update.type === 'delete') {
-      return { id: update.id };
-    }
-    return {};
+    return sanitizePayloadForLogWith(
+      {
+        createSchema: this.createSchema,
+        updateSchema: this.updateSchema,
+        fixedFields: this.fixedFields,
+        entityName: this.entityName,
+        payloadForLog: (parsed, uid) => this.payloadForLog(parsed, uid),
+      },
+      update,
+      actingUserId,
+    );
   }
 
   createPayloadMatches(
     existing: Record<string, unknown>,
     incomingData: Record<string, unknown>,
   ): boolean {
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = this.createSchema.parse(incomingData) as Record<string, unknown>;
-    } catch {
-      return false;
-    }
-    for (const [key, value] of Object.entries(parsed)) {
-      // `userId`/`authorUserId` are in the immutable set, so they skip here too.
-      if (SYNC_CLIENT_IMMUTABLE_FIELD_SET.has(key)) continue;
-      if (value === undefined) continue;
-      if (!syncValuesMatch(existing?.[key], value)) {
-        return false;
-      }
-    }
-    return true;
+    return createPayloadMatchesWith(this.createSchema, existing, incomingData);
   }
 
-  /**
-   * `storyId`/`userId`/`id` in an update's body are a transplant or identity theft. `version` is the OCC
-   * base and stays out of this check.
-   */
   protected assertNoImmutableFieldWrites(changes: Record<string, unknown>): void {
-    const attempted = ['id', 'storyId', 'userId', 'authorUserId', 'lastOperationVersion'].filter(
-      (field) => changes[field] !== undefined,
-    );
-    if (attempted.length === 0) return;
-    throw new SyncConflictError(
-      'unauthorized',
-      `Cannot write server-managed field(s) ${attempted.join(', ')} on ${this.entityName}.`,
-    );
+    assertNoImmutableFieldWritesTo(this.entityName, changes);
   }
 
-  /** Zod `.partial()` keeps `.default()` active; without this, a name-only patch would reset isFavorite. */
   protected keepOnlyProvidedKeys(
     parsed: Record<string, unknown>,
     provided: Record<string, unknown>,
   ): void {
-    for (const key of Object.keys(parsed)) {
-      if (!(key in provided)) delete parsed[key];
-    }
+    keepOnlyProvidedKeysIn(parsed, provided);
   }
 
-  /**
-   * Refuses a reference to an entity outside this story (or deleted). For the polymorphic links
-   * (`entityType` + `entityId`) the handlers cannot express as a foreign key: without it, a writer
-   * of one story could attach rows to - and learn about - entities of stories they cannot read.
-   */
   protected async assertEntityInStory(
     entityType: string,
     entityId: string,
     storyId: string,
     database: CompatibleDb = db,
   ): Promise<void> {
-    const table = getApiEntityTable(entityType);
-    const storyColumn = entityType === 'Story' ? table?.id : table?.storyId;
-    const found =
-      table && storyColumn
-        ? await database
-            .select({ id: table.id })
-            .from(table)
-            .where(
-              and(
-                eq(table.id, entityId),
-                eq(storyColumn, storyId),
-                ...(table.isDeleted ? [eq(table.isDeleted, false)] : []),
-              ),
-            )
-            .limit(1)
-        : [];
-    if (found.length === 0) {
-      throw new SyncConflictError(
-        'referenced_entity_deleted',
-        `${entityType} ${entityId} not found, is deleted, or does not belong to story ${storyId}.`,
-      );
-    }
+    await assertEntityInStoryIn(entityType, entityId, storyId, database);
   }
 
-  /**
-   * Refuses an item reference that is deleted or belongs to another story. ChoiceCheck and Effect
-   * both link to items by a plain column, so the check lives here instead of in each handler.
-   */
   protected async assertItemInStory(
     storyId: string,
     itemId: string,
     database: CompatibleDb = db,
   ): Promise<void> {
-    const itemExists = await database.query.items.findFirst({
-      where: and(eq(items.id, itemId), eq(items.storyId, storyId), eq(items.isDeleted, false)),
-    });
-    if (!itemExists) {
-      throw new SyncConflictError(
-        'referenced_entity_deleted',
-        `Validation Error: Item with ID ${itemId} not found, is deleted, or does not belong to story ${storyId}.`,
-      );
-    }
+    await assertItemInStoryIn(storyId, itemId, database);
   }
 
-  /**
-   * Refuses a link to a scene that is deleted or belongs to another story. `linkName` names the
-   * linking entity in the message. The link's own target is not checked: a link outlives its scene.
-   */
   protected async assertSceneAlive(
     storyId: string,
     sceneId: string,
     database: CompatibleDb,
     linkName: string,
   ): Promise<void> {
-    const scene = await database.query.scenes.findFirst({
-      where: and(eq(scenes.id, sceneId), eq(scenes.storyId, storyId), eq(scenes.isDeleted, false)),
-    });
-    if (!scene) {
-      throw new SyncConflictError(
-        'referenced_entity_deleted',
-        `The scene this ${linkName} belongs to is no longer active.`,
-      );
-    }
+    await assertSceneAliveIn(storyId, sceneId, database, linkName);
   }
 
   protected stripImmutableFields(changes: Record<string, unknown>): void {
-    for (const field of SYNC_CLIENT_IMMUTABLE_FIELD_SET) {
-      delete changes[field];
-    }
+    stripImmutableFieldsFrom(changes);
   }
 
   protected payloadForLog(
     parsed: Record<string, unknown>,
     _actingUserId?: string,
   ): Record<string, unknown> {
-    return omitSyncImmutableFields(parsed);
+    return defaultPayloadForLog(parsed);
   }
 }

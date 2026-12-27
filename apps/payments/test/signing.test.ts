@@ -128,4 +128,95 @@ describe('connector signing', () => {
     expect(verifyRequest({ ...base, headers }).ok).toBe(true);
     expect(reasonOf(verifyRequest({ ...base, headers }))).toBe('replay');
   });
+
+  it('rejects malformed timestamps and nonces before anything else', () => {
+    const base = {
+      method: 'GET',
+      path: '/v1/info',
+      body: '',
+      secrets: ['test-secret-0123456789abcdef-test'],
+      nonces: new NonceCache(),
+      now: 1700000000 * 1000,
+    };
+    const malformedTimestamp = {
+      'x-keres-timestamp': 'soon',
+      'x-keres-nonce': 'abcdefghijklmnopqrstuvwx',
+      'x-keres-signature': 'v1=00',
+    };
+    expect(reasonOf(verifyRequest({ ...base, headers: malformedTimestamp }))).toBe('malformed');
+    const shortNonce = {
+      'x-keres-timestamp': '1700000000',
+      'x-keres-nonce': 'short',
+      'x-keres-signature': 'v1=00',
+    };
+    expect(reasonOf(verifyRequest({ ...base, headers: shortNonce }))).toBe('malformed');
+  });
+
+  it('refuses an age-verification signature: the same key and fields under KERES-AGE-V1 are not valid here', () => {
+    const body = '{"methods":[]}';
+    const ageVerification = [
+      'KERES-AGE-V1',
+      'keres-to-verifier',
+      'GET',
+      '/v1/info',
+      '1700000000',
+      'abcdefghijklmnopqrstuvwx',
+      sha256Hex(body),
+    ].join('\n');
+    expect(
+      reasonOf(
+        verifyRequest({
+          method: 'GET',
+          path: '/v1/info',
+          body,
+          secrets: ['test-secret-0123456789abcdef-test'],
+          nonces: new NonceCache(),
+          now: 1700000000 * 1000,
+          headers: {
+            'x-keres-timestamp': '1700000000',
+            'x-keres-nonce': 'abcdefghijklmnopqrstuvwx',
+            'x-keres-signature': sign('test-secret-0123456789abcdef-test', ageVerification),
+          },
+        }),
+      ),
+    ).toBe('signature');
+  });
+
+  it('refuses a request signed for the other direction (an event push replayed as a request)', () => {
+    const body = '{"events":[]}';
+    const push = [
+      'KERES-CONNECT-V1',
+      'connector-to-keres',
+      'POST',
+      '/v1/checkouts',
+      '1700000000',
+      'abcdefghijklmnopqrstuvwx',
+      sha256Hex(body),
+    ].join('\n');
+    expect(
+      reasonOf(
+        verifyRequest({
+          method: 'POST',
+          path: '/v1/checkouts',
+          body,
+          secrets: ['test-secret-0123456789abcdef-test'],
+          nonces: new NonceCache(),
+          now: 1700000000 * 1000,
+          headers: {
+            'x-keres-timestamp': '1700000000',
+            'x-keres-nonce': 'abcdefghijklmnopqrstuvwx',
+            'x-keres-signature': sign('test-secret-0123456789abcdef-test', push),
+          },
+        }),
+      ),
+    ).toBe('signature');
+  });
+
+  it('forgets a nonce once it is outside the window', () => {
+    const nonces = new NonceCache();
+    const now = 1700000000 * 1000;
+    expect(nonces.replayed('abcdefghijklmnopqrstuvwx', now)).toBe(false);
+    expect(nonces.replayed('abcdefghijklmnopqrstuvwx', now + 1000)).toBe(true);
+    expect(nonces.replayed('abcdefghijklmnopqrstuvwx', now + 1000 * 60 * 60)).toBe(false);
+  });
 });

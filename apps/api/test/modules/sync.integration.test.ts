@@ -763,6 +763,34 @@ describe('GET /sync/:storyId/pull', () => {
     expect(deletion.data).not.toHaveProperty('storyId');
   });
 
+  it('returns the operations in the order the server recorded them', async () => {
+    const characterId = newId();
+    const created = await push(ana.token, storyId, [createCharacter(characterId, 'Keres')]);
+    await push(ana.token, storyId, [
+      {
+        type: 'update',
+        entity: 'Character',
+        id: characterId,
+        changes: { name: 'Keres, a Deusa', version: created.data.applied[0].entityVersion },
+      },
+    ]);
+    await push(ana.token, storyId, [
+      { type: 'delete', entity: 'Character', id: characterId, version: 2 },
+    ]);
+
+    const { data } = await pull(ana.token, storyId, 0);
+
+    // The client applies the page in array order and advances its cursor to the last one, so the
+    // server must never interleave a newer operation before an older one.
+    const versions = data.updates.map((update: any) => update.operationVersion);
+    expect(versions).toEqual([...versions].sort((left: number, right: number) => left - right));
+
+    const characterTypes = data.updates
+      .filter((update: any) => update.entity === 'Character' && update.id === characterId)
+      .map((update: any) => update.type);
+    expect(characterTypes).toEqual(['create', 'update', 'delete']);
+  });
+
   it('falls back to the log position for rows written before entity versions existed', async () => {
     const firstId = newId();
     const secondId = newId();

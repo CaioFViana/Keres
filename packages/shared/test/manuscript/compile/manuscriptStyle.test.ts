@@ -178,7 +178,7 @@ describe('presentManuscript', () => {
         chapterId: 'ch-1',
         name: 'One',
         index: 1,
-        body: 'He said "hi"  there.\n\n- one\n- two',
+        body: 'He said "hi"  there.\n\n-- one\n-- two',
         isDeleted: false,
         isStart: true,
       },

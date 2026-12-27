@@ -14,7 +14,8 @@ import {
 } from '@keres/shared';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { useDebouncedValue } from '@/src/hooks/ui/useDebouncedValue';
 import type {
@@ -348,7 +349,7 @@ const styles = StyleSheet.create({
   },
   more: { gap: 8 },
   input: {
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontFamily: getPlatformOS() === 'ios' ? 'Menlo' : 'monospace',
     fontSize: 14,
     minHeight: 120,
   },

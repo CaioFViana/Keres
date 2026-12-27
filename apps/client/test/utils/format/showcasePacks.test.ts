@@ -1,7 +1,8 @@
+import type { TFunction } from 'i18next';
 import { packMatches, packSummaryChips } from '@/src/utils/format/showcasePacks';
 
-const t = (key: string, options?: Record<string, unknown>) =>
-  options?.count !== undefined ? `${key}:${options.count}` : key;
+const t = ((key: string, options?: Record<string, unknown>) =>
+  options?.count !== undefined ? `${key}:${options.count}` : key) as unknown as TFunction;
 
 const EMPTY_SUMMARY = {
   fieldCount: 0,

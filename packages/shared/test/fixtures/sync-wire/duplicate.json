@@ -1,0 +1,40 @@
+{
+  "clientOperationId": "01ARZ3NDEKTSV4RRFFQ69G5FB4",
+  "entity": "Tag",
+  "entityId": "01ARZ3NDEKTSV4RRFFQ69G5FD2",
+  "type": "update",
+  "reason": "duplicate",
+  "message": "A live Tag with the same name already exists.",
+  "clientVersion": 2,
+  "serverVersion": 2,
+  "serverEntity": {
+    "id": "01ARZ3NDEKTSV4RRFFQ69G5FD3",
+    "storyId": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+    "name": "Vilões",
+    "color": null,
+    "isFavorite": false,
+    "extraNotes": null,
+    "version": 1,
+    "createdAt": "2026-12-09T12:04:00.000Z",
+    "updatedAt": "2026-12-09T12:04:00.000Z",
+    "isDeleted": false,
+    "deletedAt": null
+  },
+  "ownEntity": {
+    "id": "01ARZ3NDEKTSV4RRFFQ69G5FD2",
+    "storyId": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+    "name": "Vilões",
+    "color": null,
+    "isFavorite": false,
+    "extraNotes": null,
+    "version": 2,
+    "createdAt": "2026-12-09T12:05:00.000Z",
+    "updatedAt": "2026-12-09T12:06:00.000Z",
+    "isDeleted": true,
+    "deletedAt": "2026-12-09T12:06:00.000Z"
+  },
+  "attemptedChanges": {
+    "isDeleted": false,
+    "version": 2
+  }
+}

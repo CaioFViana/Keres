@@ -4,9 +4,10 @@ import { Link, useParams } from 'react-router-dom';
 import type { ShowcasePackDetail, StorySchemaEntityType } from '@keres/shared';
 import { STORY_SCHEMA_ENTITY_TYPES } from '@keres/shared/metadata/StorySchemaEntityType';
 import { fetchPack } from '@/showcase/api/showcaseApi';
+import { useDocumentTitle } from '@/showcase/config/ShowcaseConfigProvider';
 import { OwnerAvatar } from '@/showcase/components/OwnerAvatar';
 import { ThreadMark } from '@/showcase/components/ThreadMark';
-import { ThreadFork, ThreadPage } from '@/showcase/components/thread/ThreadPage';
+import { ThreadFork, ThreadPage } from '@/thread/ThreadPage';
 import { authorPath } from '@/showcase/format';
 
 const CUSTOM_SUGGESTION_PREFIX = 'custom:';
@@ -16,6 +17,7 @@ export function PackPage() {
   const { t } = useTranslation('showcase');
   const [pack, setPack] = useState<ShowcasePackDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useDocumentTitle(pack?.name ?? null);
 
   useEffect(() => {
     fetchPack(packId)

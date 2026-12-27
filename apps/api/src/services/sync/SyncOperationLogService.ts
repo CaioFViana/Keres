@@ -1,17 +1,32 @@
 import type { StoryUpdate } from '@keres/shared';
-import { eq, sql } from 'drizzle-orm';
+import {
+  OperationLogService,
+  ScopeNotFoundError,
+  type ServerOperationLogPort,
+} from '@keres/charon/server';
 import { ulid } from 'ulid';
 import { db, type CompatibleDb } from '@/db';
-import { operationLog, operationTypeEnum, stories } from '@/db/schema';
 import type { SyncEntityHandler } from '@/services/entity-sync-handlers/BaseSyncEntityHandler';
 
 /**
- * API persistence for sync operation history. It atomically advances the story-local operation
- * counter and writes the corresponding log row. Kept independent from the push coordinator so
- * administrative recovery can record a mutation through exactly the same ordering mechanism.
+ * API persistence for sync operation history, bound to the generic `OperationLogService` in
+ * `@keres/charon/server`. Sanitizing the payload (what was written, never the client's raw JSON)
+ * stays here with the handlers; assigning the story-local version and writing the row is the
+ * `ServerOperationLogPort`'s job, in the caller's transaction.
  */
 export class SyncOperationLogService {
-  constructor(private readonly entityHandlers: ReadonlyMap<string, SyncEntityHandler>) {}
+  private readonly delegate: OperationLogService;
+
+  constructor(
+    entityHandlers: ReadonlyMap<string, SyncEntityHandler>,
+    serverOperationLog: ServerOperationLogPort,
+  ) {
+    this.delegate = new OperationLogService({
+      handlers: entityHandlers,
+      operationLog: serverOperationLog,
+      ids: { next: () => ulid() },
+    });
+  }
 
   async append(
     args: {
@@ -31,44 +46,26 @@ export class SyncOperationLogService {
       // refuse instead of recording an operation nobody can correlate.
       throw new Error('SyncService: cannot append an operation log without an entity id.');
     }
-    const handler = this.entityHandlers.get(update.entity);
-    // The log row must carry enough to rebuild the operation on pull even when no handler is
-    // registered for the entity: a delete needs only its id.
-    // With a handler, the payload is what was written, never the client's raw JSON.
-    let payload: Record<string, unknown> = {};
-    if (args.payload) {
-      payload = args.payload;
-    } else if (handler) {
-      payload = handler.sanitizePayloadForLog(update, userId);
-    } else if (update.type === 'delete') {
-      payload = { id: entityId };
-    }
 
-    const [{ nextOperationVersion } = { nextOperationVersion: undefined }] = await database
-      .update(stories)
-      .set({ lastOperationVersion: sql`${stories.lastOperationVersion} + 1` })
-      .where(eq(stories.id, storyId))
-      .returning({ nextOperationVersion: stories.lastOperationVersion });
-    if (nextOperationVersion === undefined) {
-      throw new Error(`SyncService: story ${storyId} not found while appending an operation log.`);
+    try {
+      return await this.delegate.append(
+        {
+          scopeId: storyId,
+          userId,
+          update: update as never,
+          entityId,
+          entityVersion,
+          payload: args.payload,
+        },
+        database as never,
+      );
+    } catch (error) {
+      if (error instanceof ScopeNotFoundError) {
+        throw new Error(
+          `SyncService: story ${storyId} not found while appending an operation log.`,
+        );
+      }
+      throw error;
     }
-
-    const id = ulid();
-    await database.insert(operationLog).values({
-      id,
-      storyId,
-      userId,
-      operationVersion: nextOperationVersion,
-      operationType: (operationTypeEnum.enumValues as readonly string[]).includes(update.type)
-        ? (update.type as (typeof operationTypeEnum.enumValues)[number])
-        : 'update',
-      entityType: update.entity,
-      entityId,
-      payload,
-      entityVersion: entityVersion ?? null,
-      clientOperationId: update.clientOperationId || null,
-      createdAt: update.operationTime ? new Date(update.operationTime) : new Date(),
-    });
-    return { id, operationVersion: nextOperationVersion };
   }
 }

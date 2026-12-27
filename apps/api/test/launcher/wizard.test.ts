@@ -45,4 +45,35 @@ describe('wizard choice menu', () => {
     expect(result.config.host).toBe('127.0.0.1');
     expect(printed.some((line) => line.includes('(padrão — prima Enter)'))).toBe(true);
   });
+
+  it('re-prompts for a root password shorter than the boot minimum', async () => {
+    const printed: string[] = [];
+    // Prompts: language, database, data folder, storage, port, bind, admin username, then the
+    // password - short once, acceptable on the re-prompt.
+    const answers = ['', '', '', '', '', '', '', 'curta', 'senha-boa-1'];
+    const io: LauncherIo = {
+      print: (message) => printed.push(message),
+      prompt: async () => answers.shift() ?? '',
+      isInteractive: () => true,
+    };
+
+    const result = await runSetupWizard({
+      io,
+      translateFor: createTranslator,
+      existing: {
+        language: 'en',
+        databaseDriver: 'sqlite',
+        databaseUrl: 'file:./keres.db',
+        mediaStorageDriver: 'local',
+        host: '127.0.0.1',
+        port: '3000',
+        dataDir: '/tmp/keres-wizard',
+        rootAdminUsername: 'root',
+      },
+    });
+
+    expect(result.secrets.rootAdminPassword).toBe('senha-boa-1');
+    expect(result.generatedPassword).toBeUndefined();
+    expect(printed.some((line) => line.includes('at least 8 characters'))).toBe(true);
+  });
 });

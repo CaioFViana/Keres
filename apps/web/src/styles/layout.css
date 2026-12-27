@@ -1,0 +1,118 @@
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  align-items: flex-start;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  width: 220px;
+  flex-shrink: 0;
+  height: 100vh;
+  background: var(--color-sidebar-bg);
+  color: var(--color-sidebar-text);
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1rem;
+  gap: 0.25rem;
+  overflow: hidden;
+}
+
+.sidebar h2 {
+  font-size: 1.1rem;
+  margin: 0 0 1rem;
+  color: var(--color-sidebar-text);
+  flex-shrink: 0;
+}
+
+.sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sidebar a {
+  display: block;
+  color: var(--color-sidebar-muted);
+  text-decoration: none;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.sidebar a.active,
+.sidebar a:hover {
+  background: var(--color-sidebar-hover);
+  color: #ffffff;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--color-sidebar-muted);
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-sidebar-hover);
+}
+
+/*
+ * The sidebar's language selector uses the sidebar's colours, not the form's: it sits on
+ * the bar's background, which in several palettes is quite different from the cards' background.
+ */
+.sidebar-footer select {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-sidebar-hover);
+  background: var(--color-sidebar-hover);
+  color: var(--color-sidebar-text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* On the login screen there is no sidebar: the selector follows the card's styling. */
+.login-language {
+  align-self: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.sidebar button,
+.sidebar button.button-secondary,
+.sidebar .button {
+  background: transparent;
+  color: var(--color-sidebar-text);
+  border: 1px solid var(--color-sidebar-muted);
+}
+
+.sidebar button:hover,
+.sidebar button.button-secondary:hover,
+.sidebar .button:hover {
+  background: var(--color-sidebar-hover);
+  color: #ffffff;
+  border-color: var(--color-sidebar-text);
+}
+
+.mobile-nav-toggle {
+  display: none;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 2rem;
+}

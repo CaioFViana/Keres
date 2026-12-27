@@ -13,5 +13,3 @@ export async function loadBoardEntitySummary(
 ): Promise<BoardEntitySummary | null> {
   return createEntityPreviewService(db).getBoardSummary(entityType, entityId);
 }
-
-export type { BoardEntitySummary };

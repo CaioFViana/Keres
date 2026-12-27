@@ -31,6 +31,7 @@ function menuLabels(language: string): string[] {
     t: (key) => translations[key] ?? key,
     term: (key) => translations[terms[key]] ?? key,
     showLiteraryDevices: true,
+    showStoryServerReLogin: true,
   });
   return [
     ...menu.groups.map((group) => translations[group.labelKey]),
@@ -101,7 +102,10 @@ const MAIN_MENU = { en: 'Main menu', pt: 'Menu principal' };
 /** Every label the main menu (the one outside a story) renders, in the given language. */
 function mainMenuLabels(language: string): string[] {
   const translations = TRANSLATIONS[language];
-  const menu = buildStorySelectionMenu({ t: (key) => translations[key] ?? key, serverless: false });
+  const menu = buildStorySelectionMenu({
+    t: (key) => translations[key] ?? key,
+    serverless: false,
+  });
   return [
     ...menu.groups.map((group) => translations[group.labelKey]),
     ...[...menu.top, ...menu.groups.flatMap((group) => group.leaves), ...menu.footer].map(

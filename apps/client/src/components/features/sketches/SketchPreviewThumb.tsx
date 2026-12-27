@@ -8,7 +8,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Canvas, ImageSVG, Skia } from '@shopify/react-native-skia';
 import React, { useMemo } from 'react';
-import { Image, Platform, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { useTheme, type ThemeColors } from '@/src/theme';
 import { renderSketchSvg } from '@/src/utils/sketch/sketchSvg';
 import type { SvgExportColors } from '@/src/utils/svg/svgExport';
@@ -95,7 +96,7 @@ const SketchPreviewThumb: React.FC<SketchPreviewThumbProps> = ({
     };
   }, [sketch.content, sketch.name, colors]);
   const nativeSvg = useMemo(
-    () => (Platform.OS !== 'web' && drawing ? Skia.SVG.MakeFromString(drawing.xml) : null),
+    () => (!isWebPlatform() && drawing ? Skia.SVG.MakeFromString(drawing.xml) : null),
     [drawing],
   );
 
@@ -106,7 +107,7 @@ const SketchPreviewThumb: React.FC<SketchPreviewThumbProps> = ({
     marginRight: gutter ? 12 : 0,
     backgroundColor: colors.border,
   };
-  if (drawing && Platform.OS === 'web') {
+  if (drawing && isWebPlatform()) {
     return (
       <Image
         source={{ uri: sketchDataUri(drawing.xml) }}

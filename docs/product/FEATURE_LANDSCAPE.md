@@ -1,7 +1,8 @@
 # Keres product landscape
 
 **Status:** living product decision document  
-**Last audited:** 2026-10-20 for version 1.10.1 (capabilities); competitor notes date from 2026-09-01 and were spot-checked on 2026-10-20
+**Last audited:** 2026-10-20 for version 1.10.1 (capabilities), superseded in part by the 2026-12-13
+version 1.10.4 code audit (see §10); competitor notes date from 2026-09-01 and were spot-checked on 2026-10-20
 **Purpose:** describe the product Keres is building, distinguish delivered capability from proposals, and make strategic trade-offs explicit. It is not a release plan or a competitor feature checklist.
 
 ## How to read this document
@@ -85,7 +86,8 @@ Keres does not currently provide:
   online reader (one scene at a time, with inventory, path, back and saves), which is a reader and not a runtime;
 - real-time co-editing with cursors;
 - a full public-world wiki with granular permissions. The showcase publishes a story, or one work of it, as
-  versions with an online reader and optional manuscript files;
+  versions with an online reader and optional manuscript files, and now also author timeline posts
+  (News and Timeline, §10) — posts, not a wiki;
 - geographic region discovery, controlled reveal, map comparison/overlay or persistent geographic layers;
 - a series-level shared entity model across Stories. Arcs now exist as an optional
   editorial subdivision *inside* one Story (Customization, vocabulary, default arc,
@@ -285,19 +287,19 @@ planning documents, not a replacement for dedicated cartography or campaign-publ
 
 ## 10. 2026-10-20 capability record
 
-The 1.10 release (patch notes: `PATCH_NOTES_1.10.md`) widened the product beyond the September audit. What is
+The 1.10 release (patch notes: `docs/legacy/PATCH_NOTES_1.10.md`) widened the product beyond the September audit. What is
 implemented, and where it is recorded in detail (`docs/product/feature_inventory.md`):
 
 - **Arcs as works with a medium.** Each Arc has a medium, vocabulary, author, cover and page format and can
-  be published alone under a plan ceiling (`maxPublishedArcs`). Plan: `decisions/arc_medium_plan.md`.
+  be published alone under a plan ceiling (`maxPublishedArcs`). Plan: `docs/legacy/arc_medium_plan.md`.
 - **Screenplay, comics and storyboards.** Fountain text with import, an industry-layout PDF and a stated page
   estimate; scene pages (a Sketch or a Gallery image plus text) compiled into HTML, EPUB, DOCX, PDF and the online
   reader. Pages are roughs, not final-quality art.
 - **Sketches.** A drawing board without a persisted bitmap (strokes and fills, layers, geometric eraser,
-  bucket). Plan: `decisions/sketch_canvas_plan.md`.
+  bucket). Plan: `docs/legacy/sketch_canvas_plan.md`.
 - **Songs and music.** Songs are an entity (lyrics with chords, translation, a melody, key/tempo/meter) with a
   synthesized hummed preview, MIDI/ABC/ChordPro export and a music cue sheet; a scene carries its own music.
-  Plan: `decisions/ALBUM_MUSICAL_PLAN.md`.
+  Plan: `docs/legacy/ALBUM_MUSICAL_PLAN.md`.
 - **Manuscript and publishing.** Compilation to DOCX, EPUB, PDF, Markdown, text and HTML on the device and on the
   server, a gamebook form for branching stories, an online reader and versioned per-work publication to the
   showcase.
@@ -305,6 +307,13 @@ implemented, and where it is recorded in detail (`docs/product/feature_inventory
   story, published works), payments through a separate connector service, terms and account deletion, age
   verification for 18+ content through a separate service, messages and friendships per server, and an admin
   panel with an activity record and evidence holds.
+- **News and Timeline posts, and the extracted sync engine (2026-12-13, version 1.10.4).** Official server
+  posts and user timeline posts with drafts, images, fixed-enum reactions and tier quotas, read on the
+  landing, the showcase and in the app News drawer - the Timeline among them now follows favourite
+  authors, marked stories and individual posts, filtered in the app and on the showcase (guests keep theirs on the
+  device until sign-in ports them to the account); and `@keres/charon` in `packages/charon*`, the generic
+  sync engine extracted from the app and server, bound per entity by Keres. Plans:
+  `docs/legacy/news_posts_plan.md`, `docs/legacy/sync_engine_extraction_plan.md`.
 
 What 1.10 did not change: the boundaries in section 2.4, the map boundary above, and the competitor gaps in
 section 4 (catalogue breadth, interactive cartography, drafting workflow, production-grade interactive fiction).

@@ -2,6 +2,7 @@ import { ulid } from 'ulid';
 import { db } from '@/db';
 import { apiLogs } from '@/db/schema';
 import { isForeignKeyConstraint } from '@/utils/errors';
+import { consoleOnlyError } from '@/utils/logger';
 
 type LogLevel = 'info' | 'warn' | 'error';
 
@@ -39,10 +40,10 @@ function rowFromEntry(
 
 /**
  * The sink for `utils/logger.ts` - registered by `server.ts` after the migrations run. It never calls
- * `logger.*` in its own catch (that would recurse back into the sink); it uses raw `console.error`
- * only, and never lets a persistence failure propagate back to whoever originated the log (the
- * logger's `write()` already wraps this call in a try/catch for safety, but the body itself does not
- * throw either).
+ * `logger.*` in its own catch (that would recurse back into the sink); its failure path uses
+ * `consoleOnlyError` from `utils/logger` - the console line with no sink behind it - and never lets
+ * a persistence failure propagate back to whoever originated the log (the logger's `write()` already
+ * wraps this call in a try/catch for safety, but the body itself does not throw either).
  */
 export async function persistApiLog(entry: LogEntry): Promise<void> {
   const userId = extractStringField(entry.meta, 'userId');
@@ -58,10 +59,10 @@ export async function persistApiLog(entry: LogEntry): Promise<void> {
         await db.insert(apiLogs).values(rowFromEntry(entry, null, null));
         return;
       } catch (retryError) {
-        console.error('Failed to persist API log entry', retryError);
+        consoleOnlyError('Failed to persist API log entry', retryError);
         return;
       }
     }
-    console.error('Failed to persist API log entry', error);
+    consoleOnlyError('Failed to persist API log entry', error);
   }
 }

@@ -2,7 +2,10 @@
  * @jest-environment ./test/helpers/jsdomEnvironment.js
  */
 import axios from 'axios';
-import { restoreHostedCookieSession } from '@/src/services/auth/HostedCookieSession';
+import {
+  probeHostedSession,
+  restoreHostedCookieSession,
+} from '@/src/services/auth/HostedCookieSession';
 import { usesHttpOnlyCookieSession } from '@/src/services/auth/browserCookieSession';
 import apiClient from '@/src/services/api/apiClient';
 
@@ -121,4 +124,35 @@ it('ignores a session check that never answers', async () => {
   jest.spyOn(axios, 'get').mockRejectedValueOnce(new Error('offline'));
   await expect(restoreHostedCookieSession(db)).resolves.toBeNull();
   expect(mockCreateServer).not.toHaveBeenCalled();
+});
+
+describe('probeHostedSession', () => {
+  it('reports a living session with who it belongs to', async () => {
+    jest.spyOn(axios, 'get').mockResolvedValueOnce({
+      status: 200,
+      data: { userId: 'user-1', username: 'ana', tag: 'ana' },
+    });
+    await expect(probeHostedSession('http://localhost:3000')).resolves.toEqual({
+      status: 'valid',
+      me: { userId: 'user-1', username: 'ana', tag: 'ana' },
+    });
+  });
+
+  it('reports a refused session as invalid', async () => {
+    jest.spyOn(axios, 'get').mockResolvedValueOnce({ status: 401, data: {} });
+    await expect(probeHostedSession('http://localhost:3000')).resolves.toEqual({
+      status: 'invalid',
+    });
+  });
+
+  it('reports an unanswered probe as unknown, never as invalid', async () => {
+    jest.spyOn(axios, 'get').mockRejectedValueOnce(new Error('offline'));
+    await expect(probeHostedSession('http://localhost:3000')).resolves.toEqual({
+      status: 'unknown',
+    });
+    jest.spyOn(axios, 'get').mockResolvedValueOnce({ status: 503, data: {} });
+    await expect(probeHostedSession('http://localhost:3000')).resolves.toEqual({
+      status: 'unknown',
+    });
+  });
 });

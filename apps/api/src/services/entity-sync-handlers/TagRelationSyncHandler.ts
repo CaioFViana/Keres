@@ -150,7 +150,10 @@ export class TagRelationSyncHandler extends BaseSyncEntityHandler<
         relationExists = !!chapter;
         break;
       default:
-        throw new Error(`Validation Error: Unknown relationType "${relationType}".`);
+        throw new SyncConflictError(
+          'validation',
+          `Validation Error: Unknown relationType "${relationType}".`,
+        );
     }
 
     if (!relationExists) {

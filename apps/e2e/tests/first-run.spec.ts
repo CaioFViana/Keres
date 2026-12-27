@@ -27,7 +27,7 @@ test('first visit: welcome, first story, and it is still there after a reload', 
   await page.reload();
   await waitForIsolation(page);
   await expect(page.getByText(STORY_TITLE).first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId('welcome-pager')).toHaveCount(0);
+  await expect(page.getByTestId('step-pager')).toHaveCount(0);
 
   expect(problems).toEqual([]);
 });

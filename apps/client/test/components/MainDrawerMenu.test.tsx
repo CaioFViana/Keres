@@ -5,6 +5,8 @@ import React from 'react';
 import MainDrawerMenu from '@/src/components/common/navigation/MainDrawerMenu/MainDrawerMenu';
 
 const mockOpenLeaf = jest.fn();
+let mockStoryServerId: string | undefined;
+let mockNeedingReLogin: { id: string }[] = [];
 let mockBadges: Record<string, unknown> = {};
 let mockFocused: { route: string; focus: { screen?: string; params?: Record<string, unknown> } } = {
   route: 'MainDashboard',
@@ -70,7 +72,11 @@ jest.mock('@/src/state/app/userSettingsStore', () => ({
 jest.mock('@/src/state/story/storyStore', () => ({
   __esModule: true,
   useStoryStore: (selector: (state: unknown) => unknown) =>
-    selector({ selectedStory: { id: 'story-1' } }),
+    selector({ selectedStory: { id: 'story-1', serverId: mockStoryServerId } }),
+}));
+jest.mock('@/src/screens/enter-stack/servers/useServersNeedingReLogin', () => ({
+  __esModule: true,
+  useServersNeedingReLogin: () => mockNeedingReLogin,
 }));
 jest.mock('@/src/hooks/story/useStoryMenuBadges', () => ({
   __esModule: true,
@@ -100,6 +106,8 @@ beforeEach(async () => {
   jest.clearAllMocks();
   mockFocused = { route: 'MainDashboard', focus: {} };
   mockBadges = {};
+  mockStoryServerId = undefined;
+  mockNeedingReLogin = [];
   await AsyncStorage.clear();
 });
 
@@ -301,5 +309,17 @@ describe('MainDrawerMenu', () => {
     expect(
       JSON.parse((await AsyncStorage.getItem('@keres/drawer-groups/story-1')) ?? '{}'),
     ).toEqual({ write: false });
+  });
+
+  it('offers the re-login only while the story server needs signing in again', async () => {
+    mockStoryServerId = 'srv-1';
+
+    const alive = await renderMenu();
+    expect(alive.queryByTestId('drawer-item-StoryServerReLoginDrawer')).toBeNull();
+    await alive.unmount();
+
+    mockNeedingReLogin = [{ id: 'srv-1' }];
+    const expired = await renderMenu();
+    expect(expired.getByTestId('drawer-item-StoryServerReLoginDrawer')).toBeTruthy();
   });
 });

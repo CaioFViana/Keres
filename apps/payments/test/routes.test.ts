@@ -87,6 +87,22 @@ describe('connector routes', () => {
     });
   });
 
+  it('does not pretend to chase lapsed subscriptions: no due capability, no due endpoint', async () => {
+    const app = createApp(createState(testConfig(), { providers: [stub] }));
+
+    const { response, nonce, text } = await signedFetch(app, 'POST', '/v1/subscriptions/due', {
+      payer: { userId: 'u1', username: 'Ana' },
+      tier: { id: 't1', name: 'Pro' },
+      interval: 'monthly',
+      amountCents: 999,
+      currency: 'BRL',
+      paidUntil: '2026-01-01T00:00:00.000Z',
+    });
+
+    expect(response.status).toBe(404);
+    checkSigned(nonce, 404, response.headers, text);
+  });
+
   it('lists the stub method for any currency and signs errors too', async () => {
     const app = createApp(createState(testConfig(), { providers: [stub] }));
 

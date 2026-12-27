@@ -9,7 +9,8 @@ import {
   type SpatialRect,
 } from '@keres/shared';
 import React, { useEffect, useRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { SketchTool } from '@/src/state/drafts/sketchToolStore';
 import type { SketchPreview } from './SketchPreviewView';
 import { usePanResponder } from '@/src/hooks/ui/usePanResponder';
@@ -272,7 +273,7 @@ const SketchInputLayer: React.FC<SketchInputLayerProps> = (props) => {
       testID="sketch-input-layer"
       style={[
         StyleSheet.absoluteFill,
-        Platform.OS === 'web'
+        isWebPlatform()
           ? ({ cursor: 'crosshair', touchAction: 'none' } as Record<string, string>)
           : {},
       ]}

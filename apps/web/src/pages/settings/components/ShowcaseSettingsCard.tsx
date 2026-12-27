@@ -4,6 +4,7 @@ import {
   ShowcaseSettingsApiService,
   type ShowcaseSettings,
 } from '@/api/ShowcaseSettingsApiService';
+import { Checkbox } from '@/components/Checkbox';
 import { PALETTE_NAMES, paletteLabel } from '@/theme/theme';
 
 /**
@@ -23,6 +24,9 @@ export function ShowcaseSettingsCard() {
     isShowcaseEnabled: false,
     isHostedClientEnabled: false,
     isLandingEnabled: false,
+    isFavoriteCountsPublic: false,
+    isNewsTimelineLoginRequired: true,
+    isSearchEngineDiscoverable: false,
   });
   const [siteName, setSiteName] = useState('');
   const [sitePalette, setSitePalette] = useState('default');
@@ -41,6 +45,9 @@ export function ShowcaseSettingsCard() {
           isShowcaseEnabled: loaded.isShowcaseEnabled,
           isHostedClientEnabled: loaded.isHostedClientEnabled,
           isLandingEnabled: loaded.isLandingEnabled ?? false,
+          isFavoriteCountsPublic: loaded.isFavoriteCountsPublic ?? false,
+          isNewsTimelineLoginRequired: loaded.isNewsTimelineLoginRequired ?? true,
+          isSearchEngineDiscoverable: loaded.isSearchEngineDiscoverable ?? false,
         };
         setToggles(draft);
         const name = loaded.siteName ?? 'Keres';
@@ -120,39 +127,56 @@ export function ShowcaseSettingsCard() {
 
       {settings && (
         <>
-          <label className="checkbox-label switch">
-            <input
-              type="checkbox"
-              checked={toggles.isShowcaseEnabled}
-              disabled={saving}
-              onChange={(e) =>
-                setToggles((prev) => ({ ...prev, isShowcaseEnabled: e.target.checked }))
-              }
-            />
+          <Checkbox
+            checked={toggles.isShowcaseEnabled}
+            disabled={saving}
+            onChange={(checked) => setToggles((prev) => ({ ...prev, isShowcaseEnabled: checked }))}
+          >
             {t('showcaseSettings.enabled')}
-          </label>
-          <label className="checkbox-label switch">
-            <input
-              type="checkbox"
-              checked={toggles.isHostedClientEnabled}
-              disabled={saving}
-              onChange={(e) =>
-                setToggles((prev) => ({ ...prev, isHostedClientEnabled: e.target.checked }))
-              }
-            />
+          </Checkbox>
+          <Checkbox
+            checked={toggles.isHostedClientEnabled}
+            disabled={saving}
+            onChange={(checked) =>
+              setToggles((prev) => ({ ...prev, isHostedClientEnabled: checked }))
+            }
+          >
             {t('showcaseSettings.hostedClientEnabled')}
-          </label>
-          <label className="checkbox-label switch">
-            <input
-              type="checkbox"
-              checked={toggles.isLandingEnabled}
-              disabled={saving}
-              onChange={(e) =>
-                setToggles((prev) => ({ ...prev, isLandingEnabled: e.target.checked }))
-              }
-            />
+          </Checkbox>
+          <Checkbox
+            checked={toggles.isLandingEnabled}
+            disabled={saving}
+            onChange={(checked) => setToggles((prev) => ({ ...prev, isLandingEnabled: checked }))}
+          >
             {t('showcaseSettings.landingEnabled')}
-          </label>
+          </Checkbox>
+          <Checkbox
+            checked={toggles.isSearchEngineDiscoverable}
+            disabled={saving}
+            onChange={(checked) =>
+              setToggles((prev) => ({ ...prev, isSearchEngineDiscoverable: checked }))
+            }
+          >
+            {t('showcaseSettings.searchEngineDiscoverable')}
+          </Checkbox>
+          <Checkbox
+            checked={toggles.isFavoriteCountsPublic}
+            disabled={saving}
+            onChange={(checked) =>
+              setToggles((prev) => ({ ...prev, isFavoriteCountsPublic: checked }))
+            }
+          >
+            {t('showcaseSettings.favoriteCountsPublic')}
+          </Checkbox>
+          <Checkbox
+            checked={toggles.isNewsTimelineLoginRequired}
+            disabled={saving}
+            onChange={(checked) =>
+              setToggles((prev) => ({ ...prev, isNewsTimelineLoginRequired: checked }))
+            }
+          >
+            {t('showcaseSettings.newsTimelineLoginRequired')}
+          </Checkbox>
 
           <h3>{t('showcaseSettings.branding')}</h3>
           <label>

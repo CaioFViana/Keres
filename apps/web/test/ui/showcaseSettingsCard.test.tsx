@@ -188,6 +188,22 @@ describe('showcase branding card', () => {
     await view.unmount();
   });
 
+  it('does nothing when the file picker is cancelled', async () => {
+    const view = await render(<ShowcaseSettingsCard />);
+    await flush();
+    const input = view.container.querySelector('input[type="file"]')!;
+
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [], configurable: true });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+
+    expect(mocks.uploadLogo).not.toHaveBeenCalled();
+    expect(view.container.querySelector('.error-text')).toBeNull();
+    await view.unmount();
+  });
+
   it('reports an upload failure', async () => {
     mocks.uploadLogo.mockRejectedValue(new Error('Logo exceeds the maximum size.'));
     const view = await render(<ShowcaseSettingsCard />);

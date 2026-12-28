@@ -136,4 +136,22 @@ describe('the cover of a released work', () => {
 
     expect(revoke).toHaveBeenCalledWith('blob:late');
   });
+
+  it('keeps nothing when the picture arrives empty after the page was left', async () => {
+    let resolveCover: (address: string | null) => void = () => {};
+    mocks.fetchCoverUrl.mockReturnValue(
+      new Promise<string | null>((resolve) => (resolveCover = resolve)),
+    );
+    const view = await render(
+      <StoryCover storyId="story-1" workId="arc-1" hasCover className="work-cover" />,
+    );
+
+    // No picture ever came: there is no address to give back.
+    await view.unmount();
+    resolveCover(null);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(revoke).not.toHaveBeenCalled();
+  });
 });

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   SettingFieldCard,
@@ -80,6 +81,17 @@ describe('SettingFieldCard', () => {
     expect(view.container.querySelector(`#${labelledBy}`)?.textContent).toBe('Site name');
     const describedBy = input.getAttribute('aria-describedby');
     expect(view.container.querySelector(`#${describedBy}`)?.textContent).toBe('Shown everywhere.');
+    await view.unmount();
+  });
+
+  it('renders a non-element child as-is instead of wiring it', async () => {
+    const view = await render(
+      <SettingFieldCard icon="palette" title="Palette">
+        {'Plain text' as unknown as ReactElement}
+      </SettingFieldCard>,
+    );
+
+    expect(view.container.textContent).toContain('Plain text');
     await view.unmount();
   });
 

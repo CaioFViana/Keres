@@ -24,11 +24,12 @@ jest.mock('@/src/services/media/MediaSyncService', () => ({
 /**
  * Collaborator fuzz over the real client services and engine, against the in-memory
  * reference backend acting per-device-user: the owner device syncs as the story owner, the
- * collaborator device as a custom-role member whose grants the driver mutates mid-run
- * (Character write; Tag read/write). The collaborator learns each change only through a
- * pull (snapshot import + purge run for real), edits made under a stale snapshot are
- * refused by the server as `permission_revoked` and settled at random, and edits under a
- * closed local gate throw `StoryReadOnlyError` before anything is written.
+ * collaborator devices as custom-role members whose grants the driver mutates mid-run
+ * independently (Character write; Tag read/write); one collaborator additionally loses
+ * access entirely for a window (server-side revoke) and is re-added. Collaborators learn
+ * each change only through a pull (snapshot import + purge run for real), edits made under
+ * a stale snapshot are refused by the server as `permission_revoked` and settled at
+ * random, and edits under a closed local gate throw `StoryReadOnlyError`.
  *
  * Invariants: denied work never reaches the server rows; after any completed sync the
  * collaborator holds no live row of a type its snapshot hides; the owner converges fully;
@@ -40,6 +41,7 @@ jest.mock('@/src/services/media/MediaSyncService', () => ({
  * scenarios there run owner-mode (see `scripts/charon-fuzz-api.ts`).
  */
 const COLLAB_USER_ID = 'collab-user';
+const COLLAB2_USER_ID = 'collab2-user';
 const SEEDS = [5, 17, 29];
 const STEPS = 45;
 
@@ -104,22 +106,43 @@ describeRoles('collaborator role fuzz (model backend)', () => {
       const policy = harness.server.mutablePolicy!;
       expect(policy).toBeDefined();
 
-      let grants: RoleGrants = { characterWrite: true, tagWrite: false, tagReadNone: true };
-      let epoch = 1;
-      const applyGrants = () => {
-        policy.setCapabilities(COLLAB_USER_ID, capabilitiesFor(grants, epoch) as never);
+      const grantsByUser = new Map<string, RoleGrants>([
+        [COLLAB_USER_ID, { characterWrite: true, tagWrite: false, tagReadNone: true }],
+        [COLLAB2_USER_ID, { characterWrite: false, tagWrite: true, tagReadNone: false }],
+      ]);
+      const epochs = new Map<string, number>([
+        [COLLAB_USER_ID, 1],
+        [COLLAB2_USER_ID, 1],
+      ]);
+      const revokedUsers = new Set<string>();
+      const applyGrants = (userId: string) => {
+        if (revokedUsers.has(userId)) {
+          policy.setAccess(userId, null);
+          return;
+        }
+        policy.setCapabilities(
+          userId,
+          capabilitiesFor(grantsByUser.get(userId)!, epochs.get(userId)!) as never,
+        );
       };
-      applyGrants();
+      for (const userId of grantsByUser.keys()) applyGrants(userId);
 
       const ana = await harness.addDevice('ana');
       const bia = await harness.addDevice('bia', {
         userId: COLLAB_USER_ID,
         myRole: 'reader',
-        capabilities: capabilitiesFor(grants, epoch),
-        capabilityEpoch: epoch,
+        capabilities: capabilitiesFor(grantsByUser.get(COLLAB_USER_ID)!, 1),
+        capabilityEpoch: 1,
       });
-      const devices = [ana, bia];
-      const userOf = (device: SyncDevice) => (device === bia ? COLLAB_USER_ID : USER_ID);
+      const caio = await harness.addDevice('caio', {
+        userId: COLLAB2_USER_ID,
+        myRole: 'reader',
+        capabilities: capabilitiesFor(grantsByUser.get(COLLAB2_USER_ID)!, 1),
+        capabilityEpoch: 1,
+      });
+      const devices = [ana, bia, caio];
+      const userOf = (device: SyncDevice) =>
+        device === bia ? COLLAB_USER_ID : device === caio ? COLLAB2_USER_ID : USER_ID;
 
       const denied = new Map<string, { entity: string; name: string; type: string }>();
       let localRefusals = 0;
@@ -128,7 +151,7 @@ describeRoles('collaborator role fuzz (model backend)', () => {
 
       const settle = async (device: SyncDevice, forced?: 'keep-server') => {
         for (const conflict of await device.pendingConflicts()) {
-          if (device === bia && conflict.reason === 'permission_revoked') {
+          if (device !== ana && conflict.reason === 'permission_revoked') {
             const name = conflict.localValues.name;
             if (typeof name === 'string') {
               denied.set(conflict.entityId, {
@@ -156,16 +179,22 @@ describeRoles('collaborator role fuzz (model backend)', () => {
       };
 
       const syncChecked = async (device: SyncDevice) => {
-        const outcome = await device.sync();
+        let outcome: string;
+        try {
+          outcome = await device.sync();
+        } catch {
+          outcome = 'failed'; // Revoked access surfaces as a refused cycle, not a crash.
+        }
         await settle(device);
-        if (device === bia && outcome === 'ok') {
-          const story = (await bia.story()) as
+        if (device !== ana && outcome === 'ok' && !revokedUsers.has(userOf(device))) {
+          const story = (await device.story()) as
             | { capabilities?: { read?: Record<string, string> } }
             | undefined;
           if (story?.capabilities?.read?.Tag === 'none') {
-            expect(await liveRows(bia, 'Tag')).toEqual([]);
+            expect(await liveRows(device, 'Tag')).toEqual([]);
           }
         }
+        return outcome;
       };
 
       const attempt = async (work: () => Promise<unknown>) => {
@@ -180,15 +209,32 @@ describeRoles('collaborator role fuzz (model backend)', () => {
         }
       };
 
+      const REVOKE_FROM = 16;
+      const REVOKE_UNTIL = 25;
       for (let step = 0; step < STEPS; step += 1) {
         counter += 1;
-        if (chance(0.14)) {
+        // Bia's access is fully revoked for a window, then restored with whatever grants
+        // the toggles left behind; work queued in the window meets the new grants on push.
+        if (step === REVOKE_FROM) {
+          revokedUsers.add(COLLAB_USER_ID);
+          applyGrants(COLLAB_USER_ID);
+        }
+        if (step === REVOKE_UNTIL) {
+          revokedUsers.delete(COLLAB_USER_ID);
+          applyGrants(COLLAB_USER_ID);
+        }
+        for (const userId of grantsByUser.keys()) {
+          if (revokedUsers.has(userId) || !chance(0.1)) continue;
           const dimension = pick(['characterWrite', 'tagWrite', 'tagReadNone'] as const);
-          grants = { ...grants, [dimension]: !grants[dimension] };
-          if (grants.tagWrite) grants.tagReadNone = false;
-          if (grants.tagReadNone) grants.tagWrite = false;
-          epoch += 1;
-          applyGrants();
+          const next = {
+            ...grantsByUser.get(userId)!,
+            [dimension]: !grantsByUser.get(userId)![dimension],
+          };
+          if (next.tagWrite) next.tagReadNone = false;
+          if (next.tagReadNone) next.tagWrite = false;
+          grantsByUser.set(userId, next);
+          epochs.set(userId, epochs.get(userId)! + 1);
+          applyGrants(userId);
           toggles += 1;
         }
         const device = pick(devices);
@@ -252,24 +298,44 @@ describeRoles('collaborator role fuzz (model backend)', () => {
       }
 
       // Final all-grant and quiescence.
-      grants = { characterWrite: true, tagWrite: true, tagReadNone: false };
-      epoch += 1;
-      applyGrants();
-      for (let round = 0; round < 8; round += 1) {
-        await ana.sync();
-        await bia.sync();
+      for (const userId of grantsByUser.keys()) {
+        revokedUsers.delete(userId);
+        grantsByUser.set(userId, { characterWrite: true, tagWrite: true, tagReadNone: false });
+        epochs.set(userId, epochs.get(userId)! + 1);
+        applyGrants(userId);
+      }
+      for (let round = 0; round < 12; round += 1) {
+        for (const device of devices) {
+          try {
+            await device.sync();
+          } catch {
+            // A refused cycle just means more rounds to settle.
+          }
+        }
         await settle(ana, 'keep-server');
         await settle(bia, round >= 5 ? 'keep-server' : undefined);
-        if (
-          (await bia.pendingConflicts()).length === 0 &&
-          (await ana.pendingConflicts()).length === 0 &&
-          (await bia.unsyncedOperations()).length === 0 &&
-          (await ana.unsyncedOperations()).length === 0
-        ) {
-          break;
-        }
+        await settle(caio, round >= 5 ? 'keep-server' : undefined);
+        const settled = await Promise.all(
+          devices.map(async (device) => ({
+            pending: (await device.pendingConflicts()).length,
+            unsynced: (await device.unsyncedOperations()).length,
+          })),
+        );
+        if (settled.every((s) => s.pending === 0 && s.unsynced === 0)) break;
       }
 
+      // Quiescence of queues is not convergence of cursors: a rebased push can land after
+      // another device's last pull in the same round. Two unconditional rounds close that.
+      for (let round = 0; round < 2; round += 1) {
+        for (const device of devices) {
+          try {
+            await device.sync();
+          } catch {
+            // Settled below; the next round retries.
+          }
+          await settle(device, 'keep-server');
+        }
+      }
       const serverRows = await harness.backend.rows();
       const serverLive = (entityType: string) =>
         [...serverRows.entries()]
@@ -296,13 +362,15 @@ describeRoles('collaborator role fuzz (model backend)', () => {
         }
       }
 
-      // The collaborator holds nothing live the server lacks, and held rows match it.
-      for (const entityType of ['Character', 'Tag'] as const) {
-        const theirs = new Map(serverLive(entityType).map((row) => [String(row.id), row]));
-        for (const row of await liveRows(bia, entityType)) {
-          const serverRow = theirs.get(String(row.id));
-          expect(serverRow).toBeDefined();
-          expect(row).toMatchObject({ name: serverRow!.name, version: serverRow!.version });
+      // Each collaborator holds nothing live the server lacks, and held rows match it.
+      for (const device of [bia, caio]) {
+        for (const entityType of ['Character', 'Tag'] as const) {
+          const theirs = new Map(serverLive(entityType).map((row) => [String(row.id), row]));
+          for (const row of await liveRows(device, entityType)) {
+            const serverRow = theirs.get(String(row.id));
+            expect(serverRow).toBeDefined();
+            expect(row).toMatchObject({ name: serverRow!.name, version: serverRow!.version });
+          }
         }
       }
 

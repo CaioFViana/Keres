@@ -163,7 +163,7 @@ function makeHarness() {
   return { server, harness: new ConvergenceHarness({ server }), stores, hookAccepted };
 }
 
-describe.each([3, 11, 23])('endpoint role fuzz seed %i', (seed) => {
+describe.each([3, 11, 23, 37, 53])('endpoint role fuzz seed %i', (seed) => {
   it('never applies or delivers a part/link whose endpoints are unreadable', async () => {
     const { server, harness, stores, hookAccepted } = makeHarness();
     const policy = server.mutablePolicy!;

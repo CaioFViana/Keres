@@ -20,6 +20,8 @@ const scopes = sqliteTable('scopes', {
   lastPublicFavoriteLog: integer('last_public_favorite_log').notNull().default(0),
   myRole: text('my_role'),
   favoriteBehavior: text('favorite_behavior').notNull().default('individual'),
+  capabilities: text('capabilities', { mode: 'json' }),
+  capabilityEpoch: integer('capability_epoch'),
   version: integer('version').notNull().default(1),
 });
 
@@ -85,6 +87,7 @@ const DDL = `
     last_server_synced_log INTEGER NOT NULL DEFAULT 0,
     last_public_favorite_log INTEGER NOT NULL DEFAULT 0,
     my_role TEXT, favorite_behavior TEXT NOT NULL DEFAULT 'individual',
+    capabilities TEXT, capability_epoch INTEGER,
     version INTEGER NOT NULL DEFAULT 1
   );
   CREATE TABLE operation_logs (
@@ -191,7 +194,15 @@ function freshClientDatabase() {
         extrasCursor: scopes.lastPublicFavoriteLog,
         myRole: scopes.myRole,
       },
-      extraFields: { favoriteBehavior: scopes.favoriteBehavior },
+      extraFields: {
+        favoriteBehavior: scopes.favoriteBehavior,
+        capabilities: scopes.capabilities,
+        capabilityEpoch: scopes.capabilityEpoch,
+      },
+      writableFields: {
+        capabilities: scopes.capabilities,
+        capabilityEpoch: scopes.capabilityEpoch,
+      },
     },
     conflicts: {
       table: syncConflicts,
@@ -262,6 +273,7 @@ describe('client database conformance (storyId-keyed schema)', () => {
         database: fresh.database,
         scopeId: SCOPE,
         fingerprintEntityType: 'Favorite',
+        supportsCapabilities: true,
         seedScope: fresh.seedScope,
         seedEntity: fresh.seedEntity,
         cleanup: fresh.cleanup,

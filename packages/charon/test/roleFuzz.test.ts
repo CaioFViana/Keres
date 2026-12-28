@@ -87,7 +87,7 @@ function toCapabilities(grants: Grants, epoch: number): ScopeCapabilities {
   return { role: 'custom:role-fuzz', epoch, read, write };
 }
 
-describe.each([1, 7, 42, 99])('role fuzz v2 seed %i', (seed) => {
+describe.each([1, 7, 42, 99, 2024, 31337])('role fuzz v2 seed %i', (seed) => {
   it('denied work never lands, deliveries stay inside the grant, and final grants reconverge', async () => {
     const { server, harness, stores } = makeHarness();
     const serverRows = (entityType: string) => stores.get(entityType)?.all() ?? [];

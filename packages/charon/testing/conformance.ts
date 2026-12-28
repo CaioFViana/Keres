@@ -333,6 +333,11 @@ export interface ClientDatabaseConformanceSubject {
   seedEntity(entityType: string, row: Row): Promise<void>;
   /** Entity type the scope fingerprint counts, when the subject configures one. */
   readonly fingerprintEntityType?: string;
+  /**
+   * The subject configured host capability-snapshot columns on its scope table: the
+   * snapshot scenario then round-trips `capabilities`/`capabilityEpoch` like the cursors.
+   */
+  readonly supportsCapabilities?: boolean;
   cleanup?(): Promise<void>;
 }
 
@@ -377,6 +382,31 @@ export async function checkClientDatabaseConformance(
       assertEqual(updated?.extrasCursor, 3, s, 'partial write keeps the other cursor');
     },
   );
+
+  await run('capability snapshot round-trips when configured', async (subject) => {
+    if (!subject.supportsCapabilities) return;
+    const { database, scopeId, seedScope } = subject;
+    const s = 'capability snapshot round-trips when configured';
+    await seedScope();
+    const capabilities = {
+      role: 'custom:role-1',
+      epoch: 42,
+      read: { Note: 'none' },
+      write: { Todo: true },
+    };
+    await database.writeScopeSyncState(scopeId, { capabilities, capabilityEpoch: 42 });
+    const state = await database.scope(scopeId);
+    assertEqual(
+      JSON.stringify(state?.capabilities ?? null),
+      JSON.stringify(capabilities),
+      s,
+      'capabilities payload',
+    );
+    assertEqual(state?.capabilityEpoch, 42, s, 'capability epoch');
+    await database.writeScopeSyncState(scopeId, { lastServerSyncedLog: 9 });
+    const updated = await database.scope(scopeId);
+    assertEqual(updated?.capabilityEpoch, 42, s, 'partial write keeps the snapshot');
+  });
 
   await run('journal appends, echoes and settles', async ({ database, scopeId, seedScope }) => {
     const s = 'journal appends, echoes and settles';

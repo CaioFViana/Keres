@@ -69,6 +69,7 @@ describe('memory adapter conformance', () => {
         database,
         scopeId: 'scope-1',
         fingerprintEntityType: 'Favorite',
+        supportsCapabilities: true,
         seedScope: async () => {
           database.seedScope({ id: 'scope-1', userId: 'user-1' });
         },

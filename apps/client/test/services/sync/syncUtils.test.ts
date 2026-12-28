@@ -303,6 +303,17 @@ describe('recordLocalOperation with a pending conflict on the entity', () => {
     expect(JSON.parse((await readConflict())!.localOperationIds)).toEqual(['held-op']);
   });
 
+  it('leaves the edit pushable next to a permission-revoked conflict, which can never land', async () => {
+    await seedStory();
+    await seedConflict({ reason: 'permission_revoked' });
+
+    await record({ description: 'Fresh intent', version: 4 });
+
+    const [op] = await database.db.query.operationLogs.findMany();
+    expect(op!.conflictState).toBeNull();
+    expect(JSON.parse((await readConflict())!.localOperationIds)).toEqual(['held-op']);
+  });
+
   it('leaves the edit pushable next to a resolved conflict', async () => {
     await seedStory();
     await seedConflict({ id: 'conflict-2', status: 'resolved' });

@@ -124,6 +124,62 @@ describe('importKeresPublicFavorites capability handling', () => {
     expect(applied[0]).toMatchObject({ entity: 'Scene', id: 'scene-1' });
   });
 
+  it('skips revealed rows with no handler, and purges/reveals unmapped types without events', async () => {
+    const previous: StoryCapabilities = {
+      role: 'custom:r',
+      epoch: 1,
+      read: { FutureEntity: 'all', Tag: 'all' },
+      write: {},
+    };
+    const next: StoryCapabilities = {
+      role: 'custom:r',
+      epoch: 2,
+      read: { FutureEntity: 'none', Tag: 'all' },
+      write: {},
+    };
+    const written = jest.fn(async () => undefined);
+    const database = {
+      scope: async () => ({ capabilities: previous, capabilityEpoch: 1 }),
+      writeScopeSyncState: jest.fn(async () => undefined),
+      writeEntityFields: written,
+      listEntityIds: async (entityType: string) =>
+        entityType === 'FutureEntity' ? ['stat-1'] : [],
+    } as never;
+    const applied: Array<{ entity: string; id: string; version: number }> = [];
+    const handlers = new Map([['FutureEntity', { getById: async () => undefined }]]) as never;
+    const emit = jest.fn();
+
+    await importKeresPublicFavorites({
+      scopeId: 'story-1',
+      extras: {
+        capabilities: next,
+        revealedRows: {
+          Tag: [{ id: 'tag-9', storyId: 'story-1', version: 2, isDeleted: false }],
+          FutureEntity: [{ id: 'stat-2', storyId: 'story-1', isDeleted: false }],
+        },
+      },
+      handlers,
+      database,
+      applyRemoteCreate: async (operation) => {
+        applied.push(operation as never);
+      },
+      events: { emit } as never,
+    });
+
+    expect(written).toHaveBeenCalledWith(
+      'FutureEntity',
+      'stat-1',
+      expect.objectContaining({ isDeleted: true }),
+    );
+    // Tag has no handler here, so its revealed row is skipped; FutureEntity's row carries no
+    // version, so it applies as version 1.
+    expect(applied).toEqual([
+      expect.objectContaining({ entity: 'FutureEntity', id: 'stat-2', version: 1 }),
+    ]);
+    // FutureEntity has no UI change event: neither the purge nor the reveal emits one.
+    expect(emit).not.toHaveBeenCalled();
+  });
+
   it('does nothing without a database or snapshot', async () => {
     await expect(
       importKeresPublicFavorites({

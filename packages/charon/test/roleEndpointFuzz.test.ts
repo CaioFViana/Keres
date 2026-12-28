@@ -90,10 +90,8 @@ function makeHarness() {
           linkIds.push(String(row.id));
         }
       }
-      if (grantReadable(capabilities, 'Todo', '__any__') === false || true) {
-        restricted.push({ entityType: 'Box', includeIds: boxIds });
-        restricted.push({ entityType: 'Link', includeIds: linkIds });
-      }
+      restricted.push({ entityType: 'Box', includeIds: boxIds });
+      restricted.push({ entityType: 'Link', includeIds: linkIds });
       return restricted.length > 0 ? { visibility: { restricted } } : undefined;
     },
     async apply() {
@@ -103,24 +101,19 @@ function makeHarness() {
 
   const hooks: PushHooks = {
     async beforeApply({ update, capabilities }) {
+      const payload: Record<string, unknown> =
+        update.type === 'create'
+          ? (update.data ?? {})
+          : update.type === 'update'
+            ? (update.changes ?? {})
+            : {};
       const checks: { entityType: string; id: unknown }[] =
         update.entity === 'Box'
-          ? [
-              {
-                entityType: 'Todo',
-                id: (update.data?.parentId ?? update.changes?.parentId) as unknown,
-              },
-            ]
+          ? [{ entityType: 'Todo', id: payload.parentId }]
           : update.entity === 'Link'
             ? [
-                {
-                  entityType: 'Todo',
-                  id: (update.data?.todoId ?? update.changes?.todoId) as unknown,
-                },
-                {
-                  entityType: 'Note',
-                  id: (update.data?.noteId ?? update.changes?.noteId) as unknown,
-                },
+                { entityType: 'Todo', id: payload.todoId },
+                { entityType: 'Note', id: payload.noteId },
               ]
             : [];
       if (checks.length === 0 || update.type === 'delete') return undefined;
@@ -205,7 +198,6 @@ describe.each([3, 11, 23, 37, 53])('endpoint role fuzz seed %i', (seed) => {
       const todoId = entityType === 'Box' ? row.parentId : row.todoId;
       const todo = await serverRow('Todo', todoId);
       if (!todo || todo.isDeleted === true || !readableNow('Todo', String(todoId))) return false;
-      if (entityType === 'Note') return true;
       if (entityType === 'Box') return true;
       const note = await serverRow('Note', row.noteId);
       return !!note && note.isDeleted !== true && readableNow('Note', String(row.noteId));

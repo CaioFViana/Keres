@@ -242,6 +242,22 @@ export class PushService {
         return grant.includes(id);
       };
 
+      /**
+       * The current server row as a conflict snapshot, when the caller may read it. A refusal
+       * without one leaves the client unable to revert an update to the server state: keeping
+       * server would tombstone a live row, and discarding the quarantine would leave the
+       * local edit standing diverged forever. Same pre-transaction read the denial path uses.
+       */
+      const readableSnapshot = async (): Promise<Partial<SyncConflict> | undefined> => {
+        const current = entityId ? await handler.findById?.(entityId) : undefined;
+        return current && rowReadable(current, entityId)
+          ? {
+              serverEntity: serializeSyncEntity(current),
+              serverVersion: Number(current.version),
+            }
+          : undefined;
+      };
+
       // An explicit capability denial is authoritative (a handler opt-in never overrides it) and
       // settles on the client as `permission_revoked` — discard, never resend. Without a grant
       // for this type the legacy rule stands: readers refused unless the handler opts in.
@@ -253,16 +269,10 @@ export class PushService {
         // current row rides along as the snapshot to discard back to — without it the client
         // cannot distinguish "revert to the server row" from "forget this row", and a local
         // edit discarded blind would tombstone a row the server still has.
-        const current = entityId ? await handler.findById?.(entityId) : undefined;
         recordConflict(
           role === 'reader' ? 'unauthorized' : 'permission_revoked',
           `The caller's role does not permit changes to ${update.entity}.`,
-          current && rowReadable(current, entityId)
-            ? {
-                serverEntity: serializeSyncEntity(current),
-                serverVersion: Number(current.version),
-              }
-            : undefined,
+          await readableSnapshot(),
         );
         continue;
       }
@@ -285,7 +295,7 @@ export class PushService {
         capabilities: policyContext.capabilities,
       });
       if (hookRefusal) {
-        recordConflict(hookRefusal.reason, hookRefusal.message);
+        recordConflict(hookRefusal.reason, hookRefusal.message, await readableSnapshot());
         continue;
       }
 
@@ -294,7 +304,7 @@ export class PushService {
       } catch (error) {
         const classified = this.classify(error);
         if (classified?.kind !== 'conflict') throw error;
-        recordConflict(classified.reason, classified.message);
+        recordConflict(classified.reason, classified.message, await readableSnapshot());
         continue;
       }
 

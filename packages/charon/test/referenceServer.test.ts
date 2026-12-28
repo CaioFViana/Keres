@@ -126,6 +126,33 @@ describe('reference server hook refusals', () => {
     });
   });
 
+  it('carries the readable server row on a hook refusal of an update', async () => {
+    const { server } = makeServer({
+      hooks: {
+        beforeApply: async () => ({ reason: 'validation', message: 'endpoint hidden' }),
+      },
+    });
+    await server.seed('Todo', 't1', { title: 'A' });
+
+    const result = await server.push(USER, SCOPE, [
+      {
+        type: 'update',
+        entity: 'Todo',
+        id: 't1',
+        version: 1,
+        changes: { title: 'B', version: 1 },
+        clientOperationId: 'op-1',
+      },
+    ]);
+
+    expect(result.applied).toHaveLength(0);
+    expect(result.conflicts[0]).toMatchObject({
+      reason: 'validation',
+      serverVersion: 1,
+      serverEntity: expect.objectContaining({ title: 'A' }),
+    });
+  });
+
   it('classifies an assertOperationAllowed refusal from a handler override', async () => {
     const store = new MemoryEntityStore();
     const generic = createGenericServerEntityHandler('Todo', store);

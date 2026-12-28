@@ -533,6 +533,28 @@ describe('custom story roles', () => {
 
     expect((await createRole(bia.token, { Character: 'read' })).status).toBe(403);
     expect((await createRole(ana.token, { Nope: 'write' })).status).toBe(400);
+
+    // Every other role surface is owner-only too, not just creation.
+    const roleId = created.data.id;
+    expect(
+      (await request('GET', `/story-permissions/story/${storyId}/roles`, { token: bia.token }))
+        .status,
+    ).toBe(403);
+    expect(
+      (
+        await request('PUT', `/story-permissions/story/${storyId}/roles/${roleId}`, {
+          token: bia.token,
+          body: { grants: { Character: 'write', Tag: 'write' } },
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request('DELETE', `/story-permissions/story/${storyId}/roles/${roleId}`, {
+          token: bia.token,
+        })
+      ).status,
+    ).toBe(403);
   });
 
   it('refuses a role defined on another story, on both grant paths', async () => {

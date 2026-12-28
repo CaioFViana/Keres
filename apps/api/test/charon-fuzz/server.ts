@@ -118,12 +118,15 @@ async function reset(storyId: string, type: 'linear' | 'branching') {
     );
   }
   // Two collaborators with fixed initial grants, mirroring the client role fuzz's model-mode
-  // seeding: `bia` writes characters but cannot see tags, `caio` writes tags only. Their
-  // snapshots ride along so each device seeds the epoch the server will resolve.
+  // seeding: `rolebia` writes characters but cannot see tags, `rolecaio` writes tags only.
+  // Their snapshots ride along so each device seeds the epoch the server will resolve. The
+  // names are deliberately not the convergence fuzz's device names (`ana`/`bia`/`caio`...):
+  // the API backend picks a collaborator token by device name, and a collision there would
+  // silently hand an owner-mode device a collaborator's token and grants.
   const collaborators = [];
   for (const [name, grants] of [
-    ['bia', { Character: 'write', Tag: 'none' }],
-    ['caio', { Tag: 'write' }],
+    ['rolebia', { Character: 'write', Tag: 'none' }],
+    ['rolecaio', { Tag: 'write' }],
   ] as const) {
     const collab = await registerUser(name);
     const roleId = newId();

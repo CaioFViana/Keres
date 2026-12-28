@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import * as schema from '@/src/db/schema';
 import { StoryReadOnlyError } from '@/src/services/sync/syncUtils';
 import {
+  ApiSyncBackend,
   MODELLED_ENTITY_TYPES,
   STORY_ID,
   SyncHarness,
@@ -98,13 +99,18 @@ describe('collaborator role fuzz', () => {
       const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
       const chance = (probability: number) => random() < probability;
 
-      harness = new SyncHarness(undefined, 'linear');
+      const apiOrigin = process.env.CHARON_FUZZ_API;
+      harness = new SyncHarness(apiOrigin ? new ApiSyncBackend(apiOrigin) : undefined, 'linear');
       harness.install();
       await harness.prepare([]);
 
+      // In API mode the collaborators are server-registered users: role control and
+      // snapshots must name their real ids, not the model-mode constants.
+      const biaUserId = harness.backend.collaboratorUserId?.('rolebia') ?? COLLAB_USER_ID;
+      const caioUserId = harness.backend.collaboratorUserId?.('rolecaio') ?? COLLAB2_USER_ID;
       const grantsByUser = new Map<string, RoleGrants>([
-        [COLLAB_USER_ID, { characterWrite: true, tagWrite: false, tagReadNone: true }],
-        [COLLAB2_USER_ID, { characterWrite: false, tagWrite: true, tagReadNone: false }],
+        [biaUserId, { characterWrite: true, tagWrite: false, tagReadNone: true }],
+        [caioUserId, { characterWrite: false, tagWrite: true, tagReadNone: false }],
       ]);
       const revokedUsers = new Set<string>();
       const applyGrants = async (userId: string) => {
@@ -127,12 +133,14 @@ describe('collaborator role fuzz', () => {
         };
       };
       const ana = await harness.addDevice('ana');
-      const bia = await harness.addDevice('bia', seedFor(COLLAB_USER_ID));
-      const caio = await harness.addDevice('caio', seedFor(COLLAB2_USER_ID));
+      // Device names double as the API backend's collaborator-token keys; they must not
+      // collide with the convergence fuzz's owner-mode device names (see the fuzz server).
+      const bia = await harness.addDevice('rolebia', seedFor(biaUserId));
+      const caio = await harness.addDevice('rolecaio', seedFor(caioUserId));
       const devices = [ana, bia, caio];
       // The owner's id is the backend's (the API reset registers a fresh user per run).
       const userOf = (device: SyncDevice) =>
-        device === bia ? COLLAB_USER_ID : device === caio ? COLLAB2_USER_ID : harness.userId;
+        device === bia ? biaUserId : device === caio ? caioUserId : harness.userId;
 
       const denied = new Map<string, { entity: string; name: string; type: string }>();
       let localRefusals = 0;
@@ -206,12 +214,12 @@ describe('collaborator role fuzz', () => {
         // Bia's access is fully revoked for a window, then restored with whatever grants
         // the toggles left behind; work queued in the window meets the new grants on push.
         if (step === REVOKE_FROM) {
-          revokedUsers.add(COLLAB_USER_ID);
-          await applyGrants(COLLAB_USER_ID);
+          revokedUsers.add(biaUserId);
+          await applyGrants(biaUserId);
         }
         if (step === REVOKE_UNTIL) {
-          revokedUsers.delete(COLLAB_USER_ID);
-          await applyGrants(COLLAB_USER_ID);
+          revokedUsers.delete(biaUserId);
+          await applyGrants(biaUserId);
         }
         for (const userId of grantsByUser.keys()) {
           if (revokedUsers.has(userId) || !chance(0.1)) continue;

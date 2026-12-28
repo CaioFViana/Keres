@@ -142,9 +142,11 @@ export class SyncDevice {
 
   get url(): string {
     // A private address (plain http is refused anywhere else), one per device; the port keeps one
-    // address from being the prefix of another.
-    const seed = [...this.name].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 7);
-    return `http://10.0.${(seed >> 8) % 250}.${(seed % 250) + 1}:3000`;
+    // address from being the prefix of another. The hash stays unsigned 32-bit: a plain
+    // accumulator overflows into negative octets for longer names, yielding an invalid URL
+    // whose requests never reach the adapter.
+    const seed = [...this.name].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
+    return `http://10.0.${Math.floor(seed / 256) % 250}.${(seed % 250) + 1}:3000`;
   }
 
   /** One full pull/push cycle, without timers. */
@@ -275,6 +277,8 @@ export interface SyncBackend {
   ): Promise<void>;
   /** The capability snapshot a collaborator device should seed from, when the backend has one. */
   snapshotForUser?(userId: string): unknown;
+  /** The server-side user id of a seeded collaborator device, when the backend has one. */
+  collaboratorUserId?(deviceName: string): string | undefined;
 }
 
 /** The reference backend (generic server, Keres wire): see `referenceBackend.ts`. */
@@ -451,6 +455,10 @@ export class ApiSyncBackend implements SyncBackend {
       if (collaborator.userId === userId) return collaborator.capabilities;
     }
     return undefined;
+  }
+
+  collaboratorUserId(deviceName: string): string | undefined {
+    return this.collaborators.get(deviceName)?.userId;
   }
 
   async log(): Promise<TracedOperation[]> {

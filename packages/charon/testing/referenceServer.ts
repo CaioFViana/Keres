@@ -374,8 +374,8 @@ export class ReferenceSyncServer {
   }
 
   /** One pulled page for a user after `cursor` (canonical operations). */
-  async pull(userId: string, scopeId: string, cursor: number) {
-    return this.service.pullPage({ userId, scopeId, lastOperationVersion: cursor });
+  async pull(userId: string, scopeId: string, cursor: number, input?: unknown) {
+    return this.service.pullPage({ userId, scopeId, lastOperationVersion: cursor, input });
   }
 
   /** The transport a device uses to reach this server (in-process by default). */
@@ -391,7 +391,7 @@ export class ReferenceSyncServer {
         };
       },
       pull: async (request) => {
-        const page = await this.pull(userId, scopeId, request.cursor);
+        const page = await this.pull(userId, scopeId, request.cursor, request.extras);
         return {
           operations: page.updates,
           maxOperationVersion: page.serverMaxOperationVersion,

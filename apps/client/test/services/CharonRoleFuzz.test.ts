@@ -33,9 +33,8 @@ jest.mock('@/src/services/media/MediaSyncService', () => ({
  *
  * Invariants: denied work never reaches the server rows; after any completed sync the
  * collaborator holds no live row of a type its snapshot hides; the owner converges fully;
- * the collaborator converges on everything delivered to it (hidden-era rows stay behind
- * its cursor — the model backend wires no reveal snapshot, the API layer's job, covered
- * deterministically in `storyPermission.integration.test.ts`).
+ * each collaborator also converges fully — the model backend's reveal snapshot (mirroring
+ * the API pull extras) delivers rows whose operations sat behind the cursor while hidden.
  *
  * Model backend only: the API fuzz backend acts as the single seeded user, so role
  * scenarios there run owner-mode (see `scripts/charon-fuzz-api.ts`).
@@ -362,14 +361,18 @@ describeRoles('collaborator role fuzz (model backend)', () => {
         }
       }
 
-      // Each collaborator holds nothing live the server lacks, and held rows match it.
+      // Each collaborator converged fully: the model backend's reveal snapshot delivers
+      // rows whose operations sat behind the cursor while their type was hidden, so even
+      // tags match the server set exactly — not just the delivered subset.
       for (const device of [bia, caio]) {
         for (const entityType of ['Character', 'Tag'] as const) {
           const theirs = new Map(serverLive(entityType).map((row) => [String(row.id), row]));
-          for (const row of await liveRows(device, entityType)) {
-            const serverRow = theirs.get(String(row.id));
-            expect(serverRow).toBeDefined();
-            expect(row).toMatchObject({ name: serverRow!.name, version: serverRow!.version });
+          const mine = new Map(
+            (await liveRows(device, entityType)).map((row) => [String(row.id), row]),
+          );
+          expect(new Set(mine.keys())).toEqual(new Set(theirs.keys()));
+          for (const [id, row] of theirs) {
+            expect(mine.get(id)).toMatchObject({ name: row.name, version: row.version });
           }
         }
       }

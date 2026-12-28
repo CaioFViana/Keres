@@ -6,7 +6,7 @@ import {
   type StoryUpdate,
   type SyncConflict,
 } from '@keres/shared';
-import type { Row, SyncOperation } from '@keres/charon';
+import type { Row, ServerPullExtrasPort, SyncOperation } from '@keres/charon';
 import { MemoryEntityStore, MemoryServerOperationLog } from '@keres/charon/adapters/memory';
 import type { PushHooks, ServerEntityHandlerPort } from '@keres/charon/server';
 import {
@@ -266,6 +266,33 @@ export class ReferenceSyncBackend implements SyncBackend {
         renumberArranged(update.entity, this.storeFor(update.entity), scopeId);
       },
     };
+    // Reveal, mirroring the API's pull extras: when a pull reports a newer capability epoch
+    // than the device last applied and types its old snapshot hid, the page carries those
+    // types' current rows beside the operations — their log entries sit behind the cursor.
+    const extras: ServerPullExtrasPort = {
+      prepare: async ({ capabilities, input }) => {
+        const hiddenTypes = (input as { hiddenTypes?: string[] } | undefined)?.hiddenTypes ?? [];
+        const lastEpoch = (input as { lastCapabilityEpoch?: number } | undefined)
+          ?.lastCapabilityEpoch;
+        const epochAdvanced = (capabilities?.epoch ?? 0) > (lastEpoch ?? 0);
+        const revealTypes = epochAdvanced
+          ? hiddenTypes.filter((entityType) => capabilities?.read?.[entityType] !== 'none')
+          : [];
+        return { state: { revealTypes } };
+      },
+      apply: async ({ state }) => {
+        const revealTypes = (state as { revealTypes?: string[] } | undefined)?.revealTypes ?? [];
+        if (revealTypes.length === 0) return {};
+        const revealedRows: Record<string, Record<string, unknown>[]> = {};
+        for (const entityType of revealTypes) {
+          revealedRows[entityType] = this.storeFor(entityType)
+            .all()
+            .filter((row) => (row.scopeId ?? row.storyId) === options.storyId)
+            .map((row) => ({ ...(row as Record<string, unknown>) }));
+        }
+        return { revealedRows };
+      },
+    };
     this.server = new ReferenceSyncServer({
       scopeId: options.storyId,
       userId: options.userId,
@@ -274,6 +301,7 @@ export class ReferenceSyncBackend implements SyncBackend {
       entityStoreFor: (name) => this.storeFor(name),
       handlers,
       hooks,
+      extras,
       normalizeUpdate: normalizeArranged,
       blankColumns: options.columns,
     } satisfies ReferenceServerOptions);
@@ -323,7 +351,13 @@ export class ReferenceSyncBackend implements SyncBackend {
     const actingUserId = config.__syncUserId ?? this.options.userId;
     if (kind === 'pull') {
       const cursor = Number(/lastOperationVersion=(\d+)/.exec(`${config.url}`)?.[1] ?? 0);
-      const page = await this.server.pull(actingUserId, this.options.storyId, cursor);
+      const params = new URLSearchParams(`${config.url}`.split('?')[1] ?? '');
+      const hiddenTypes = params.get('hiddenTypes')?.split(',').filter(Boolean);
+      const page = await this.server.pull(actingUserId, this.options.storyId, cursor, {
+        capabilitiesVersion: Number(params.get('capabilitiesVersion') ?? 0) || undefined,
+        lastCapabilityEpoch: Number(params.get('lastCapabilityEpoch') ?? 0) || undefined,
+        hiddenTypes: hiddenTypes && hiddenTypes.length > 0 ? hiddenTypes : undefined,
+      });
       return {
         message: 'ok',
         updates: page.updates.map((op) => keresV1Codec.encodeOperation(op)),
@@ -333,6 +367,7 @@ export class ReferenceSyncBackend implements SyncBackend {
         // capabilities ride along for the client's snapshot/purge import.
         role: page.role?.startsWith('custom:') ? 'reader' : (page.role ?? 'owner'),
         capabilities: page.capabilities,
+        revealedRows: (page.extras as { revealedRows?: unknown } | undefined)?.revealedRows,
       };
     }
 

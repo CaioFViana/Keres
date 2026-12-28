@@ -183,7 +183,7 @@ describe('showcase branding card', () => {
     await flush();
 
     expect(mocks.uploadLogo).toHaveBeenCalledWith(file);
-    expect(view.container.querySelector('.success-text')).not.toBeNull();
+    expect(view.container.querySelector('.success-text')?.textContent).toBe('Logo updated.');
     expect(view.container.querySelector('img')).not.toBeNull();
     await view.unmount();
   });
@@ -240,7 +240,7 @@ describe('showcase branding card', () => {
 
     expect(mocks.deleteLogo).toHaveBeenCalledOnce();
     expect(view.container.querySelector('img')).toBeNull();
-    expect(view.container.querySelector('.success-text')).not.toBeNull();
+    expect(view.container.querySelector('.success-text')?.textContent).toBe('Logo removed.');
     await view.unmount();
   });
 
@@ -263,6 +263,36 @@ describe('showcase branding card', () => {
     await flush();
 
     expect(view.container.querySelector('.error-text')?.textContent).toBe('Logo is stuck.');
+    await view.unmount();
+  });
+
+  it('saves the hosted-client and search-discovery toggles with the rest', async () => {
+    const view = await render(<ShowcaseSettingsCard />);
+    await flush();
+    const switchByLabel = (label: string) =>
+      Array.from(view.container.querySelectorAll('input[type="checkbox"]')).find(
+        (input) => input.getAttribute('aria-label') === label,
+      )!;
+
+    await click(switchByLabel('Enable the hosted client at /client'));
+    await click(
+      switchByLabel(
+        'Let search engines discover the public pages (robots.txt and sitemap; off by default)',
+      ),
+    );
+    await click(
+      [...view.container.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Save hosted pages',
+      )!,
+    );
+    await flush();
+
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isHostedClientEnabled: false,
+        isSearchEngineDiscoverable: true,
+      }),
+    );
     await view.unmount();
   });
 

@@ -137,6 +137,20 @@ describe('the registration save bar', () => {
   });
 });
 
+describe('the appearance section', () => {
+  it('says it applies at once and never leaves this browser', async () => {
+    const view = await renderPage();
+
+    await click(buttonByText(view.container, 'Appearance'));
+    await flush();
+
+    expect(view.container.textContent).toContain(
+      'Applies immediately and is kept only in this browser',
+    );
+    await view.unmount();
+  });
+});
+
 describe('the hosted pages save bar', () => {
   it('marks dirty on a toggle and Discard restores it without saving', async () => {
     const view = await renderPage();

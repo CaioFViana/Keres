@@ -7,6 +7,8 @@ import {
 } from '@/modules/web-socket/webSocket.route';
 import type { RealtimeSocket } from '@/services/sync/RealtimeSessionService';
 import { storyPermissions } from '@/db/schema';
+import { MAX_SYNC_PULL_BATCH, SYNC_PROTOCOL_HEADER } from '@keres/shared';
+import { compactStoryUpdateHistory } from '@/services/sync/SyncHistoryCompaction';
 import {
   newId,
   registerUser,
@@ -690,5 +692,196 @@ describe('custom story roles', () => {
     });
     expect(pushed.data.conflicts).toEqual([]);
     expect(pushed.data.applied).toHaveLength(1);
+  });
+
+  it('keeps hidden types filtered after compaction, and still reveals them on re-grant', async () => {
+    const role = (await createRole(ana.token, { Character: 'write', Tag: 'none' })).data;
+    await shareStory(ana, bia, storyId, 'reader', role.id);
+
+    const tagId = newId();
+    const characterId = newId();
+    const pushOps = (ops: unknown[]) =>
+      request('POST', `/sync/${storyId}`, { token: ana.token, body: ops });
+    await pushOps([
+      { type: 'create', entity: 'Tag', id: tagId, data: { id: tagId, storyId, name: 'kept-tag' } },
+      {
+        type: 'create',
+        entity: 'Character',
+        id: characterId,
+        data: { id: characterId, storyId, name: 'v0' },
+      },
+    ]);
+    let base = 1;
+    for (let round = 1; round <= 25; round += 1) {
+      const edited = await pushOps([
+        {
+          type: 'update',
+          entity: 'Character',
+          id: characterId,
+          version: base,
+          changes: { name: `v${round}`, version: base },
+          clientOperationId: `local-${characterId}-r${round}`,
+        },
+      ]);
+      expect(edited.data.conflicts).toEqual([]);
+      base = edited.data.applied[0].entityVersion;
+    }
+
+    const compacted = await compactStoryUpdateHistory(
+      storyId,
+      { olderThan: new Date(Date.now() + 60_000), keepRecentPerEntity: 1 },
+      db,
+    );
+    expect(compacted.removedRows).toBeGreaterThan(0);
+
+    // The collaborator's pull crosses the squashed range honestly: no Tag ops, the final
+    // character state, and a cursor resting on the same max as the owner's.
+    const first = await request('GET', `/sync/${storyId}/pull`, {
+      token: bia.token,
+      query: { lastOperationVersion: 0, capabilitiesVersion: 1 },
+    });
+    expect(first.data.updates.some((update: any) => update.entity === 'Tag')).toBe(false);
+    const characterOps = first.data.updates.filter((update: any) => update.entity === 'Character');
+    expect(characterOps[characterOps.length - 1].changes).toMatchObject({ name: 'v25' });
+    const ownerView = await pull(ana.token);
+    expect(first.data.serverMaxOperationVersion).toBe(ownerView.data.serverMaxOperationVersion);
+    const epochBefore = first.data.capabilities.epoch;
+
+    // Re-granting the type reveals its current rows even though their operations were
+    // compacted away — the reveal reads rows, not history.
+    const updated = await request('PUT', `/story-permissions/story/${storyId}/roles/${role.id}`, {
+      token: ana.token,
+      body: { grants: { Character: 'write', Tag: 'read' }, version: role.version },
+    });
+    expect(updated.status).toBe(200);
+    const revealed = await request('GET', `/sync/${storyId}/pull`, {
+      token: bia.token,
+      query: {
+        lastOperationVersion: first.data.serverMaxOperationVersion,
+        capabilitiesVersion: 1,
+        lastCapabilityEpoch: epochBefore,
+        hiddenTypes: 'Tag',
+      },
+    });
+    expect(revealed.data.revealedRows?.Tag).toEqual([
+      expect.objectContaining({ id: tagId, name: 'kept-tag' }),
+    ]);
+    expect(revealed.data.capabilities.read.Tag).toBe('all');
+  });
+
+  it('pages past a hidden type interleaved through the whole backlog', async () => {
+    const role = (await createRole(ana.token, { Character: 'write', Tag: 'none' })).data;
+    await shareStory(ana, bia, storyId, 'reader', role.id);
+
+    const characterIds = Array.from({ length: 501 }, () => newId());
+    const tagIds = Array.from({ length: 250 }, () => newId());
+    const ops: unknown[] = [];
+    characterIds.forEach((id, index) => {
+      ops.push({
+        type: 'create',
+        entity: 'Character',
+        id,
+        data: { id, storyId, name: `C${index}` },
+      });
+      const tagId = tagIds[Math.floor(index / 2)];
+      if (index % 2 === 0 && tagId) {
+        ops.push({
+          type: 'create',
+          entity: 'Tag',
+          id: tagId,
+          data: { id: tagId, storyId, name: `T${tagId}` },
+        });
+      }
+    });
+    for (let at = 0; at < ops.length; at += 200) {
+      const pushed = await request('POST', `/sync/${storyId}`, {
+        token: ana.token,
+        body: ops.slice(at, at + 200),
+      });
+      expect(pushed.data.conflicts).toEqual([]);
+    }
+
+    const seen: any[] = [];
+    let cursor = 0;
+    for (let page = 0; page < 5; page += 1) {
+      const next = await request('GET', `/sync/${storyId}/pull`, {
+        token: bia.token,
+        query: { lastOperationVersion: cursor },
+      });
+      seen.push(...next.data.updates);
+      if (next.data.updates.length === 0) break;
+      cursor = Math.max(...next.data.updates.map((op: any) => op.operationVersion));
+      if (next.data.updates.length < MAX_SYNC_PULL_BATCH) break;
+    }
+
+    expect(seen.some((update) => update.entity === 'Tag')).toBe(false);
+    const characterOps = seen.filter((update) => update.entity === 'Character');
+    expect(new Set(characterOps.map((op) => op.id))).toEqual(new Set(characterIds));
+    expect(new Set(seen.map((op) => op.operationId)).size).toBe(seen.length);
+    const ownerView = await pull(ana.token);
+    expect(cursor).toBe(ownerView.data.serverMaxOperationVersion);
+  });
+
+  it('speaks protocol 6 to a custom-role member: degraded refusal, no snapshot, still filtered', async () => {
+    const role = (await createRole(ana.token, { Character: 'write', Tag: 'none' })).data;
+    await shareStory(ana, bia, storyId, 'reader', role.id);
+    const v6 = { [SYNC_PROTOCOL_HEADER]: '6' };
+    const v7 = { [SYNC_PROTOCOL_HEADER]: '7' };
+
+    const tagId = newId();
+    const denied = await request('POST', `/sync/${storyId}`, {
+      token: bia.token,
+      headers: v6,
+      body: [
+        { type: 'create', entity: 'Tag', id: tagId, data: { id: tagId, storyId, name: 'v6-tag' } },
+      ],
+    });
+    expect(denied.data.conflicts).toEqual([
+      expect.objectContaining({ entity: 'Tag', reason: 'unauthorized' }),
+    ]);
+
+    const characterId = newId();
+    const allowed = await request('POST', `/sync/${storyId}`, {
+      token: bia.token,
+      headers: v7,
+      body: [
+        {
+          type: 'create',
+          entity: 'Character',
+          id: characterId,
+          data: { id: characterId, storyId, name: 'v7-character' },
+        },
+      ],
+    });
+    expect(allowed.data.conflicts).toEqual([]);
+
+    const ownerTagId = newId();
+    await request('POST', `/sync/${storyId}`, {
+      token: ana.token,
+      body: [
+        {
+          type: 'create',
+          entity: 'Tag',
+          id: ownerTagId,
+          data: { id: ownerTagId, storyId, name: 'owner-tag' },
+        },
+      ],
+    });
+
+    const v6Pull = await request('GET', `/sync/${storyId}/pull`, {
+      token: bia.token,
+      headers: v6,
+      query: { lastOperationVersion: 0 },
+    });
+    expect(v6Pull.data.capabilities).toBeUndefined();
+    expect(v6Pull.data.updates.some((update: any) => update.entity === 'Tag')).toBe(false);
+    expect(v6Pull.data.updates.some((update: any) => update.entity === 'Character')).toBe(true);
+
+    const v7Pull = await request('GET', `/sync/${storyId}/pull`, {
+      token: bia.token,
+      headers: v7,
+      query: { lastOperationVersion: 0, capabilitiesVersion: 1 },
+    });
+    expect(v7Pull.data.capabilities).toMatchObject({ write: { Character: true, Tag: false } });
   });
 });

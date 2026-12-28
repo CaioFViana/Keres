@@ -6,6 +6,7 @@ import type { SyncConflict } from '@keres/shared';
 import * as schema from '@/src/db/schema';
 import type { OperationLogSelect } from '@/src/db/schema';
 import { foldIntoTwin, isFoldableDuplicate } from '@/src/services/sync/duplicateFold';
+import { foldRoutePaths } from '@/src/services/sync/routePaths';
 import type { SyncContext } from '@/src/services/sync/SyncContext';
 import { createTestDatabase, type TestDatabase } from '@/test/helpers/testDb';
 
@@ -66,6 +67,43 @@ const seedRelation = (id: string, overrides: Record<string, unknown> = {}) =>
     updatedAt: NOW,
     version: 3,
     isDeleted: false,
+    ...overrides,
+  } as never);
+
+const seedRouteStep = (id: string, routeId: string, overrides: Record<string, unknown> = {}) =>
+  database.db.insert(schema.routeSteps).values({
+    id,
+    storyId: STORY_ID,
+    routeId,
+    position: 1,
+    sceneId: 'SCENE1',
+    selectedChoiceId: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    version: 1,
+    isDeleted: false,
+    deletedAt: null,
+    ...overrides,
+  } as never);
+
+const routeDuplicate = (entityId: string, serverEntity: Record<string, unknown>) =>
+  ({
+    reason: 'duplicate',
+    entityId,
+    serverEntity: { sceneId: 'SCENE9', position: 1, version: 3, ...serverEntity },
+  }) as SyncConflict;
+
+const seedRoute = (id: string, overrides: Record<string, unknown> = {}) =>
+  database.db.insert(schema.routes).values({
+    id,
+    storyId: STORY_ID,
+    name: 'Route',
+    details: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    version: 2,
+    isDeleted: false,
+    deletedAt: null,
     ...overrides,
   } as never);
 
@@ -405,5 +443,128 @@ describe('foldIntoTwin', () => {
     await database.db.delete(schema.stories).run();
     // The story is gone: the queued edit of the moved row cannot be recorded.
     await expect(foldIntoTwin(context, 'Tag', MINE, twin(), [])).rejects.toThrow('not here');
+  });
+});
+
+describe('foldRoutePaths guards', () => {
+  const STEP_ID = 'STEP10000000000000000001';
+
+  it('ignores a refused step whose group holds no foldable duplicate', async () => {
+    const result = await foldRoutePaths(
+      context,
+      [
+        {
+          entityType: 'RouteStep',
+          entityId: STEP_ID,
+          group: [{ reason: 'concurrent_edit', entityId: STEP_ID }] as SyncConflict[],
+        },
+      ],
+      [],
+    );
+
+    expect(result).toEqual({ handled: new Set(), conflicts: 0 });
+  });
+
+  it('skips a duplicate whose route id is not a string', async () => {
+    const result = await foldRoutePaths(
+      context,
+      [
+        {
+          entityType: 'RouteStep',
+          entityId: STEP_ID,
+          group: [routeDuplicate(STEP_ID, { id: 'STEP20000000000000000002', routeId: 42 })],
+        },
+      ],
+      [],
+    );
+
+    expect(result).toEqual({ handled: new Set(), conflicts: 0 });
+    expect(recordConflict).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the twin route id when the step is not local, then skips the missing route', async () => {
+    const result = await foldRoutePaths(
+      context,
+      [
+        {
+          entityType: 'RouteStep',
+          entityId: STEP_ID,
+          group: [
+            routeDuplicate(STEP_ID, { id: 'STEP20000000000000000002', routeId: 'route-gone' }),
+          ],
+        },
+      ],
+      [],
+    );
+
+    expect(result).toEqual({ handled: new Set(), conflicts: 0 });
+    expect(recordConflict).not.toHaveBeenCalled();
+  });
+
+  it('judges the twin route when the fallback route id names a live route', async () => {
+    await seedRoute('route-gone');
+    const result = await foldRoutePaths(
+      context,
+      [
+        {
+          entityType: 'RouteStep',
+          entityId: STEP_ID,
+          group: [
+            routeDuplicate(STEP_ID, { id: 'STEP20000000000000000002', routeId: 'route-gone' }),
+          ],
+        },
+      ],
+      [],
+    );
+
+    expect(result.conflicts).toBe(1);
+    expect(recordConflict).toHaveBeenCalledWith(
+      expect.objectContaining({ entityType: 'Route', entityId: 'route-gone' }),
+    );
+  });
+
+  it('skips the twin route when the route itself is deleted', async () => {
+    await seedRoute('route-gone', { isDeleted: true, deletedAt: NOW });
+    const result = await foldRoutePaths(
+      context,
+      [
+        {
+          entityType: 'RouteStep',
+          entityId: STEP_ID,
+          group: [
+            routeDuplicate(STEP_ID, { id: 'STEP20000000000000000002', routeId: 'route-gone' }),
+          ],
+        },
+      ],
+      [],
+    );
+
+    expect(result).toEqual({ handled: new Set(), conflicts: 0 });
+    expect(recordConflict).not.toHaveBeenCalled();
+  });
+
+  it('records under a fallback user when the story is not here', async () => {
+    await seedRouteStep(STEP_ID, 'route-gone');
+    const missingStoryContext = {
+      ...context,
+      storyId: () => 'missing-story',
+    } as SyncContext;
+
+    const result = await foldRoutePaths(
+      missingStoryContext,
+      [
+        {
+          entityType: 'RouteStep',
+          entityId: STEP_ID,
+          group: [
+            routeDuplicate(STEP_ID, { id: 'STEP20000000000000000002', routeId: 'route-gone' }),
+          ],
+        },
+      ],
+      [],
+    );
+
+    expect(result.conflicts).toBe(0);
+    expect(recordConflict).not.toHaveBeenCalled();
   });
 });

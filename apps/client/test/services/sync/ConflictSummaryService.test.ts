@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import type { TFunction } from 'i18next';
+import { getEntityConflictLabelKey } from '@keres/shared';
 import {
   buildConflictSummaries,
   collectConflictEntityRefs,
@@ -717,12 +718,13 @@ describe('buildConflictSummaries - whether keeping mine can land', () => {
   const t = ((key: string) => key) as never;
 
   it('offers keeping mine only where resending could land', () => {
-    const [ordinary, missingReference, unsendable, refused] = buildConflictSummaries(
+    const [ordinary, missingReference, unsendable, refused, revoked] = buildConflictSummaries(
       [
         conflict({ id: 'a' }),
         conflict({ id: 'b', reason: 'referenced_entity_deleted', serverValues: null }),
         conflict({ id: 'c', reason: 'validation', serverValues: null }),
         conflict({ id: 'd', reason: 'validation', serverValues: { name: 'Server' } }),
+        conflict({ id: 'e', reason: 'permission_revoked', serverValues: { name: 'Server' } }),
       ],
       new Map(),
       new Map(),
@@ -733,6 +735,27 @@ describe('buildConflictSummaries - whether keeping mine can land', () => {
     expect(missingReference!.canKeepMine).toBe(false);
     expect(unsendable!.canKeepMine).toBe(false);
     expect(refused!.canKeepMine).toBe(true);
+    // A revoked role can never land the edit again - offering keep-mine would loop refusals.
+    expect(revoked!.canKeepMine).toBe(false);
+  });
+
+  it('summarizes a relation conflict with missing endpoints as unknowns', () => {
+    const [summary] = buildConflictSummaries(
+      [
+        conflict({
+          entityType: 'TagRelation',
+          entityId: 'tagrel-1',
+          localValues: {},
+          serverValues: {},
+        }),
+      ],
+      noSnapshots,
+      new Map(),
+      t,
+    );
+
+    expect(summary!.title).toBe(getEntityConflictLabelKey('TagRelation'));
+    expect(summary!.detail).toBe('unknown_entity - unknown_entity');
   });
 });
 

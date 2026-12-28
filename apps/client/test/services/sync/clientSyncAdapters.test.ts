@@ -145,7 +145,7 @@ describe('importKeresPublicFavorites capability handling', () => {
       listEntityIds: async (entityType: string) =>
         entityType === 'FutureEntity' ? ['stat-1'] : [],
     } as never;
-    const applied: Array<{ entity: string; id: string; version: number }> = [];
+    const applied: { entity: string; id: string; version: number }[] = [];
     const handlers = new Map([['FutureEntity', { getById: async () => undefined }]]) as never;
     const emit = jest.fn();
 

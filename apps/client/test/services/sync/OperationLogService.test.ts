@@ -253,6 +253,22 @@ describe('privacy of individual favourites', () => {
     expect((await service.getOperationLogById(mine.id, 'local-user'))?.id).toBe(mine.id);
   });
 
+  it('opens another user’s favourite entry by id when favourites are global', async () => {
+    await seedStory(STORY_ID, 'global');
+    const theirs = await logOperation({ entityType: 'Favorite', userId: 'outra-pessoa' });
+
+    expect((await service.getOperationLogById(theirs.id, 'local-user'))?.id).toBe(theirs.id);
+  });
+
+  it('reports a zero total when the story has no operations', async () => {
+    await seedStory();
+
+    const page = await service.getPaginatedOperationLogs(STORY_ID, 1, 10, 'local-user');
+
+    expect(page.total).toBe(0);
+    expect(page.logs).toEqual([]);
+  });
+
   it('refuses a favourite entry when the viewer is unknown', async () => {
     await seedStory(STORY_ID, 'individual');
     const mine = await logOperation({ entityType: 'Favorite', userId: 'local-user' });

@@ -303,6 +303,17 @@ describe('recordLocalOperation with a pending conflict on the entity', () => {
     expect(JSON.parse((await readConflict())!.localOperationIds)).toEqual(['held-op']);
   });
 
+  it('holds the edit in the conflict when its held operation list is unreadable', async () => {
+    await seedStory();
+    await seedConflict({ localOperationIds: 'not-json{{' });
+
+    await record({ description: 'Fresh intent', version: 4 });
+
+    // The corrupt list degrades to “none held”, so the edit joins the conflict as usual.
+    const [op] = await database.db.query.operationLogs.findMany();
+    expect(op!.conflictState).toBe('conflicted');
+  });
+
   it('leaves the edit pushable next to a permission-revoked conflict, which can never land', async () => {
     await seedStory();
     await seedConflict({ reason: 'permission_revoked' });
@@ -720,5 +731,15 @@ describe('runLocalWrite', () => {
     } finally {
       entityEventEmitter.off('operation_log_updated', listener);
     }
+  });
+});
+
+describe('trimSyncedOperationLogs guards', () => {
+  it('returns 0 without a database', async () => {
+    await expect(trimSyncedOperationLogs(null as never, STORY_ID)).resolves.toBe(0);
+  });
+
+  it('returns 0 for a story that is not here', async () => {
+    await expect(trimSyncedOperationLogs(database.db, 'missing-story')).resolves.toBe(0);
   });
 });

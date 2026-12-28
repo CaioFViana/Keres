@@ -6,7 +6,9 @@ import {
   openRealtimeEvents,
 } from '@/modules/web-socket/webSocket.route';
 import type { RealtimeSocket } from '@/services/sync/RealtimeSessionService';
-import { storyPermissions } from '@/db/schema';
+import { storyPermissions, stories, users } from '@/db/schema';
+import { storyNsfwService } from '@/services/stories/StoryNsfwService';
+import { eq } from 'drizzle-orm';
 import { MAX_SYNC_PULL_BATCH, SYNC_PROTOCOL_HEADER } from '@keres/shared';
 import { compactStoryUpdateHistory } from '@/services/sync/SyncHistoryCompaction';
 import {
@@ -1042,5 +1044,31 @@ describe('multi-user sync aftermath', () => {
 
     const view = await pull(ana.token);
     expect(view.data.updates.some((update: any) => update.id === characterId)).toBe(true);
+  });
+
+  it('expels unverified collaborators when a story is flagged NSFW, and stops their sync', async () => {
+    const carla = await thirdWriter();
+    await shareStory(ana, bia, storyId, 'writer');
+    // Carla is age-verified; Bia (registered by the suite) is not.
+    await db.update(users).set({ isAdultVerified: true }).where(eq(users.id, carla.userId));
+
+    await db.update(stories).set({ isNsfw: true }).where(eq(stories.id, storyId));
+    const expelled = await storyNsfwService.revokeUnverifiedCollaborators(storyId);
+    expect(expelled).toEqual([bia.userId]);
+
+    expect((await pull(bia.token)).status).toBe(403);
+    const previews = await request('GET', '/sync/pullpreviews', { token: bia.token });
+    expect((previews.data.storyPreviews ?? []).some((p: any) => p.storyId === storyId)).toBe(false);
+    expect((await push(bia.token, [createCharacter(newId(), 'expelled')])).status).toBe(403);
+    expect((await pull(carla.token)).status).toBe(200);
+
+    // Losing verification now removes even the verified collaborator from the NSFW story.
+    const removed = await storyNsfwService.removeUserFromNsfwStories(
+      carla.userId,
+      'verification-revoked',
+    );
+    expect(removed.map((r) => r.storyId)).toEqual([storyId]);
+    expect((await pull(carla.token)).status).toBe(403);
+    expect((await pull(ana.token)).status).toBe(200);
   });
 });

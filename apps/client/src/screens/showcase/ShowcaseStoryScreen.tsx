@@ -34,6 +34,7 @@ import {
   setStoryFavorite,
   timelineSourceUrl,
 } from './timelineFavorites';
+import { useShowcaseEnabled } from './useShowcaseEnabled';
 import { useShowcaseSource } from './useShowcaseSource';
 import { useShowcaseStory } from './useShowcaseStory';
 import { useShowcaseVersionActions } from './useShowcaseVersionActions';
@@ -145,6 +146,7 @@ const ShowcaseStoryScreen = () => {
   const { storyId, serverId, guestOrigin } = route.params;
   const params: ShowcaseSourceParams = { serverId, guestOrigin };
   const { source, loading, missing } = useShowcaseSource(params);
+  const showcaseEnabled = useShowcaseEnabled(source);
   const handle = useShowcaseStory(source, storyId);
   const styles = useThemedStyles(createStyles);
   const { state } = handle;
@@ -156,9 +158,10 @@ const ShowcaseStoryScreen = () => {
     if (source) void reconcileTimelineFavorites(source);
   }, [hydrateFavorites, source]);
 
-  const openInBrowser = source
-    ? () => void Linking.openURL(buildStoryPublicUrl(showcaseSourceUrl(source), storyId))
-    : undefined;
+  const openInBrowser =
+    source && showcaseEnabled
+      ? () => void Linking.openURL(buildStoryPublicUrl(showcaseSourceUrl(source), storyId))
+      : undefined;
   useScreenHeader({
     target: 'parent',
     // The header carries the story's own title once it is read; until then the generic one.

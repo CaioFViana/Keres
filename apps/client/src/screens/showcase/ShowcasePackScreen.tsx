@@ -24,6 +24,7 @@ import { packSummaryChips } from '@/src/utils/format/showcasePacks';
 import { buildPackPublicUrl } from '@/src/utils/format/showcaseUrls';
 import { logger } from '@/src/utils/logging/logger';
 import { useShowcasePack } from './useShowcasePacks';
+import { useShowcaseEnabled } from './useShowcaseEnabled';
 import { useShowcaseSource } from './useShowcaseSource';
 
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcasePack'>;
@@ -42,6 +43,7 @@ const ShowcasePackScreen = () => {
   const route = useRoute<Route>();
   const { serverId, guestOrigin, packId } = route.params;
   const { source, loading, missing } = useShowcaseSource({ serverId, guestOrigin });
+  const showcaseEnabled = useShowcaseEnabled(source);
   const state = useShowcasePack(source, packId);
   const showNotification = useNotificationStore((store) => store.showNotification);
   const styles = useThemedStyles(createStyles);
@@ -59,9 +61,10 @@ const ShowcasePackScreen = () => {
     };
   }, [db, packId]);
 
-  const openInBrowser = source
-    ? () => void Linking.openURL(buildPackPublicUrl(showcaseSourceUrl(source), packId))
-    : undefined;
+  const openInBrowser =
+    source && showcaseEnabled
+      ? () => void Linking.openURL(buildPackPublicUrl(showcaseSourceUrl(source), packId))
+      : undefined;
   useScreenHeader({
     target: 'parent',
     // The header carries the pack's own name once it is read; until then the generic one.

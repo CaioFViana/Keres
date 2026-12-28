@@ -9,6 +9,7 @@ const mockHeader = jest.fn();
 const mockNotify = jest.fn();
 const mockGetServerById = jest.fn();
 const mockGetPack = jest.fn();
+const mockGetConfig = jest.fn();
 const mockListPacks = jest.fn();
 const mockImportRemotePack = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = { params: {} };
@@ -86,7 +87,10 @@ jest.mock('@/src/services/api/apiClient', () => ({
 jest.mock('@/src/services/api/ShowcaseApiService', () => ({
   showcaseSourceUrl: (source: { kind: string; origin?: string; server?: { url: string } }) =>
     source.kind === 'server' ? source.server!.url : source.origin,
-  showcaseApiService: { getPack: (...args: unknown[]) => mockGetPack(...args) },
+  showcaseApiService: {
+    getPack: (...args: unknown[]) => mockGetPack(...args),
+    getConfig: (...args: unknown[]) => mockGetConfig(...args),
+  },
 }));
 
 const server = { id: 'srv-1', name: 'Main', url: 'https://keres.example' };
@@ -133,6 +137,7 @@ describe('ShowcasePackScreen', () => {
     mockRoute.params = { serverId: 'srv-1', packId: 'K1' };
     mockGetServerById.mockResolvedValue(server);
     mockGetPack.mockResolvedValue(pack());
+    mockGetConfig.mockResolvedValue({ showcaseEnabled: true });
     mockListPacks.mockResolvedValue([]);
     mockImportRemotePack.mockResolvedValue(undefined);
     openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);

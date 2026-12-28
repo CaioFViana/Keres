@@ -12,6 +12,7 @@ const mockNotify = jest.fn();
 const mockFetchStories = jest.fn();
 const mockGetServerById = jest.fn();
 const mockGetStory = jest.fn();
+const mockGetConfig = jest.fn();
 const mockUnlockStory = jest.fn();
 const mockGetReaderUrl = jest.fn();
 const mockDownloadPackage = jest.fn();
@@ -132,6 +133,7 @@ jest.mock('@/src/services/api/ShowcaseApiService', () => {
       source.kind === 'server' ? source.server!.url : source.origin,
     showcaseApiService: {
       getStory: (...args: unknown[]) => mockGetStory(...args),
+      getConfig: (...args: unknown[]) => mockGetConfig(...args),
       unlockStory: (...args: unknown[]) => mockUnlockStory(...args),
       getReaderUrl: (...args: unknown[]) => mockGetReaderUrl(...args),
       downloadPackage: (...args: unknown[]) => mockDownloadPackage(...args),
@@ -191,6 +193,7 @@ describe('ShowcaseStoryScreen', () => {
     mockUser.userId = 'user-1';
     mockGetServerById.mockResolvedValue(server);
     mockGetStory.mockResolvedValue(story());
+    mockGetConfig.mockResolvedValue({ showcaseEnabled: true });
     mockDownloadPackage.mockResolvedValue(new Uint8Array([80, 75]));
     mockImportZip.mockResolvedValue({ storyId: 'new', title: 'Casa' });
     mockDownloadManuscript.mockResolvedValue(new Uint8Array([37, 80]));
@@ -697,6 +700,19 @@ describe('ShowcaseStoryScreen', () => {
     expect(openUrl).toHaveBeenCalledTimes(1);
     expect(openUrl).toHaveBeenCalledWith('https://keres.example/showcase/story/S1');
     expect(view.queryByTestId('showcase-story-browser')).toBeNull();
+  });
+
+  it('hides the browser action while the server showcase is off', async () => {
+    mockGetConfig.mockResolvedValue({ showcaseEnabled: false });
+    const view = await render(<ShowcaseStoryScreen />);
+    await openStory(view);
+    await act(async () => {});
+
+    await waitFor(() => expect(mockGetConfig).toHaveBeenCalled());
+    const header = mockHeader.mock.calls.at(-1)![0];
+    expect(header.actions[0].visible).toBe(false);
+    header.actions[0].onPress();
+    expect(openUrl).not.toHaveBeenCalled();
   });
 
   it('offers nothing to open in the browser before it knows whose site this is', async () => {

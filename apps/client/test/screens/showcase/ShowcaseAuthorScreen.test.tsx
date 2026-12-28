@@ -9,6 +9,7 @@ const mockParentNavigate = jest.fn();
 const mockHeader = jest.fn();
 const mockGetServerById = jest.fn();
 const mockGetAuthor = jest.fn();
+const mockGetConfig = jest.fn();
 const mockListAuthorPosts = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = { params: {} };
 
@@ -91,6 +92,7 @@ jest.mock('@/src/services/api/ShowcaseApiService', () => ({
     `post://${postId}/${hash}`,
   showcaseApiService: {
     getAuthor: (...args: unknown[]) => mockGetAuthor(...args),
+    getConfig: (...args: unknown[]) => mockGetConfig(...args),
     listAuthorPosts: (...args: unknown[]) => mockListAuthorPosts(...args),
     reactToPost: jest.fn(),
     fetchPostImageObjectUrl: async () => null,
@@ -133,6 +135,7 @@ describe('ShowcaseAuthorScreen', () => {
     mockRoute.params = { serverId: 'srv-1', username: 'ana' };
     mockGetServerById.mockResolvedValue(server);
     mockGetAuthor.mockResolvedValue(page());
+    mockGetConfig.mockResolvedValue({ showcaseEnabled: true });
     mockListAuthorPosts.mockResolvedValue({ items: [], total: 0 });
     openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });

@@ -37,6 +37,7 @@ import {
 import { useNewsPostCoverUrl } from './useNewsPostCoverUrl';
 import { usePagedShowcase } from './usePagedShowcase';
 import { useShowcaseAuthor } from './useShowcaseAuthor';
+import { useShowcaseEnabled } from './useShowcaseEnabled';
 import { useShowcaseSource } from './useShowcaseSource';
 import {
   reconcileTimelineFavorites,
@@ -73,6 +74,7 @@ const ShowcaseAuthorScreen = () => {
   const route = useRoute<Route>();
   const { serverId, guestOrigin, username } = route.params;
   const { source, loading, missing } = useShowcaseSource({ serverId, guestOrigin });
+  const showcaseEnabled = useShowcaseEnabled(source);
   const state = useShowcaseAuthor(source, username);
   const styles = useThemedStyles(createStyles);
   // The author's timeline: their published user posts only (official posts never land here).
@@ -98,9 +100,10 @@ const ShowcaseAuthorScreen = () => {
     Record<string, import('@keres/shared').NewsPostReactionSummary>
   >({});
 
-  const openInBrowser = source
-    ? () => void Linking.openURL(buildAuthorPublicUrl(showcaseSourceUrl(source), username))
-    : undefined;
+  const openInBrowser =
+    source && showcaseEnabled
+      ? () => void Linking.openURL(buildAuthorPublicUrl(showcaseSourceUrl(source), username))
+      : undefined;
   const ownServerId =
     source?.kind === 'server' &&
     !!source.server.userName &&

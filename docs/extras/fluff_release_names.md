@@ -76,10 +76,16 @@ _"The first woman to exist. From her grand curiosity a never ending curse, as th
 
 Now with keres.me, there is no going back. Keres has a shot at being a true software among giants. This and polishing of other features including manuscript expansion, onboarding expansion, admin and tier expansion, and so much more including optimizations long overdue.
 
-### 1.11 - Eidolon (planned, not yet released)
+### 1.11 - Eidolon
 
 _"A memory of their former self. Shadowy, almost forgotten, giving those who sees it the distant bells of better days."_
 
 A while since 1.10. Was it a failure? Was it great? It worked at least, but Keres can be so much more. Its engine is powerful and quite useful, so making it work with other projects is a dream for all those who would love to have it.
 (update) That dream stopped being one: the sync engine was extracted as Keres Charon (`@keres/charon`), ready to work with other projects. Also added a "blog like" part for the keres website, for self hosted ones and keres.me: announcements can be made, news can be shared, stories can be given highlights... (News and Timeline posts, implemented — see `docs/legacy/news_posts_plan.md`.)
 
+### 1.12 - Dionysius
+
+_"From wine and a smile to the defiance in the underworld, there is no one better to free us from despair."_
+
+Charon deserves better. So keres and that are being expanded to above and beyond! Also expanding the client to be even more lightweight. Android version has nothing to be done sadly, but desktop might! Tauri might save us.
+- Thanks to that, Lightweight keres is known as Keres Nymph... Or just Keres Light. Our team doesnt expect people to remember our greek fluff. Just report to us as Keres Light if anything is found.

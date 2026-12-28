@@ -331,21 +331,25 @@ describe('browseOperationLog', () => {
     });
     expect(byOperation.items).toEqual([expect.objectContaining({ entityId: ids.rui })]);
 
-    expect(await adminRecoveryService.browseOperationLog({ ...page, search: 'zzz' })).toMatchObject(
-      { items: [], total: 0 },
-    );
+    // The no-match search must be impossible in a ULID too ('-' is outside its alphabet):
+    // a bare 'zzz' lands in a random id about once every hundred runs and empties nothing.
+    expect(
+      await adminRecoveryService.browseOperationLog({ ...page, search: 'zzz-sem-nada' }),
+    ).toMatchObject({ items: [], total: 0 });
   });
 
   it('paginates within the search results', async () => {
+    // Search by the user's full id, not the username 'ana': a random ULID contains 'ana'
+    // about once every hundred runs, which would add a row neither page expects.
     const first = await adminRecoveryService.browseOperationLog({
       page: 1,
       pageSize: 1,
-      search: 'ana',
+      search: ids.ana,
     });
     const second = await adminRecoveryService.browseOperationLog({
       page: 2,
       pageSize: 1,
-      search: 'ana',
+      search: ids.ana,
     });
 
     expect(first).toMatchObject({ total: 2 });

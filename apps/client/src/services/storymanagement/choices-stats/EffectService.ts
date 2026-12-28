@@ -87,7 +87,7 @@ export const createEffectService = (db: AppDrizzleClient): EffectService => {
         'id' | 'createdAt' | 'updatedAt' | 'version' | 'isDeleted' | 'deletedAt'
       >,
     ): Promise<Effect> {
-      await assertStoryIsWritable(db, effectData.storyId);
+      await assertStoryIsWritable(db, effectData.storyId, 'Effect');
       const newEffect: Effect = {
         ...effectData,
         id: createULID(),
@@ -137,7 +137,7 @@ export const createEffectService = (db: AppDrizzleClient): EffectService => {
       if (!originalEffect) {
         throw new Error(`Effect with ID ${id} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalEffect.storyId);
+      await assertStoryIsWritable(db, originalEffect.storyId, 'Effect');
 
       const userIdToLog = await getUserIdForOperation(
         db,
@@ -185,7 +185,7 @@ export const createEffectService = (db: AppDrizzleClient): EffectService => {
         logger.warn(`Attempted to delete non-existent Effect ${id}.`);
         return;
       }
-      await assertStoryIsWritable(db, effectToDelete.storyId);
+      await assertStoryIsWritable(db, effectToDelete.storyId, 'Effect');
 
       const userIdToLog = await getUserIdForOperation(
         db,

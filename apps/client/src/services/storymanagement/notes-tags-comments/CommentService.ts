@@ -69,10 +69,17 @@ export const createCommentService = (db: AppDrizzleClient): CommentService => {
   const assertCanWriteComment = async (storyId: string): Promise<void> => {
     const story = await db.query.stories.findFirst({
       where: (stories, { eq }) => eq(stories.id, storyId),
-      columns: { myRole: true, serverId: true, allowReaderComments: true },
+      columns: { myRole: true, serverId: true, allowReaderComments: true, capabilities: true },
     });
+    if (!story?.serverId) return;
+    // A capability snapshot decides Comment writing directly (the server resolved the
+    // reader-comments flag into it); absent a grant, the legacy rule below stands.
+    const grant = story.capabilities?.write?.Comment;
+    if (grant === true) return;
+    if (grant === false) {
+      throw new StoryReadOnlyError(i18n.t('story_read_only_error'));
+    }
     if (
-      story?.serverId &&
       story.myRole !== 'owner' &&
       story.myRole !== 'writer' &&
       !(story.myRole === 'reader' && story.allowReaderComments)

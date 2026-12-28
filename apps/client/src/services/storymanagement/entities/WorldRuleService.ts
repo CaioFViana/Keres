@@ -214,7 +214,7 @@ export const createWorldRuleService = (db: AppDrizzleClient): WorldRuleService =
       currentUserId: string,
       worldRuleData: Create<WorldRuleInsert>,
     ): Promise<WorldRuleSelect> {
-      await assertStoryIsWritable(db, worldRuleData.storyId);
+      await assertStoryIsWritable(db, worldRuleData.storyId, 'WorldRule');
       let newWorldRule = prepareNewEntityData<WorldRuleInsert>(worldRuleData);
       const favorite = await normalizeFavoriteCreate(db, newWorldRule.storyId, newWorldRule);
       newWorldRule = favorite.data;
@@ -267,7 +267,7 @@ export const createWorldRuleService = (db: AppDrizzleClient): WorldRuleService =
       if (!originalWorldRule) {
         throw new Error(`World Rule with ID ${worldRuleId} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalWorldRule.storyId);
+      await assertStoryIsWritable(db, originalWorldRule.storyId, 'WorldRule');
       worldRuleData = await normalizeFavoriteUpdate(
         db,
         originalWorldRule.storyId,
@@ -329,7 +329,7 @@ export const createWorldRuleService = (db: AppDrizzleClient): WorldRuleService =
         logger.warn(`Attempted to delete non-existent world rule ${worldRuleId}.`);
         return;
       }
-      await assertStoryIsWritable(db, worldRuleToDelete.storyId);
+      await assertStoryIsWritable(db, worldRuleToDelete.storyId, 'WorldRule');
 
       const userIdToLog = await getUserIdForOperation(
         db,

@@ -111,7 +111,7 @@ export const createTagService = (db: AppDrizzleClient): TagService => {
     },
 
     async createTag(currentUserId: string, tagData: Create<TagInsert>): Promise<TagSelect> {
-      await assertStoryIsWritable(db, tagData.storyId);
+      await assertStoryIsWritable(db, tagData.storyId, 'Tag');
       let newTag = prepareNewEntityData<TagInsert>(tagData);
       const favorite = await normalizeFavoriteCreate(db, newTag.storyId, newTag);
       newTag = favorite.data;
@@ -156,7 +156,7 @@ export const createTagService = (db: AppDrizzleClient): TagService => {
       if (!originalTag) {
         throw new Error(`Tag with ID ${tagId} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalTag.storyId);
+      await assertStoryIsWritable(db, originalTag.storyId, 'Tag');
       tagData = await normalizeFavoriteUpdate(
         db,
         originalTag.storyId,
@@ -214,7 +214,7 @@ export const createTagService = (db: AppDrizzleClient): TagService => {
         logger.warn(`Attempted to delete non-existent tag ${tagId}.`);
         return;
       }
-      await assertStoryIsWritable(db, tagToDelete.storyId);
+      await assertStoryIsWritable(db, tagToDelete.storyId, 'Tag');
 
       const userIdToLog = await getUserIdForOperation(
         db,

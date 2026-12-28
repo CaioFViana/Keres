@@ -112,7 +112,7 @@ export const createGalleryRelationService = (db: AppDrizzleClient): GalleryRelat
     },
 
     async linkGalleryToOwner(currentUserId, storyId, galleryId, owner): Promise<void> {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'GalleryRelation');
       const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
       const pairIs = (isDeleted: boolean) =>
         and(
@@ -188,7 +188,7 @@ export const createGalleryRelationService = (db: AppDrizzleClient): GalleryRelat
     },
 
     async unlinkGalleryFromOwner(currentUserId, storyId, galleryId, owner): Promise<void> {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'GalleryRelation');
       const relation = await db.query.galleryRelations.findFirst({
         where: and(
           eq(galleryRelations.storyId, storyId),
@@ -216,7 +216,7 @@ export const createGalleryRelationService = (db: AppDrizzleClient): GalleryRelat
       if (relations.length === 0) {
         return 0;
       }
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'GalleryRelation');
       const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
       // One unit for the whole sweep: removing a gallery never leaves it half-unlinked.
       await runLocalWrite(db, storyId, () => {

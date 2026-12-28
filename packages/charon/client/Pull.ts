@@ -56,7 +56,7 @@ export interface SyncPullOptions<TExtras = unknown> {
 /** Pages of pull batches per cycle; a larger backlog continues on the next cycle. */
 export const PULL_MAX_PAGES = 20;
 
-export interface FetchRemoteUpdatesInput {
+export interface FetchRemoteUpdatesInput<TExtras = unknown> {
   /** Highest server operation already applied; pages start after it. */
   lastSyncedLog: number;
   /** Cursor of the host's extras entity: where the extras stream was left last cycle. */
@@ -65,6 +65,12 @@ export interface FetchRemoteUpdatesInput {
   fingerprint?: ScopeFingerprint | null;
   /** Page ceiling for this fetch; defaults to PULL_MAX_PAGES. */
   maxPages?: number;
+  /**
+   * Host request-extras overrides merged over `buildRequestExtras` on every page (undefined
+   * entries never override): how a host tells the server what it already applied — a
+   * capability epoch, a hidden-types list — without a second channel.
+   */
+  requestExtras?: Partial<TExtras>;
 }
 
 export interface FetchRemoteUpdatesResult<TExtras = unknown> {
@@ -144,11 +150,19 @@ export class SyncPull<TExtras = unknown> {
         clientId: '',
         protocolVersion: SYNC_PROTOCOL_VERSION,
         signal,
-        extras: this.options.buildRequestExtras?.({
-          cursor: pullCursor,
-          extrasCursor: pageExtrasCursor,
-          fingerprint: pageFingerprint,
-        }),
+        extras: (() => {
+          const built = this.options.buildRequestExtras?.({
+            cursor: pullCursor,
+            extrasCursor: pageExtrasCursor,
+            fingerprint: pageFingerprint,
+          });
+          if (!input.requestExtras) return built;
+          const merged: Record<string, unknown> = { ...(built as Record<string, unknown>) };
+          for (const [key, value] of Object.entries(input.requestExtras)) {
+            if (value !== undefined) merged[key] = value;
+          }
+          return merged as TExtras;
+        })(),
       });
       const pageUpdates = pullResponse.operations ?? [];
       const pageFingerprintFromExtras = this.options.fingerprintFromExtras?.(pullResponse.extras);

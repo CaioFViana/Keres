@@ -118,7 +118,7 @@ export function createCharacterSceneService(
       userId: string,
       relation: SaveCharacterScene,
     ): Promise<CharacterSceneInterface> {
-      await assertStoryIsWritable(drizzleDb, relation.storyId);
+      await assertStoryIsWritable(drizzleDb, relation.storyId, 'CharacterScene');
       try {
         let resultRelation: CharacterSceneInterface;
 
@@ -262,7 +262,7 @@ export function createCharacterSceneService(
           logger.warn(`CharacterScene with ID ${relationId} not found for deletion.`);
           return false;
         }
-        await assertStoryIsWritable(drizzleDb, existingRelation.storyId);
+        await assertStoryIsWritable(drizzleDb, existingRelation.storyId, 'CharacterScene');
 
         const userIdToLog = await getUserIdForOperation(
           drizzleDb,

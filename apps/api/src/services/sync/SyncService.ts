@@ -107,6 +107,7 @@ export class SyncService {
     clientFavorites?: FavoritesFingerprint | null,
     capabilitiesVersion = 0,
     lastCapabilityEpoch?: number,
+    hiddenTypes?: string[],
   ) {
     try {
       const result = await this.sync.pullPage({
@@ -118,6 +119,7 @@ export class SyncService {
           clientFavorites,
           capabilitiesVersion,
           lastCapabilityEpoch,
+          hiddenTypes,
         },
       });
       return {
@@ -126,6 +128,7 @@ export class SyncService {
         serverMaxOperationVersion: result.serverMaxOperationVersion,
         role: result.role as EffectiveStoryRole,
         capabilities: result.extras?.capabilities,
+        revealedRows: result.extras?.revealedRows,
         favoritesFingerprint: result.extras?.favoritesFingerprint,
       };
     } catch (error) {

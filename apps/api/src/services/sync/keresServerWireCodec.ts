@@ -26,8 +26,10 @@ export interface KeresServerPullExtras {
   favoritesFingerprint?: FavoritesFingerprint;
   role?: string;
   capabilities?: StoryCapabilities;
+  revealedRows?: Record<string, Record<string, unknown>[]>;
   capabilitiesVersion?: number;
   lastCapabilityEpoch?: number;
+  hiddenTypes?: string[];
 }
 
 /** The pull query the deployed API accepts. Undefined fields are omitted by the transport. */
@@ -39,6 +41,8 @@ export interface KeresServerPullQuery {
   /** Protocol 7 opt-in: the client understands capability snapshots. */
   capabilitiesVersion?: number;
   lastCapabilityEpoch?: number;
+  /** Comma-joined entity types the client's stored snapshot hid (reveal list). */
+  hiddenTypes?: string;
 }
 
 /** The deployed pull page body, without the route-owned `message` field. */
@@ -50,6 +54,7 @@ export interface KeresServerPullPageBody {
   role: 'owner' | 'writer' | 'reader';
   favoritesFingerprint?: FavoritesFingerprint;
   capabilities?: StoryCapabilities;
+  revealedRows?: Record<string, Record<string, unknown>[]>;
 }
 
 function encodeOperation(operation: SyncOperation): StoryUpdate {
@@ -123,6 +128,7 @@ export function decodePullQuery(query: KeresServerPullQuery): PullRequest<KeresS
       favorites,
       capabilitiesVersion: query.capabilitiesVersion,
       lastCapabilityEpoch: query.lastCapabilityEpoch,
+      hiddenTypes: query.hiddenTypes ? query.hiddenTypes.split(',').filter(Boolean) : undefined,
     },
   } as unknown as PullRequest<KeresServerPullExtras>;
 }
@@ -141,6 +147,7 @@ export function encodePullResponse(
     role: role === 'owner' || role === 'writer' ? role : 'reader',
     favoritesFingerprint: page.extras?.favoritesFingerprint,
     ...(page.extras?.capabilities ? { capabilities: page.extras.capabilities } : {}),
+    ...(page.extras?.revealedRows ? { revealedRows: page.extras.revealedRows } : {}),
   };
 }
 

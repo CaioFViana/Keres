@@ -27,7 +27,7 @@ export const createPlotService = (db: AppDrizzleClient) => {
       });
     },
     async save(userId: string, value: SavePlot): Promise<Plot> {
-      await assertStoryIsWritable(db, value.storyId);
+      await assertStoryIsWritable(db, value.storyId, 'Plot');
       const plotId = value.id;
       if (plotId) {
         const original = await db.query.plots.findFirst({ where: eq(plots.id, plotId) });
@@ -89,7 +89,7 @@ export const createPlotService = (db: AppDrizzleClient) => {
     async delete(userId: string, id: string): Promise<void> {
       const original = await db.query.plots.findFirst({ where: eq(plots.id, id) });
       if (!original || original.isDeleted) return;
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Plot');
       const logUserId = await getUserIdForOperation(db, serverService, original.storyId, userId);
       const deleted = await runLocalWrite(db, original.storyId, () => {
         const row = db

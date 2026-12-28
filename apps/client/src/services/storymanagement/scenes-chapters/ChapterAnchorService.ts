@@ -108,7 +108,7 @@ export const createChapterAnchorService = (db: AppDrizzleClient): ChapterAnchorS
     },
 
     async createAnchor(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'ChapterAnchor');
       await assertOpenStretchRule(data.chapterId, data.endSceneId ?? null);
 
       const anchor = prepareNewEntityData<ChapterAnchorInsert>(data);
@@ -140,7 +140,7 @@ export const createChapterAnchorService = (db: AppDrizzleClient): ChapterAnchorS
         where: eq(chapterAnchors.id, anchorId),
       });
       if (!original) throw new Error(`ChapterAnchor with ID ${anchorId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'ChapterAnchor');
       if ('endSceneId' in changes) {
         await assertOpenStretchRule(original.chapterId, changes.endSceneId, original.id);
       }
@@ -186,7 +186,7 @@ export const createChapterAnchorService = (db: AppDrizzleClient): ChapterAnchorS
         logger.warn(`Attempted to delete non-existent ChapterAnchor ${anchorId}.`);
         return;
       }
-      await assertStoryIsWritable(db, anchor.storyId);
+      await assertStoryIsWritable(db, anchor.storyId, 'ChapterAnchor');
 
       const userIdToLog = await getUserIdForOperation(
         db,

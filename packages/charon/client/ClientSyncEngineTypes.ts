@@ -56,6 +56,8 @@ export interface PullExtrasImportArgs<TExtras = unknown> {
     handler: ClientEntityHandler,
   ) => Promise<void>;
   readonly events: import('./ClientSyncContext').ClientEventPort;
+  /** The engine's database port, for host state the import itself owns (snapshots, purges). */
+  readonly database: ClientDatabasePort;
 }
 
 export interface ClientSyncEngineOptions<
@@ -109,6 +111,15 @@ export interface ClientSyncEngineOptions<
   ) => Promise<import('../ports/ClientDatabasePort').ScopeFingerprint | null>;
   /** Reads the caller's role from a pull's response extras, to persist with the cursors. */
   readonly readRoleFromExtras?: (extras: TExtras) => string | undefined;
+  /**
+   * Request-extras overrides for one scope pull, merged over the pull hooks' built extras:
+   * how a host sends what it already applied (a capability epoch, a hidden-types list), read
+   * from its own persisted state at cycle time.
+   */
+  readonly requestExtrasForScope?: (
+    scopeId: string,
+    database: ClientDatabasePort,
+  ) => Promise<Partial<TExtras> | undefined>;
   /** The entity that is the scope itself, for its create guard and held-save report. */
   readonly scopeEntityName?: string;
   /** Push hooks (validation, folds), forwarded to `SyncPush`. */

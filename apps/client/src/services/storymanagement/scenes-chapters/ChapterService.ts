@@ -175,7 +175,7 @@ export const createChapterService = (db: AppDrizzleClient): ChapterService => {
       currentUserId: string,
       chapterData: Create<ChapterInsert>,
     ): Promise<ChapterSelect> {
-      await assertStoryIsWritable(db, chapterData.storyId);
+      await assertStoryIsWritable(db, chapterData.storyId, 'Chapter');
       let newChapter = prepareNewEntityData<ChapterInsert>(chapterData);
       if (!newChapter.arcId) {
         const defaultArc = await createStoryArcService(db).ensureDefaultArc(
@@ -257,7 +257,7 @@ export const createChapterService = (db: AppDrizzleClient): ChapterService => {
       if (!originalChapter) {
         throw new Error(`Chapter with ID ${chapterId} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalChapter.storyId);
+      await assertStoryIsWritable(db, originalChapter.storyId, 'Chapter');
       // A container's place is its rank (reorderChapters, convertChapterType), never a form field.
       const { index: _index, rank: _rank, ...placeless } = chapterData;
       chapterData = placeless;
@@ -344,7 +344,7 @@ export const createChapterService = (db: AppDrizzleClient): ChapterService => {
         logger.warn(`Attempted to delete non-existent chapter ${chapterId}.`);
         return;
       }
-      await assertStoryIsWritable(db, chapterToDelete.storyId);
+      await assertStoryIsWritable(db, chapterToDelete.storyId, 'Chapter');
       const userIdToLog = await getUserIdForOperation(
         db,
         serverService,
@@ -398,7 +398,7 @@ export const createChapterService = (db: AppDrizzleClient): ChapterService => {
       newOrder: { id: string; newIndex: number }[],
       type: ChapterType = 'chapter',
     ): Promise<void> {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Chapter');
       const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
       // Only the containers that moved are edited: each takes the rank of its new place.
       await runLocalWrite(db, storyId, () => {
@@ -419,7 +419,7 @@ export const createChapterService = (db: AppDrizzleClient): ChapterService => {
       if (chapter.type === targetType) return;
 
       const storyId = chapter.storyId;
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Chapter');
       const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
 
       // One edit of the row: its kind and its rank among the kind it joins. The list it left

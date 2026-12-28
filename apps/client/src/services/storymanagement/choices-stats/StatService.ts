@@ -87,7 +87,7 @@ export const createStatService = (db: AppDrizzleClient): StatService => {
     },
 
     async createStat(currentUserId, statData) {
-      await assertStoryIsWritable(db, statData.storyId);
+      await assertStoryIsWritable(db, statData.storyId, 'Stat');
       if (statData.isPrimary !== false) await assertPrimaryLimit(statData.storyId);
 
       const newStat = prepareNewEntityData<StatInsert>(statData);
@@ -135,7 +135,7 @@ export const createStatService = (db: AppDrizzleClient): StatService => {
       const { order: _order, ...statData } = requested;
       const original = await db.query.stats.findFirst({ where: eq(stats.id, statId) });
       if (!original) throw new Error(`Stat with ID ${statId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Stat');
 
       if (statData.isPrimary === true && !original.isPrimary) {
         await assertPrimaryLimit(original.storyId, statId);
@@ -165,7 +165,7 @@ export const createStatService = (db: AppDrizzleClient): StatService => {
     },
 
     async reorderStats(currentUserId, storyId, newOrder) {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Stat');
       const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
       // Only the stats that moved are edited: each takes the rank of its new place.
       await runLocalWrite(db, storyId, () => {
@@ -185,7 +185,7 @@ export const createStatService = (db: AppDrizzleClient): StatService => {
         return;
       }
       if (stat.isDeleted) return;
-      await assertStoryIsWritable(db, stat.storyId);
+      await assertStoryIsWritable(db, stat.storyId, 'Stat');
 
       const userIdToLog = await getUserIdForOperation(
         db,

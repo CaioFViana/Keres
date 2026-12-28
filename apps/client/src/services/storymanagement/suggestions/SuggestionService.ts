@@ -148,7 +148,7 @@ export const createSuggestionService = (db: AppDrizzleClient): SuggestionService
       const normalizedValue = newValue.trim();
       if (!normalizedValue) throw new Error('Suggestion value is required.');
       if (normalizedValue === oldValue) return { updatedUsages: 0, merged: false };
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Suggestion');
       const stored = await this.getStoredSuggestions(type, storyId);
       const source = stored.find((suggestion) => suggestion.value === oldValue);
       const destination = stored.find((suggestion) => suggestion.value === normalizedValue);
@@ -192,7 +192,7 @@ export const createSuggestionService = (db: AppDrizzleClient): SuggestionService
       const normalizedValue = value.trim();
       if (!normalizedValue || !type || !storyId)
         throw new Error('Suggestion type, value, and story are required.');
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Suggestion');
       await ensureUnique(storyId, type, normalizedValue);
       const now = new Date();
       const suggestion: SuggestionInsert = {
@@ -223,7 +223,7 @@ export const createSuggestionService = (db: AppDrizzleClient): SuggestionService
       if (!current || current.isDeleted) throw new Error('Suggestion not found.');
       const normalizedValue = value.trim();
       if (!normalizedValue) throw new Error('Suggestion value is required.');
-      await assertStoryIsWritable(db, current.storyId);
+      await assertStoryIsWritable(db, current.storyId, 'Suggestion');
       if (normalizedValue === current.value) return;
       await ensureUnique(current.storyId, current.type, normalizedValue, id);
       const userId = await getUserIdForOperation(db, serverService, current.storyId, currentUserId);
@@ -255,7 +255,7 @@ export const createSuggestionService = (db: AppDrizzleClient): SuggestionService
     async deleteSuggestion(currentUserId, id) {
       const current = await db.query.suggestions.findFirst({ where: eq(suggestions.id, id) });
       if (!current || current.isDeleted) return;
-      await assertStoryIsWritable(db, current.storyId);
+      await assertStoryIsWritable(db, current.storyId, 'Suggestion');
       const userId = await getUserIdForOperation(db, serverService, current.storyId, currentUserId);
       const updated = await runLocalWrite(db, current.storyId, () => {
         const row = db

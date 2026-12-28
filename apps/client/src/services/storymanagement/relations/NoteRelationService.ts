@@ -104,7 +104,7 @@ export function createNoteRelationService(
       userId: string,
       relation: SaveNoteRelation,
     ): Promise<NoteRelationInterface> {
-      await assertStoryIsWritable(drizzleDb, relation.storyId);
+      await assertStoryIsWritable(drizzleDb, relation.storyId, 'NoteRelation');
       try {
         let resultRelation: NoteRelationInterface;
 
@@ -250,7 +250,7 @@ export function createNoteRelationService(
           logger.warn(`NoteRelation with ID ${relationId} not found for deletion.`);
           return false;
         }
-        await assertStoryIsWritable(drizzleDb, existingRelation.storyId);
+        await assertStoryIsWritable(drizzleDb, existingRelation.storyId, 'NoteRelation');
 
         const userIdToLog = await getUserIdForOperation(
           drizzleDb,

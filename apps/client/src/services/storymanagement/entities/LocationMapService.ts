@@ -67,7 +67,7 @@ export const createLocationMapService = (db: AppDrizzleClient): LocationMapServi
     },
 
     async createMap(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'LocationMap');
       const content = validateLocationMapContent(data.content ?? { images: [], nodes: [] });
       const map = prepareNewEntityData<LocationMapInsert>({ ...data, content });
       const userIdToLog = await userIdFor(currentUserId, map.storyId);
@@ -83,7 +83,7 @@ export const createLocationMapService = (db: AppDrizzleClient): LocationMapServi
     async updateMap(currentUserId, mapId, changes) {
       const original = await db.query.locationMaps.findFirst({ where: eq(locationMaps.id, mapId) });
       if (!original) throw new Error(`Location map with ID ${mapId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'LocationMap');
 
       const nextContent =
         changes.content !== undefined ? validateLocationMapContent(changes.content) : undefined;
@@ -126,7 +126,7 @@ export const createLocationMapService = (db: AppDrizzleClient): LocationMapServi
         logger.warn(`Attempted to delete non-existent location map ${mapId}.`);
         return;
       }
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'LocationMap');
 
       const userIdToLog = await userIdFor(currentUserId, original.storyId);
       const updated = await runLocalWrite(db, original.storyId, () => {

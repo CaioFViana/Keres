@@ -1,6 +1,7 @@
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { StoryVocabulary } from '@keres/shared/entities/story/Story';
+import type { StoryCapabilities } from '@keres/shared';
 
 export const stories = sqliteTable('stories', {
   id: text('id').primaryKey(),
@@ -64,8 +65,16 @@ export const stories = sqliteTable('stories', {
   // relational history without rewinding or replaying the rest of the story.
   lastPublicFavoriteLog: integer('last_public_favorite_log').notNull().default(0),
   // Caller's effective access level on the server for this story ('owner'/'writer'/'reader'),
-  // refreshed on every pull. Null means never synced yet (a purely local story).
+  // refreshed on every pull. Null means never synced yet (a purely local story). A custom role
+  // degrades to 'reader' here; the real grants ride in `capabilities` below.
   myRole: text('my_role', { enum: ['owner', 'writer', 'reader'] }),
+  // The capability snapshot the last pull carried (protocol 7): per-entity read/write grants
+  // the server enforces. Null on a pre-7 server or before the first such pull — gates then
+  // fall back to the legacy `myRole` rule.
+  capabilities: text('capabilities', { mode: 'json' }).$type<StoryCapabilities | null>(),
+  // The epoch of that snapshot: echoed on later pulls so the server knows what this device
+  // already applied (and can reveal what a grant change newly exposes).
+  capabilityEpoch: integer('capability_epoch'),
 });
 
 export type StoryInsert = InferInsertModel<typeof stories>;

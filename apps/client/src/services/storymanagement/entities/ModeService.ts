@@ -55,7 +55,7 @@ export const createModeService = (db: AppDrizzleClient): ModeService => {
     },
 
     async createMode(currentUserId, modeData) {
-      await assertStoryIsWritable(db, modeData.storyId);
+      await assertStoryIsWritable(db, modeData.storyId, 'Mode');
 
       const newMode = prepareNewEntityData<ModeInsert>(modeData);
       const userIdToLog = await getUserIdForOperation(
@@ -79,7 +79,7 @@ export const createModeService = (db: AppDrizzleClient): ModeService => {
     async updateMode(currentUserId, modeId, modeData) {
       const original = await db.query.modes.findFirst({ where: eq(modes.id, modeId) });
       if (!original) throw new Error(`Mode with ID ${modeId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Mode');
 
       const userIdToLog = await getUserIdForOperation(
         db,
@@ -107,7 +107,7 @@ export const createModeService = (db: AppDrizzleClient): ModeService => {
     async deleteMode(currentUserId, modeId) {
       const mode = await db.query.modes.findFirst({ where: eq(modes.id, modeId) });
       if (!mode || mode.isDeleted) return;
-      await assertStoryIsWritable(db, mode.storyId);
+      await assertStoryIsWritable(db, mode.storyId, 'Mode');
 
       const now = new Date();
       const userIdToLog = await getUserIdForOperation(

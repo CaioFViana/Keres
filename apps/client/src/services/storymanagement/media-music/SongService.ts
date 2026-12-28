@@ -95,7 +95,7 @@ export const createSongService = (db: AppDrizzleClient): SongService => {
     },
 
     async createSong(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'Song');
       const { storyId, ...fields } = data;
       const normalized = normalizeSongFields(fields);
       const row = prepareNewEntityData<SongInsert>({
@@ -124,7 +124,7 @@ export const createSongService = (db: AppDrizzleClient): SongService => {
     async updateSong(currentUserId, songId, changes) {
       const original = await db.query.songs.findFirst({ where: eq(songs.id, songId) });
       if (!original) throw new Error(`Song ${songId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Song');
       const normalized = normalizeSongFields(changes);
       const changed = getChangedFields(original, { ...original, ...normalized });
       delete changed.version;
@@ -160,7 +160,7 @@ export const createSongService = (db: AppDrizzleClient): SongService => {
         logger.warn(`Attempted to delete non-existent song ${songId}.`);
         return;
       }
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Song');
       const userIdToLog = await userIdFor(currentUserId, original.storyId);
       const deleted = await runLocalWrite(db, original.storyId, () => {
         const row = softDeleteRowSync(db, songs, 'Song', songId, userIdToLog);

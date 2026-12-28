@@ -61,6 +61,8 @@ export function keresPullHooks(): Omit<
       role: next?.role ?? previous?.role,
       publicFavorites: next?.publicFavorites ?? previous?.publicFavorites,
       favoritesFingerprint: next?.favoritesFingerprint ?? previous?.favoritesFingerprint,
+      capabilities: next?.capabilities ?? previous?.capabilities,
+      revealedRows: next?.revealedRows ?? previous?.revealedRows,
     }),
   };
 }
@@ -226,7 +228,62 @@ export async function importKeresPublicFavorites(args: {
     handler: import('@keres/charon/client').ClientEntityHandler,
   ) => Promise<void>;
   events: import('@keres/charon/client').ClientEventPort;
+  database?: import('@keres/charon/client').ClientDatabasePort;
 }): Promise<void> {
+  // Capability snapshot first: persist it, purge what stopped being visible, then reveal
+  // what an epoch change exposed — all before the favourites roster below. The server's
+  // filter already kept newly-hidden rows out of this pull; these local rows predate it.
+  const database = args.database as unknown as SyncDatabase | undefined;
+  const nextCapabilities = args.extras.capabilities;
+  if (nextCapabilities && database) {
+    const state = await database.scope(args.scopeId);
+    const previous = state?.capabilities ?? undefined;
+    const epochChanged = !previous || previous.epoch !== nextCapabilities.epoch;
+    if (epochChanged && database.listEntityIds) {
+      for (const [entityType, grant] of Object.entries(nextCapabilities.read)) {
+        if (grant !== 'none') continue;
+        if (previous && previous.read[entityType] === 'none') continue;
+        const ids = await database.listEntityIds(entityType, args.scopeId);
+        for (const id of ids) {
+          await database.writeEntityFields(entityType, id, {
+            isDeleted: true,
+            deletedAt: new Date(),
+          });
+          const eventName = SYNC_ENTITY_EVENTS[entityType];
+          if (eventName) args.events.emit(eventName, args.scopeId, id);
+        }
+      }
+    }
+    await database.writeScopeSyncState(args.scopeId, {
+      capabilities: nextCapabilities,
+      capabilityEpoch: nextCapabilities.epoch,
+    });
+
+    for (const [entityType, rows] of Object.entries(args.extras.revealedRows ?? {})) {
+      const handler = args.handlers.get(entityType);
+      if (!handler) continue;
+      for (const row of rows) {
+        const local = (await handler.getById(String(row.id))) as
+          | Record<string, unknown>
+          | undefined;
+        if (local && local.version === row.version && local.isDeleted === row.isDeleted) {
+          continue;
+        }
+        await args.applyRemoteCreate(
+          protectRemoteUpdate({
+            type: 'create',
+            entity: entityType,
+            id: String(row.id),
+            data: row,
+            version: Number(row.version ?? 1),
+          } as CreateStoryUpdate) as unknown as SyncOperation,
+          handler,
+        );
+        const eventName = SYNC_ENTITY_EVENTS[entityType];
+        if (eventName) args.events.emit(eventName, args.scopeId, String(row.id));
+      }
+    }
+  }
   const publicFavorites = args.extras.publicFavorites ?? [];
   if (publicFavorites.length === 0) return;
   const favoriteHandler = args.handlers.get('Favorite');

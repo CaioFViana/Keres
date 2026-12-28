@@ -1,4 +1,5 @@
 import type { FavoriteBehavior } from '@keres/shared/entities/story/Story';
+import type { StoryCapabilities } from '@keres/shared';
 import type { ConflictStorePort } from '@keres/charon';
 import { createSqliteClientDatabase } from '@keres/charon-drizzle-sqlite';
 import { eq, getTableColumns } from 'drizzle-orm';
@@ -27,6 +28,10 @@ export interface StorySyncState {
   extrasCursor: number | null;
   myRole: 'owner' | 'writer' | 'reader' | null;
   favoriteBehavior: FavoriteBehavior;
+  /** The last capability snapshot a pull carried; null before any protocol-7 pull. */
+  capabilities?: StoryCapabilities | null;
+  capabilityEpoch?: number | null;
+  readonly [field: string]: unknown;
 }
 
 export interface FavoriteTargetRow {
@@ -75,6 +80,8 @@ export interface SyncDatabase {
       lastServerSyncedLog?: number;
       extrasCursor?: number;
       myRole?: 'owner' | 'writer' | 'reader';
+      capabilities?: StoryCapabilities | null;
+      capabilityEpoch?: number | null;
     },
   ): Promise<void>;
 
@@ -121,6 +128,8 @@ export interface SyncDatabase {
     tx?: AppDrizzleTransaction,
   ): Promise<void>;
   favoriteTarget(id: string): Promise<FavoriteTargetRow | undefined>;
+  /** Ids of one entity type's rows in a story — the capability purge's working set. */
+  listEntityIds?(entityType: string, scopeId: string): Promise<string[]>;
   scopeFingerprint(scopeId: string): Promise<{ count: number; maxVersion: number }>;
 
   readPendingConflicts(
@@ -200,7 +209,15 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase & Conflic
         extrasCursor: schema.stories.lastPublicFavoriteLog,
         myRole: schema.stories.myRole,
       },
-      extraFields: { favoriteBehavior: schema.stories.favoriteBehavior },
+      extraFields: {
+        favoriteBehavior: schema.stories.favoriteBehavior,
+        capabilities: schema.stories.capabilities,
+        capabilityEpoch: schema.stories.capabilityEpoch,
+      },
+      writableFields: {
+        capabilities: schema.stories.capabilities,
+        capabilityEpoch: schema.stories.capabilityEpoch,
+      },
     },
     conflicts: {
       table: schema.syncConflicts,
@@ -233,6 +250,17 @@ export function createSyncDatabase(db: AppDrizzleClient): SyncDatabase & Conflic
 
   return {
     ...generic,
+    async listEntityIds(entityType: string, scopeId: string) {
+      const table = (ENTITY_TABLES as Record<string, unknown>)[entityType] as
+        | Record<string, unknown>
+        | undefined;
+      if (!table || !('storyId' in getTableColumns(table as never))) return [];
+      const rows = (await db
+        .select({ id: table.id as never })
+        .from(table as never)
+        .where(eq(table.storyId as never, scopeId))) as { id: string }[];
+      return rows.map((row) => row.id);
+    },
     async favoriteTarget(id: string) {
       const favorite = await db.query.favorites.findFirst({
         where: eq(schema.favorites.id, id),

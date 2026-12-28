@@ -45,6 +45,43 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+describe('capability snapshot write guards', () => {
+  const snapshot = (write: Record<string, boolean>) => ({
+    role: 'custom:role-1',
+    epoch: 5,
+    read: {} as Record<string, 'all' | 'own' | 'none' | string[]>,
+    write,
+  });
+
+  it('a custom role denies a type even when the legacy tier says writer', async () => {
+    const service = createTagService(database.db);
+    await linkStory({
+      serverId: 'server-1',
+      myRole: 'writer',
+      capabilities: snapshot({ Tag: false }),
+      capabilityEpoch: 5,
+    });
+    await expect(
+      service.createTag(TEST_USER_ID, { storyId: TEST_STORY_ID, name: 'x' } as any),
+    ).rejects.toBeInstanceOf(StoryReadOnlyError);
+  });
+
+  it('a custom role allows a type even when the legacy tier degrades to reader', async () => {
+    const service = createTagService(database.db);
+    await linkStory({
+      serverId: 'server-1',
+      myRole: 'reader',
+      capabilities: snapshot({ Tag: true }),
+      capabilityEpoch: 5,
+    });
+    const tag = await service.createTag(TEST_USER_ID, {
+      storyId: TEST_STORY_ID,
+      name: 'allowed',
+    } as any);
+    expect(tag.id).toBeTruthy();
+  });
+});
+
 describe('reader write guards', () => {
   it('refuses tag mutations', async () => {
     const service = createTagService(database.db);

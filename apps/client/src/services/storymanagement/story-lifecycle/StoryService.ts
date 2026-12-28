@@ -243,7 +243,7 @@ export const createStoryService = (db: AppDrizzleClient): StoryService => {
       if (!originalStory) {
         throw new Error(`Story with ID ${storyId} not found.`);
       }
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Story');
 
       const dataToPersist = { ...storyData };
       // The list is `@keres/shared`'s - the same one the server enforces on receiving the
@@ -342,7 +342,7 @@ export const createStoryService = (db: AppDrizzleClient): StoryService => {
       if (!story) {
         throw new Error(`Story with ID ${storyId} not found.`);
       }
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Story');
       await assertStoryIsOwned(db, storyId);
       if (story.type === targetType) {
         return;
@@ -451,7 +451,7 @@ export const createStoryService = (db: AppDrizzleClient): StoryService => {
         await favoriteService.setFavorite(storyId, storyId, 'Story', currentUserId, isFavorite);
         return;
       }
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Story');
 
       const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
       await runLocalWrite(db, storyId, () => {
@@ -484,7 +484,7 @@ export const createStoryService = (db: AppDrizzleClient): StoryService => {
         logger.warn(`Attempted to delete non-existent story ${storyId}.`);
         return;
       }
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Story');
       await assertStoryIsOwned(db, storyId);
 
       // Story deletion is always permanent and always local-first (see purgeStoryLocally).
@@ -550,7 +550,7 @@ export const createStoryService = (db: AppDrizzleClient): StoryService => {
       if (!story.serverId) {
         return; // Already fully local.
       }
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Story');
       await assertStoryIsOwned(db, storyId);
 
       const server = await db.query.servers.findFirst({ where: eq(servers.id, story.serverId) });

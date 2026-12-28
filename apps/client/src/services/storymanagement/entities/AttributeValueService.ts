@@ -77,7 +77,7 @@ export const createAttributeValueService = (db: AppDrizzleClient): AttributeValu
     },
 
     async saveValuesForEntity(currentUserId, storyId, entityType, entityId, values): Promise<void> {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'AttributeValue');
       const fieldIds = Object.keys(values);
       if (fieldIds.length === 0) {
         return;
@@ -195,7 +195,7 @@ export const createAttributeValueService = (db: AppDrizzleClient): AttributeValu
     },
 
     async deleteValuesForField(currentUserId, storyId, fieldId): Promise<number> {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'AttributeValue');
       const values = await db
         .select({ id: attributeValues.id, entityId: attributeValues.entityId })
         .from(attributeValues)

@@ -77,7 +77,7 @@ export const createChoiceCheckService = (db: AppDrizzleClient): ChoiceCheckServi
         'id' | 'createdAt' | 'updatedAt' | 'version' | 'isDeleted' | 'deletedAt'
       >,
     ): Promise<ChoiceCheck> {
-      await assertStoryIsWritable(db, choiceCheckData.storyId);
+      await assertStoryIsWritable(db, choiceCheckData.storyId, 'ChoiceCheck');
       const newChoiceCheck: ChoiceCheck = {
         ...choiceCheckData,
         id: createULID(),
@@ -133,7 +133,7 @@ export const createChoiceCheckService = (db: AppDrizzleClient): ChoiceCheckServi
       if (!originalChoiceCheck) {
         throw new Error(`ChoiceCheck with ID ${id} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalChoiceCheck.storyId);
+      await assertStoryIsWritable(db, originalChoiceCheck.storyId, 'ChoiceCheck');
 
       const userIdToLog = await getUserIdForOperation(
         db,
@@ -183,7 +183,7 @@ export const createChoiceCheckService = (db: AppDrizzleClient): ChoiceCheckServi
         logger.warn(`Attempted to delete non-existent ChoiceCheck ${id}.`);
         return;
       }
-      await assertStoryIsWritable(db, choiceCheckToDelete.storyId);
+      await assertStoryIsWritable(db, choiceCheckToDelete.storyId, 'ChoiceCheck');
 
       const userIdToLog = await getUserIdForOperation(
         db,

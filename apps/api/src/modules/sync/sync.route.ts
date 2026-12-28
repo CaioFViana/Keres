@@ -213,6 +213,7 @@ export const syncRoute = new Elysia()
         role,
         favoritesFingerprint,
         capabilities,
+        revealedRows,
       } = await syncService.getUpdatesForStory(
         user.userId,
         storyId,
@@ -221,6 +222,7 @@ export const syncRoute = new Elysia()
         pullRequest.extras?.favorites,
         pullRequest.extras?.capabilitiesVersion,
         pullRequest.extras?.lastCapabilityEpoch,
+        pullRequest.extras?.hiddenTypes,
       );
 
       logger.info('Received pull request', {
@@ -237,7 +239,7 @@ export const syncRoute = new Elysia()
           maxOperationVersion: serverMaxOperationVersion,
           nextCursor: serverMaxOperationVersion,
           hasMore: updates.length > 0,
-          extras: { publicFavorites, favoritesFingerprint, role, capabilities },
+          extras: { publicFavorites, favoritesFingerprint, role, capabilities, revealedRows },
         }),
       };
     },
@@ -252,6 +254,7 @@ export const syncRoute = new Elysia()
         favoritesMaxVersion: t.Optional(t.Numeric({ minimum: 0 })),
         capabilitiesVersion: t.Optional(t.Numeric({ minimum: 0 })),
         lastCapabilityEpoch: t.Optional(t.Numeric({ minimum: 0 })),
+        hiddenTypes: t.Optional(t.String()),
       }),
       detail: {
         summary: 'Pull story updates from the server',
@@ -277,6 +280,7 @@ export const syncRoute = new Elysia()
             write: t.Record(t.String(), t.Boolean()),
           }),
         ),
+        revealedRows: t.Optional(t.Record(t.String(), t.Array(t.Record(t.String(), t.Any())))),
       }),
     },
   )

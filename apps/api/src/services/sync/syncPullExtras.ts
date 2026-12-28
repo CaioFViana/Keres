@@ -3,6 +3,7 @@ import type { StoryCapabilities } from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
 import { favorites, stories } from '@/db/schema';
+import { apiEntityRegistry } from '@/services/entity-sync-handlers/apiEntityRegistry';
 import { eventManager } from '@/utils/EventManager';
 import { logger } from '@/utils/logger';
 import {
@@ -19,6 +20,8 @@ export interface SyncPullExtrasInput {
   capabilitiesVersion?: number;
   /** The epoch of the snapshot the client last applied, when it sends one. */
   lastCapabilityEpoch?: number;
+  /** Types that snapshot hid from this client; an epoch change reveals their current rows. */
+  hiddenTypes?: string[];
 }
 
 /** What the host adds to a pull page beyond the operations themselves. */
@@ -27,6 +30,8 @@ export interface SyncPullExtras {
   favoritesFingerprint: FavoritesFingerprint | undefined;
   /** The caller's grants, for clients that opted in; undefined for legacy clients. */
   capabilities?: StoryCapabilities;
+  /** Current rows of types an epoch change newly exposes; the cursor already skipped them. */
+  revealedRows?: Record<string, Record<string, unknown>[]>;
 }
 
 interface PullState {
@@ -34,6 +39,8 @@ interface PullState {
   favoritesFingerprint: FavoritesFingerprint | undefined;
   capabilities: ScopeCapabilities | undefined;
   wantCapabilities: boolean;
+  lastCapabilityEpoch?: number;
+  hiddenTypes?: string[];
 }
 
 /**
@@ -60,6 +67,8 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
             favoritesFingerprint: undefined,
             capabilities,
             wantCapabilities,
+            lastCapabilityEpoch: input?.lastCapabilityEpoch,
+            hiddenTypes: input?.hiddenTypes,
           } satisfies PullState,
         };
       }
@@ -104,6 +113,8 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
           favoritesFingerprint,
           capabilities,
           wantCapabilities,
+          lastCapabilityEpoch: input?.lastCapabilityEpoch,
+          hiddenTypes: input?.hiddenTypes,
         } satisfies PullState,
       };
     },
@@ -141,10 +152,34 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
               write: { ...(resolved.write ?? {}) },
             }
           : undefined;
+      // Reveal: the client's cursor skipped these types while they were hidden, so a grant
+      // change that exposes them again can only arrive as current rows beside the page.
+      const { lastCapabilityEpoch, hiddenTypes } = (state ?? {}) as PullState;
+      let revealedRows: Record<string, Record<string, unknown>[]> | undefined;
+      if (
+        wantCapabilities &&
+        resolved &&
+        lastCapabilityEpoch !== (resolved.epoch ?? 0) &&
+        hiddenTypes &&
+        hiddenTypes.length > 0
+      ) {
+        revealedRows = {};
+        for (const entityType of hiddenTypes) {
+          if (resolved.read?.[entityType] === 'none') continue;
+          const handler = apiEntityRegistry.get(entityType)?.handler;
+          if (!handler) continue;
+          const rows = await handler.findAllForStory(scopeId);
+          if (rows.length > 0) {
+            revealedRows[entityType] = rows as unknown as Record<string, unknown>[];
+          }
+        }
+        if (Object.keys(revealedRows).length === 0) revealedRows = undefined;
+      }
       return {
         publicFavorites,
         favoritesFingerprint,
         capabilities: snapshot,
+        revealedRows,
       };
     },
   };

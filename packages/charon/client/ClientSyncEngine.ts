@@ -480,6 +480,7 @@ export class ClientSyncEngine<
           lastSyncedLog,
           extrasCursor,
           fingerprint: (await this.deps.extrasFingerprint?.(scopeId, database)) ?? null,
+          requestExtras: await this.deps.requestExtrasForScope?.(scopeId, database),
         });
         myRole = this.deps.readRoleFromExtras?.(extras) ?? localStory.myRole ?? 'reader';
 
@@ -506,6 +507,7 @@ export class ClientSyncEngine<
           applyRemoteCreate: (operation, handler) =>
             this.pull.applyRemoteCreate(operation, handler),
           events: this.deps.events,
+          database,
         });
       } catch (pullError) {
         if (this.errorClassifier.isAbortError(pullError)) throw pullError;

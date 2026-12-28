@@ -590,6 +590,7 @@
   "conflict_reason_not_found": "This {{entity}} no longer exists on the server. Keeping your version will recreate it there.",
   "conflict_reason_referenced_entity_deleted": "This change points to something else (a character, scene, item...) that was deleted on another device. It can no longer be saved: discard it and, if you want, redo it from what exists now.",
   "conflict_reason_unauthorized": "The server refused this change: your account is not allowed to make it here (for example, an adults-only story on a server without that area, or an edit your role does not allow).",
+  "conflict_reason_permission_revoked": "This change can no longer be saved: the story owner changed what your role may edit. Discard it to return to the saved version.",
   "conflict_reason_unknown": "The server could not apply this change.",
   "conflict_reason_validation": "The server rejected this change because the data is not valid.",
   "conflict_reason_version_conflict": "This {{entity}} was changed on the server after you edited it offline.",

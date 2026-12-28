@@ -223,7 +223,7 @@ export const createLocationRelationService = (db: AppDrizzleClient): LocationRel
     },
 
     async setParent(currentUserId, storyId, childId, newParentId) {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'LocationRelation');
       if (newParentId === childId) {
         throw new Error('Validation Error: a Location cannot be its own parent.');
       }
@@ -299,7 +299,7 @@ export const createLocationRelationService = (db: AppDrizzleClient): LocationRel
     },
 
     async addConnection(currentUserId, storyId, locationAId, locationBId) {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'LocationRelation');
       if (locationAId === locationBId) {
         throw new Error('Validation Error: a Location cannot be connected to itself.');
       }
@@ -345,7 +345,7 @@ export const createLocationRelationService = (db: AppDrizzleClient): LocationRel
       if (!relation || relation.isDeleted) {
         return false;
       }
-      await assertStoryIsWritable(db, relation.storyId);
+      await assertStoryIsWritable(db, relation.storyId, 'LocationRelation');
 
       const userIdToLog = await getUserIdForOperation(
         db,

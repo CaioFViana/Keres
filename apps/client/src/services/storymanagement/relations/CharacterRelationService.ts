@@ -110,7 +110,7 @@ export const createCharacterRelationService = (
       relation: CharacterRelation,
     ): Promise<CharacterRelation> {
       // Added currentUserId
-      await assertStoryIsWritable(db, relation.storyId);
+      await assertStoryIsWritable(db, relation.storyId, 'CharacterRelation');
       try {
         logger.debug(
           'Attempting to save relation with ID:',
@@ -372,7 +372,7 @@ export const createCharacterRelationService = (
       }
       // Outside the try below: that catch swallows everything into `false`, which would
       // turn a refused write into a silent no-op instead of an explicit error.
-      await assertStoryIsWritable(db, relationToDelete.storyId);
+      await assertStoryIsWritable(db, relationToDelete.storyId, 'CharacterRelation');
       try {
         const userIdToLog = await getUserIdForOperation(
           db,

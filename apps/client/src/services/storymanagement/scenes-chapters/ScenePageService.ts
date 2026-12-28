@@ -101,7 +101,7 @@ export const createScenePageService = (db: AppDrizzleClient): ScenePageService =
     },
 
     async createPage(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'ScenePage');
       const siblings = livePagesOfScene(data.sceneId);
       const at = Math.min(Math.max(data.position ?? siblings.length, 0), siblings.length);
       const rank = rankBetween(siblings[at - 1]?.rank ?? null, siblings[at]?.rank ?? null);
@@ -136,7 +136,7 @@ export const createScenePageService = (db: AppDrizzleClient): ScenePageService =
     async updatePage(currentUserId, pageId, changes) {
       const original = await db.query.scenePages.findFirst({ where: eq(scenePages.id, pageId) });
       if (!original) throw new Error(`ScenePage ${pageId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'ScenePage');
       const normalised = {
         ...(changes.text !== undefined ? { text: changes.text?.trim() ? changes.text : null } : {}),
         ...(changes.fit !== undefined ? { fit: changes.fit } : {}),
@@ -152,14 +152,14 @@ export const createScenePageService = (db: AppDrizzleClient): ScenePageService =
     async replaceMedia(currentUserId, pageId, media) {
       const original = await db.query.scenePages.findFirst({ where: eq(scenePages.id, pageId) });
       if (!original) throw new Error(`ScenePage ${pageId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'ScenePage');
       return writeChange(currentUserId, original, mediaColumns(media));
     },
 
     async movePage(currentUserId, pageId, toPosition) {
       const original = await db.query.scenePages.findFirst({ where: eq(scenePages.id, pageId) });
       if (!original) throw new Error(`ScenePage ${pageId} not found for move.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'ScenePage');
       const others = livePagesOfScene(original.sceneId).filter((page) => page.id !== pageId);
       const at = Math.min(Math.max(toPosition, 0), others.length);
       const rank = rankBetween(others[at - 1]?.rank ?? null, others[at]?.rank ?? null);
@@ -173,7 +173,7 @@ export const createScenePageService = (db: AppDrizzleClient): ScenePageService =
         logger.warn(`Attempted to delete non-existent scene page ${pageId}.`);
         return;
       }
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'ScenePage');
       const userIdToLog = await userIdFor(currentUserId, original.storyId);
       const deleted = await runLocalWrite(db, original.storyId, () => {
         const row = softDeleteRowSync(db, scenePages, 'ScenePage', pageId, userIdToLog);

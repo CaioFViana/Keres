@@ -178,7 +178,7 @@ export const createSceneService = (db: AppDrizzleClient): SceneService => {
     orders,
   ) => {
     if (orders.length === 0) return;
-    await assertStoryIsWritable(db, storyId);
+    await assertStoryIsWritable(db, storyId, 'Scene');
     const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
     await runLocalWrite(db, storyId, () => {
       for (const { chapterId, newOrder } of orders) {
@@ -265,7 +265,7 @@ export const createSceneService = (db: AppDrizzleClient): SceneService => {
       currentUserId: string,
       sceneData: Omit<Create<SceneInsert>, 'index'>,
     ): Promise<SceneSelect> {
-      await assertStoryIsWritable(db, sceneData.storyId);
+      await assertStoryIsWritable(db, sceneData.storyId, 'Scene');
       let newScene = prepareNewEntityData<SceneInsert>({ ...sceneData, index: 1, rank: '' });
       const favorite = await normalizeFavoriteCreate(db, newScene.storyId, newScene);
       newScene = favorite.data;
@@ -336,7 +336,7 @@ export const createSceneService = (db: AppDrizzleClient): SceneService => {
       if (!originalScene) {
         throw new Error(`Scene with ID ${sceneId} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalScene.storyId);
+      await assertStoryIsWritable(db, originalScene.storyId, 'Scene');
       sceneData = await normalizeFavoriteUpdate(
         db,
         originalScene.storyId,
@@ -427,7 +427,7 @@ export const createSceneService = (db: AppDrizzleClient): SceneService => {
         logger.warn(`Attempted to delete non-existent scene ${sceneId}.`);
         return;
       }
-      await assertStoryIsWritable(db, sceneToDelete.storyId);
+      await assertStoryIsWritable(db, sceneToDelete.storyId, 'Scene');
       const userIdToLog = await getUserIdForOperation(
         db,
         serverService,
@@ -473,7 +473,7 @@ export const createSceneService = (db: AppDrizzleClient): SceneService => {
       storyId: string,
       updates: { sceneId: string; changes: Partial<Omit<Scene, 'id' | 'storyId'>> }[],
     ): Promise<void> {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'Scene');
       const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
 
       const changedSceneIds = await runLocalWrite(db, storyId, () => {

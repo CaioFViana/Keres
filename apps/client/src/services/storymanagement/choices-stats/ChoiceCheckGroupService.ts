@@ -80,7 +80,7 @@ export const createChoiceCheckGroupService = (db: AppDrizzleClient): ChoiceCheck
         'id' | 'createdAt' | 'updatedAt' | 'version' | 'isDeleted' | 'deletedAt'
       >,
     ): Promise<ChoiceCheckGroup> {
-      await assertStoryIsWritable(db, choiceCheckGroupData.storyId);
+      await assertStoryIsWritable(db, choiceCheckGroupData.storyId, 'ChoiceCheckGroup');
       const newChoiceCheckGroup: ChoiceCheckGroup = {
         ...choiceCheckGroupData,
         id: createULID(),
@@ -136,7 +136,7 @@ export const createChoiceCheckGroupService = (db: AppDrizzleClient): ChoiceCheck
       if (!originalChoiceCheckGroup) {
         throw new Error(`ChoiceCheckGroup with ID ${id} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalChoiceCheckGroup.storyId);
+      await assertStoryIsWritable(db, originalChoiceCheckGroup.storyId, 'ChoiceCheckGroup');
 
       const userIdToLog = await getUserIdForOperation(
         db,
@@ -190,7 +190,7 @@ export const createChoiceCheckGroupService = (db: AppDrizzleClient): ChoiceCheck
         logger.warn(`Attempted to delete non-existent ChoiceCheckGroup ${id}.`);
         return;
       }
-      await assertStoryIsWritable(db, choiceCheckGroupToDelete.storyId);
+      await assertStoryIsWritable(db, choiceCheckGroupToDelete.storyId, 'ChoiceCheckGroup');
 
       const userIdToLog = await getUserIdForOperation(
         db,

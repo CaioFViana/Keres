@@ -107,7 +107,7 @@ export const createItemService = (db: AppDrizzleClient): ItemService => {
     },
 
     async createItem(currentUserId: string, itemData: Create<ItemInsert>): Promise<ItemSelect> {
-      await assertStoryIsWritable(db, itemData.storyId);
+      await assertStoryIsWritable(db, itemData.storyId, 'Item');
       let newItem = prepareNewEntityData<ItemInsert>(itemData);
       const favorite = await normalizeFavoriteCreate(db, newItem.storyId, newItem);
       newItem = favorite.data;
@@ -149,7 +149,7 @@ export const createItemService = (db: AppDrizzleClient): ItemService => {
     ): Promise<ItemSelect> {
       const originalItem = await db.query.items.findFirst({ where: eq(items.id, itemId) });
       if (!originalItem) throw new Error(`Item with ID ${itemId} not found for update.`);
-      await assertStoryIsWritable(db, originalItem.storyId);
+      await assertStoryIsWritable(db, originalItem.storyId, 'Item');
       itemData = await normalizeFavoriteUpdate(
         db,
         originalItem.storyId,
@@ -196,7 +196,7 @@ export const createItemService = (db: AppDrizzleClient): ItemService => {
     async deleteItem(currentUserId: string, itemId: string): Promise<void> {
       const itemToDelete = await db.query.items.findFirst({ where: eq(items.id, itemId) });
       if (!itemToDelete) return;
-      await assertStoryIsWritable(db, itemToDelete.storyId);
+      await assertStoryIsWritable(db, itemToDelete.storyId, 'Item');
       const userIdToLog = await getUserIdForOperation(
         db,
         serverService,

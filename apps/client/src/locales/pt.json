@@ -590,6 +590,7 @@
   "conflict_reason_not_found": "Este(a) {{entity}} não existe mais no servidor. Manter a sua versão vai recriá-lo(a) lá.",
   "conflict_reason_referenced_entity_deleted": "Esta alteração aponta para outra coisa (um personagem, cena, item...) que foi excluída em outro dispositivo. Ela não pode mais ser salva: descarte-a e, se quiser, refaça a partir do que existe agora.",
   "conflict_reason_unauthorized": "O servidor recusou esta alteração: sua conta não pode fazê-la aqui (por exemplo, uma história só para adultos num servidor sem essa área, ou uma edição que o seu papel não permite).",
+  "conflict_reason_permission_revoked": "Esta alteração já não pode ser guardada: o dono da história mudou o que o seu papel pode editar. Descarte-a para voltar à versão guardada.",
   "conflict_reason_unknown": "O servidor não conseguiu aplicar esta alteração.",
   "conflict_reason_validation": "O servidor recusou esta alteração porque os dados não são válidos.",
   "conflict_reason_version_conflict": "Este(a) {{entity}} foi alterado(a) no servidor depois de você editá-lo(a) offline.",

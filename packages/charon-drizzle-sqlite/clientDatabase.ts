@@ -86,6 +86,12 @@ export function createSqliteClientDatabaseWithAdapter(
       columnKey(state.table, column),
     ]),
   );
+  const stateWritableKeys = Object.fromEntries(
+    Object.entries(state.writableFields ?? {}).map(([name, column]) => [
+      name,
+      columnKey(state.table, column),
+    ]),
+  );
 
   const numberOrNull = (value: unknown): number | null =>
     value === null || value === undefined ? null : Number(value);
@@ -143,6 +149,9 @@ export function createSqliteClientDatabaseWithAdapter(
       }
       if (values.myRole !== undefined && stateFieldKeys.myRole) {
         changes[stateFieldKeys.myRole] = values.myRole;
+      }
+      for (const [name, key] of Object.entries(stateWritableKeys)) {
+        if (values[name] !== undefined) changes[key] = values[name];
       }
       if (Object.keys(changes).length === 0) return;
       await db

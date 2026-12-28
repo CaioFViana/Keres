@@ -135,6 +135,8 @@ export interface SyncEntityHandler {
   isDeletedRow(entity: SyncEntityRow): boolean;
   /** Counts non-deleted rows of this entity in the given stories. Used by TierEnforcementService. */
   countForStoryIds(storyIds: string[], database?: CompatibleDb): Promise<number>;
+  /** Every row of this entity in one story — the pull extras' reveal snapshot reads these. */
+  findAllForStory(storyId: string, database?: CompatibleDb): Promise<SyncEntityRow[]>;
   /**
    * This entity's live-row count over the given stories as one `SELECT COUNT(*) AS c` fragment,
    * for the tier service to UNION into a single grouped count; `null` when the entity has no
@@ -294,6 +296,15 @@ export abstract class BaseSyncEntityHandler<
       ? and(inArray(storyColumn, storyIds), eq(this.column(this.isDeletedColumnName), false))
       : inArray(storyColumn, storyIds);
     return sql`SELECT COUNT(*) AS c FROM ${this.table} WHERE ${where}`;
+  }
+
+  async findAllForStory(storyId: string, database: CompatibleDb = db): Promise<SyncEntityRow[]> {
+    if (!this.storyIdColumnName) return [];
+    const rows = await database
+      .select()
+      .from(this.table)
+      .where(eq(this.column(this.storyIdColumnName), storyId));
+    return rows as SyncEntityRow[];
   }
 
   async countForStoryIds(storyIds: string[], database: CompatibleDb = db): Promise<number> {

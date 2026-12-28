@@ -151,7 +151,7 @@ export const createStoryCalendarService = (db: AppDrizzleClient): StoryCalendarS
     },
 
     async createCalendar(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'StoryCalendar');
 
       const existing = await service.getCalendarsForStory(data.storyId);
       const calendar = prepareNewEntityData<StoryCalendarInsert>({
@@ -175,7 +175,7 @@ export const createStoryCalendarService = (db: AppDrizzleClient): StoryCalendarS
     async updateCalendar(currentUserId, calendarId, changes) {
       const original = await service.getById(calendarId);
       if (!original) throw new Error(`StoryCalendar with ID ${calendarId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'StoryCalendar');
 
       const changed = getChangedFields(original, { ...original, ...changes });
       delete changed.version;
@@ -209,7 +209,7 @@ export const createStoryCalendarService = (db: AppDrizzleClient): StoryCalendarS
     async setPrimary(currentUserId, calendarId) {
       const target = await service.getById(calendarId);
       if (!target) throw new Error(`StoryCalendar with ID ${calendarId} not found.`);
-      await assertStoryIsWritable(db, target.storyId);
+      await assertStoryIsWritable(db, target.storyId, 'StoryCalendar');
 
       const calendars = await service.getCalendarsForStory(target.storyId);
       const userIdToLog = await userIdFor(currentUserId, target.storyId);
@@ -220,7 +220,7 @@ export const createStoryCalendarService = (db: AppDrizzleClient): StoryCalendarS
     },
 
     async clearPrimary(currentUserId, storyId) {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'StoryCalendar');
       const calendars = await service.getCalendarsForStory(storyId);
       if (!calendars.some((calendar) => calendar.isPrimary)) return;
       const userIdToLog = await userIdFor(currentUserId, storyId);
@@ -236,7 +236,7 @@ export const createStoryCalendarService = (db: AppDrizzleClient): StoryCalendarS
         logger.warn(`Attempted to delete non-existent StoryCalendar ${calendarId}.`);
         return;
       }
-      await assertStoryIsWritable(db, calendar.storyId);
+      await assertStoryIsWritable(db, calendar.storyId, 'StoryCalendar');
 
       const userIdToLog = await userIdFor(currentUserId, calendar.storyId);
       const updated = await runLocalWrite(db, calendar.storyId, () => {

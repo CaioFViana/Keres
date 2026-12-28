@@ -209,7 +209,7 @@ export const createNoteService = (db: AppDrizzleClient): NoteService => {
     },
 
     async createNote(currentUserId: string, noteData: Create<NoteInsert>): Promise<NoteSelect> {
-      await assertStoryIsWritable(db, noteData.storyId);
+      await assertStoryIsWritable(db, noteData.storyId, 'Note');
       let newNote = prepareNewEntityData<NoteInsert>(noteData);
       const favorite = await normalizeFavoriteCreate(db, newNote.storyId, newNote);
       newNote = favorite.data;
@@ -254,7 +254,7 @@ export const createNoteService = (db: AppDrizzleClient): NoteService => {
       if (!originalNote) {
         throw new Error(`Note with ID ${noteId} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalNote.storyId);
+      await assertStoryIsWritable(db, originalNote.storyId, 'Note');
       noteData = await normalizeFavoriteUpdate(
         db,
         originalNote.storyId,
@@ -314,7 +314,7 @@ export const createNoteService = (db: AppDrizzleClient): NoteService => {
         logger.warn(`Attempted to delete non-existent note ${noteId}.`);
         return;
       }
-      await assertStoryIsWritable(db, noteToDelete.storyId);
+      await assertStoryIsWritable(db, noteToDelete.storyId, 'Note');
 
       const userIdToLog = await getUserIdForOperation(
         db,

@@ -179,7 +179,7 @@ export const createLocationService = (db: AppDrizzleClient): LocationService => 
       currentUserId: string,
       locationData: Create<LocationInsert>,
     ): Promise<LocationSelect> {
-      await assertStoryIsWritable(db, locationData.storyId);
+      await assertStoryIsWritable(db, locationData.storyId, 'Location');
       let newLocation = prepareNewEntityData<LocationInsert>(locationData);
       const favorite = await normalizeFavoriteCreate(db, newLocation.storyId, newLocation);
       newLocation = favorite.data;
@@ -227,7 +227,7 @@ export const createLocationService = (db: AppDrizzleClient): LocationService => 
       if (!oldLocation) {
         throw new Error(`Location with ID ${locationId} not found for update.`);
       }
-      await assertStoryIsWritable(db, oldLocation.storyId);
+      await assertStoryIsWritable(db, oldLocation.storyId, 'Location');
       updatedFields = await normalizeFavoriteUpdate(
         db,
         oldLocation.storyId,
@@ -288,7 +288,7 @@ export const createLocationService = (db: AppDrizzleClient): LocationService => 
         logger.warn(`Attempted to delete non-existent location ${locationId}.`);
         return;
       }
-      await assertStoryIsWritable(db, locationToDelete.storyId);
+      await assertStoryIsWritable(db, locationToDelete.storyId, 'Location');
 
       const userIdToLog = await getUserIdForOperation(
         db,

@@ -128,7 +128,7 @@ export const createChoiceService = (db: AppDrizzleClient): ChoiceService => {
       currentUserId: string,
       choiceData: Create<ChoiceInsert>,
     ): Promise<ChoiceSelect> {
-      await assertStoryIsWritable(db, choiceData.storyId);
+      await assertStoryIsWritable(db, choiceData.storyId, 'Choice');
       const newChoice = prepareNewEntityData<ChoiceInsert>(choiceData);
       const userIdToLog = await getUserIdForOperation(
         db,
@@ -165,7 +165,7 @@ export const createChoiceService = (db: AppDrizzleClient): ChoiceService => {
     ): Promise<ChoiceSelect> {
       const originalChoice = await db.query.choices.findFirst({ where: eq(choices.id, choiceId) });
       if (!originalChoice) throw new Error(`Choice with ID ${choiceId} not found for update.`);
-      await assertStoryIsWritable(db, originalChoice.storyId);
+      await assertStoryIsWritable(db, originalChoice.storyId, 'Choice');
       const potentialNewState = { ...originalChoice, ...choiceData };
       const changes = getChangedFields(originalChoice, potentialNewState);
       delete changes.version;
@@ -203,7 +203,7 @@ export const createChoiceService = (db: AppDrizzleClient): ChoiceService => {
     async deleteChoice(currentUserId: string, choiceId: string): Promise<void> {
       const choiceToDelete = await db.query.choices.findFirst({ where: eq(choices.id, choiceId) });
       if (!choiceToDelete) return;
-      await assertStoryIsWritable(db, choiceToDelete.storyId);
+      await assertStoryIsWritable(db, choiceToDelete.storyId, 'Choice');
       const userIdToLog = await getUserIdForOperation(
         db,
         serverService,

@@ -91,7 +91,7 @@ export const createItemJourneyService = (db: AppDrizzleClient): ItemJourneyServi
         'id' | 'createdAt' | 'updatedAt' | 'version' | 'isDeleted' | 'deletedAt'
       >,
     ): Promise<ItemJourney> {
-      await assertStoryIsWritable(db, itemJourneyData.storyId);
+      await assertStoryIsWritable(db, itemJourneyData.storyId, 'ItemJourney');
       const newItemJourney: ItemJourney = {
         ...itemJourneyData,
         id: createULID(),
@@ -148,7 +148,7 @@ export const createItemJourneyService = (db: AppDrizzleClient): ItemJourneyServi
       if (!originalItemJourney) {
         throw new Error(`ItemJourney with ID ${id} not found for update.`);
       }
-      await assertStoryIsWritable(db, originalItemJourney.storyId);
+      await assertStoryIsWritable(db, originalItemJourney.storyId, 'ItemJourney');
 
       const userIdToLog = await getUserIdForOperation(
         db,
@@ -203,7 +203,7 @@ export const createItemJourneyService = (db: AppDrizzleClient): ItemJourneyServi
         logger.warn(`Attempted to delete non-existent ItemJourney ${id}.`);
         return;
       }
-      await assertStoryIsWritable(db, itemJourneyToDelete.storyId);
+      await assertStoryIsWritable(db, itemJourneyToDelete.storyId, 'ItemJourney');
 
       const userIdToLog = await getUserIdForOperation(
         db,

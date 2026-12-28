@@ -81,7 +81,7 @@ export const createStorySchemaFieldService = (db: AppDrizzleClient): StorySchema
       currentUserId: string,
       fieldData: Create<StorySchemaFieldInsert>,
     ): Promise<StorySchemaFieldSelect> {
-      await assertStoryIsWritable(db, fieldData.storyId);
+      await assertStoryIsWritable(db, fieldData.storyId, 'StorySchemaField');
       // A local check before writing: without this, a duplicate key would only fail later on,
       // as an opaque sync error instead of an immediate form error - Tag/Suggestion do not
       // make that check today, but here a key collision (frequently auto-derived from the
@@ -163,7 +163,7 @@ export const createStorySchemaFieldService = (db: AppDrizzleClient): StorySchema
       if (!original) {
         throw new Error(`Attribute field with ID ${fieldId} not found for update.`);
       }
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'StorySchemaField');
       const userIdToLog = await getUserIdForOperation(
         db,
         serverService,
@@ -208,7 +208,7 @@ export const createStorySchemaFieldService = (db: AppDrizzleClient): StorySchema
     },
 
     async reorderFields(currentUserId, storyId, entityType, newOrder): Promise<void> {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'StorySchemaField');
       const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
       // Only the fields that moved are edited: each takes the rank of its new place.
       await runLocalWrite(db, storyId, () => {
@@ -239,7 +239,7 @@ export const createStorySchemaFieldService = (db: AppDrizzleClient): StorySchema
         // Already deleted (an idempotent resend) - the key mutation and the cascade have already run.
         return;
       }
-      await assertStoryIsWritable(db, field.storyId);
+      await assertStoryIsWritable(db, field.storyId, 'StorySchemaField');
 
       const userIdToLog = await getUserIdForOperation(
         db,

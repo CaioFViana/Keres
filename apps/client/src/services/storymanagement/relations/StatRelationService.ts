@@ -150,7 +150,7 @@ export const createStatRelationService = (db: AppDrizzleClient): StatRelationSer
     },
 
     async setValue(currentUserId, { storyId, characterId, modeId, statId, value }) {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'StatRelation');
 
       return enqueue(valueKey(characterId, modeId, statId), async () => {
         const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
@@ -200,7 +200,7 @@ export const createStatRelationService = (db: AppDrizzleClient): StatRelationSer
         const live = await findLiveValues(characterId, modeId, statId);
         if (live.length === 0) return;
         const storyId = live[0]!.storyId;
-        await assertStoryIsWritable(db, storyId);
+        await assertStoryIsWritable(db, storyId, 'StatRelation');
         const userIdToLog = await getUserIdForOperation(db, serverService, storyId, currentUserId);
 
         // It deletes every live one, not only the first: clearing the field means saying "there is no value of

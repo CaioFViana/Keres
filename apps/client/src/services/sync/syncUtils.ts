@@ -40,16 +40,30 @@ export class StoryOwnerOnlyError extends Error {
  * each entity service *before* its table write, not from inside `recordLocalOperation` (which
  * only runs after the write already happened, too late to prevent an orphaned local row).
  */
-export async function assertStoryIsWritable(db: AppDrizzleClient, storyId: string): Promise<void> {
+export async function assertStoryIsWritable(
+  db: AppDrizzleClient,
+  storyId: string,
+  entityType?: string,
+): Promise<void> {
   const story = await db.query.stories.findFirst({
     where: (stories, { eq }) => eq(stories.id, storyId),
-    columns: { myRole: true, serverId: true },
+    columns: { myRole: true, serverId: true, capabilities: true },
   });
   // No serverId = never-linked local-only story = no collaborators possible = always writable.
+  if (!story?.serverId) return;
+  // A capability snapshot governs per entity type when this service names its type: an
+  // explicit grant decides, an absent one falls through to the legacy role rule below (an
+  // owner's snapshot carries no write map at all, and a legacy tier's snapshot predates types
+  // this build does not know yet).
+  const grant = entityType ? story.capabilities?.write?.[entityType] : undefined;
+  if (grant === true) return;
+  if (grant === false) {
+    throw new StoryReadOnlyError(i18n.t('story_read_only_error'));
+  }
   // Otherwise require a *positively known* owner/writer role - a story whose role hasn't
   // resolved yet (`myRole` still null, e.g. moments after it was first synced in as a
   // collaborator) fails closed instead of being silently treated as writable.
-  if (story?.serverId && story.myRole !== 'owner' && story.myRole !== 'writer') {
+  if (story.myRole !== 'owner' && story.myRole !== 'writer') {
     throw new StoryReadOnlyError(i18n.t('story_read_only_error'));
   }
 }
@@ -268,6 +282,9 @@ function findConflictHoldingEdits(
     .get();
   if (!conflict) return undefined;
   if (conflict.reason === 'validation' && !conflict.serverValues) return undefined;
+  // A revoked edit can never land, so a fresh edit must not silently join its conflict and
+  // inherit the discard; it stands on its own (and the gate will refuse it if still denied).
+  if (conflict.reason === 'permission_revoked') return undefined;
   return conflict;
 }
 

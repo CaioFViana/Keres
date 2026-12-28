@@ -205,7 +205,7 @@ export const createSeeAlsoRelationService = (db: AppDrizzleClient): SeeAlsoRelat
     },
 
     async addSeeAlsoLink(currentUserId, storyId, a, b) {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'SeeAlsoRelation');
       const planned = await planLink(storyId, a, b);
       if ('existing' in planned) {
         return planned.existing;
@@ -226,7 +226,7 @@ export const createSeeAlsoRelationService = (db: AppDrizzleClient): SeeAlsoRelat
       if (!relation || relation.isDeleted) {
         return false;
       }
-      await assertStoryIsWritable(db, relation.storyId);
+      await assertStoryIsWritable(db, relation.storyId, 'SeeAlsoRelation');
 
       const userIdToLog = await getUserIdForOperation(
         db,
@@ -274,7 +274,7 @@ export const createSeeAlsoRelationService = (db: AppDrizzleClient): SeeAlsoRelat
         return;
       }
 
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'SeeAlsoRelation');
       const rows: SeeAlsoRelationSelect[] = [];
       for (const target of toAdd) {
         const planned = await planLink(storyId, { entityType, entityId }, target);

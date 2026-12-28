@@ -145,8 +145,11 @@ export const createFavoriteService = (db: AppDrizzleClient): FavoriteService => 
       // access is unknown is how orphan rows and perpetual push failures start.
       const story = await db.query.stories.findFirst({
         where: eq(stories.id, storyId),
-        columns: { serverId: true, myRole: true },
+        columns: { serverId: true, myRole: true, capabilities: true },
       });
+      if (story?.serverId && story.capabilities?.write?.Favorite === false) {
+        throw new StoryReadOnlyError(i18n.t('story_read_only_error'));
+      }
       if (story?.serverId && !story.myRole) {
         throw new StoryReadOnlyError(i18n.t('story_read_only_error'));
       }

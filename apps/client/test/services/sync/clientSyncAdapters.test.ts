@@ -1,4 +1,7 @@
-import { appContextFromGenericContext } from '@/src/services/sync/clientSyncAdapters';
+import {
+  appContextFromGenericContext,
+  importKeresPublicFavorites,
+} from '@/src/services/sync/clientSyncAdapters';
 
 /**
  * The app-shaped context rebuilt for the fold strategies: every accessor must land on the
@@ -54,5 +57,80 @@ describe('appContextFromGenericContext', () => {
 
     expect(() => app.client()).toThrow('fold strategies do not use the HTTP client');
     expect(() => app.notifier()).toThrow(/notifier/i);
+  });
+});
+
+describe('importKeresPublicFavorites capability handling', () => {
+  it('persists the snapshot, purges newly hidden types and applies revealed rows', async () => {
+    const previous = {
+      role: 'custom:r',
+      epoch: 1,
+      read: { Tag: 'all', Scene: 'none' },
+      write: { Tag: true },
+    };
+    const next = {
+      role: 'custom:r',
+      epoch: 2,
+      read: { Tag: 'none', Scene: 'all' },
+      write: { Tag: false },
+    };
+    const written = jest.fn(async () => undefined);
+    const database = {
+      scope: async () => ({ capabilities: previous, capabilityEpoch: 1 }),
+      writeScopeSyncState: jest.fn(async () => undefined),
+      writeEntityFields: written,
+      listEntityIds: async (entityType: string) =>
+        entityType === 'Tag' ? ['tag-1', 'tag-2'] : [],
+    } as never;
+    const applied: unknown[] = [];
+    const handlers = new Map([
+      [
+        'Scene',
+        {
+          getById: async () => undefined,
+        },
+      ],
+    ]) as never;
+
+    await importKeresPublicFavorites({
+      scopeId: 'story-1',
+      extras: {
+        capabilities: next,
+        revealedRows: {
+          Scene: [{ id: 'scene-1', storyId: 'story-1', version: 3, isDeleted: false }],
+        },
+      },
+      handlers,
+      database,
+      applyRemoteCreate: async (operation) => {
+        applied.push(operation);
+      },
+      events: { emit: jest.fn() } as never,
+    });
+
+    expect(database.writeScopeSyncState).toHaveBeenCalledWith('story-1', {
+      capabilities: next,
+      capabilityEpoch: 2,
+    });
+    expect(written).toHaveBeenCalledTimes(2);
+    expect(written).toHaveBeenCalledWith(
+      'Tag',
+      'tag-1',
+      expect.objectContaining({ isDeleted: true }),
+    );
+    expect(applied).toHaveLength(1);
+    expect(applied[0]).toMatchObject({ entity: 'Scene', id: 'scene-1' });
+  });
+
+  it('does nothing without a database or snapshot', async () => {
+    await expect(
+      importKeresPublicFavorites({
+        scopeId: 'story-1',
+        extras: {},
+        handlers: new Map() as never,
+        applyRemoteCreate: async () => undefined,
+        events: { emit: jest.fn() } as never,
+      }),
+    ).resolves.toBeUndefined();
   });
 });

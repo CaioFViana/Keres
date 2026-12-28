@@ -126,7 +126,7 @@ export const createSceneMusicService = (db: AppDrizzleClient): SceneMusicService
     },
 
     async addMusic(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'SceneMusic');
       const siblings = liveMusicOfScene(data.sceneId);
       const at = Math.min(Math.max(data.position ?? siblings.length, 0), siblings.length);
       const rank = rankBetween(siblings[at - 1]?.rank ?? null, siblings[at]?.rank ?? null);
@@ -162,7 +162,7 @@ export const createSceneMusicService = (db: AppDrizzleClient): SceneMusicService
     async updateMusic(currentUserId, musicId, changes) {
       const original = await db.query.sceneMusic.findFirst({ where: eq(sceneMusic.id, musicId) });
       if (!original) throw new Error(`SceneMusic ${musicId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'SceneMusic');
       const normalised = {
         ...(changes.cue !== undefined
           ? { cue: changes.cue?.trim() ? changes.cue.trim() : null }
@@ -182,14 +182,14 @@ export const createSceneMusicService = (db: AppDrizzleClient): SceneMusicService
     async retarget(currentUserId, musicId, target) {
       const original = await db.query.sceneMusic.findFirst({ where: eq(sceneMusic.id, musicId) });
       if (!original) throw new Error(`SceneMusic ${musicId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'SceneMusic');
       return writeChange(currentUserId, original, { ...targetColumns(target), sections: null });
     },
 
     async moveMusic(currentUserId, musicId, toPosition) {
       const original = await db.query.sceneMusic.findFirst({ where: eq(sceneMusic.id, musicId) });
       if (!original) throw new Error(`SceneMusic ${musicId} not found for move.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'SceneMusic');
       const others = liveMusicOfScene(original.sceneId).filter((music) => music.id !== musicId);
       const at = Math.min(Math.max(toPosition, 0), others.length);
       const rank = rankBetween(others[at - 1]?.rank ?? null, others[at]?.rank ?? null);
@@ -203,7 +203,7 @@ export const createSceneMusicService = (db: AppDrizzleClient): SceneMusicService
         logger.warn(`Attempted to delete non-existent scene music ${musicId}.`);
         return;
       }
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'SceneMusic');
       const userIdToLog = await userIdFor(currentUserId, original.storyId);
       const deleted = await runLocalWrite(db, original.storyId, () => {
         const row = softDeleteRowSync(db, sceneMusic, 'SceneMusic', musicId, userIdToLog);

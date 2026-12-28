@@ -196,7 +196,7 @@ export const createCharacterService = (db: AppDrizzleClient): CharacterService =
       currentUserId: string,
       characterData: Create<CharacterInsert>,
     ): Promise<CharacterSelect> {
-      await assertStoryIsWritable(db, characterData.storyId);
+      await assertStoryIsWritable(db, characterData.storyId, 'Character');
       let newCharacter = prepareNewEntityData<CharacterInsert>(characterData);
       const favorite = await normalizeFavoriteCreate(db, newCharacter.storyId, newCharacter);
       newCharacter = favorite.data;
@@ -245,7 +245,7 @@ export const createCharacterService = (db: AppDrizzleClient): CharacterService =
       if (!oldCharacter) {
         throw new Error(`Character with ID ${characterId} not found for update.`);
       }
-      await assertStoryIsWritable(db, oldCharacter.storyId);
+      await assertStoryIsWritable(db, oldCharacter.storyId, 'Character');
       updatedFields = await normalizeFavoriteUpdate(
         db,
         oldCharacter.storyId,
@@ -309,7 +309,7 @@ export const createCharacterService = (db: AppDrizzleClient): CharacterService =
         logger.warn(`Attempted to delete non-existent character ${characterId}.`);
         return;
       }
-      await assertStoryIsWritable(db, characterToDelete.storyId);
+      await assertStoryIsWritable(db, characterToDelete.storyId, 'Character');
       const userIdToLog = await getUserIdForOperation(
         db,
         serverService,

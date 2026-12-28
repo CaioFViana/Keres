@@ -69,7 +69,7 @@ export const createSketchService = (db: AppDrizzleClient): SketchService => {
     },
 
     async createSketch(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'Sketch');
       const content = validateSketchContent(
         data.content ?? emptySketchContent(generateSketchLocalId(new Set()), 'Layer 1'),
       );
@@ -87,7 +87,7 @@ export const createSketchService = (db: AppDrizzleClient): SketchService => {
     async updateSketch(currentUserId, sketchId, changes) {
       const original = await db.query.sketches.findFirst({ where: eq(sketches.id, sketchId) });
       if (!original) throw new Error(`Sketch with ID ${sketchId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Sketch');
 
       const nextContent =
         changes.content !== undefined ? validateSketchContent(changes.content) : undefined;
@@ -133,7 +133,7 @@ export const createSketchService = (db: AppDrizzleClient): SketchService => {
         logger.warn(`Attempted to delete non-existent sketch ${sketchId}.`);
         return;
       }
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Sketch');
 
       const userIdToLog = await userIdFor(currentUserId, original.storyId);
       const updated = await runLocalWrite(db, original.storyId, () => {

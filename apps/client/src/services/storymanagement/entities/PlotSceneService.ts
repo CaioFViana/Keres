@@ -80,7 +80,7 @@ export const createPlotSceneService = (db: AppDrizzleClient) => {
       });
     },
     async save(userId: string, relation: SavePlotScene): Promise<PlotScene> {
-      await assertStoryIsWritable(db, relation.storyId);
+      await assertStoryIsWritable(db, relation.storyId, 'PlotScene');
       await assertRelationIsValid(db, relation);
       const note = normalizeNote(relation.note);
       // The app's relation managers already create the row with a ULID of their own, as they do with
@@ -158,7 +158,7 @@ export const createPlotSceneService = (db: AppDrizzleClient) => {
     async delete(userId: string, id: string): Promise<void> {
       const original = await db.query.plotScenes.findFirst({ where: eq(plotScenes.id, id) });
       if (!original || original.isDeleted) return;
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'PlotScene');
       const logUserId = await getUserIdForOperation(db, serverService, original.storyId, userId);
       const deleted = await runLocalWrite(db, original.storyId, () => {
         const row = db

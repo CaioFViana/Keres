@@ -97,7 +97,7 @@ function formatValue(value: unknown, emptyLabel: string): string {
  * refused, and the real reason ("a value already exists for this stat in this mode") comes in the
  * message it sent along. Without it the conflict screen is a dead end.
  */
-const REASONS_NEEDING_THE_SERVER_MESSAGE = new Set(['validation', 'unknown']);
+const REASONS_NEEDING_THE_SERVER_MESSAGE = new Set(['validation', 'unknown', 'permission_revoked']);
 const SERVER_MESSAGE_MAX_LENGTH = 200;
 
 function withServerMessage(text: string, conflict: PendingConflict): string {
@@ -229,6 +229,8 @@ function isBinaryContentConflict(conflict: PendingConflict): boolean {
 /** See `ConflictSummary.canKeepMine`. */
 function keepMineCanLand(conflict: PendingConflict): boolean {
   if (conflict.reason === 'referenced_entity_deleted') return false;
+  // A revoked role can never land the local edit again; offering keep-mine would loop refusals.
+  if (conflict.reason === 'permission_revoked') return false;
   return !(conflict.reason === 'validation' && conflict.serverValues === null);
 }
 

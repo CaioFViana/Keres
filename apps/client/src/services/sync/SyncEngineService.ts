@@ -180,6 +180,25 @@ export class SyncEngineService extends ClientSyncEngine<
           options,
         ),
       importPullExtras: importKeresPublicFavorites,
+      // Protocol 7 opt-in: every pull asks for the capability snapshot and reports the
+      // epoch/hidden types this device last applied, so the server can reveal on change.
+      requestExtrasForScope: async (_scopeId, database) => {
+        const state = await database.scope(_scopeId);
+        const capabilities = state?.capabilities as
+          | import('@keres/shared').StoryCapabilities
+          | null
+          | undefined;
+        return {
+          capabilitiesVersion: 1,
+          lastCapabilityEpoch:
+            typeof state?.capabilityEpoch === 'number' ? state.capabilityEpoch : undefined,
+          hiddenTypes: capabilities
+            ? Object.entries(capabilities.read)
+                .filter(([, grant]) => grant === 'none')
+                .map(([entityType]) => entityType)
+            : undefined,
+        };
+      },
       // Only a public-individual story's roster is worth fingerprinting; the behavior
       // lives on the story row, read through the bound database at pull time.
       extrasFingerprint: async (scopeId, database) => {

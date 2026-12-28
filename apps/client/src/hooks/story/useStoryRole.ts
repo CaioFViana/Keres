@@ -1,4 +1,4 @@
-import type { EffectiveStoryRole } from '@keres/shared';
+import type { EffectiveStoryRole, StoryCapabilities } from '@keres/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { useDrizzle } from '@/src/db';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
@@ -26,23 +26,32 @@ export function useStoryRole(storyId: string | undefined | null): {
   canEdit: boolean;
   canManageStoryPolicy: boolean;
   loading: boolean;
+  /** The last capability snapshot a pull carried; null on a pre-7 server or local story. */
+  capabilities: StoryCapabilities | null;
+  /** Per-type gate mirroring the server's grants; falls back to `canEdit` without a snapshot. */
+  canEditEntity: (entityType: string) => boolean;
+  /** Per-type read gate (instance allowlists need the id); falls back to having any role. */
+  canReadEntity: (entityType: string, entityId?: string) => boolean;
 } {
   const drizzleDb = useDrizzle();
   const [role, setRole] = useState<EffectiveStoryRole | null>(null);
+  const [capabilities, setCapabilities] = useState<StoryCapabilities | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchRole = useCallback(async () => {
     if (!storyId) {
       setRole(null);
+      setCapabilities(null);
       setLoading(false);
       return;
     }
     try {
       const story = await drizzleDb.query.stories.findFirst({
         where: (stories, { eq }) => eq(stories.id, storyId),
-        columns: { myRole: true, serverId: true },
+        columns: { myRole: true, serverId: true, capabilities: true },
       });
       setRole(!story?.serverId ? 'owner' : (story.myRole ?? null));
+      setCapabilities(!story?.serverId ? null : (story.capabilities ?? null));
     } catch (error) {
       logger.error(`Failed to load story role for ${storyId}:`, error);
       setRole(null);
@@ -60,10 +69,33 @@ export function useStoryRole(storyId: string | undefined | null): {
     };
   }, [fetchRole]);
 
+  const canEdit = role === 'owner' || role === 'writer';
+  const canEditEntity = useCallback(
+    (entityType: string) => {
+      if (!capabilities) return canEdit;
+      const grant = capabilities.write[entityType];
+      return grant !== undefined ? grant : canEdit;
+    },
+    [capabilities, canEdit],
+  );
+  const canReadEntity = useCallback(
+    (entityType: string, entityId?: string) => {
+      if (!capabilities) return role !== null;
+      const grant = capabilities.read[entityType];
+      if (grant === undefined || grant === 'all' || grant === 'own') return role !== null;
+      if (grant === 'none') return false;
+      return entityId !== undefined && grant.includes(entityId);
+    },
+    [capabilities, role],
+  );
+
   return {
     role,
-    canEdit: role === 'owner' || role === 'writer',
+    canEdit,
     canManageStoryPolicy: role === 'owner',
     loading,
+    capabilities,
+    canEditEntity,
+    canReadEntity,
   };
 }

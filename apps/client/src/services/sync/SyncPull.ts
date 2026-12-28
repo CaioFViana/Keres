@@ -1,4 +1,4 @@
-import type { DeleteStoryUpdate, Favorite, StoryUpdate } from '@keres/shared';
+import type { DeleteStoryUpdate, Favorite, StoryCapabilities, StoryUpdate } from '@keres/shared';
 import {
   SyncPull as GenericSyncPull,
   type LocalOperationRow,
@@ -35,6 +35,7 @@ export interface FetchRemoteUpdatesResult {
   updates: StoryUpdate[];
   publicFavorites: Favorite[];
   role: SyncPullRole;
+  capabilities?: StoryCapabilities;
 }
 
 export class SyncPull {
@@ -64,16 +65,29 @@ export class SyncPull {
       input.favoriteBehavior === 'individual_public'
         ? await this.genericContext.database().scopeFingerprint(this.genericContext.scopeId())
         : null;
+    const state = await this.genericContext.database().scope(this.genericContext.scopeId());
+    const stored = state?.capabilities as StoryCapabilities | null | undefined;
     const result = await this.generic.fetchRemoteUpdates({
       lastSyncedLog: input.lastSyncedLog,
       extrasCursor: input.lastPublicFavoriteLog,
       fingerprint,
       maxPages: input.maxPages,
+      requestExtras: {
+        capabilitiesVersion: 1,
+        lastCapabilityEpoch:
+          typeof state?.capabilityEpoch === 'number' ? state.capabilityEpoch : undefined,
+        hiddenTypes: stored
+          ? Object.entries(stored.read)
+              .filter(([, grant]) => grant === 'none')
+              .map(([entityType]) => entityType)
+          : undefined,
+      },
     });
     return {
       updates: result.updates as StoryUpdate[],
       publicFavorites: result.extras?.publicFavorites ?? [],
       role: result.extras?.role ?? input.fallbackRole,
+      capabilities: result.extras?.capabilities,
     };
   }
 

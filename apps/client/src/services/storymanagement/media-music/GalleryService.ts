@@ -235,7 +235,7 @@ export const createGalleryService = (db: AppDrizzleClient): GalleryService => {
     },
 
     async createGallery(currentUserId, media): Promise<GallerySelect> {
-      await assertStoryIsWritable(db, media.storyId);
+      await assertStoryIsWritable(db, media.storyId, 'Gallery');
       let newGallery = prepareNewEntityData<GalleryInsert>({
         storyId: media.storyId,
         mediaType: media.mediaType,
@@ -295,7 +295,7 @@ export const createGalleryService = (db: AppDrizzleClient): GalleryService => {
       if (!original) {
         throw new Error(`Gallery with ID ${galleryId} not found for update.`);
       }
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Gallery');
       data = await normalizeFavoriteUpdate(
         db,
         original.storyId,
@@ -352,7 +352,7 @@ export const createGalleryService = (db: AppDrizzleClient): GalleryService => {
         logger.warn(`Attempted to delete non-existent gallery ${galleryId}.`);
         return;
       }
-      await assertStoryIsWritable(db, toDelete.storyId);
+      await assertStoryIsWritable(db, toDelete.storyId, 'Gallery');
 
       // The links go with their gallery; GalleryRelationService owns their tombstones and sync logs.
       // They go first, as before: their deletes stay queued ahead of the gallery's own.

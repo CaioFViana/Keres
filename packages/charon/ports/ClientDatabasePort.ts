@@ -29,6 +29,8 @@ export interface ScopeSyncState {
   readonly lastServerSyncedLog: number | null;
   readonly extrasCursor: number | null;
   readonly myRole?: string | null;
+  /** Host-owned sync fields the adapter was configured to carry (capability snapshots, ...). */
+  readonly [field: string]: unknown;
 }
 
 /** A pending conflict row, as the engine reads it. */
@@ -71,6 +73,8 @@ export interface ClientDatabasePort {
       lastServerSyncedLog?: number;
       extrasCursor?: number;
       myRole?: string;
+      /** Host-owned fields the adapter was configured to carry. */
+      readonly [field: string]: unknown;
     },
   ): Promise<void>;
 

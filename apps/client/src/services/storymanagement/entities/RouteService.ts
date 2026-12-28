@@ -61,7 +61,7 @@ export const createRouteService = (db: AppDrizzleClient) => {
       }),
     getSteps,
     async save(userId: string, value: SaveRoute): Promise<Route> {
-      await assertStoryIsWritable(db, value.storyId);
+      await assertStoryIsWritable(db, value.storyId, 'Route');
       const story = await db.query.stories.findFirst({ where: eq(stories.id, value.storyId) });
       if (!story || story.isDeleted || story.type !== 'branching') {
         throw new Error('Routes are only available for branching stories.');
@@ -125,7 +125,7 @@ export const createRouteService = (db: AppDrizzleClient) => {
     ) {
       const route = await db.query.routes.findFirst({ where: eq(routes.id, routeId) });
       if (!route || route.isDeleted) throw new Error('Route not found.');
-      await assertStoryIsWritable(db, route.storyId);
+      await assertStoryIsWritable(db, route.storyId, 'Route');
       const rows: RouteStep[] = steps.map((step, index) => ({
         id: createULID(),
         storyId: route.storyId,
@@ -167,7 +167,7 @@ export const createRouteService = (db: AppDrizzleClient) => {
     async delete(userId: string, routeId: string): Promise<void> {
       const route = await db.query.routes.findFirst({ where: eq(routes.id, routeId) });
       if (!route || route.isDeleted) return;
-      await assertStoryIsWritable(db, route.storyId);
+      await assertStoryIsWritable(db, route.storyId, 'Route');
       const logUser = await getUserIdForOperation(db, server, route.storyId, userId);
       const now = new Date();
       const deleted = await runLocalWrite(db, route.storyId, () => {

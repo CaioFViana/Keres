@@ -146,7 +146,7 @@ export const createStatStrengthService = (db: AppDrizzleClient): StatStrengthSer
     },
 
     async createStrength(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'StatStrength');
       await assertNoDuplicateFloor(data.storyId, data.statId ?? null, data.minValue);
       const userIdToLog = await getUserIdForOperation(
         db,
@@ -162,7 +162,7 @@ export const createStatStrengthService = (db: AppDrizzleClient): StatStrengthSer
         where: eq(statStrengths.id, strengthId),
       });
       if (!original) throw new Error(`Stat tier with ID ${strengthId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'StatStrength');
 
       if (data.minValue !== undefined && data.minValue !== original.minValue) {
         await assertNoDuplicateFloor(original.storyId, original.statId, data.minValue, strengthId);
@@ -181,7 +181,7 @@ export const createStatStrengthService = (db: AppDrizzleClient): StatStrengthSer
         where: eq(statStrengths.id, strengthId),
       });
       if (!row || row.isDeleted) return;
-      await assertStoryIsWritable(db, row.storyId);
+      await assertStoryIsWritable(db, row.storyId, 'StatStrength');
       const userIdToLog = await getUserIdForOperation(
         db,
         serverService,
@@ -192,7 +192,7 @@ export const createStatStrengthService = (db: AppDrizzleClient): StatStrengthSer
     },
 
     async replaceLadder(currentUserId, storyId, statId, tiers) {
-      await assertStoryIsWritable(db, storyId);
+      await assertStoryIsWritable(db, storyId, 'StatStrength');
 
       const floors = tiers.map((tier) => tier.minValue);
       if (new Set(floors).size !== floors.length) {

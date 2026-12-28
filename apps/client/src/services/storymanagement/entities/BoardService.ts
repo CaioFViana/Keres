@@ -62,7 +62,7 @@ export const createBoardService = (db: AppDrizzleClient): BoardService => {
     },
 
     async createBoard(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'Board');
       const content = validateBoardContent(data.content ?? { nodes: [], edges: [] });
       const board = prepareNewEntityData<BoardInsert>({ ...data, content });
       const userIdToLog = await userIdFor(currentUserId, board.storyId);
@@ -78,7 +78,7 @@ export const createBoardService = (db: AppDrizzleClient): BoardService => {
     async updateBoard(currentUserId, boardId, changes) {
       const original = await db.query.boards.findFirst({ where: eq(boards.id, boardId) });
       if (!original) throw new Error(`Board with ID ${boardId} not found for update.`);
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Board');
 
       const nextContent =
         changes.content !== undefined ? validateBoardContent(changes.content) : undefined;
@@ -124,7 +124,7 @@ export const createBoardService = (db: AppDrizzleClient): BoardService => {
         logger.warn(`Attempted to delete non-existent board ${boardId}.`);
         return;
       }
-      await assertStoryIsWritable(db, original.storyId);
+      await assertStoryIsWritable(db, original.storyId, 'Board');
 
       const userIdToLog = await userIdFor(currentUserId, original.storyId);
       const updated = await runLocalWrite(db, original.storyId, () => {

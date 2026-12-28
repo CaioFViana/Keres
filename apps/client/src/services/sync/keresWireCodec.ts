@@ -1,4 +1,4 @@
-import type { Favorite, StoryUpdate, SyncPushResult } from '@keres/shared';
+import type { Favorite, StoryCapabilities, StoryUpdate, SyncPushResult } from '@keres/shared';
 import {
   defineWireCodec,
   type PullRequest,
@@ -20,6 +20,14 @@ export interface KeresPullExtras {
   role?: 'owner' | 'writer' | 'reader';
   publicFavorites?: Favorite[];
   favoritesFingerprint?: FavoritesFingerprint;
+  /** Protocol 7: the caller's resolved grants, when this client opted in. */
+  capabilities?: StoryCapabilities;
+  capabilitiesVersion?: number;
+  lastCapabilityEpoch?: number;
+  /** Types the stored snapshot hid, so the server can reveal rows a grant change exposed. */
+  hiddenTypes?: string[];
+  /** Rows the server sends beside the page because an epoch change exposed them. */
+  revealedRows?: Record<string, Record<string, unknown>[]>;
 }
 
 /** One page of the deployed pull response, before decoding. */
@@ -29,6 +37,8 @@ export interface KeresPullPageResponse {
   serverMaxOperationVersion: number;
   role: 'owner' | 'writer' | 'reader';
   favoritesFingerprint?: FavoritesFingerprint;
+  capabilities?: StoryCapabilities;
+  revealedRows?: Record<string, Record<string, unknown>[]>;
 }
 
 /** The pull query the deployed API expects. Undefined fields are omitted by the transport. */
@@ -37,6 +47,9 @@ export interface KeresPullQuery {
   lastPublicFavoriteVersion?: number;
   favoritesCount?: number;
   favoritesMaxVersion?: number;
+  capabilitiesVersion?: number;
+  lastCapabilityEpoch?: number;
+  hiddenTypes?: string;
 }
 
 export interface KeresPullRequestBody {
@@ -116,6 +129,11 @@ export const keresV1Codec = defineWireCodec<
       lastPublicFavoriteVersion: request.extras?.lastPublicFavoriteVersion,
       favoritesCount: request.extras?.favorites?.count,
       favoritesMaxVersion: request.extras?.favorites?.maxVersion,
+      capabilitiesVersion: request.extras?.capabilitiesVersion,
+      lastCapabilityEpoch: request.extras?.lastCapabilityEpoch,
+      hiddenTypes: request.extras?.hiddenTypes?.length
+        ? request.extras.hiddenTypes.join(',')
+        : undefined,
     },
   }),
 
@@ -133,6 +151,8 @@ export const keresV1Codec = defineWireCodec<
         // snapshot when a page carries none.
         publicFavorites: body.publicFavorites,
         favoritesFingerprint: body.favoritesFingerprint,
+        capabilities: body.capabilities,
+        revealedRows: body.revealedRows,
       },
     } as PullResponse<KeresPullExtras>;
   },

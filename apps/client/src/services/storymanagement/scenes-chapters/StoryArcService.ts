@@ -124,7 +124,7 @@ export const createStoryArcService = (db: AppDrizzleClient): StoryArcService => 
     },
 
     async createArc(currentUserId, data) {
-      await assertStoryIsWritable(db, data.storyId);
+      await assertStoryIsWritable(db, data.storyId, 'StoryArc');
       const existing = await service.getArcsForStory(data.storyId);
       const row = prepareNewEntityData<StoryArcInsert>({
         ...data,
@@ -144,7 +144,7 @@ export const createStoryArcService = (db: AppDrizzleClient): StoryArcService => 
     async updateArc(currentUserId, arcId, changes) {
       const current = await service.getById(arcId);
       if (!current || current.isDeleted) throw new Error(`StoryArc ${arcId} not found.`);
-      await assertStoryIsWritable(db, current.storyId);
+      await assertStoryIsWritable(db, current.storyId, 'StoryArc');
       const next = { ...current, ...changes };
       const diff = getChangedFields(current, next);
       delete diff.version;
@@ -175,7 +175,7 @@ export const createStoryArcService = (db: AppDrizzleClient): StoryArcService => 
     async deleteArc(currentUserId, arcId) {
       const current = await service.getById(arcId);
       if (!current || current.isDeleted) return;
-      await assertStoryIsWritable(db, current.storyId);
+      await assertStoryIsWritable(db, current.storyId, 'StoryArc');
       if (current.isDefault) {
         throw new Error('The default arc cannot be deleted.');
       }

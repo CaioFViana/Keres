@@ -55,6 +55,11 @@ export interface SqliteScopeStateConfig {
     readonly myRole?: SQLiteColumn;
   };
   readonly extraFields?: Record<string, SQLiteColumn>;
+  /**
+   * Host fields `writeScopeSyncState` may persist beyond the cursors/role above (a capability
+   * snapshot and its epoch, for example), keyed by the state field name they travel under.
+   */
+  readonly writableFields?: Record<string, SQLiteColumn>;
 }
 
 /** The column map for the host's pending-conflicts table (the reference DDL shape). */

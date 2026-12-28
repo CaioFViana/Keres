@@ -472,6 +472,27 @@ it('installs the plots of a linear example bound to the copy, not to the package
   // The package's ids must not survive the copy, otherwise installing twice collides.
   expect(plots.some((plot) => packaged.plots.some((source) => source.id === plot.id))).toBe(false);
 
+  // The installed copy starts unfavourited for its owner — the packaged Story favourite
+  // row (the flag in individual mode) must not survive the clone, while the character
+  // and scene rows the package showcases still do.
+  const installedFavorites = await database.db.query.favorites.findMany();
+  expect(
+    installedFavorites.some(
+      (favorite) => favorite.entityType === 'Story' && favorite.entityId === installed.storyId,
+    ),
+  ).toBe(false);
+  expect(
+    installedFavorites.some(
+      (favorite) =>
+        favorite.storyId === installed.storyId &&
+        (favorite.entityType === 'Character' || favorite.entityType === 'Scene'),
+    ),
+  ).toBe(true);
+  const installedStory = (await database.db.query.stories.findMany()).find(
+    (story) => story.id === installed.storyId,
+  );
+  expect(installedStory?.isFavorite).toBe(false);
+
   expect(relations.length).toBeGreaterThan(0);
   expect(
     relations.every(

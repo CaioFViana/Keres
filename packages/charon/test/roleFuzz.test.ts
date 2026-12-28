@@ -4,7 +4,7 @@ import { createConflictCoordinator } from '../client/ConflictCoordinator';
 import type { ScopeCapabilities } from '../ports/PolicyPort';
 import { ConvergenceHarness, type ReferenceDevice } from '../testing/devices';
 import { mulberry32 } from '../testing/fuzz';
-import { ReferenceSyncServer } from '../testing/referenceServer';
+import { ReferenceSyncServer, revealExtrasPort } from '../testing/referenceServer';
 
 /**
  * Role fuzz (v2): two collaborators with *different*, independently mutating grants edit
@@ -18,24 +18,25 @@ import { ReferenceSyncServer } from '../testing/referenceServer';
  * - a device only ever *receives* rows its grant at that sync made readable (rows it created
  *   itself aside) — delivery attribution is diffed per sync, so a hidden type, a removed
  *   allowlist entry, or a link to a hidden endpoint cannot leak through a later pull;
- * - after a final all-grant, both users converge on everything the generic engine can
- *   deliver (rows whose only operations predate a reveal stay behind the cursor on a plain
- *   pull — the host reveal snapshot is the Keres layer's job, fuzzed there).
+ * - after a final all-grant, both users converge fully: the server wires the reveal
+ *   extras port and the generic devices import snapshots (purging hides locally).
  */
 
 function makeHarness() {
   const stores = new Map<string, MemoryEntityStore>();
+  const storeFor = (name: string) => {
+    let store = stores.get(name);
+    if (!store) {
+      store = new MemoryEntityStore();
+      stores.set(name, store);
+    }
+    return store;
+  };
   const server = new ReferenceSyncServer({
     entities: ['Todo', 'Note'],
     operationLog: new MemoryServerOperationLog({ scopes: ['scope-1'] }),
-    entityStoreFor: (name) => {
-      let store = stores.get(name);
-      if (!store) {
-        store = new MemoryEntityStore();
-        stores.set(name, store);
-      }
-      return store;
-    },
+    entityStoreFor: storeFor,
+    extras: revealExtrasPort(storeFor),
   });
   return { server, harness: new ConvergenceHarness({ server }), stores };
 }

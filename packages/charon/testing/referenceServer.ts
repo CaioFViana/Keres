@@ -255,6 +255,39 @@ export interface ReferenceServerOptions {
 }
 
 /** The reference server: real services, one scope, tracked rows for assertions. */
+/**
+ * The reveal extras port hosts wire beside pull: when a pull reports a newer capability
+ * epoch than the device last applied and types its snapshot hid, the page carries those
+ * types' current rows (their log entries sit behind the device's cursor).
+ */
+export function revealExtrasPort(
+  storeFor: (entityType: string) => { all(): Row[] },
+): ServerPullExtrasPort {
+  return {
+    prepare: async ({ capabilities, input }) => {
+      const hiddenTypes = (input as { hiddenTypes?: string[] } | undefined)?.hiddenTypes ?? [];
+      const lastEpoch = (input as { lastCapabilityEpoch?: number } | undefined)
+        ?.lastCapabilityEpoch;
+      const revealTypes =
+        (capabilities?.epoch ?? 0) > (lastEpoch ?? 0)
+          ? hiddenTypes.filter((entityType) => capabilities?.read?.[entityType] !== 'none')
+          : [];
+      return { state: { revealTypes } };
+    },
+    apply: async ({ state }) => {
+      const revealTypes = (state as { revealTypes?: string[] } | undefined)?.revealTypes ?? [];
+      if (revealTypes.length === 0) return {};
+      const revealedRows: Record<string, Record<string, unknown>[]> = {};
+      for (const entityType of revealTypes) {
+        revealedRows[entityType] = storeFor(entityType)
+          .all()
+          .map((row) => ({ ...(row as Record<string, unknown>) }));
+      }
+      return { revealedRows };
+    },
+  };
+}
+
 export class ReferenceSyncServer {
   readonly scopeId: string;
   readonly userId: string;
@@ -397,7 +430,15 @@ export class ReferenceSyncServer {
           maxOperationVersion: page.serverMaxOperationVersion,
           nextCursor: page.serverMaxOperationVersion,
           hasMore: page.updates.length > 0,
-          extras: page.extras,
+          // The wire carries the resolved snapshot beside the page; fold it into the
+          // extras the generic client accumulates so devices can import it like a host.
+          extras:
+            page.capabilities === undefined
+              ? page.extras
+              : {
+                  ...((page.extras as Record<string, unknown>) ?? {}),
+                  capabilities: page.capabilities,
+                },
         };
       },
     };

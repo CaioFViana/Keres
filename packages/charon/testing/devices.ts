@@ -6,7 +6,9 @@ import type { ClientSyncContext } from '../client/ClientSyncContext';
 import type { ClientDatabasePort } from '../ports/ClientDatabasePort';
 import type { ClientEntityHandler } from '../ports/ClientEntityHandler';
 import type { ConflictStorePort } from '../ports/ConflictStorePort';
+import type { ScopeCapabilities } from '../ports/PolicyPort';
 import type { TransportPort } from '../ports/TransportPort';
+import { SYNC_PROTOCOL_VERSION } from '../protocol/SyncProtocol';
 import type { Row } from '../registry/EntityDefinition';
 import { MemoryClientDatabase } from '../adapters/memory/memoryClientDatabase';
 import type { ReferenceSyncServer } from './referenceServer';
@@ -224,25 +226,82 @@ export class ReferenceDevice {
     });
   }
 
-  /** One cycle: push pending operations, then pull and apply every new page. */
+  /**
+   * One cycle: push pending operations, then pull and apply every new page. A scope
+   * carrying a capability snapshot also speaks the host pull-extras contract the real
+   * client implements: it sends its epoch and hidden types, then imports the response
+   * snapshot — purging newly hidden types and seeding revealed rows. Scopes without a
+   * snapshot (the owner, legacy devices) behave exactly as before.
+   */
   async sync(): Promise<void> {
     await this.push.pushPendingOperations();
     const scope = await this.database.scope(this.scopeId);
+    const snapshot = scope as
+      | { capabilities?: ScopeCapabilities; capabilityEpoch?: number }
+      | undefined;
     const fetched = await this.pull.fetchRemoteUpdates({
       lastSyncedLog: scope?.lastServerSyncedLog ?? 0,
       extrasCursor: 0,
+      requestExtras: snapshot?.capabilities
+        ? {
+            capabilitiesVersion: SYNC_PROTOCOL_VERSION,
+            lastCapabilityEpoch: snapshot.capabilityEpoch ?? snapshot.capabilities.epoch ?? 0,
+            hiddenTypes: Object.entries(snapshot.capabilities.read ?? {})
+              .filter(([, grant]) => grant === 'none')
+              .map(([entityType]) => entityType),
+          }
+        : undefined,
     });
-    if (fetched.updates.length === 0) return;
     let highest = scope?.lastServerSyncedLog ?? 0;
-    await this.apply.applyBatch({
-      db: this.database,
-      scopeId: this.scopeId,
-      remoteUpdates: fetched.updates,
-      markApplied: (update) => {
-        highest = Math.max(highest, update.operationVersion ?? 0);
-      },
-    });
+    if (fetched.updates.length > 0) {
+      await this.apply.applyBatch({
+        db: this.database,
+        scopeId: this.scopeId,
+        remoteUpdates: fetched.updates,
+        markApplied: (update) => {
+          highest = Math.max(highest, update.operationVersion ?? 0);
+        },
+      });
+    }
     await this.database.writeScopeSyncState(this.scopeId, { lastServerSyncedLog: highest });
+    await this.importPullExtras(fetched.extras, snapshot);
+  }
+
+  private async importPullExtras(
+    extras: unknown,
+    previous: { capabilities?: ScopeCapabilities; capabilityEpoch?: number } | undefined,
+  ): Promise<void> {
+    const page = extras as
+      | {
+          capabilities?: ScopeCapabilities;
+          revealedRows?: Record<string, Row[]>;
+        }
+      | undefined;
+    const capabilities = page?.capabilities;
+    if (capabilities) {
+      const previousEpoch = previous?.capabilityEpoch ?? previous?.capabilities?.epoch ?? 0;
+      if ((capabilities.epoch ?? 0) > previousEpoch) {
+        for (const [entityType, grant] of Object.entries(capabilities.read ?? {})) {
+          if (grant === 'none') this.database.entities.get(entityType)?.clear();
+        }
+        await this.database.writeScopeSyncState(this.scopeId, {
+          capabilities,
+          capabilityEpoch: capabilities.epoch ?? 0,
+        });
+      }
+    }
+    for (const [entityType, rows] of Object.entries(page?.revealedRows ?? {})) {
+      for (const row of rows) {
+        const pending = await this.database.readPendingForEntity(
+          this.scopeId,
+          entityType,
+          String(row.id),
+        );
+        if (pending.length === 0) {
+          this.database.seedEntity(entityType, { ...row, scopeId: this.scopeId });
+        }
+      }
+    }
   }
 
   /** Every local row of one entity type (tombstones included), sorted by id. */

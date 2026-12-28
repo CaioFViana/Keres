@@ -314,16 +314,25 @@ export class ReferenceSyncBackend implements SyncBackend {
     return this.options.userId;
   }
 
-  async handle(config: { url?: string; data?: string }, kind: 'pull' | 'push'): Promise<unknown> {
+  async handle(
+    config: { url?: string; data?: string; __syncUserId?: string },
+    kind: 'pull' | 'push',
+  ): Promise<unknown> {
+    // The harness injects the acting device's user; absent (every pre-role scenario) the
+    // single modelled user acts, exactly as before.
+    const actingUserId = config.__syncUserId ?? this.options.userId;
     if (kind === 'pull') {
       const cursor = Number(/lastOperationVersion=(\d+)/.exec(`${config.url}`)?.[1] ?? 0);
-      const page = await this.server.pull(this.options.userId, this.options.storyId, cursor);
+      const page = await this.server.pull(actingUserId, this.options.storyId, cursor);
       return {
         message: 'ok',
         updates: page.updates.map((op) => keresV1Codec.encodeOperation(op)),
         publicFavorites: [],
         serverMaxOperationVersion: page.serverMaxOperationVersion,
-        role: page.role ?? 'owner',
+        // Mirror the API wire: a custom role degrades to the legacy word, and the resolved
+        // capabilities ride along for the client's snapshot/purge import.
+        role: page.role?.startsWith('custom:') ? 'reader' : (page.role ?? 'owner'),
+        capabilities: page.capabilities,
       };
     }
 
@@ -366,7 +375,7 @@ export class ReferenceSyncBackend implements SyncBackend {
     });
 
     const result = await this.server.push(
-      this.options.userId,
+      actingUserId,
       this.options.storyId,
       sendable.map((entry) => entry.op),
     );

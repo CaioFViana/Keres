@@ -121,6 +121,8 @@ export class SyncDevice {
     readonly name: string,
     readonly database: TestDatabase,
     readonly engine: SyncEngineService,
+    /** The user this device syncs as; the reference backend acts as them per request. */
+    readonly syncUserId: string = USER_ID,
   ) {
     this.characters = createCharacterService(database.db);
     this.chapters = createChapterService(database.db);
@@ -478,6 +480,7 @@ export class SyncHarness {
         error.response = { status: 500, data: { message: 'boom' }, config, headers: {} };
         throw error;
       }
+      (config as any).__syncUserId = device.syncUserId;
       let data = await this.backend.handle(config, kind);
       if (kind === 'push' && this.losingPushResponses.has(device)) {
         // The server applied the batch; the answer never arrives.
@@ -518,15 +521,24 @@ export class SyncHarness {
     }
   }
 
-  async addDevice(name: string): Promise<SyncDevice> {
+  async addDevice(
+    name: string,
+    options: {
+      readonly userId?: string;
+      readonly myRole?: string;
+      readonly capabilities?: unknown;
+      readonly capabilityEpoch?: number;
+    } = {},
+  ): Promise<SyncDevice> {
     const database = await createTestDatabase();
     const engine = createAppSyncEngine();
     await engine.bindDatabase(database.db);
-    const device = new SyncDevice(name, database, engine);
+    const deviceUserId = options.userId ?? this.userId;
+    const device = new SyncDevice(name, database, engine, deviceUserId);
     const base = { createdAt: NOW, updatedAt: NOW, version: 1, isDeleted: false };
     await database.db.insert(schema.servers).values({
       id: SERVER_ID,
-      idUser: this.userId,
+      idUser: deviceUserId,
       userName: 'ana',
       name: 'Casa',
       url: device.url,
@@ -534,17 +546,20 @@ export class SyncHarness {
     });
     await database.db.insert(schema.stories).values({
       id: STORY_ID,
-      userId: this.userId,
+      userId: deviceUserId,
       title: 'Convergence',
       type: this.storyType,
       serverId: SERVER_ID,
-      myRole: 'owner',
+      myRole: options.myRole ?? 'owner',
+      ...(options.capabilities !== undefined
+        ? { capabilities: options.capabilities, capabilityEpoch: options.capabilityEpoch ?? 0 }
+        : {}),
       ...base,
-    });
+    } as never);
     await engine.activateStory(STORY_ID, {
       id: SERVER_ID,
       url: device.url,
-      idUser: this.userId,
+      idUser: deviceUserId,
     } as never);
     this.devices.push(device);
     return device;

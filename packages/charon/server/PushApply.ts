@@ -17,6 +17,8 @@ export interface PushHooks {
     update: SyncOperation;
     userId: string;
     scopeId: string;
+    /** The caller's resolved grants, when the host resolves capabilities. */
+    capabilities?: import('../ports/PolicyPort').ScopeCapabilities;
   }): Promise<{ reason: SyncConflict['reason']; message: string } | undefined>;
   /** A create or restore must fit the caller's plan before it writes (inside the transaction). */
   assertCreateRoom?(args: {

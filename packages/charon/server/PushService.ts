@@ -268,7 +268,12 @@ export class PushService {
         return grant.includes(id);
       };
 
-      const hookRefusal = await hooks.beforeApply?.({ update, userId, scopeId });
+      const hookRefusal = await hooks.beforeApply?.({
+        update,
+        userId,
+        scopeId,
+        capabilities: policyContext.capabilities,
+      });
       if (hookRefusal) {
         recordConflict(hookRefusal.reason, hookRefusal.message);
         continue;

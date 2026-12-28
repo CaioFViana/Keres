@@ -4,7 +4,18 @@ import type {
   StoryUpdate,
   UpdateStoryUpdate,
 } from '@keres/shared';
-import type { EntityRegistry, PolicyPort, ServerOperationLogPort, SyncValues } from '@keres/charon';
+import {
+  classifyStoryEntity,
+  getStoryEntityVisibilityReferences,
+  OperationLogEntityType,
+} from '@keres/shared';
+import type {
+  EntityRegistry,
+  PolicyPort,
+  ScopeCapabilities,
+  ServerOperationLogPort,
+  SyncValues,
+} from '@keres/charon';
 import {
   PushService,
   createHistoryCompaction,
@@ -147,6 +158,116 @@ class LiveHandlerMap extends Map<string, ServerEntityHandlerPort> {
  * policies as hooks, the realtime broadcast, and the error vocabulary (404/403, tier limits,
  * handler conflict errors, zod validation).
  */
+/**
+ * Whether one referenced row may be seen by this caller, walking part/link/value chains:
+ * a link to a hidden scene is refused even when the link type itself is writable, and a part
+ * whose parent vanished from view is refused with it. Missing rows return true — the
+ * handlers' own existence guards produce the referenced-entity refusal for those.
+ */
+async function endpointVisible(args: {
+  entityType: string;
+  entityId: string;
+  userId: string;
+  capabilities: ScopeCapabilities;
+  handlers: ReadonlyMap<string, SyncEntityHandler>;
+  depth: number;
+}): Promise<boolean> {
+  const { entityType, entityId, userId, capabilities, handlers, depth } = args;
+  const grant = capabilities.read?.[entityType];
+  if (grant === 'none') return false;
+  if (Array.isArray(grant) && !grant.includes(entityId)) return false;
+  const classification = Object.values(OperationLogEntityType).includes(
+    entityType as OperationLogEntityType,
+  )
+    ? classifyStoryEntity(entityType as OperationLogEntityType)
+    : undefined;
+  if (!classification || classification.kind === 'root') return true;
+  if (classification.kind === 'personal' && entityType !== OperationLogEntityType.Comment) {
+    return true;
+  }
+  const row = (await handlers.get(entityType)?.findById(entityId)) as
+    | Record<string, unknown>
+    | undefined;
+  if (!row) return true;
+  if (grant === 'own' && row.userId !== userId && row.authorUserId !== userId) return false;
+  if (depth <= 0) return true;
+  for (const reference of getStoryEntityVisibilityReferences(
+    entityType as OperationLogEntityType,
+  )) {
+    const targets =
+      reference.kind === 'fixed'
+        ? [{ type: reference.entityType, id: row[reference.field] }]
+        : [{ type: row[reference.typeField], id: row[reference.idField] }];
+    for (const target of targets) {
+      if (typeof target.type !== 'string' || typeof target.id !== 'string') continue;
+      if (
+        !(await endpointVisible({
+          entityType: target.type,
+          entityId: target.id,
+          userId,
+          capabilities,
+          handlers,
+          depth: depth - 1,
+        }))
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * The reference-visibility refusal for a push: creating or editing a part/link/value (or a
+ * comment) whose endpoints the caller's role hides. Roots stand on their own grants, and a
+ * delete never needs endpoint access.
+ */
+async function referenceVisibilityRefusal(args: {
+  update: StoryUpdate;
+  userId: string;
+  capabilities: ScopeCapabilities | undefined;
+  handlers: ReadonlyMap<string, SyncEntityHandler>;
+}): Promise<string | undefined> {
+  const { update, userId, capabilities, handlers } = args;
+  if (!capabilities?.read || update.type === 'delete') return undefined;
+  const entityType = update.entity as OperationLogEntityType;
+  if (!Object.values(OperationLogEntityType).includes(entityType)) return undefined;
+  const kind = classifyStoryEntity(entityType).kind;
+  if (kind === 'root') return undefined;
+  if (kind === 'personal' && entityType !== OperationLogEntityType.Comment) return undefined;
+
+  let values: Record<string, unknown>;
+  if (update.type === 'create') {
+    values = update.data as Record<string, unknown>;
+  } else {
+    const current = (await handlers.get(update.entity)?.findById(update.id)) as
+      | Record<string, unknown>
+      | undefined;
+    values = { ...(current ?? {}), ...(update.changes as Record<string, unknown>) };
+  }
+  for (const reference of getStoryEntityVisibilityReferences(entityType)) {
+    const targets =
+      reference.kind === 'fixed'
+        ? [{ type: reference.entityType, id: values[reference.field] }]
+        : [{ type: values[reference.typeField], id: values[reference.idField] }];
+    for (const target of targets) {
+      if (typeof target.type !== 'string' || typeof target.id !== 'string') continue;
+      const visible = await endpointVisible({
+        entityType: target.type,
+        entityId: target.id,
+        userId,
+        capabilities,
+        handlers,
+        depth: 4,
+      });
+      if (!visible) {
+        return `The caller's role does not permit access to the referenced ${target.type}.`;
+      }
+    }
+  }
+  return undefined;
+}
+
 /** Builds the generic push service with every Keres wiring decision applied. */
 export function createApiPushService(
   registry: EntityRegistry<ApiEntityDefinition>,
@@ -230,9 +351,16 @@ export function createApiPushService(
         ),
     },
     hooks: {
-      beforeApply: async ({ update, userId }) => {
+      beforeApply: async ({ update, userId, capabilities }) => {
         const refusal = await storyNsfwRefusal(update as StoryUpdate, userId);
-        return refusal ? { reason: 'unauthorized', message: refusal } : undefined;
+        if (refusal) return { reason: 'unauthorized', message: refusal };
+        const referenceRefusal = await referenceVisibilityRefusal({
+          update: update as StoryUpdate,
+          userId,
+          capabilities,
+          handlers: entityHandlers,
+        });
+        return referenceRefusal ? { reason: 'unauthorized', message: referenceRefusal } : undefined;
       },
       assertCreateRoom: async ({ update, userId, scopeId, uow }) => {
         const handler = entityHandlers.get(update.entity);

@@ -142,6 +142,7 @@ export * from './entity-solvers/entities/contracts';
 export * from './entity-solvers/entities/ChapterEntityHandler';
 export * from './entity-solvers/entities/ChoiceEntityHandler';
 export * from './entity-solvers/entities/EntityRegistry';
+export * from './entity-solvers/entities/entityVisibility';
 export * from './entity-solvers/entities/SceneEntityHandler';
 export * from './entity-solvers/entities/RouteEntityHandler';
 export * from './entity-solvers/entities/RouteStepEntityHandler';
@@ -233,6 +234,7 @@ export * from './rules/reorderIndices';
 export * from './rules/storyExportIntegrity';
 export * from './rules/storyOwnerFields';
 export * from './rules/storyRoles';
+export * from './rules/storyVisibility';
 // Manuscript document model: the client editor and (later) the API publisher
 // share styled runs as the source of truth, with markdown as serialization.
 export * from './manuscript/ManuscriptDocument';

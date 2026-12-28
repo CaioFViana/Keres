@@ -590,6 +590,75 @@ describe('custom story roles', () => {
     });
   });
 
+  it('hides links whose endpoints are hidden, and refuses to create them', async () => {
+    const first = newId();
+    const second = newId();
+    const link = newId();
+    await request('POST', `/sync/${storyId}`, {
+      token: ana.token,
+      body: [
+        {
+          type: 'create',
+          entity: 'Character',
+          id: first,
+          data: { id: first, storyId, name: 'One' },
+        },
+        {
+          type: 'create',
+          entity: 'Character',
+          id: second,
+          data: { id: second, storyId, name: 'Two' },
+        },
+        {
+          type: 'create',
+          entity: 'CharacterRelation',
+          id: link,
+          data: {
+            id: link,
+            storyId,
+            character1Id: first,
+            character2Id: second,
+            relationType: 'rivals',
+          },
+        },
+      ],
+    });
+
+    // The role may write the link type but cannot see characters at all.
+    const role = (await createRole(ana.token, { Character: 'none', CharacterRelation: 'write' }))
+      .data;
+    await shareStory(ana, bia, storyId, 'reader', role.id);
+
+    const pulled = await pull(bia.token);
+    expect(pulled.data.updates.some((update: any) => update.entity === 'CharacterRelation')).toBe(
+      false,
+    );
+    expect(pulled.data.updates.some((update: any) => update.entity === 'Character')).toBe(false);
+
+    const deniedLink = newId();
+    const pushed = await request('POST', `/sync/${storyId}`, {
+      token: bia.token,
+      body: [
+        {
+          type: 'create',
+          entity: 'CharacterRelation',
+          id: deniedLink,
+          data: {
+            id: deniedLink,
+            storyId,
+            character1Id: first,
+            character2Id: second,
+            relationType: 'friends',
+          },
+        },
+      ],
+    });
+    expect(pushed.data.applied).toHaveLength(0);
+    expect(pushed.data.conflicts).toEqual([
+      expect.objectContaining({ entity: 'CharacterRelation', reason: 'unauthorized' }),
+    ]);
+  });
+
   it('refuses to delete a role still assigned, and edits take effect on the next push', async () => {
     const role = (await createRole(ana.token, { Tag: 'none' })).data;
     await shareStory(ana, bia, storyId, 'reader', role.id);

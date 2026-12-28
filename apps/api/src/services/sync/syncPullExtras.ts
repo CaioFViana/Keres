@@ -1,5 +1,11 @@
-import type { ScopeCapabilities, ServerPullExtrasPort } from '@keres/charon';
-import type { StoryCapabilities } from '@keres/shared';
+import type { PageVisibility, ScopeCapabilities, ServerPullExtrasPort } from '@keres/charon';
+import {
+  classifyStoryEntity,
+  getStoryEntityVisibilityReferences,
+  getStorySyncEntityTypes,
+  resolveVisibleEntityIds,
+  type StoryCapabilities,
+} from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
 import { favorites, stories } from '@/db/schema';
@@ -43,6 +49,88 @@ interface PullState {
   hiddenTypes?: string[];
 }
 
+interface StoryVisibilityData {
+  visible: Map<string, Set<string>>;
+  rowsByType: Record<string, Record<string, unknown>[]>;
+}
+
+/**
+ * Instance-level visibility for a restricted caller: loads the rows the derivation needs
+ * (every non-root type, their fixed endpoints, and any allowlisted type — dynamic targets
+ * are covered by loading every type once a dynamic-referencing type is in play) and resolves
+ * the visible sets. Undefined when the grants restrict nothing beyond what the engine's
+ * type-level narrowing already covers, so owner/legacy pulls pay nothing.
+ */
+async function loadStoryVisibility(
+  scopeId: string,
+  userId: string,
+  capabilities: ScopeCapabilities | undefined,
+): Promise<StoryVisibilityData | undefined> {
+  const read = capabilities?.read;
+  if (!read) return undefined;
+  const grants = Object.values(read);
+  if (!grants.some((grant) => grant === 'none' || Array.isArray(grant))) return undefined;
+
+  const needed = new Set<string>();
+  let needsEveryType = false;
+  for (const type of Object.keys(read)) {
+    if (Array.isArray(read[type])) needed.add(type);
+  }
+  for (const type of getStorySyncEntityTypes()) {
+    const classification = classifyStoryEntity(type);
+    if (classification.kind === 'root') continue;
+    needed.add(type);
+    for (const reference of getStoryEntityVisibilityReferences(type)) {
+      if (reference.kind === 'fixed') needed.add(reference.entityType);
+      else needsEveryType = true;
+    }
+  }
+  const types = needsEveryType ? getStorySyncEntityTypes() : [...needed];
+  const rowsByType: Record<string, Record<string, unknown>[]> = {};
+  for (const type of types) {
+    const handler = apiEntityRegistry.get(type)?.handler;
+    rowsByType[type] = handler
+      ? ((await handler.findAllForStory(scopeId)) as unknown as Record<string, unknown>[])
+      : [];
+  }
+  const visible = resolveVisibleEntityIds({
+    capabilities: { read },
+    userId,
+    rowsByType,
+  });
+  return { visible, rowsByType };
+}
+
+/** The page filter for resolved instance visibility: allowlists where a type narrowed, hidden where empty. */
+function instanceVisibilityPage(data: StoryVisibilityData): PageVisibility | undefined {
+  const restricted: NonNullable<PageVisibility['restricted']>[number][] = [];
+  const hiddenEntityTypes: string[] = [];
+  for (const [entityType, ids] of data.visible) {
+    const total = data.rowsByType[entityType]?.length ?? 0;
+    if (ids.size === total) continue;
+    if (ids.size === 0) hiddenEntityTypes.push(entityType);
+    else restricted.push({ entityType, includeIds: [...ids] });
+  }
+  return hiddenEntityTypes.length === 0 && restricted.length === 0
+    ? undefined
+    : { hiddenEntityTypes, restricted };
+}
+
+function mergeIntoVisibility(
+  base: PageVisibility | undefined,
+  extra: PageVisibility | undefined,
+): PageVisibility | undefined {
+  if (!extra) return base;
+  return {
+    ...base,
+    hiddenEntityTypes: [
+      ...new Set([...(base?.hiddenEntityTypes ?? []), ...(extra.hiddenEntityTypes ?? [])]),
+    ],
+    restricted: [...(base?.restricted ?? []), ...(extra.restricted ?? [])],
+    rules: [...(base?.rules ?? []), ...(extra.rules ?? [])],
+  };
+}
+
 /**
  * The API's pull extras: public favourites. A story keeping favourites private filters them to
  * the caller's own in the main page; a public story instead sends a second cursor over the
@@ -59,9 +147,18 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
       const story = await db.query.stories.findFirst({ where: eq(stories.id, scopeId) });
       const publishesFavorites = story?.favoriteBehavior === 'individual_public';
       const wantCapabilities = (input?.capabilitiesVersion ?? 0) >= 1;
+      // Instance-level narrowing (allowlisted types, links whose endpoints narrowed) rides
+      // beside the engine's type-level filter; undefined for unrestrictive grants.
+      const visibilityData = await loadStoryVisibility(scopeId, userId, capabilities);
+      const instanceVisibility = visibilityData
+        ? instanceVisibilityPage(visibilityData)
+        : undefined;
       if (!publishesFavorites) {
         return {
-          visibility: { rules: [{ entityType: 'Favorite', onlyUserId: userId }] },
+          visibility: mergeIntoVisibility(
+            { rules: [{ entityType: 'Favorite', onlyUserId: userId }] },
+            instanceVisibility,
+          ),
           state: {
             includeSnapshot: false,
             favoritesFingerprint: undefined,
@@ -101,6 +198,7 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
         }
       }
       return {
+        visibility: instanceVisibility,
         // A separate cursor exposes favourites which predate a change to public visibility.
         // It carries the same batch ceiling as the main query: when history exceeds it, the
         // client's cursor simply continues on the next cycle instead of one pull loading the
@@ -164,11 +262,16 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
         hiddenTypes.length > 0
       ) {
         revealedRows = {};
+        const visibilityData = await loadStoryVisibility(scopeId, userId, resolved);
         for (const entityType of hiddenTypes) {
           if (resolved.read?.[entityType] === 'none') continue;
           const handler = apiEntityRegistry.get(entityType)?.handler;
           if (!handler) continue;
-          const rows = await handler.findAllForStory(scopeId);
+          const allRows = await handler.findAllForStory(scopeId);
+          const visibleIds = visibilityData?.visible.get(entityType);
+          const rows = visibleIds
+            ? allRows.filter((row) => visibleIds.has(String(row.id)))
+            : allRows;
           if (rows.length > 0) {
             revealedRows[entityType] = rows as unknown as Record<string, unknown>[];
           }

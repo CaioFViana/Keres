@@ -13,6 +13,7 @@ import {
   renderOptionsOf,
   sceneSeparatorText,
   utf8ByteLength,
+  type StoryCapabilities,
 } from '@keres/shared';
 // From the module that holds it, not from `manuscript/export`: that one brings `docx` and `jszip` along.
 import { containsCjk } from '@keres/shared/manuscript/compile/export/manuscriptPdfFonts';
@@ -47,6 +48,7 @@ import {
 import { useDrizzle } from '@/src/db';
 import type { LocationSelect } from '@/src/db/schema';
 import { createLocationService } from '@/src/services/storymanagement/entities/LocationService';
+import { filterExportRowsByVisibility } from '@/src/services/storymanagement/packs/story-packages/SQLiteStoryPackageExporter';
 import {
   loadManuscriptMusic,
   storyMusicFacts,
@@ -165,20 +167,35 @@ export function useManuscriptExport() {
     };
   }, [db, storyId]);
 
+  // Rows this member may read under the story's capability snapshot: a hidden chapter takes
+  // its scenes with it, and a hidden type ships nothing. Null snapshot (owner) is a no-op.
+  const readableRows = useCallback(() => {
+    const filtered = filterExportRowsByVisibility(
+      (selectedStory as { capabilities?: StoryCapabilities | null } | null)?.capabilities,
+      selectedStory?.userId ?? userId ?? '',
+      { Scene: scenes, Chapter: chapters },
+    );
+    return {
+      scenes: (filtered.Scene ?? scenes) as unknown as typeof scenes,
+      chapters: (filtered.Chapter ?? chapters) as unknown as typeof chapters,
+    };
+  }, [selectedStory, userId, scenes, chapters]);
+
   /** The length of the script under the settings, with the layout it stands on; null off screenplay. */
   const screenplayEstimate = useCallback(
     (settings: ManuscriptExportSettings) => {
       if (isBranching || !isScreenplayFormat(settings.format)) return null;
+      const readable = readableRows();
       const input = screenplayInputOf({
         title: selectedStory?.title ?? '',
-        chapters,
-        scenes,
+        chapters: readable.chapters,
+        scenes: readable.scenes,
         locations,
         arcs,
       });
       return screenplayEstimateOf(input, settings, i18n.language);
     },
-    [isBranching, selectedStory, chapters, scenes, locations, arcs, i18n.language],
+    [isBranching, selectedStory, readableRows, locations, arcs, i18n.language],
   );
 
   // The count follows the visible manuscript: other-arc containers are gone, and their scenes
@@ -306,6 +323,9 @@ export function useManuscriptExport() {
             ? (arcs.find((arc) => arc.id === settings.arcId) ?? null)
             : null;
           const title = exportArc?.title ?? selectedStory?.title ?? '';
+          const readable = readableRows();
+          const readableScenes = readable.scenes;
+          const readableChapters = readable.chapters;
           // The music is read only for an export that writes it, and the words of a song only for one
           // that prints songs.
           const sceneMusic =
@@ -328,8 +348,8 @@ export function useManuscriptExport() {
             const compiled = compileScreenplayManuscript(
               screenplayInputOf({
                 title: selectedStory?.title ?? '',
-                chapters,
-                scenes,
+                chapters: readableChapters,
+                scenes: readableScenes,
                 locations,
                 arcs,
                 music: sceneMusic,
@@ -357,8 +377,10 @@ export function useManuscriptExport() {
             return;
           }
           const scenesInArc = settings.arcId
-            ? scenes.filter((scene) => sceneBelongsToActiveArc(scene, chaptersById, settings.arcId))
-            : scenes;
+            ? readableScenes.filter((scene) =>
+                sceneBelongsToActiveArc(scene, chaptersById, settings.arcId),
+              )
+            : readableScenes;
           // The pages of the scenes that ship, with their pictures read from this device (a Sketch's
           // snapshot is redrawn first if the drawing changed). Only formats that can show them read any.
           const shipping = scenesInArc.filter(
@@ -497,7 +519,7 @@ export function useManuscriptExport() {
               })
             : compileLinearManuscript({
                 title,
-                chapters,
+                chapters: readableChapters,
                 scenes: exportScenes,
                 choices: annotatedChoices,
                 includeLooseScenes: settings.includeLooseScenes,
@@ -574,18 +596,17 @@ export function useManuscriptExport() {
       i18n,
       arcs,
       selectedStory,
-      scenes,
       chaptersById,
       loadChoiceAnnotations,
       choices,
       isBranching,
-      chapters,
       locations,
       db,
       userId,
       activeArcId,
       showNotification,
       promptCjkPack,
+      readableRows,
     ],
   );
 

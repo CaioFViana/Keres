@@ -119,6 +119,17 @@ export const syncRoute = new Elysia()
         lastOperationVersion,
       });
 
+      // `permission_revoked` entered the reason enum with protocol 7; a pre-7 client's schema
+      // predates the value, so degrade it to the `unauthorized` it already understands.
+      const announcedProtocol = Number(headers[SYNC_PROTOCOL_HEADER] ?? 0);
+      const wireConflicts =
+        announcedProtocol >= SYNC_PROTOCOL_VERSION
+          ? conflicts
+          : conflicts.map((conflict) =>
+              conflict.reason === 'permission_revoked'
+                ? { ...conflict, reason: 'unauthorized' as const }
+                : conflict,
+            );
       return {
         message: `Sync updates received and processed for story ${storyId}`,
         // A per-operation result: without it the client cannot tell which operations went through and which
@@ -127,7 +138,7 @@ export const syncRoute = new Elysia()
           processed: parsedUpdates.length,
           maxOperationVersion: lastOperationVersion,
           applied,
-          conflicts,
+          conflicts: wireConflicts,
         }),
       };
     },
@@ -195,14 +206,22 @@ export const syncRoute = new Elysia()
       // as no fingerprint, which keeps old clients on the legacy always-send behaviour.
       const pullRequest = decodePullQuery(query);
 
-      const { updates, publicFavorites, serverMaxOperationVersion, role, favoritesFingerprint } =
-        await syncService.getUpdatesForStory(
-          user.userId,
-          storyId,
-          lastOperationVersion,
-          lastPublicFavoriteVersion,
-          pullRequest.extras?.favorites,
-        );
+      const {
+        updates,
+        publicFavorites,
+        serverMaxOperationVersion,
+        role,
+        favoritesFingerprint,
+        capabilities,
+      } = await syncService.getUpdatesForStory(
+        user.userId,
+        storyId,
+        lastOperationVersion,
+        lastPublicFavoriteVersion,
+        pullRequest.extras?.favorites,
+        pullRequest.extras?.capabilitiesVersion,
+        pullRequest.extras?.lastCapabilityEpoch,
+      );
 
       logger.info('Received pull request', {
         storyId,
@@ -218,7 +237,7 @@ export const syncRoute = new Elysia()
           maxOperationVersion: serverMaxOperationVersion,
           nextCursor: serverMaxOperationVersion,
           hasMore: updates.length > 0,
-          extras: { publicFavorites, favoritesFingerprint, role },
+          extras: { publicFavorites, favoritesFingerprint, role, capabilities },
         }),
       };
     },
@@ -231,6 +250,8 @@ export const syncRoute = new Elysia()
         lastPublicFavoriteVersion: t.Optional(t.Numeric({ minimum: 0 })),
         favoritesCount: t.Optional(t.Numeric({ minimum: 0 })),
         favoritesMaxVersion: t.Optional(t.Numeric({ minimum: 0 })),
+        capabilitiesVersion: t.Optional(t.Numeric({ minimum: 0 })),
+        lastCapabilityEpoch: t.Optional(t.Numeric({ minimum: 0 })),
       }),
       detail: {
         summary: 'Pull story updates from the server',
@@ -247,6 +268,15 @@ export const syncRoute = new Elysia()
         // Present only for `individual_public` stories: the roster checksum the client
         // echoes back on the next pull, and adopts for the remaining pages of this one.
         favoritesFingerprint: t.Optional(t.Object({ count: t.Number(), maxVersion: t.Number() })),
+        // Protocol 7 only: the caller's resolved grants, when the client opted in.
+        capabilities: t.Optional(
+          t.Object({
+            role: t.String(),
+            epoch: t.Number(),
+            read: t.Record(t.String(), t.Any()),
+            write: t.Record(t.String(), t.Boolean()),
+          }),
+        ),
       }),
     },
   )

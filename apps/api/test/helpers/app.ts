@@ -231,10 +231,16 @@ export async function shareStory(
   collaborator: Pick<TestUser, 'token' | 'userId'>,
   storyId: string,
   permissionType: 'reader' | 'writer',
+  roleId?: string,
 ): Promise<void> {
   const invited = await request('POST', '/friend/story-invitations/', {
     token: owner.token,
-    body: { storyId, targetUserId: collaborator.userId, permissionType },
+    body: {
+      storyId,
+      targetUserId: collaborator.userId,
+      permissionType,
+      ...(roleId ? { roleId } : {}),
+    },
   });
   if (invited.status !== 200) {
     throw new Error(`Could not invite (${invited.status}): ${JSON.stringify(invited.data)}`);

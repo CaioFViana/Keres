@@ -53,7 +53,13 @@ export const storyInvitationRoutes = new Elysia()
   .post(
     '/',
     async ({ body, userId }) =>
-      storyInvitationService.invite(userId, body.storyId, body.targetUserId, body.permissionType),
+      storyInvitationService.invite(
+        userId,
+        body.storyId,
+        body.targetUserId,
+        body.permissionType,
+        body.roleId ?? null,
+      ),
     {
       body: CreateStoryInvitationSchema,
       response: StoryInvitationResponseSchema,

@@ -1,13 +1,21 @@
-import type { PolicyPort } from '@keres/charon';
+import type { PolicyPort, ScopeCapabilities } from '@keres/charon';
+import {
+  capabilitiesForLegacyRole,
+  capabilitiesFromGrants,
+  getStorySyncEntityTypes,
+  type StoryRoleGrants,
+} from '@keres/shared';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { stories } from '@/db/schema';
 import { storyPermissionService } from '@/services/stories/StoryPermissionService';
+import { storyRoleService } from '@/services/stories/StoryRoleService';
 
 /**
  * The API's `PolicyPort`: scope ownership from the stories table, roles from the permission
- * service. This is the one place sync authorization stops knowing where stories and permissions
- * live; the push and pull services ask it instead.
+ * service, and per-entity capabilities from the assigned custom role (or the legacy tier the
+ * grants degrade to). This is the one place sync authorization stops knowing where stories
+ * and permissions live; the push and pull services ask it instead.
  */
 export function createApiPolicyPort(): PolicyPort {
   const resolveScope: PolicyPort['resolveScope'] = async (scopeId) => {
@@ -24,15 +32,60 @@ export function createApiPolicyPort(): PolicyPort {
       : null;
   };
 
+  const resolveCapabilities: NonNullable<PolicyPort['resolveCapabilities']> = async (
+    userId,
+    scopeId,
+  ): Promise<ScopeCapabilities | null> => {
+    const story = await db.query.stories.findFirst({
+      where: eq(stories.id, scopeId),
+      columns: { userId: true, allowReaderComments: true, updatedAt: true },
+    });
+    if (!story) return null;
+    const epochBase = story.updatedAt.getTime();
+    if (story.userId === userId) return { role: 'owner', epoch: epochBase };
+
+    const permission = await storyPermissionService.getUserPermissionForStory(userId, scopeId);
+    if (!permission) return null;
+    const epoch = Math.max(epochBase, permission.updatedAt.getTime());
+    const syncTypes = getStorySyncEntityTypes();
+
+    if (permission.roleId) {
+      const role = await storyRoleService.getLiveRole(scopeId, permission.roleId);
+      if (role) {
+        return capabilitiesFromGrants({
+          role: `custom:${role.id}`,
+          epoch: Math.max(epoch, role.updatedAt.getTime()),
+          grants: (role.grants ?? {}) as StoryRoleGrants,
+          syncEntityTypes: syncTypes,
+          allowReaderComments: story.allowReaderComments,
+        });
+      }
+      // The assigned role is gone (deleted out from under the grant): fall back to the tier
+      // stored at assignment time rather than failing every sync — the grants it carried are
+      // no longer defined anywhere, and the tier is the last owner choice on record.
+    }
+    return {
+      role: permission.permissionType,
+      epoch,
+      ...capabilitiesForLegacyRole(permission.permissionType, syncTypes, {
+        allowReaderComments: story.allowReaderComments,
+      }),
+    };
+  };
+
   return {
     resolveScope,
     async readRole(userId, scopeId) {
       const scope = await resolveScope(scopeId);
       if (scope?.ownerUserId === userId) return 'owner';
       const permission = await storyPermissionService.getUserPermissionForStory(userId, scopeId);
-      return permission?.permissionType === 'reader' || permission?.permissionType === 'writer'
-        ? permission.permissionType
-        : null;
+      if (!permission) return null;
+      return permission.roleId
+        ? `custom:${permission.roleId}`
+        : permission.permissionType === 'reader' || permission.permissionType === 'writer'
+          ? permission.permissionType
+          : null;
     },
+    resolveCapabilities,
   };
 }

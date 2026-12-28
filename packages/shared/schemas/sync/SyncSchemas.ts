@@ -206,6 +206,12 @@ export const SyncConflictReasonSchema = z.enum([
   /** The user has no permission for the operation. Not resolvable by the user. */
   'unauthorized',
   /**
+   * The user's role no longer permits this entity type (protocol 7): an offline edit pushed
+   * after a downgrade. Settled by discarding the local operations, never by resending. Servers
+   * translate it to `unauthorized` for pre-7 clients, whose reason enum predates the value.
+   */
+  'permission_revoked',
+  /**
    * The user's plan does not allow another story/entity/byte of storage. Not resolvable by editing the
    * operation - it is informational only and does not open the conflict screen.
    */

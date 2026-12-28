@@ -6,6 +6,8 @@ export const CreateStoryInvitationSchema = z.object({
   storyId: z.string().ulid(),
   targetUserId: z.string().ulid(),
   permissionType: SharedStoryPermissionTypeEnum,
+  /** A per-story custom role offered with the invitation; accepting grants it. */
+  roleId: z.string().ulid().optional(),
 });
 export type CreateStoryInvitationDto = z.infer<typeof CreateStoryInvitationSchema>;
 
@@ -26,6 +28,7 @@ export interface StoryInvitation {
   inviteeId: string;
   inviteeUsername: string;
   permissionType: z.infer<typeof SharedStoryPermissionTypeEnum>;
+  roleId?: string | null;
   createdAt: string;
 }
 

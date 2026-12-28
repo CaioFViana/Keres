@@ -105,19 +105,27 @@ export class SyncService {
     lastOperationVersion: number,
     lastPublicFavoriteVersion = 0,
     clientFavorites?: FavoritesFingerprint | null,
+    capabilitiesVersion = 0,
+    lastCapabilityEpoch?: number,
   ) {
     try {
       const result = await this.sync.pullPage({
         userId,
         scopeId: storyId,
         lastOperationVersion,
-        input: { lastPublicFavoriteVersion, clientFavorites },
+        input: {
+          lastPublicFavoriteVersion,
+          clientFavorites,
+          capabilitiesVersion,
+          lastCapabilityEpoch,
+        },
       });
       return {
         updates: result.updates as unknown as StoryUpdate[],
         publicFavorites: result.extras?.publicFavorites ?? [],
         serverMaxOperationVersion: result.serverMaxOperationVersion,
         role: result.role as EffectiveStoryRole,
+        capabilities: result.extras?.capabilities,
         favoritesFingerprint: result.extras?.favoritesFingerprint,
       };
     } catch (error) {

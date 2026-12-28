@@ -6,7 +6,12 @@ import type {
   UpdateStoryUpdate,
 } from '@keres/shared';
 import { getSimpleDisplayName } from '@keres/shared';
-import { StaleVersionError, type EntityStore, type UnitOfWork } from '@keres/charon';
+import {
+  StaleVersionError,
+  type EntityStore,
+  type ScopeCapabilities,
+  type UnitOfWork,
+} from '@keres/charon';
 import { createEntityMechanics, type EntityMechanics } from '@keres/charon/server';
 import { and, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
@@ -51,6 +56,8 @@ export type SyncOperationPolicyContext = {
   userId: string;
   storyId: string;
   role: EffectiveStoryRole;
+  /** Per-entity grants when the caller carries a custom role; absent on the legacy tier path. */
+  capabilities?: ScopeCapabilities;
   allowReaderComments: boolean;
   update: StoryUpdate;
 };

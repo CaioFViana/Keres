@@ -13,10 +13,13 @@ export const CreateStoryPermissionSchema = z.object({
   storyId: z.string().ulid(),
   targetUserId: z.string().ulid(),
   permissionType: SharedStoryPermissionTypeEnum,
+  /** A per-story custom role (`story_roles`); when set, its grants govern over the tier. */
+  roleId: z.string().ulid().optional(),
 });
 
 export const UpdateStoryPermissionSchema = z.object({
   permissionType: SharedStoryPermissionTypeEnum,
+  roleId: z.string().ulid().nullable().optional(),
 });
 
 export const StoryPermissionIdParam = z.object({

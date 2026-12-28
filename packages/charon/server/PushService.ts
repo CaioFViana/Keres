@@ -237,8 +237,11 @@ export class PushService {
       // for this type the legacy rule stands: readers refused unless the handler opts in.
       const writeGrant = capabilities?.write?.[update.entity];
       if (writeGrant === false) {
+        // A reader never held the pen (`unauthorized`, as before capabilities existed); any
+        // other role was trusted to push in general, so a type-level denial reads as a
+        // revocation the client settles by discarding rather than resending.
         recordConflict(
-          'permission_revoked',
+          role === 'reader' ? 'unauthorized' : 'permission_revoked',
           `The caller's role does not permit changes to ${update.entity}.`,
         );
         continue;

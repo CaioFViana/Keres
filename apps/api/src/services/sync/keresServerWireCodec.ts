@@ -1,4 +1,4 @@
-import type { StoryUpdate, SyncPushResult } from '@keres/shared';
+import type { StoryCapabilities, StoryUpdate, SyncPushResult } from '@keres/shared';
 import type {
   PullRequest,
   PullResponse,
@@ -24,7 +24,10 @@ export interface KeresServerPullExtras {
   favorites?: FavoritesFingerprint;
   publicFavorites?: KeresPublicFavoriteRow[];
   favoritesFingerprint?: FavoritesFingerprint;
-  role?: 'owner' | 'writer' | 'reader';
+  role?: string;
+  capabilities?: StoryCapabilities;
+  capabilitiesVersion?: number;
+  lastCapabilityEpoch?: number;
 }
 
 /** The pull query the deployed API accepts. Undefined fields are omitted by the transport. */
@@ -33,6 +36,9 @@ export interface KeresServerPullQuery {
   lastPublicFavoriteVersion?: number;
   favoritesCount?: number;
   favoritesMaxVersion?: number;
+  /** Protocol 7 opt-in: the client understands capability snapshots. */
+  capabilitiesVersion?: number;
+  lastCapabilityEpoch?: number;
 }
 
 /** The deployed pull page body, without the route-owned `message` field. */
@@ -40,8 +46,10 @@ export interface KeresServerPullPageBody {
   updates: StoryUpdate[];
   publicFavorites: KeresPublicFavoriteRow[];
   serverMaxOperationVersion: number;
+  /** Legacy tier only: a custom role degrades to `reader` here; grants ride in `capabilities`. */
   role: 'owner' | 'writer' | 'reader';
   favoritesFingerprint?: FavoritesFingerprint;
+  capabilities?: StoryCapabilities;
 }
 
 function encodeOperation(operation: SyncOperation): StoryUpdate {
@@ -113,6 +121,8 @@ export function decodePullQuery(query: KeresServerPullQuery): PullRequest<KeresS
     extras: {
       lastPublicFavoriteVersion: query.lastPublicFavoriteVersion,
       favorites,
+      capabilitiesVersion: query.capabilitiesVersion,
+      lastCapabilityEpoch: query.lastCapabilityEpoch,
     },
   } as unknown as PullRequest<KeresServerPullExtras>;
 }
@@ -121,12 +131,16 @@ export function decodePullQuery(query: KeresServerPullQuery): PullRequest<KeresS
 export function encodePullResponse(
   page: PullResponse<KeresServerPullExtras>,
 ): KeresServerPullPageBody {
+  const role = page.extras?.role;
   return {
     updates: page.operations.map((operation) => encodeOperation(operation)),
     publicFavorites: page.extras?.publicFavorites ?? [],
     serverMaxOperationVersion: page.maxOperationVersion,
-    role: page.extras?.role ?? 'reader',
+    // A custom role (`custom:<id>`) has no legacy word: degrade to reader, which keeps an old
+    // client's local gates closed while the server enforces the real grants either way.
+    role: role === 'owner' || role === 'writer' ? role : 'reader',
     favoritesFingerprint: page.extras?.favoritesFingerprint,
+    ...(page.extras?.capabilities ? { capabilities: page.extras.capabilities } : {}),
   };
 }
 

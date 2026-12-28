@@ -1,6 +1,7 @@
 import { storyPermissionTypeEnum } from '@/db/schema/enums';
 import { table, text, timestampNow, unique } from '@/db/schema/columns';
 import { stories } from './stories';
+import { storyRoles } from './storyRoles';
 import { users } from './users';
 
 /**
@@ -23,6 +24,8 @@ export const storyInvitations = table(
       .notNull()
       .references(() => users.id),
     permissionType: storyPermissionTypeEnum('permission_type').notNull(),
+    // The custom role offered with this invitation; accepting grants it alongside the tier.
+    roleId: text('role_id').references(() => storyRoles.id),
     createdAt: timestampNow('created_at'),
     updatedAt: timestampNow('updated_at'),
   },

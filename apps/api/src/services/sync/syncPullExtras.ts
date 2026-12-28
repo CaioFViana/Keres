@@ -1,4 +1,5 @@
-import type { ServerPullExtrasPort } from '@keres/charon';
+import type { ScopeCapabilities, ServerPullExtrasPort } from '@keres/charon';
+import type { StoryCapabilities } from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
 import { favorites, stories } from '@/db/schema';
@@ -10,21 +11,29 @@ import {
   type FavoritesFingerprint,
 } from './publicFavoriteRepair';
 
-/** What the pulling client sends about its favourites roster. */
+/** What the pulling client sends about its favourites roster and its capability snapshot. */
 export interface SyncPullExtrasInput {
   lastPublicFavoriteVersion?: number;
   clientFavorites?: FavoritesFingerprint | null;
+  /** Protocol opt-in: >= 1 asks for the resolved capability snapshot in the extras. */
+  capabilitiesVersion?: number;
+  /** The epoch of the snapshot the client last applied, when it sends one. */
+  lastCapabilityEpoch?: number;
 }
 
 /** What the host adds to a pull page beyond the operations themselves. */
 export interface SyncPullExtras {
   publicFavorites: (typeof favorites.$inferSelect)[];
   favoritesFingerprint: FavoritesFingerprint | undefined;
+  /** The caller's grants, for clients that opted in; undefined for legacy clients. */
+  capabilities?: StoryCapabilities;
 }
 
 interface PullState {
   includeSnapshot: boolean;
   favoritesFingerprint: FavoritesFingerprint | undefined;
+  capabilities: ScopeCapabilities | undefined;
+  wantCapabilities: boolean;
 }
 
 /**
@@ -39,13 +48,19 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
   SyncPullExtrasInput
 > {
   return {
-    async prepare({ scopeId, userId, input }) {
+    async prepare({ scopeId, userId, capabilities, input }) {
       const story = await db.query.stories.findFirst({ where: eq(stories.id, scopeId) });
       const publishesFavorites = story?.favoriteBehavior === 'individual_public';
+      const wantCapabilities = (input?.capabilitiesVersion ?? 0) >= 1;
       if (!publishesFavorites) {
         return {
           visibility: { rules: [{ entityType: 'Favorite', onlyUserId: userId }] },
-          state: { includeSnapshot: false, favoritesFingerprint: undefined } satisfies PullState,
+          state: {
+            includeSnapshot: false,
+            favoritesFingerprint: undefined,
+            capabilities,
+            wantCapabilities,
+          } satisfies PullState,
         };
       }
 
@@ -84,21 +99,53 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
         extraPages: [
           { entityType: 'Favorite', afterVersion: input?.lastPublicFavoriteVersion ?? 0 },
         ],
-        state: { includeSnapshot, favoritesFingerprint } satisfies PullState,
+        state: {
+          includeSnapshot,
+          favoritesFingerprint,
+          capabilities,
+          wantCapabilities,
+        } satisfies PullState,
       };
     },
 
-    async apply({ scopeId, userId, state }) {
-      const { includeSnapshot, favoritesFingerprint } = (state ?? {
+    async apply({ scopeId, userId, capabilities, state }) {
+      const { includeSnapshot, favoritesFingerprint, wantCapabilities } = (state ?? {
         includeSnapshot: false,
         favoritesFingerprint: undefined,
+        capabilities,
+        wantCapabilities: false,
       }) as PullState;
-      const publicFavorites = includeSnapshot
-        ? await db.query.favorites.findMany({
-            where: and(eq(favorites.storyId, scopeId), ne(favorites.userId, userId)),
-          })
-        : [];
-      return { publicFavorites, favoritesFingerprint };
+      // A role that hides Favorite entirely gets no public roster either — the snapshot rows
+      // are Favorite payloads like any other, and the capability narrowing only covered the
+      // operation pages.
+      const favoritesHidden = capabilities?.read?.Favorite === 'none';
+      const publicFavorites =
+        includeSnapshot && !favoritesHidden
+          ? await db.query.favorites.findMany({
+              where: and(eq(favorites.storyId, scopeId), ne(favorites.userId, userId)),
+            })
+          : [];
+      const { capabilities: stateCapabilities } = (state ?? {}) as PullState;
+      const resolved = stateCapabilities ?? capabilities;
+      const snapshot: StoryCapabilities | undefined =
+        wantCapabilities && resolved
+          ? {
+              role: String(resolved.role),
+              epoch: resolved.epoch ?? 0,
+              read: Object.fromEntries(
+                Object.entries(resolved.read ?? {}).map(([entityType, grant]) => [
+                  entityType,
+                  Array.isArray(grant) ? [...grant] : grant,
+                ]),
+              ) as StoryCapabilities['read'],
+              write: { ...(resolved.write ?? {}) },
+            }
+          : undefined;
+      return {
+        publicFavorites,
+        favoritesFingerprint,
+        capabilities: snapshot,
+      };
     },
   };
 }

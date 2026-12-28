@@ -2,11 +2,17 @@ import { and, eq, or, inArray } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { db, type CompatibleDb } from '@/db';
 import { stories, storyInvitations, storyPermissions } from '@/db/schema';
-import { FriendStatus, type SharedStory } from '@keres/shared';
+import {
+  FriendStatus,
+  legacyPermissionTypeForGrants,
+  type SharedStory,
+  type StoryRoleGrants,
+} from '@keres/shared';
 import { friendships } from '@/db/schema/tables/friendships';
 import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
 import { storyNsfwService } from './StoryNsfwService';
+import { storyRoleService } from './StoryRoleService';
 
 export class StoryPermissionService {
   /** The owner's devices re-read who collaborates on the story. */
@@ -40,6 +46,7 @@ export class StoryPermissionService {
         title: stories.title,
         ownerId: stories.userId,
         permissionType: storyPermissions.permissionType,
+        roleId: storyPermissions.roleId,
       })
       .from(storyPermissions)
       .innerJoin(stories, eq(storyPermissions.storyId, stories.id))
@@ -59,6 +66,7 @@ export class StoryPermissionService {
         title: row.title,
         ownedByMe: row.ownerId === userId,
         permissionType: row.permissionType,
+        roleId: row.roleId ?? null,
       }))
       .sort((a, b) => a.title.localeCompare(b.title));
   }
@@ -134,6 +142,7 @@ export class StoryPermissionService {
     storyId: string,
     targetUserId: string,
     permissionType: 'reader' | 'writer',
+    roleId?: string | null,
   ) {
     // `AppError` and not `Error`: these are deliberate refusals, with a message the user needs to read. A
     // plain `Error` here does not match the "Unauthorized" prefix `withOwnershipCheck` translates, falls
@@ -161,10 +170,19 @@ export class StoryPermissionService {
     }
     // A role change must not smuggle a non-verified user into an NSFW story.
     await storyNsfwService.assertNsfwAccessAllowed(storyId, targetUserId);
+    // A custom role governs over the tier: validate it belongs to this story and degrade the
+    // stored tier to what the grants imply, so non-sync surfaces keep a sane answer. `undefined`
+    // leaves the current assignment alone; `null` clears it back to the plain tier.
+    let effectiveType = permissionType;
+    if (roleId) {
+      const role = await storyRoleService.requireLiveRole(storyId, roleId);
+      effectiveType = legacyPermissionTypeForGrants((role.grants ?? {}) as StoryRoleGrants);
+    }
     const [updatedPermission] = await db
       .update(storyPermissions)
       .set({
-        permissionType,
+        permissionType: effectiveType,
+        ...(roleId !== undefined ? { roleId } : {}),
         updatedAt: new Date(),
         version: existingPermission.version + 1,
       })
@@ -184,6 +202,7 @@ export class StoryPermissionService {
     userId: string,
     permissionType: 'reader' | 'writer',
     database: CompatibleDb = db,
+    roleId: string | null = null,
   ) {
     const existing = await database.query.storyPermissions.findFirst({
       where: and(eq(storyPermissions.storyId, storyId), eq(storyPermissions.userId, userId)),
@@ -194,6 +213,7 @@ export class StoryPermissionService {
         .update(storyPermissions)
         .set({
           permissionType,
+          roleId,
           updatedAt: now,
           version: existing.version + 1,
           isDeleted: false,
@@ -210,6 +230,7 @@ export class StoryPermissionService {
         storyId,
         userId,
         permissionType,
+        roleId,
         createdAt: now,
         updatedAt: now,
         version: 1,

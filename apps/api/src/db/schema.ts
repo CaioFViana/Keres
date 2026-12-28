@@ -53,6 +53,7 @@ export * from './schema/tables/storyArcs';
 export * from './schema/tables/storyCalendars';
 export * from './schema/tables/storyInvitations';
 export * from './schema/tables/storyPermissions';
+export * from './schema/tables/storyRoles';
 export * from './schema/tables/publicationLog';
 export * from './schema/tables/messageLog';
 export * from './schema/tables/payments';

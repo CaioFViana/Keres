@@ -93,6 +93,7 @@ export * from './schemas/narrative/SceneSchemas';
 export * from './schemas/narrative/SeeAlsoRelationSchemas';
 export * from './schemas/story/StoryInvitationSchemas';
 export * from './schemas/story/StoryPermissionSchemas';
+export * from './schemas/story/StoryRoleSchemas';
 export * from './schemas/narrative/StatSchemas';
 export * from './schemas/story/StorySchemaFieldSchemas';
 export * from './schemas/story/StorySchemas';
@@ -231,6 +232,7 @@ export * from './rules/rank';
 export * from './rules/reorderIndices';
 export * from './rules/storyExportIntegrity';
 export * from './rules/storyOwnerFields';
+export * from './rules/storyRoles';
 // Manuscript document model: the client editor and (later) the API publisher
 // share styled runs as the source of truth, with markdown as serialization.
 export * from './manuscript/ManuscriptDocument';

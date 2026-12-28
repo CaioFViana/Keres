@@ -8,6 +8,8 @@ import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
 import { storyNsfwService } from './StoryNsfwService';
 import { storyPermissionService } from './StoryPermissionService';
+import { storyRoleService } from './StoryRoleService';
+import { legacyPermissionTypeForGrants, type StoryRoleGrants } from '@keres/shared';
 import {
   TierLimitExceededError,
   tierEnforcementService,
@@ -43,6 +45,7 @@ export class StoryInvitationService {
         inviteeId: storyInvitations.inviteeId,
         inviteeUsername: invitee.username,
         permissionType: storyInvitations.permissionType,
+        roleId: storyInvitations.roleId,
         createdAt: storyInvitations.createdAt,
       })
       .from(storyInvitations)
@@ -76,6 +79,7 @@ export class StoryInvitationService {
     storyId: string,
     inviteeId: string,
     permissionType: PermissionType,
+    roleId?: string | null,
   ): Promise<StoryInvitation> {
     if (ownerUserId === inviteeId) {
       throw new AppError(400, 'The story owner cannot be invited to their own story.');
@@ -107,6 +111,12 @@ export class StoryInvitationService {
     }
     // Adults-only stories are closed to whoever is not age-verified, at invitation time.
     await storyNsfwService.assertNsfwAccessAllowed(storyId, inviteeId);
+    // A custom role offered with the invitation must be a live role of this story (owner checked above).
+    let effectiveType = permissionType;
+    if (roleId) {
+      const role = await storyRoleService.requireLiveRole(storyId, roleId);
+      effectiveType = legacyPermissionTypeForGrants((role.grants ?? {}) as StoryRoleGrants);
+    }
 
     const now = new Date();
     await db
@@ -116,14 +126,15 @@ export class StoryInvitationService {
         storyId,
         inviterId: ownerUserId,
         inviteeId,
-        permissionType,
+        permissionType: effectiveType,
+        roleId: roleId ?? null,
         createdAt: now,
         updatedAt: now,
       })
       // Inviting somebody already invited only changes the offered role.
       .onConflictDoUpdate({
         target: [storyInvitations.storyId, storyInvitations.inviteeId],
-        set: { permissionType, updatedAt: now },
+        set: { permissionType: effectiveType, roleId: roleId ?? null, updatedAt: now },
       });
 
     this.notify(ownerUserId, inviteeId);
@@ -176,6 +187,7 @@ export class StoryInvitationService {
         userId,
         invitation.permissionType as PermissionType,
         tx,
+        invitation.roleId ?? null,
       );
       await tx.delete(storyInvitations).where(eq(storyInvitations.id, invitation.id));
     });

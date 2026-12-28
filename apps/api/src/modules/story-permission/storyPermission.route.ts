@@ -1,8 +1,27 @@
-import { CreateStoryPermissionSchema, StoryAndTargetUserParams, StoryIdParam } from '@keres/shared';
+import {
+  CreateStoryPermissionSchema,
+  CreateStoryRoleSchema,
+  StoryAndTargetUserParams,
+  StoryAndRoleParams,
+  StoryIdParam,
+  UpdateStoryRoleSchema,
+} from '@keres/shared';
 import { Elysia, t } from 'elysia';
 import type { JWTPayload } from '@/index';
 import { storyPermissionService } from '@/services/stories/StoryPermissionService';
+import { storyRoleService } from '@/services/stories/StoryRoleService';
 import { AppError } from '@/utils/errors';
+
+/** Shape of a `story_roles` row as returned by the role endpoints. */
+const StoryRoleResponseSchema = t.Object({
+  id: t.String(),
+  storyId: t.String(),
+  name: t.String(),
+  grants: t.Record(t.String(), t.String()),
+  version: t.Number(),
+  createdAt: t.String(),
+  updatedAt: t.String(),
+});
 
 /** Shape of a `story_permissions` row as returned by updateStoryPermission. */
 const StoryPermissionResponseSchema = t.Object({
@@ -10,6 +29,7 @@ const StoryPermissionResponseSchema = t.Object({
   storyId: t.String(),
   userId: t.String(),
   permissionType: t.String(),
+  roleId: t.Union([t.String(), t.Null()]),
   version: t.Number(),
   createdAt: t.Date(),
   updatedAt: t.Date(),
@@ -49,6 +69,7 @@ export const storyPermissionRoutes = new Elysia()
           body.storyId,
           body.targetUserId,
           body.permissionType,
+          body.roleId ?? undefined,
         ),
       );
     },
@@ -129,6 +150,84 @@ export const storyPermissionRoutes = new Elysia()
         summary: 'Get all story permissions for a specific story',
         description:
           'Allows the story owner to retrieve a list of all permissions granted for a specific story.',
+        tags: ['Story Permissions'],
+      },
+    },
+  )
+  .get(
+    '/story/:storyId/roles',
+    async ({ params, user }) => {
+      if (!user || !user.userId) {
+        throw new AppError(401, 'Unauthorized: User not authenticated.');
+      }
+      return storyRoleService.listRoles(user.userId, params.storyId);
+    },
+    {
+      params: StoryIdParam,
+      response: t.Array(StoryRoleResponseSchema),
+      detail: {
+        summary: 'List a story custom roles',
+        description:
+          'Owner only. The per-story role definitions (entity-type grants) the owner may assign to collaborators.',
+        tags: ['Story Permissions'],
+      },
+    },
+  )
+  .post(
+    '/roles',
+    async ({ body, user }) => {
+      if (!user || !user.userId) {
+        throw new AppError(401, 'Unauthorized: User not authenticated.');
+      }
+      return storyRoleService.createRole(user.userId, body.storyId, body.name, body.grants);
+    },
+    {
+      body: CreateStoryRoleSchema,
+      response: StoryRoleResponseSchema,
+      detail: {
+        summary: 'Create a custom role for a story',
+        description:
+          'Owner only. Grants map sync entity types to none|read|write; unknown entity types are refused (400).',
+        tags: ['Story Permissions'],
+      },
+    },
+  )
+  .put(
+    '/story/:storyId/roles/:roleId',
+    async ({ params, body, user }) => {
+      if (!user || !user.userId) {
+        throw new AppError(401, 'Unauthorized: User not authenticated.');
+      }
+      return storyRoleService.updateRole(user.userId, params.storyId, params.roleId, body);
+    },
+    {
+      params: StoryAndRoleParams,
+      body: UpdateStoryRoleSchema,
+      response: StoryRoleResponseSchema,
+      detail: {
+        summary: 'Update a custom role',
+        description:
+          'Owner only. Editing grants takes effect on the next sync of every collaborator carrying the role.',
+        tags: ['Story Permissions'],
+      },
+    },
+  )
+  .delete(
+    '/story/:storyId/roles/:roleId',
+    async ({ params, user }) => {
+      if (!user || !user.userId) {
+        throw new AppError(401, 'Unauthorized: User not authenticated.');
+      }
+      await storyRoleService.deleteRole(user.userId, params.storyId, params.roleId);
+      return { message: 'Story role deleted successfully.' };
+    },
+    {
+      params: StoryAndRoleParams,
+      response: t.Object({ message: t.String() }),
+      detail: {
+        summary: 'Delete a custom role',
+        description:
+          'Owner only. Refused (409) while a collaborator still carries the role; soft-deleted.',
         tags: ['Story Permissions'],
       },
     },

@@ -514,3 +514,112 @@ describe('realtime notifications of collaboration changes', () => {
     expect(heard(stranger, 'stories.catalog-changed')).toEqual([]);
   });
 });
+
+describe('custom story roles', () => {
+  const createRole = (token: string, grants: Record<string, string>, name = 'Editor') =>
+    request('POST', '/story-permissions/roles', {
+      token,
+      body: { storyId, name, grants },
+    });
+
+  it('only the owner defines roles, and grants must name syncable entities', async () => {
+    const created = await createRole(ana.token, { Character: 'write', Tag: 'none' });
+    expect(created.status).toBe(200);
+    expect(created.data).toMatchObject({ name: 'Editor', grants: { Character: 'write' } });
+
+    expect((await createRole(bia.token, { Character: 'read' })).status).toBe(403);
+    expect((await createRole(ana.token, { Nope: 'write' })).status).toBe(400);
+  });
+
+  it('enforces the grants on push and pull, and snapshots them for a v7 client', async () => {
+    const role = (await createRole(ana.token, { Character: 'write', Tag: 'none' })).data;
+    await shareStory(ana, bia, storyId, 'reader', role.id);
+
+    // The granted type writes; the hidden type is refused as permission_revoked (protocol 7).
+    const characterId = newId();
+    const deniedTagId = newId();
+    const pushed = await request('POST', `/sync/${storyId}`, {
+      token: bia.token,
+      body: [
+        {
+          type: 'create',
+          entity: 'Character',
+          id: characterId,
+          data: { id: characterId, storyId, name: 'Nyx' },
+        },
+        {
+          type: 'create',
+          entity: 'Tag',
+          id: deniedTagId,
+          data: { id: deniedTagId, storyId, name: 'secret-tag' },
+        },
+      ],
+    });
+    expect(pushed.data.applied).toHaveLength(1);
+    expect(pushed.data.conflicts).toEqual([
+      expect.objectContaining({ entity: 'Tag', reason: 'permission_revoked' }),
+    ]);
+
+    // The owner makes a Tag; the collaborator's pull must not carry it.
+    const tagId = newId();
+    await request('POST', `/sync/${storyId}`, {
+      token: ana.token,
+      body: [
+        {
+          type: 'create',
+          entity: 'Tag',
+          id: tagId,
+          data: { id: tagId, storyId, name: 'owner-tag' },
+        },
+      ],
+    });
+    const pulled = await pull(bia.token);
+    expect(pulled.data.updates.some((update: any) => update.entity === 'Tag')).toBe(false);
+    expect(pulled.data.updates.some((update: any) => update.entity === 'Character')).toBe(true);
+
+    // A v7 client asking for capabilities gets the snapshot; the legacy role word degrades.
+    const snap = await request('GET', `/sync/${storyId}/pull`, {
+      token: bia.token,
+      query: { lastOperationVersion: 0, capabilitiesVersion: 1 },
+    });
+    expect(snap.data.role).toBe('reader');
+    expect(snap.data.capabilities).toMatchObject({
+      role: `custom:${role.id}`,
+      write: { Character: true, Tag: false },
+      read: { Tag: 'none' },
+    });
+  });
+
+  it('refuses to delete a role still assigned, and edits take effect on the next push', async () => {
+    const role = (await createRole(ana.token, { Tag: 'none' })).data;
+    await shareStory(ana, bia, storyId, 'reader', role.id);
+
+    const refused = await request(
+      'DELETE',
+      `/story-permissions/story/${storyId}/roles/${role.id}`,
+      { token: ana.token },
+    );
+    expect(refused.status).toBe(409);
+
+    const updated = await request('PUT', `/story-permissions/story/${storyId}/roles/${role.id}`, {
+      token: ana.token,
+      body: { grants: { Tag: 'write' }, version: role.version },
+    });
+    expect(updated.status).toBe(200);
+
+    const tagId = newId();
+    const pushed = await request('POST', `/sync/${storyId}`, {
+      token: bia.token,
+      body: [
+        {
+          type: 'create',
+          entity: 'Tag',
+          id: tagId,
+          data: { id: tagId, storyId, name: 'now-allowed' },
+        },
+      ],
+    });
+    expect(pushed.data.conflicts).toEqual([]);
+    expect(pushed.data.applied).toHaveLength(1);
+  });
+});

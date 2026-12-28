@@ -535,6 +535,36 @@ describe('custom story roles', () => {
     expect((await createRole(ana.token, { Nope: 'write' })).status).toBe(400);
   });
 
+  it('refuses a role defined on another story, on both grant paths', async () => {
+    const otherStoryId = (await uploadTestStory(ana.token)).id;
+    const foreign = (
+      await request('POST', '/story-permissions/roles', {
+        token: ana.token,
+        body: { storyId: otherStoryId, name: 'Foreign', grants: { Character: 'write' } },
+      })
+    ).data;
+
+    // Invitation path: the offered role must belong to the invited story.
+    const invited = await request('POST', '/friend/story-invitations/', {
+      token: ana.token,
+      body: {
+        storyId,
+        targetUserId: bia.userId,
+        permissionType: 'reader',
+        roleId: foreign.id,
+      },
+    });
+    expect(invited.status).toBe(404);
+
+    // Direct grant path: re-roling an existing collaborator with a foreign role.
+    await shareStory(ana, bia, storyId, 'reader');
+    const granted = await request('POST', '/story-permissions/', {
+      token: ana.token,
+      body: { storyId, targetUserId: bia.userId, permissionType: 'reader', roleId: foreign.id },
+    });
+    expect(granted.status).toBe(404);
+  });
+
   it('enforces the grants on push and pull, and snapshots them for a v7 client', async () => {
     const role = (await createRole(ana.token, { Character: 'write', Tag: 'none' })).data;
     await shareStory(ana, bia, storyId, 'reader', role.id);

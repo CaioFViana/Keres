@@ -91,6 +91,19 @@ const StorySettingsIndexScreen = () => {
             descriptionKey: 'story_settings_section_collaboration_description',
             open: () => navigation.navigate('StorySettingsCollaboration'),
           },
+          // Custom roles are the owner's to define (the server refuses anyone else), so the
+          // section is offered to the owner alone.
+          ...(canManageStoryPolicy
+            ? [
+                {
+                  id: 'roles',
+                  icon: 'key-outline' as const,
+                  titleKey: 'story_settings_section_roles',
+                  descriptionKey: 'story_settings_section_roles_description',
+                  open: () => navigation.navigate('StorySettingsRoles'),
+                },
+              ]
+            : []),
         ]),
   ];
 

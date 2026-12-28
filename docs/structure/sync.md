@@ -38,7 +38,9 @@ assignment time); on the wire a custom role reads as `reader` to pre-7 clients, 
 gates then stay closed while the server enforces the real grants.
 
 Authorisation is a Charon capability, not a new role word: the API's policy port resolves
-per-entity `read`/`write` grants plus an `epoch` that bumps on every grant change. Push
+per-entity `read`/`write` grants plus an `epoch` that bumps on every grant change — in the
+same transaction as the change itself, so the counter never announces a grant that did not
+land (or misses one that did). Push
 denials for a type the role forbids settle as `permission_revoked` (readers keep
 `unauthorized`): the client discards the local operations — back to the server snapshot when
 the row is readable, forgotten when it is not — and never resends. Pulls are narrowed in SQL
@@ -53,6 +55,11 @@ until it syncs), and rows an upgrade exposes arrive as a reveal snapshot in the 
 because the cursor already skipped their operations. Clients opt in with
 `capabilitiesVersion=1` and echo their last epoch plus the types that snapshot hid; legacy
 clients simply receive the filtered stream with the degraded role word.
+
+The owner manages definitions in Story Settings → Custom roles (list, detail with members
+and the per-type grants, and a create/edit form) — owner-only, like every other role surface.
+The screens state the prospective rule above plainly: a change lands on each collaborator's
+next sync, and content they already downloaded stays on their device until then.
 
 ## Protocol
 

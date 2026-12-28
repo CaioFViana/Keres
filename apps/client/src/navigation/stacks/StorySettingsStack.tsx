@@ -4,6 +4,9 @@ import StorySettingsAppearanceScreen from '@/src/screens/story-settings/StorySet
 import StorySettingsCollaborationScreen from '@/src/screens/story-settings/StorySettingsCollaborationScreen';
 import StorySettingsGeneralScreen from '@/src/screens/story-settings/StorySettingsGeneralScreen';
 import StorySettingsIndexScreen from '@/src/screens/story-settings/StorySettingsIndexScreen';
+import StorySettingsRolesScreen from '@/src/screens/story-settings/StorySettingsRolesScreen';
+import StoryRoleDetailScreen from '@/src/screens/story-settings/StoryRoleDetailScreen';
+import StoryRoleFormScreen from '@/src/screens/story-settings/StoryRoleFormScreen';
 import StorySchemaFieldFormScreen from '@/src/screens/story-schema/StorySchemaFieldFormScreen';
 import StorySchemaListScreen from '@/src/screens/story-schema/StorySchemaListScreen';
 import SuggestionsScreen from '@/src/screens/suggestions/SuggestionsScreen';
@@ -16,6 +19,9 @@ export type StorySettingsStackParamList = {
   StorySettingsGeneral: undefined;
   StorySettingsAppearance: undefined;
   StorySettingsCollaboration: undefined;
+  StorySettingsRoles: undefined;
+  StoryRoleDetail: { roleId: string };
+  StoryRoleForm: { roleId?: string };
   Vocabulary: undefined;
   StorySchemaList: undefined;
   StorySchemaFieldForm: { entityType: StorySchemaEntityType; fieldId?: string };
@@ -36,6 +42,9 @@ export default function StorySettingsStackNavigator() {
         name="StorySettingsCollaboration"
         component={StorySettingsCollaborationScreen}
       />
+      <Stack.Screen name="StorySettingsRoles" component={StorySettingsRolesScreen} />
+      <Stack.Screen name="StoryRoleDetail" component={StoryRoleDetailScreen} />
+      <Stack.Screen name="StoryRoleForm" component={StoryRoleFormScreen} />
       <Stack.Screen name="Vocabulary" component={VocabularyScreen} />
       <Stack.Screen name="StorySchemaList" component={StorySchemaListScreen} />
       <Stack.Screen name="StorySchemaFieldForm" component={StorySchemaFieldFormScreen} />

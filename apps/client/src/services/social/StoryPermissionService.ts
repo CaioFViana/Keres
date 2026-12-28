@@ -1,3 +1,4 @@
+import type { StoryRole, StoryRoleGrants } from '@keres/shared';
 import type { ServerSelect } from '@/src/db/schema';
 import { createKeresAxiosInstance } from '@/src/services/api/apiClient';
 import { authTokenManager } from '@/src/services/auth/AuthTokenManager';
@@ -13,6 +14,8 @@ export interface StoryCollaborator {
   storyId: string;
   userId: string;
   permissionType: 'reader' | 'writer';
+  /** The custom role assigned to this collaborator, or null for the plain reader/writer tier. */
+  roleId: string | null;
   user: { id: string; username: string } | null;
 }
 
@@ -46,6 +49,46 @@ export const storyPermissionApi = {
    */
   async leaveStory(server: ServerSelect, storyId: string): Promise<void> {
     await clientFor(server).delete(`/story-permissions/story/${storyId}/me`);
+  },
+
+  /** Owner-only: the story's custom role definitions. Throws 403 for anyone who is not the owner. */
+  async listRoles(server: ServerSelect, storyId: string): Promise<StoryRole[]> {
+    const response = await clientFor(server).get<StoryRole[]>(
+      `/story-permissions/story/${storyId}/roles`,
+    );
+    return response.data;
+  },
+
+  async createRole(
+    server: ServerSelect,
+    storyId: string,
+    name: string,
+    grants: StoryRoleGrants,
+  ): Promise<StoryRole> {
+    const response = await clientFor(server).post<StoryRole>('/story-permissions/roles', {
+      storyId,
+      name,
+      grants,
+    });
+    return response.data;
+  },
+
+  async updateRole(
+    server: ServerSelect,
+    storyId: string,
+    roleId: string,
+    changes: { name?: string; grants?: StoryRoleGrants; version?: number },
+  ): Promise<StoryRole> {
+    const response = await clientFor(server).put<StoryRole>(
+      `/story-permissions/story/${storyId}/roles/${roleId}`,
+      changes,
+    );
+    return response.data;
+  },
+
+  /** Refused (409) while a collaborator still carries the role. */
+  async deleteRole(server: ServerSelect, storyId: string, roleId: string): Promise<void> {
+    await clientFor(server).delete(`/story-permissions/story/${storyId}/roles/${roleId}`);
   },
 
   /** Changes an existing collaborator's role. New collaborators are invited (`StoryInvitationApiService`). */

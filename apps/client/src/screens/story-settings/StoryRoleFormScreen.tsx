@@ -1,0 +1,203 @@
+import { Button } from '@/src/components/common';
+import EntityFormContainer from '@/src/components/common/forms/EntityFormContainer/EntityFormContainer';
+import FormField from '@/src/components/common/forms/FormField/FormField';
+import {
+  ScreenError,
+  ScreenLoading,
+} from '@/src/components/common/feedback/ScreenState/ScreenState';
+import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
+import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
+import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
+import type { RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
+import { useStoryRoles } from '@/src/hooks/social/useStoryRoles';
+import type { StorySettingsStackParamList } from '@/src/navigation/stacks/StorySettingsStack';
+import { useStoryStore } from '@/src/state/story/storyStore';
+import { useTheme } from '@/src/theme';
+import { getCommonInputStyles } from '@/src/theme/commonStyles';
+import { AppAlert } from '@/src/state/ui/AppAlert';
+import { logger } from '@/src/utils/logging/logger';
+import {
+  buildRoleGrantsPayload,
+  complexGrantTypes,
+  humanizeEntityType,
+  initialRoleGrantChoices,
+  roleEntityTypeLabelKey,
+  roleEntityTypes,
+  ROLE_GRANT_CHOICES,
+  type RoleGrantChoice,
+} from './storyRoleGrants';
+
+type StoryRoleFormRouteProp = RouteProp<StorySettingsStackParamList, 'StoryRoleForm'>;
+type StoryRoleFormNavigationProp = NativeStackNavigationProp<
+  StorySettingsStackParamList,
+  'StoryRoleForm'
+>;
+
+/**
+ * Create or edit a custom role: a name, and per kind of content whether people with the role can
+ * edit it, only view it, or cannot see it at all. Brands of grant the simple choices cannot
+ * express (their own items only, specific items) are shown as view-only but saved untouched.
+ */
+const StoryRoleFormScreen = () => {
+  useBackButtonHandler({ showWebBackButton: true });
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const commonInputStyles = getCommonInputStyles(colors);
+  const navigation = useNavigation<StoryRoleFormNavigationProp>();
+  const route = useRoute<StoryRoleFormRouteProp>();
+  const editingRoleId = route.params?.roleId;
+  const storyId = useStoryStore((state) => state.selectedStory?.id);
+  const { linked, roles, loading, loadFailed, createRole, updateRole } = useStoryRoles(storyId);
+
+  const existingRole = editingRoleId
+    ? roles.find((candidate) => candidate.id === editingRoleId)
+    : undefined;
+  const isEditing = existingRole !== undefined;
+
+  const [name, setName] = useState('');
+  const [choices, setChoices] = useState<Record<string, RoleGrantChoice>>(() =>
+    initialRoleGrantChoices(undefined),
+  );
+  const [seededRoleId, setSeededRoleId] = useState<string | undefined>(undefined);
+  const [saving, setSaving] = useState(false);
+
+  // Seed the form once the role being edited has loaded (render-phase adjustment).
+  if (existingRole && seededRoleId !== existingRole.id) {
+    setSeededRoleId(existingRole.id);
+    setName(existingRole.name);
+    setChoices(initialRoleGrantChoices(existingRole.grants));
+  }
+
+  const complexTypes = useMemo(
+    () => new Set(complexGrantTypes(existingRole?.grants)),
+    [existingRole],
+  );
+  const entityTypes = useMemo(() => roleEntityTypes(), []);
+
+  useScreenHeader({
+    target: 'parent',
+    title: isEditing ? t('story_role_edit_title') : t('story_role_create'),
+  });
+
+  const grantOptions = useMemo(
+    () =>
+      ROLE_GRANT_CHOICES.map((value) => ({
+        label: t(
+          value === 'write'
+            ? 'story_role_grant_write'
+            : value === 'read'
+              ? 'story_role_grant_read'
+              : 'story_role_grant_none',
+        ),
+        value,
+      })),
+    [t],
+  );
+
+  const labelFor = (entityType: string) => {
+    const key = roleEntityTypeLabelKey(entityType);
+    return key ? t(key) : humanizeEntityType(entityType);
+  };
+
+  const handleSave = async () => {
+    const trimmed = name.trim();
+    if (!trimmed || saving) return;
+    const grants = buildRoleGrantsPayload(existingRole?.grants, choices);
+    try {
+      setSaving(true);
+      if (existingRole) {
+        await updateRole(existingRole.id, { name: trimmed, grants, version: existingRole.version });
+      } else {
+        await createRole(trimmed, grants);
+      }
+      navigation.goBack();
+    } catch (err) {
+      logger.error('Failed to save story role:', err);
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      AppAlert.alert(
+        t('error'),
+        status === 409 ? t('story_role_conflict') : t('story_role_save_failed'),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!storyId) {
+    return (
+      <ScreenError
+        message={t('no_story_selected_for_settings')}
+        onGoBack={() => navigation.goBack()}
+      />
+    );
+  }
+  if (loading) return <ScreenLoading />;
+  if (loadFailed || !linked || (editingRoleId && !existingRole)) {
+    return (
+      <ScreenError
+        message={
+          loadFailed
+            ? t('story_role_load_error')
+            : !linked
+              ? t('story_role_not_linked')
+              : t('story_role_not_found')
+        }
+        onGoBack={() => navigation.goBack()}
+      />
+    );
+  }
+
+  return (
+    <EntityFormContainer
+      title={isEditing ? existingRole.name : t('story_role_create')}
+      description={t('story_role_form_intro')}
+      actions={
+        <Button onPress={() => void handleSave()} disabled={saving || name.trim().length === 0}>
+          {saving ? t('saving') : t('save')}
+        </Button>
+      }
+    >
+      <FormField label={t('story_role_name')}>
+        {(fieldAccessibility) => (
+          <TextInput
+            {...fieldAccessibility}
+            placeholder={t('story_role_name_placeholder')}
+            value={name}
+            onChangeText={setName}
+            style={commonInputStyles.input}
+            testID="story-role-name-input"
+          />
+        )}
+      </FormField>
+
+      {entityTypes.map((entityType) => (
+        <FormField
+          key={entityType}
+          label={labelFor(entityType)}
+          help={complexTypes.has(entityType) ? t('story_role_complex_note') : undefined}
+        >
+          {() => (
+            <SingleSelectPill
+              options={grantOptions}
+              value={choices[entityType] ?? 'read'}
+              onValueChange={(value) =>
+                setChoices((current) => ({
+                  ...current,
+                  [entityType]: value as RoleGrantChoice,
+                }))
+              }
+              testID={`story-role-grant-${entityType}`}
+            />
+          )}
+        </FormField>
+      ))}
+    </EntityFormContainer>
+  );
+};
+
+export default StoryRoleFormScreen;

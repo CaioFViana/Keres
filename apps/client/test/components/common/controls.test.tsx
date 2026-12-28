@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
 import ThemedSwitch from '@/src/components/common/controls/ThemedSwitch/ThemedSwitch';
 import TriStateToggleButton from '@/src/components/common/controls/TriStateToggleButton/TriStateToggleButton';
+import TriStateSwitch from '@/src/components/common/controls/TriStateSwitch/TriStateSwitch';
 import { useInstantTiming } from '@/test/helpers/instantAnimations';
 
 jest.mock('@/src/theme', () => {
@@ -322,5 +323,63 @@ describe('TriStateToggleButton', () => {
       expect(button.props.accessibilityState).toEqual({ checked });
       await screen.unmount();
     }
+  });
+});
+
+describe('TriStateSwitch', () => {
+  const OPTIONS = [
+    { value: 'write', icon: 'create-outline' as const, label: 'Can edit' },
+    { value: 'read', icon: 'eye-outline' as const, label: 'Can view' },
+    { value: 'none', icon: 'ban-outline' as const, label: 'Hidden' },
+  ];
+
+  beforeEach(() => {
+    useInstantTiming();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('marks the selected segment and fires with the pressed segment value', async () => {
+    const onValueChange = jest.fn();
+    const screen = await render(
+      <TriStateSwitch
+        options={OPTIONS}
+        value="read"
+        onValueChange={onValueChange}
+        testID="grant"
+      />,
+    );
+
+    expect(screen.getByTestId('grant-read').props.accessibilityState).toEqual({
+      checked: true,
+      disabled: false,
+    });
+    expect(screen.getByTestId('grant-write').props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId('grant-read').props.accessibilityLabel).toBe('Can view');
+
+    await fireEvent.press(screen.getByTestId('grant-none'));
+    expect(onValueChange).toHaveBeenCalledWith('none');
+  });
+
+  it('does not fire when disabled', async () => {
+    const onValueChange = jest.fn();
+    const screen = await render(
+      <TriStateSwitch
+        options={OPTIONS}
+        value="read"
+        onValueChange={onValueChange}
+        testID="grant"
+        disabled
+      />,
+    );
+
+    await fireEvent.press(screen.getByTestId('grant-write'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId('grant-write').props.accessibilityState).toEqual({
+      checked: false,
+      disabled: true,
+    });
   });
 });

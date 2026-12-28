@@ -229,31 +229,33 @@ jest.mock('@/src/components/common/inputs/TextInput/TextInput', () => {
   const { TextInput } = require('react-native');
   return { __esModule: true, default: TextInput };
 });
-jest.mock('@/src/components/common/inputs/MultiSelectPill/MultiSelectPill', () => {
-  const { Text } = require('react-native');
+jest.mock('@/src/components/common/controls/TriStateSwitch/TriStateSwitch', () => {
+  const { Text, View } = require('react-native');
   return {
     __esModule: true,
-    SingleSelectPill: ({
+    default: ({
       options,
       value,
       onValueChange,
       testID,
     }: {
       options: { label: string; value: string }[];
-      value: string | null;
+      value: string;
       onValueChange: (value: string) => void;
       testID?: string;
     }) => (
-      <Text
-        testID={testID}
-        onPress={() => {
-          const index = options.findIndex((o) => o.value === value);
-          const next = options[(index + 1) % options.length];
-          onValueChange(next.value);
-        }}
-      >
-        {`pill:${value}`}
-      </Text>
+      <View testID={testID}>
+        {options.map((option) => (
+          <Text
+            key={option.value}
+            testID={`${testID}-${option.value}`}
+            accessibilityState={{ checked: option.value === value }}
+            onPress={() => onValueChange(option.value)}
+          >
+            {`seg:${option.value}`}
+          </Text>
+        ))}
+      </View>
     ),
   };
 });
@@ -451,8 +453,12 @@ describe('StoryRoleFormScreen', () => {
     await waitFor(() =>
       expect(view.getByTestId('story-role-name-input').props.value).toBe('Editor'),
     );
-    // Scene starts editable; cycling the pill moves read -> none (write -> read -> none).
-    expect(view.getByTestId('story-role-grant-Scene').props.children).toBe('pill:write');
+    // Scene starts editable: its write segment is the checked one.
+    expect(view.getByTestId('story-role-grant-Scene-write').props.accessibilityState).toEqual({
+      checked: true,
+    });
+    expect(view.getByTestId('story-role-grant-legend')).toBeTruthy();
+    await fireEvent.press(view.getByTestId('story-role-grant-Scene-none'));
     await fireEvent.press(view.getByTestId('btn-save'));
     await waitFor(() => expect(mockUpdateRole).toHaveBeenCalledTimes(1));
     const [roleId, changes] = mockUpdateRole.mock.calls[0] as [
@@ -461,7 +467,7 @@ describe('StoryRoleFormScreen', () => {
     ];
     expect(roleId).toBe('role-1');
     expect(changes.version).toBe(3);
-    expect(changes.grants.Scene).toBe('write');
+    expect(changes.grants.Scene).toBe('none');
     expect(changes.grants.Note).toBe('none');
     expect(changes.grants.Location).toBe('read');
   });

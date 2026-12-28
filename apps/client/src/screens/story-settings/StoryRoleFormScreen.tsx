@@ -1,17 +1,21 @@
 import { Button } from '@/src/components/common';
+import TriStateSwitch, {
+  type TriStateOption,
+} from '@/src/components/common/controls/TriStateSwitch/TriStateSwitch';
+import { Ionicons } from '@expo/vector-icons';
 import EntityFormContainer from '@/src/components/common/forms/EntityFormContainer/EntityFormContainer';
 import FormField from '@/src/components/common/forms/FormField/FormField';
 import {
   ScreenError,
   ScreenLoading,
 } from '@/src/components/common/feedback/ScreenState/ScreenState';
-import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useStoryRoles } from '@/src/hooks/social/useStoryRoles';
@@ -84,9 +88,12 @@ const StoryRoleFormScreen = () => {
     title: isEditing ? t('story_role_edit_title') : t('story_role_create'),
   });
 
-  const grantOptions = useMemo(
+  const grantOptions = useMemo<readonly TriStateOption<RoleGrantChoice>[]>(
     () =>
       ROLE_GRANT_CHOICES.map((value) => ({
+        value,
+        icon:
+          value === 'write' ? 'create-outline' : value === 'read' ? 'eye-outline' : 'ban-outline',
         label: t(
           value === 'write'
             ? 'story_role_grant_write'
@@ -94,9 +101,37 @@ const StoryRoleFormScreen = () => {
               ? 'story_role_grant_read'
               : 'story_role_grant_none',
         ),
-        value,
       })),
     [t],
+  );
+
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 4, marginBottom: 10 },
+        legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+        legendChip: {
+          width: 26,
+          height: 26,
+          borderRadius: 13,
+          backgroundColor: colors.primary,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        legendLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
+        row: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingVertical: 8,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.border,
+        },
+        rowBody: { flexGrow: 1, flexShrink: 1 },
+        rowLabel: { fontSize: 15, color: colors.text },
+        rowNote: { fontSize: 12, lineHeight: 16, marginTop: 2, color: colors.textSecondary },
+      }),
+    [colors],
   );
 
   const labelFor = (entityType: string) => {
@@ -175,26 +210,35 @@ const StoryRoleFormScreen = () => {
         )}
       </FormField>
 
+      <View style={styles.legend} testID="story-role-grant-legend">
+        {grantOptions.map((option) => (
+          <View key={option.value} style={styles.legendItem}>
+            <View style={styles.legendChip}>
+              <Ionicons name={option.icon} size={15} color={colors.onPrimary} />
+            </View>
+            <Text style={styles.legendLabel}>{option.label}</Text>
+          </View>
+        ))}
+      </View>
+
       {entityTypes.map((entityType) => (
-        <FormField
-          key={entityType}
-          label={labelFor(entityType)}
-          help={complexTypes.has(entityType) ? t('story_role_complex_note') : undefined}
-        >
-          {() => (
-            <SingleSelectPill
-              options={grantOptions}
-              value={choices[entityType] ?? 'read'}
-              onValueChange={(value) =>
-                setChoices((current) => ({
-                  ...current,
-                  [entityType]: value as RoleGrantChoice,
-                }))
-              }
-              testID={`story-role-grant-${entityType}`}
-            />
-          )}
-        </FormField>
+        <View key={entityType} style={styles.row}>
+          <View style={styles.rowBody}>
+            <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
+            {complexTypes.has(entityType) && (
+              <Text style={styles.rowNote}>{t('story_role_complex_note')}</Text>
+            )}
+          </View>
+          <TriStateSwitch
+            options={grantOptions}
+            value={choices[entityType] ?? 'read'}
+            onValueChange={(value) =>
+              setChoices((current) => ({ ...current, [entityType]: value }))
+            }
+            accessibilityLabel={labelFor(entityType)}
+            testID={`story-role-grant-${entityType}`}
+          />
+        </View>
       ))}
     </EntityFormContainer>
   );

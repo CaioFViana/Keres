@@ -5,7 +5,7 @@ import type {
   SyncUpdateOperation,
   SyncValues,
 } from '../protocol/SyncOperation';
-import type { ScopeRole } from '../ports/PolicyPort';
+import type { ScopeCapabilities, ScopeRole } from '../ports/PolicyPort';
 import type { UnitOfWork } from '../ports/EntityStore';
 
 /** Who is writing and into which scope, for the handler methods that write. */
@@ -24,6 +24,8 @@ export interface ServerEntityPolicyContext<TCurrent = SyncValues> {
   userId: string;
   scopeId: string;
   role: ScopeRole;
+  /** The host's per-entity grants for this user, when it resolves capabilities; absent on the legacy role-only path. */
+  capabilities?: ScopeCapabilities;
   update: SyncOperation;
   scopeMeta?: Readonly<Record<string, unknown>>;
   currentEntity?: TCurrent;

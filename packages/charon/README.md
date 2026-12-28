@@ -57,6 +57,16 @@ context. Any other role the host defines may push, and is refused only by handle
 on the device (`myRole`) and surfaced through the `scope_role_changed` event, so the host UI
 can disable editing affordances without re-asking the server.
 
+Hosts that need finer roles opt in through `resolveCapabilities` on the policy port: per-entity
+`read` grants (`all`/`own`/`none`/id allowlist) narrow every pull page — main and extras —
+inside the log query, and per-entity `write: false` refuses pushes as `permission_revoked`,
+which the client settles by discarding the local operations rather than resending them.
+Capabilities are re-resolved inside the push transaction, so a downgrade landing mid-batch
+still stops the write; conflicts never echo a row the caller's grants hide. Absent capabilities,
+the legacy role rule above governs unchanged. The `epoch` field bumps on every grant change:
+clients that track it can reconcile newly visible rows (whose operations their cursor already
+skipped) and purge newly hidden ones — both stay host policy, delivered through pull extras.
+
 ## Security contract
 
 The engine authenticates nobody. Everything it trusts arrives through ports, and the host
@@ -76,9 +86,11 @@ owns the edge around it:
   column from the write context rather than the payload, and `sanitizePayloadForLog` must
   never relay client-supplied identity: force the acting user's id server-side wherever a
   payload names its author.
-- **Visibility is per entity type, all-or-nothing.** Pull visibility rules hide every row of a
-  named entity type except the reader's own; there is no per-field redaction on pull. A field
-  a scope member must not see must never enter the operation log — sanitize at write time.
+- **Visibility is per entity type or row set, never per field.** Pull visibility rules hide every
+  row of a named entity type, restrict a type to the reader's own rows, or allowlist specific
+  rows; there is no per-field redaction on pull. A field a scope member must not see must never
+  enter the operation log — sanitize at write time. The same narrowing suppresses conflict
+  snapshots (`serverEntity`, `changedFields`) for rows the caller cannot read.
 - **Revocation is prospective.** Losing a role (`readRole` → `null`) stops future push and
   pull; data already pulled onto a device stays there. Wiping local state on account or scope
   switches is the host's job, and client sync state is keyed by scope only — isolate the local

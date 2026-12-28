@@ -55,6 +55,51 @@ describe('PullService', () => {
     ).rejects.toBeInstanceOf(ScopeAccessDeniedError);
   });
 
+  it('narrows every page by resolved capabilities, merged with the extras plan', async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const port = {
+      readPage: vi.fn(async (input: Record<string, unknown>) => {
+        seen.push(input);
+        return { entries: [], maxVersion: 40 };
+      }),
+    } as never;
+    const service = new PullService({
+      policy: policy({
+        readRole: async () => 'editor',
+        resolveCapabilities: async () => ({
+          role: 'editor',
+          epoch: 2,
+          read: { Chapter: 'none', Note: ['note-1'], Favorite: 'own' },
+        }),
+      }),
+      operationLog: port,
+      extras: {
+        prepare: async () => ({
+          visibility: { rules: [{ entityType: 'Tag', onlyUserId: 'ana' }] },
+          extraPages: [{ entityType: 'Favorite', afterVersion: 3 }],
+        }),
+      },
+    });
+    const result = await service.getUpdatesForScope({
+      userId: 'ana',
+      scopeId: 'story-1',
+      lastOperationVersion: 0,
+    });
+    expect(result.capabilities).toMatchObject({ role: 'editor', epoch: 2 });
+    // Main page and the extras page carry the same conjunctive narrowing.
+    expect(seen).toHaveLength(2);
+    for (const input of seen) {
+      expect(input.visibility).toMatchObject({
+        hiddenEntityTypes: ['Chapter'],
+        restricted: [
+          { entityType: 'Note', includeIds: ['note-1'] },
+          { entityType: 'Favorite', onlyUserId: 'ana' },
+        ],
+        rules: [{ entityType: 'Tag', onlyUserId: 'ana' }],
+      });
+    }
+  });
+
   it('converts create, update and delete records into wire operations', async () => {
     const { port } = portWith([
       [

@@ -1,7 +1,7 @@
 import { MAX_SYNC_BATCH_SIZE } from '../protocol/limits';
 import type { SyncOperation, SyncValues } from '../protocol/SyncOperation';
 import type { SyncAppliedOperation, SyncConflict } from '../protocol/SyncResults';
-import type { PolicyPort } from '../ports/PolicyPort';
+import { isOwnRow, type PolicyPort } from '../ports/PolicyPort';
 import type { LoggerPort } from '../ports/RuntimePorts';
 import type { UnitOfWork } from '../ports/EntityStore';
 import type { TransactionPort } from '../ports/TransactionPort';
@@ -141,6 +141,13 @@ export class PushService {
     const role = await this.deps.policy.readRole(userId, scopeId);
     if (!role) throw new ScopeAccessDeniedError(scopeId, userId);
 
+    // Per-entity grants, when the host defines roles finer than one string. Resolved once here
+    // for the pre-transaction gate and re-resolved inside each write transaction (see the
+    // refresh passed to the apply step), so a downgrade mid-batch still lands. Absent capability
+    // resolution keeps the legacy role rule exactly.
+    const capabilities =
+      (await this.deps.policy.resolveCapabilities?.(userId, scopeId)) ?? undefined;
+
     const applied: SyncAppliedOperation[] = [];
     const conflicts: SyncConflict[] = [];
     const writtenUpdates: SyncOperation[] = [];
@@ -220,17 +227,43 @@ export class PushService {
         userId,
         scopeId,
         role,
+        capabilities,
         update,
         scopeMeta: scope.meta,
       };
 
-      if (role === 'reader' && handler.allowsReaderWrite?.(policyContext) !== true) {
+      // An explicit capability denial is authoritative (a handler opt-in never overrides it) and
+      // settles on the client as `permission_revoked` — discard, never resend. Without a grant
+      // for this type the legacy rule stands: readers refused unless the handler opts in.
+      const writeGrant = capabilities?.write?.[update.entity];
+      if (writeGrant === false) {
+        recordConflict(
+          'permission_revoked',
+          `The caller's role does not permit changes to ${update.entity}.`,
+        );
+        continue;
+      }
+      if (
+        writeGrant === undefined &&
+        role === 'reader' &&
+        handler.allowsReaderWrite?.(policyContext) !== true
+      ) {
         recordConflict(
           'unauthorized',
           `Reader access does not permit changes to ${update.entity}.`,
         );
         continue;
       }
+
+      /** Whether a conflict built from this row may describe it: never echo a row the caller cannot read. */
+      const rowReadable = (row: SyncValues | undefined, id: string): boolean => {
+        if (!row) return false;
+        const grant = policyContext.capabilities?.read?.[update.entity];
+        if (grant === undefined || grant === 'all') return true;
+        if (grant === 'none') return false;
+        if (grant === 'own') return isOwnRow(row, userId);
+        return grant.includes(id);
+      };
 
       const hookRefusal = await hooks.beforeApply?.({ update, userId, scopeId });
       if (hookRefusal) {
@@ -260,7 +293,12 @@ export class PushService {
 
       /** Context the conflict screen uses to build the side-by-side comparison. */
       const conflictContext = (): Partial<SyncConflict> => ({
-        serverEntity: holder.currentEntity ? serializeSyncEntity(holder.currentEntity) : null,
+        // A row the caller's grants hide is never echoed — not its content, and (via the gates
+        // on changedFields below) not even the names of the fields that moved since their base.
+        serverEntity:
+          holder.currentEntity && rowReadable(holder.currentEntity, entityId)
+            ? serializeSyncEntity(holder.currentEntity)
+            : null,
         attemptedChanges:
           update.type === 'create'
             ? update.data
@@ -307,6 +345,10 @@ export class PushService {
               scopeId,
               userId,
               holder,
+              refreshCapabilities: this.deps.policy.resolveCapabilities
+                ? async (tx) =>
+                    (await this.deps.policy.resolveCapabilities?.(userId, scopeId, tx)) ?? undefined
+                : undefined,
             },
             tx,
           ),
@@ -356,6 +398,7 @@ export class PushService {
             classified.reason === 'version_conflict' &&
             update.type === 'update' &&
             holder.currentEntity &&
+            rowReadable(holder.currentEntity, entityId) &&
             typeof clientVersion === 'number'
               ? await getChangedFieldsSinceVersion(
                   this.deps.operationLog,
@@ -369,7 +412,8 @@ export class PushService {
           const entityOperationVersion =
             classified.reason === 'version_conflict' &&
             (update.type === 'update' || update.type === 'delete') &&
-            holder.currentEntity
+            holder.currentEntity &&
+            rowReadable(holder.currentEntity, entityId)
               ? await getEntityLastOperationVersion(
                   this.deps.operationLog,
                   scopeId,
@@ -381,10 +425,14 @@ export class PushService {
             ...context,
             // A duplicate answers with the row it duplicates - the client folds its own into it -
             // and with its own row as held here, when the server has one.
-            ...(classified.existing
+            ...(classified.existing &&
+            rowReadable(
+              classified.existing,
+              typeof classified.existing.id === 'string' ? classified.existing.id : entityId,
+            )
               ? {
                   serverEntity: serializeSyncEntity(classified.existing),
-                  ...(holder.currentEntity
+                  ...(holder.currentEntity && rowReadable(holder.currentEntity, entityId)
                     ? { ownEntity: serializeSyncEntity(holder.currentEntity) }
                     : {}),
                 }

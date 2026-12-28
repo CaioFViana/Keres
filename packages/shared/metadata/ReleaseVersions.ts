@@ -82,8 +82,16 @@ export const CURRENT_PACK_FORMAT_VERSION = 2;
  * It also carries what else 1.10 put on the wire: `Song`, `Sketch`, `ScenePage` and `SceneMusic` are
  * new entities (a peer on 5 would have no table for them), and `Location.intExt` and the Arc's
  * medium, author, cover, page format and vocabulary are new columns.
+ *
+ * **7** - Per-story custom roles: a member's grants restrict which entity types they may read or
+ * write, and a push made after a downgrade is refused `permission_revoked` (discard, never
+ * resend). The numbers now live in `@keres/charon` (`protocol/SyncProtocol.ts`); the minimum
+ * stays at **6** because a v6 client keeps working through the legacy role mapping while the
+ * server enforces the grants.
  */
-export const SYNC_PROTOCOL_VERSION = 6;
+// SYNC_PROTOCOL_VERSION / MIN_SUPPORTED_SYNC_PROTOCOL moved to `@keres/charon`
+// (`protocol/SyncProtocol.ts`) when the protocol went to 7 — the engine publishes the numbers
+// its hosts announce, and `SyncProtocol.ts` here re-exports them for existing call sites.
 
 /**
  * The oldest synchronization protocol this build still understands.
@@ -94,4 +102,4 @@ export const SYNC_PROTOCOL_VERSION = 6;
  *
  * Raised to **6** with the lines above.
  */
-export const MIN_SUPPORTED_SYNC_PROTOCOL = 6;
+// (minimum moved with the current version; see the Charon module for the range policy.)

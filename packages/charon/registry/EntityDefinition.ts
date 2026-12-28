@@ -41,6 +41,23 @@ export interface EntityLimits {
 }
 
 /**
+ * One declared cross-entity reference of a row, for hosts whose visibility or integrity rules
+ * follow links. `fixed` names a column that always points at `entityType`; `dynamic` names the
+ * polymorphic id/type column pair. Names are the host's; the engine only relays the declaration.
+ */
+export type EntityReferenceDeclaration =
+  | { readonly kind: 'fixed'; readonly field: string; readonly entityType: EntityName }
+  | { readonly kind: 'dynamic'; readonly idField: string; readonly typeField: string };
+
+/**
+ * How a row relates to the rest of its scope, for hosts that derive visibility from structure:
+ * a `root` stands alone, a `part` belongs to a parent row, a `link`/`value` derives its standing
+ * from the rows it points at, and a `personal` row belongs to one user. Host vocabulary; the
+ * engine never branches on it.
+ */
+export type EntityVisibilityKind = 'root' | 'part' | 'link' | 'value' | 'personal';
+
+/**
  * What every entity contributes to the engine. A host may extend this with its own runtime pieces
  * (a table, a handler); `defineEntity` keeps those fields typed without the library knowing them.
  */
@@ -62,6 +79,15 @@ export interface SyncEntityDefinition {
 
   /** Which plan ceiling a create/restore counts against, if the host enforces one. */
   readonly limits?: EntityLimits;
+
+  /** Host grouping for this type (for example a permissions UI section). Opaque to the engine. */
+  readonly category?: string;
+
+  /** How rows of this type relate to other rows, when the host derives rules from structure. */
+  readonly visibilityKind?: EntityVisibilityKind;
+
+  /** The rows a row of this type points at, when the host declares them. */
+  readonly references?: readonly EntityReferenceDeclaration[];
 }
 
 /** The minimum a definition needs to participate in a registry. */

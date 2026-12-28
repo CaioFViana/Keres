@@ -1,4 +1,4 @@
-import { pageVisibilityRules, ScopeNotFoundError } from '@keres/charon';
+import { pageVisibilityHiddenTypes, pageVisibilityRules, ScopeNotFoundError } from '@keres/charon';
 import type {
   AppliedLogEntry,
   CompactableOperation,
@@ -183,11 +183,38 @@ export function createServerOperationLog<Db>(
         sql`${columns.operationVersion} > ${input.afterVersion}`,
       ];
       if (input.entityType) conditions.push(eq(columns.entityType, input.entityType));
-      for (const rule of pageVisibilityRules(input.visibility)) {
+      const hiddenTypes = pageVisibilityHiddenTypes(input.visibility);
+      if (hiddenTypes.length > 0) {
         conditions.push(
-          // sql`` keeps the OR a single condition for `and` to consume.
-          sql`(${columns.entityType} <> ${rule.entityType} OR ${columns.userId} = ${rule.onlyUserId})`,
+          sql`${columns.entityType} NOT IN (${sql.join(
+            hiddenTypes.map((entityType) => sql`${entityType}`),
+            sql`, `,
+          )})`,
         );
+      }
+      for (const rule of pageVisibilityRules(input.visibility)) {
+        if (rule.onlyUserId !== undefined) {
+          conditions.push(
+            // sql`` keeps the OR a single condition for `and` to consume.
+            sql`(${columns.entityType} <> ${rule.entityType} OR ${columns.userId} = ${rule.onlyUserId})`,
+          );
+        }
+        if (rule.includeIds && rule.includeIds.length > 0) {
+          conditions.push(
+            sql`(${columns.entityType} <> ${rule.entityType} OR ${columns.entityId} IN (${sql.join(
+              rule.includeIds.map((entityId) => sql`${entityId}`),
+              sql`, `,
+            )}))`,
+          );
+        }
+        if (rule.excludeIds && rule.excludeIds.length > 0) {
+          conditions.push(
+            sql`(${columns.entityType} <> ${rule.entityType} OR ${columns.entityId} NOT IN (${sql.join(
+              rule.excludeIds.map((entityId) => sql`${entityId}`),
+              sql`, `,
+            )}))`,
+          );
+        }
       }
       const rows = (await runner
         .select()

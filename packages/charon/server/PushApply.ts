@@ -5,6 +5,7 @@ import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
 import { serializeSyncEntity } from './ConflictDetails';
 import { writtenPayload } from './PushEnvelope';
 import type { ServerEntityHandlerPort, ServerEntityPolicyContext } from './ServerEntityHandler';
+import type { ScopeCapabilities } from '../ports/PolicyPort';
 
 /**
  * Host policy the engine must not reinvent, called at the exact points the current protocol
@@ -124,6 +125,13 @@ export interface PushApplyArgs {
   userId: string;
   /** The row read inside the transaction, shared back so a refusal can describe it. */
   holder: { currentEntity: SyncValues | undefined };
+  /**
+   * Re-resolves the caller's capabilities inside the transaction (after the scope lock) and
+   * refuses `permission_revoked` when the fresh grants deny this entity type. Runs before any
+   * mutation hook, so a downgrade landing while the batch was in flight still stops the write;
+   * the holder is forgotten first, so the refusal cannot echo a row the caller may not read.
+   */
+  refreshCapabilities?: (tx: UnitOfWork) => Promise<ScopeCapabilities | undefined>;
 }
 
 export interface PushApplyOutcome {
@@ -175,6 +183,20 @@ export async function applyOperationInTransaction(
       'unauthorized',
       `Entity ${entityId} does not belong to scope ${scopeId}.`,
     );
+  }
+
+  if (args.refreshCapabilities) {
+    const fresh = await args.refreshCapabilities(tx);
+    if (fresh) {
+      policyContext.capabilities = fresh;
+      if (fresh.write?.[update.entity] === false) {
+        holder.currentEntity = undefined;
+        throw new PushConflictError(
+          'permission_revoked',
+          `The caller's role does not permit changes to ${update.entity}.`,
+        );
+      }
+    }
   }
 
   if (currentEntity) {

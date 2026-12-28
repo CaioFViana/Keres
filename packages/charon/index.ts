@@ -4,6 +4,7 @@ export * from './protocol/SyncResults';
 export * from './protocol/Transport';
 export * from './protocol/SyncCursors';
 export * from './protocol/limits';
+export * from './protocol/SyncProtocol';
 export * from './protocol/immutableFields';
 export * from './core/conflict';
 export * from './core/compaction';

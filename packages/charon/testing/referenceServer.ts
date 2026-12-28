@@ -11,7 +11,8 @@ import { readPushEnvelope } from '../server/PushEnvelope';
 import { ServerSyncService } from '../server/ServerSyncService';
 import type { ServerEntityHandlerPort } from '../server/ServerEntityHandler';
 import { StaleVersionError, type EntityStore } from '../ports/EntityStore';
-import type { PolicyPort } from '../ports/PolicyPort';
+import type { PolicyPort, ScopeCapabilities, ScopeRole } from '../ports/PolicyPort';
+import type { ServerPullExtrasPort } from '../ports/ServerPullExtrasPort';
 import type { ScopeDirectoryPort } from '../ports/RuntimePorts';
 import type { ServerOperationLogPort } from '../ports/ServerOperationLogPort';
 import type { TransactionPort } from '../ports/TransactionPort';
@@ -151,6 +152,70 @@ function parseReferenceOperation(
   return { success: true, update: raw as SyncOperation };
 }
 
+/**
+ * A `PolicyPort` whose roles and capabilities tests can change mid-run — the harness-side model
+ * of an owner downgrading a collaborator while their device is offline. The epoch bumps on
+ * every capability change so clients tracking it can tell a grant change from a repeat pull.
+ */
+export interface MutableScopePolicy extends PolicyPort {
+  setRole(userId: string, role: ScopeRole | null): void;
+  setCapabilities(userId: string, capabilities: ScopeCapabilities | null): void;
+  setAccess(userId: string, role: ScopeRole | null, capabilities?: ScopeCapabilities | null): void;
+}
+
+export function createMutableScopePolicy(
+  scopeId: string,
+  ownerUserId: string,
+  initial?: Readonly<Record<string, ScopeRole>>,
+): MutableScopePolicy {
+  const roles = new Map<string, ScopeRole>(Object.entries(initial ?? {}));
+  const capabilities = new Map<string, ScopeCapabilities>();
+  let epoch = 0;
+  return {
+    resolveScope: async (id) => (id === scopeId ? { ownerUserId } : null),
+    readRole: async (userId) => {
+      if (userId === ownerUserId) return 'owner';
+      return roles.get(userId) ?? capabilities.get(userId)?.role ?? null;
+    },
+    resolveCapabilities: async (userId) => {
+      const own = capabilities.get(userId);
+      if (own) return own;
+      if (userId === ownerUserId) return { role: 'owner', epoch };
+      const role = roles.get(userId);
+      return role ? { role, epoch } : null;
+    },
+    setRole(userId, role) {
+      if (role === null) {
+        roles.delete(userId);
+        capabilities.delete(userId);
+      } else {
+        roles.set(userId, role);
+        const current = capabilities.get(userId);
+        if (current) capabilities.set(userId, { ...current, role });
+      }
+      epoch += 1;
+    },
+    setCapabilities(userId, next) {
+      if (next === null) capabilities.delete(userId);
+      else capabilities.set(userId, next);
+      epoch += 1;
+    },
+    setAccess(userId, role, next) {
+      if (role === null) roles.delete(userId);
+      else roles.set(userId, role);
+      if (next === undefined) {
+        // Role-only change: drop stale grants so the legacy rule governs again.
+        capabilities.delete(userId);
+      } else if (next === null) {
+        capabilities.delete(userId);
+      } else {
+        capabilities.set(userId, next);
+      }
+      epoch += 1;
+    },
+  };
+}
+
 export interface ReferenceServerOptions {
   /** The one scope the reference serves. Defaults to `scope-1`. */
   readonly scopeId?: string;
@@ -172,6 +237,8 @@ export interface ReferenceServerOptions {
   readonly scopeColumnName?: string;
   /** Access policy. Default: `userId` owns the scope; nobody else has a role. */
   readonly policy?: PolicyPort;
+  /** Pull extras (visibility plans, snapshots). Wired into the pull service when given. */
+  readonly extras?: ServerPullExtrasPort;
   /** Pull page size; small values exercise paging. Defaults to the protocol batch. */
   readonly pullPageSize?: number;
   /** Transaction runner for the push path. Default: pass-through (the memory adapter needs none). */
@@ -191,6 +258,8 @@ export interface ReferenceServerOptions {
 export class ReferenceSyncServer {
   readonly scopeId: string;
   readonly userId: string;
+  /** The mutable default policy, when no host policy was supplied. */
+  readonly mutablePolicy: MutableScopePolicy | undefined;
   readonly service: ServerSyncService;
   readonly registry: EntityRegistry<SyncEntityDefinition>;
   private readonly operationLog: ServerOperationLogPort;
@@ -222,12 +291,11 @@ export class ReferenceSyncServer {
       );
     }
 
-    const policy: PolicyPort = options.policy ?? {
-      resolveScope: async (scopeId) =>
-        scopeId === this.scopeId ? { ownerUserId: this.userId } : null,
-      readRole: async (userId, scopeId) =>
-        userId === this.userId && scopeId === this.scopeId ? 'owner' : null,
-    };
+    const mutablePolicy = options.policy
+      ? undefined
+      : createMutableScopePolicy(this.scopeId, this.userId);
+    this.mutablePolicy = mutablePolicy;
+    const policy: PolicyPort = options.policy ?? mutablePolicy!;
 
     const logService = new OperationLogService({
       handlers,
@@ -273,6 +341,7 @@ export class ReferenceSyncServer {
         policy,
         operationLog: this.operationLog,
         batchSize: options.pullPageSize,
+        extras: options.extras,
       }),
       operationLog: logService,
       scopes: { list: async () => [{ scopeId: this.scopeId }] } satisfies ScopeDirectoryPort,

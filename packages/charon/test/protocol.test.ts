@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SYNC_CONFLICT_REASONS } from '../protocol/SyncConflictReason';
 import { assertSyncCursor, isSyncCursor } from '../protocol/SyncCursors';
+import { MAX_SYNC_BATCH_SIZE, MAX_SYNC_PULL_BATCH } from '../protocol/limits';
 import {
-  MAX_SYNC_BATCH_SIZE,
-  MAX_SYNC_PULL_BATCH,
+  canTalkToServer,
+  isProtocolSupported,
+  MIN_SUPPORTED_SYNC_PROTOCOL,
   SYNC_PROTOCOL_VERSION,
-} from '../protocol/limits';
+} from '../protocol/SyncProtocol';
 import {
   SYNC_CLIENT_IMMUTABLE_FIELDS,
   SYNC_CLIENT_IMMUTABLE_FIELD_SET,
@@ -16,7 +18,8 @@ describe('protocol constants', () => {
   it('keeps the ceilings and the canonical wire version explicit', () => {
     expect(MAX_SYNC_BATCH_SIZE).toBe(200);
     expect(MAX_SYNC_PULL_BATCH).toBe(500);
-    expect(SYNC_PROTOCOL_VERSION).toBe(1);
+    expect(SYNC_PROTOCOL_VERSION).toBe(7);
+    expect(MIN_SUPPORTED_SYNC_PROTOCOL).toBe(6);
   });
 
   it('lists the immutable fields once, in both tuple and set form', () => {
@@ -57,6 +60,19 @@ describe('protocol constants', () => {
   it('publishes every refusal reason the engine classifies', () => {
     expect(SYNC_CONFLICT_REASONS).toContain('version_conflict');
     expect(SYNC_CONFLICT_REASONS).toContain('duplicate');
+    expect(SYNC_CONFLICT_REASONS).toContain('permission_revoked');
     expect(new Set(SYNC_CONFLICT_REASONS).size).toBe(SYNC_CONFLICT_REASONS.length);
+  });
+
+  it('serves the current and minimum protocols, refusing outside the range', () => {
+    expect(isProtocolSupported(7)).toBe(true);
+    expect(isProtocolSupported(6)).toBe(true);
+    expect(isProtocolSupported(5)).toBe(false);
+    expect(isProtocolSupported(8)).toBe(false);
+    expect(isProtocolSupported('7')).toBe(true);
+    expect(isProtocolSupported(undefined)).toBe(false);
+    expect(canTalkToServer({ current: 7, minSupported: 6 })).toBe(true);
+    expect(canTalkToServer({ current: 6, minSupported: 6 })).toBe(false);
+    expect(canTalkToServer(null)).toBe(false);
   });
 });

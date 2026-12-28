@@ -274,6 +274,107 @@ describe('PushService authorization', () => {
     expect(handler.rows.size).toBe(1);
   });
 
+  it('refuses a capability-denied type as permission_revoked, without touching the row', async () => {
+    const handler = new FakeHandler();
+    handler.rows.set('chapter-1', {
+      id: 'chapter-1',
+      scopeId: 'story-1',
+      version: 2,
+      title: 'Server',
+      isDeleted: false,
+    });
+    const { push } = setup({
+      handler,
+      policy: policy({
+        readRole: async () => 'editor',
+        resolveCapabilities: async () => ({
+          role: 'editor',
+          epoch: 3,
+          write: { Chapter: false },
+          read: { Chapter: 'none' },
+        }),
+      }),
+    });
+    const result = await push.processAndRecordUpdates('ana', 'story-1', [
+      update({ changes: { version: 2, title: 'Offline edit' } }),
+    ]);
+    expect(result.conflicts[0]).toMatchObject({ reason: 'permission_revoked' });
+    expect(result.conflicts[0]?.serverEntity).toBeUndefined();
+    expect(handler.rows.get('chapter-1')).toMatchObject({ title: 'Server', version: 2 });
+  });
+
+  it('re-resolves capabilities inside the transaction: a downgrade mid-batch still lands', async () => {
+    const handler = new FakeHandler();
+    handler.rows.set('chapter-1', {
+      id: 'chapter-1',
+      scopeId: 'story-1',
+      version: 2,
+      title: 'Server',
+      isDeleted: false,
+    });
+    let calls = 0;
+    const { push } = setup({
+      handler,
+      policy: policy({
+        readRole: async () => 'editor',
+        resolveCapabilities: async () => {
+          calls += 1;
+          // First call is the batch-level pre-check; the in-transaction refresh sees the downgrade.
+          return calls === 1
+            ? { role: 'editor', write: { Chapter: true }, read: { Chapter: 'none' } }
+            : { role: 'editor', write: { Chapter: false }, read: { Chapter: 'none' } };
+        },
+      }),
+    });
+    const result = await push.processAndRecordUpdates('ana', 'story-1', [
+      update({ changes: { version: 2, title: 'Offline edit' } }),
+    ]);
+    expect(calls).toBeGreaterThanOrEqual(2);
+    expect(result.conflicts[0]).toMatchObject({ reason: 'permission_revoked' });
+    expect(result.conflicts[0]?.serverEntity).toBeNull();
+    expect(handler.rows.get('chapter-1')).toMatchObject({ title: 'Server', version: 2 });
+  });
+
+  it('never echoes a hidden row in a version conflict, but describes a readable one', async () => {
+    const throwing = () => {
+      throw new PushConflictError('version_conflict', 'stale base', 1, 2);
+    };
+    for (const [read, expectSnapshot] of [
+      ['none', false],
+      ['all', true],
+    ] as const) {
+      const handler = new FakeHandler();
+      handler.rows.set('chapter-1', {
+        id: 'chapter-1',
+        scopeId: 'story-1',
+        version: 2,
+        title: 'Server',
+        isDeleted: false,
+      });
+      handler.update = throwing as never;
+      const { push } = setup({
+        handler,
+        policy: policy({
+          resolveCapabilities: async () => ({
+            role: 'editor',
+            write: { Chapter: true },
+            read: { Chapter: read },
+          }),
+        }),
+      });
+      const result = await push.processAndRecordUpdates('ana', 'story-1', [
+        update({ changes: { version: 1, title: 'Mine' } }),
+      ]);
+      expect(result.conflicts[0]?.reason).toBe('version_conflict');
+      if (expectSnapshot) {
+        expect(result.conflicts[0]?.serverEntity).toMatchObject({ title: 'Server' });
+      } else {
+        expect(result.conflicts[0]?.serverEntity).toBeNull();
+        expect(result.conflicts[0]?.changedFields).toBeUndefined();
+      }
+    }
+  });
+
   it('lets a host-defined role push: only reader is special to the engine', async () => {
     const handler = new FakeHandler();
     const { push } = setup({

@@ -24,6 +24,13 @@ export const SYNC_CONFLICT_REASONS = [
   'validation',
   /** The user has no permission for the operation. Not resolvable by the user. */
   'unauthorized',
+  /**
+   * The user's role no longer permits this entity type — typically an offline edit pushed after
+   * a downgrade. Unlike a version conflict there is nothing to keep or merge: the client settles
+   * it by discarding the local operations (accepting the server row it can read, forgetting the
+   * rest), never by resending.
+   */
+  'permission_revoked',
   /** The user's plan does not allow more storage. Informational; no conflict screen. */
   'limit_exceeded',
   /** A create names what a live row of another id already is. The client folds its own into it. */

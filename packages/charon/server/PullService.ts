@@ -1,6 +1,7 @@
 import { MAX_SYNC_PULL_BATCH } from '../protocol/limits';
 import type { SyncOperation } from '../protocol/SyncOperation';
-import type { PolicyPort, ScopeRole } from '../ports/PolicyPort';
+import type { PageVisibility } from '../ports/ServerOperationLogPort';
+import type { PolicyPort, ScopeCapabilities, ScopeRole } from '../ports/PolicyPort';
 import type { LoggerPort } from '../ports/RuntimePorts';
 import type { ServerPullExtrasPort } from '../ports/ServerPullExtrasPort';
 import {
@@ -41,6 +42,43 @@ export interface PullServiceDeps<TExtras = unknown, TInput = unknown> {
  * visibility and cursor rules (including any extra pages the host's extras plan), and converts
  * persisted operations into the shared wire format. It never mutates domain entities.
  */
+/**
+ * The page visibility implied by resolved capabilities: `'none'` hides the type outright,
+ * `'own'` restricts it to the caller's rows, an id list restricts it to those rows. Merged
+ * conjunctively with whatever plan the host's extras declare — capabilities only ever narrow.
+ */
+function visibilityFromCapabilities(
+  userId: string,
+  capabilities: ScopeCapabilities | undefined,
+): PageVisibility | undefined {
+  if (!capabilities?.read) return undefined;
+  const hiddenEntityTypes: string[] = [];
+  const restricted: NonNullable<PageVisibility['restricted']>[number][] = [];
+  for (const [entityType, grant] of Object.entries(capabilities.read)) {
+    if (grant === 'none') hiddenEntityTypes.push(entityType);
+    else if (grant === 'own') restricted.push({ entityType, onlyUserId: userId });
+    else if (Array.isArray(grant)) restricted.push({ entityType, includeIds: grant });
+  }
+  return hiddenEntityTypes.length === 0 && restricted.length === 0
+    ? undefined
+    : { hiddenEntityTypes, restricted };
+}
+
+function mergeVisibility(
+  plan: PageVisibility | undefined,
+  implied: PageVisibility | undefined,
+): PageVisibility | undefined {
+  if (!plan) return implied;
+  if (!implied) return plan;
+  return {
+    ...plan,
+    hiddenEntityTypes: [
+      ...new Set([...(plan.hiddenEntityTypes ?? []), ...(implied.hiddenEntityTypes ?? [])]),
+    ],
+    restricted: [...(plan.restricted ?? []), ...(implied.restricted ?? [])],
+  };
+}
+
 export class PullService<TExtras = unknown, TInput = unknown> {
   private readonly batchSize: number;
 
@@ -57,6 +95,7 @@ export class PullService<TExtras = unknown, TInput = unknown> {
     updates: SyncOperation[];
     serverMaxOperationVersion: number;
     role: ScopeRole;
+    capabilities: ScopeCapabilities | undefined;
     extras: TExtras | undefined;
   }> {
     const { userId, scopeId, lastOperationVersion } = args;
@@ -66,8 +105,15 @@ export class PullService<TExtras = unknown, TInput = unknown> {
     const role = await this.deps.policy.readRole(userId, scopeId);
     if (!role) throw new ScopeAccessDeniedError(scopeId, userId);
 
-    const context = { scopeId, userId, role, input: args.input };
+    const capabilities =
+      (await this.deps.policy.resolveCapabilities?.(userId, scopeId)) ?? undefined;
+
+    const context = { scopeId, userId, role, capabilities, input: args.input };
     const plan = await this.deps.extras?.prepare?.(context);
+    const visibility = mergeVisibility(
+      plan?.visibility,
+      visibilityFromCapabilities(userId, capabilities),
+    );
 
     // Visibility belongs in the query, not in a post-filter. With LIMIT-before-filter, a run of
     // invisible rows fills the whole page, the client receives an empty list, stops paging, and
@@ -77,7 +123,7 @@ export class PullService<TExtras = unknown, TInput = unknown> {
       scopeId,
       afterVersion: lastOperationVersion,
       limit: this.batchSize,
-      visibility: plan?.visibility,
+      visibility,
     });
 
     const pages = [mainPage.entries];
@@ -87,6 +133,9 @@ export class PullService<TExtras = unknown, TInput = unknown> {
         afterVersion: extra.afterVersion,
         limit: this.batchSize,
         entityType: extra.entityType,
+        // Capability narrowing applies to extra pages too: a host cursor over a type the
+        // caller's role hides must not become a side channel around the main filter.
+        visibility,
       });
       pages.push(page.entries);
     }
@@ -130,6 +179,7 @@ export class PullService<TExtras = unknown, TInput = unknown> {
       updates,
       serverMaxOperationVersion: mainPage.maxVersion,
       role,
+      capabilities,
       extras,
     };
   }

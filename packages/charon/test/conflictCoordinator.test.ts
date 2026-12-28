@@ -135,6 +135,30 @@ describe('ConflictCoordinator', () => {
     expect(events.emitted).toContainEqual(['sync_conflicts_changed', 'story-1']);
   });
 
+  it('permission_revoked settles as a discard on keep-local: nothing is resent', async () => {
+    seedOp('op-1');
+    await record({ reason: 'permission_revoked', serverValues: null, serverVersion: null });
+    const [conflict] = await coordinator.getPendingConflicts();
+    await coordinator.resolveKeepLocal(conflict.id);
+
+    expect(database.conflicts[0]).toMatchObject({ status: 'resolved', resolution: 'discard' });
+    expect(database.journalRow('op-1')).toMatchObject({ conflictState: 'abandoned' });
+    // No rebased operation was recorded for a resend, and the hidden row is gone locally.
+    expect(database.journal.filter((row) => row.id !== 'op-1' && !row.isSynced)).toHaveLength(0);
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ isDeleted: true });
+  });
+
+  it('permission_revoked with a readable snapshot accepts the server row whole', async () => {
+    seedOp('op-1');
+    await record({ reason: 'permission_revoked' });
+    const [conflict] = await coordinator.getPendingConflicts();
+    await coordinator.resolveKeepServer(conflict.id);
+
+    expect(database.journalRow('op-1')).toMatchObject({ conflictState: 'abandoned' });
+    expect(database.journal.filter((row) => row.id !== 'op-1' && !row.isSynced)).toHaveLength(0);
+    expect(database.entity('Chapter', 'chapter-1')).toMatchObject({ title: 'Theirs', version: 5 });
+  });
+
   it('keep-local with chosen values closes as a merge', async () => {
     seedOp('op-1');
     await record();

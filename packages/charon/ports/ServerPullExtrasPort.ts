@@ -1,4 +1,4 @@
-import type { ScopeRole } from './PolicyPort';
+import type { ScopeCapabilities, ScopeRole } from './PolicyPort';
 import type { PageVisibility } from './ServerOperationLogPort';
 import type { ScopeId } from '../registry/EntityDefinition';
 
@@ -7,6 +7,8 @@ export interface PullExtrasContext<TInput = unknown> {
   readonly scopeId: ScopeId;
   readonly userId: string;
   readonly role: ScopeRole;
+  /** The host's per-entity grants for this user, when it resolves capabilities. */
+  readonly capabilities?: ScopeCapabilities;
   readonly input: TInput | undefined;
 }
 

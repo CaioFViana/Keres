@@ -105,7 +105,42 @@ export function createConflictResolutions(deps: ConflictResolutionDeps): Conflic
    * at the snapshot's version, a local deletion undone when the server still has the entity,
    * and the uncontested local fields (see `uncontestedLocalValues`) sent on as a fresh edit.
    */
+  /**
+   * A `permission_revoked` refusal discards the local work outright: the role no longer permits
+   * the type, so there is nothing to rebase or carry. With a readable server snapshot the row
+   * becomes the server's; without one (the type is hidden now) the local row goes — kept, it
+   * would live on this device alone, showing edits the server will never take.
+   */
+  const discardRevoked = async (conflict: PendingConflict): Promise<void> => {
+    await deps.abandonOperations(conflict.localOperationIds);
+    if (conflict.serverValues) {
+      const serverVersion = conflict.serverVersion ?? Number(conflict.serverValues.version ?? 1);
+      await writeEntity(
+        conflict.entityType,
+        conflict.entityId,
+        {
+          ...writableSnapshot(conflict),
+          isDeleted: Boolean(conflict.serverValues.isDeleted),
+          deletedAt: conflict.serverValues.deletedAt ?? null,
+        },
+        serverVersion,
+      );
+      return;
+    }
+    const local = await readLocalEntity(conflict.entityType, conflict.entityId);
+    await writeEntity(
+      conflict.entityType,
+      conflict.entityId,
+      { isDeleted: true, deletedAt: now() },
+      Math.max(Number(local?.version ?? 0), conflict.serverVersion ?? 0),
+    );
+  };
+
   const acceptServerState = async (conflict: PendingConflict): Promise<void> => {
+    if (conflict.reason === 'permission_revoked') {
+      await discardRevoked(conflict);
+      return;
+    }
     if (!conflict.serverValues && conflict.reason === 'version_conflict') {
       // A stale-base refusal that came with nothing (skipped behind another refusal in its batch,
       // recorded by an older build): there is no server state to accept, and none of it says the
@@ -197,6 +232,14 @@ export function createConflictResolutions(deps: ConflictResolutionDeps): Conflic
   /** "Keep mine": the local values, rebased onto the snapshot the conflict holds now. */
   const keepLocal = async (conflict: PendingConflict, chosenValues?: WireValues): Promise<void> => {
     const conflictId = conflict.id;
+    if (conflict.reason === 'permission_revoked') {
+      // Resending would be refused again on every cycle: keeping local settles as a discard.
+      await discardRevoked(conflict);
+      await deps.closeConflict(conflict.id, 'discard');
+      events.emit('sync_conflicts_changed', conflict.scopeId);
+      events.emit('operation_log_updated', conflict.scopeId);
+      return;
+    }
     if (conflict.reason === 'validation' && !conflict.serverValues) {
       await resolveUnpushable(conflict);
       return;

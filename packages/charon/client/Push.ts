@@ -9,6 +9,7 @@ import { detailOf, syncEntityKey } from '../core/operationLog';
 import type { ClientDatabasePort, LocalOperationRow } from '../ports/ClientDatabasePort';
 import type { SyncOperation } from '../protocol/SyncOperation';
 import { MAX_SYNC_BATCH_SIZE } from '../protocol/limits';
+import { SYNC_PROTOCOL_VERSION } from '../protocol/SyncProtocol';
 import type { SyncConflict } from '../protocol/SyncResults';
 import type { PushResponse } from '../protocol/Transport';
 import type { ClientSyncContext } from './ClientSyncContext';
@@ -179,7 +180,7 @@ export class SyncPush {
         scopeId: this.context.scopeId(),
         operations: prepared.map((entry) => entry.update) as unknown as SyncOperation[],
         clientId: '',
-        protocolVersion: 0,
+        protocolVersion: SYNC_PROTOCOL_VERSION,
         signal: this.context.abortSignal(),
       });
       const pushResult = pushResponse;

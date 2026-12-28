@@ -18,6 +18,7 @@ import type {
   SyncUpdateOperation,
 } from '../protocol/SyncOperation';
 import { MAX_SYNC_PULL_BATCH } from '../protocol/limits';
+import { SYNC_PROTOCOL_VERSION } from '../protocol/SyncProtocol';
 import type { ClientSyncContext } from './ClientSyncContext';
 import { withOpLogLock } from './OpLogMutex';
 import { reconcileRemoteUpdate as reconcileRemoteUpdateOp } from './PullReconcile';
@@ -141,7 +142,7 @@ export class SyncPull<TExtras = unknown> {
         cursor: pullCursor,
         limit: MAX_SYNC_PULL_BATCH,
         clientId: '',
-        protocolVersion: 0,
+        protocolVersion: SYNC_PROTOCOL_VERSION,
         signal,
         extras: this.options.buildRequestExtras?.({
           cursor: pullCursor,

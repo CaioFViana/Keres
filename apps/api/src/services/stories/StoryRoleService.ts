@@ -91,21 +91,26 @@ export class StoryRoleService {
     await this.requireOwner(ownerUserId, storyId);
     this.assertGrantsKnown(grants);
     const now = new Date();
-    const [created] = await db
-      .insert(storyRoles)
-      .values({
-        id: ulid(),
-        storyId,
-        name: name.trim(),
-        grants,
-        version: 1,
-        isDeleted: false,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-      })
-      .returning();
-    await bumpCapabilitiesEpoch(storyId);
+    // Definition and epoch bump commit together: a crash between them would leave members
+    // resolving grants the counter never announced a change for.
+    const created = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(storyRoles)
+        .values({
+          id: ulid(),
+          storyId,
+          name: name.trim(),
+          grants,
+          version: 1,
+          isDeleted: false,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+        })
+        .returning();
+      await bumpCapabilitiesEpoch(storyId, tx);
+      return row;
+    });
     this.notifyOwner(ownerUserId, storyId);
     return this.toDto(created);
   }
@@ -122,17 +127,20 @@ export class StoryRoleService {
       throw new AppError(409, 'This role changed since you loaded it; reload and try again.');
     }
     if (changes.grants) this.assertGrantsKnown(changes.grants);
-    const [updated] = await db
-      .update(storyRoles)
-      .set({
-        ...(changes.name !== undefined ? { name: changes.name.trim() } : {}),
-        ...(changes.grants !== undefined ? { grants: changes.grants } : {}),
-        version: existing.version + 1,
-        updatedAt: new Date(),
-      })
-      .where(eq(storyRoles.id, roleId))
-      .returning();
-    await bumpCapabilitiesEpoch(storyId);
+    const updated = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(storyRoles)
+        .set({
+          ...(changes.name !== undefined ? { name: changes.name.trim() } : {}),
+          ...(changes.grants !== undefined ? { grants: changes.grants } : {}),
+          version: existing.version + 1,
+          updatedAt: new Date(),
+        })
+        .where(eq(storyRoles.id, roleId))
+        .returning();
+      await bumpCapabilitiesEpoch(storyId, tx);
+      return row;
+    });
     this.notifyOwner(ownerUserId, storyId);
     return this.toDto(updated);
   }
@@ -156,11 +164,13 @@ export class StoryRoleService {
         'This role is still assigned to a collaborator; reassign or revoke them first.',
       );
     }
-    await db
-      .update(storyRoles)
-      .set({ isDeleted: true, deletedAt: new Date(), version: existing.version + 1 })
-      .where(eq(storyRoles.id, roleId));
-    await bumpCapabilitiesEpoch(storyId);
+    await db.transaction(async (tx) => {
+      await tx
+        .update(storyRoles)
+        .set({ isDeleted: true, deletedAt: new Date(), version: existing.version + 1 })
+        .where(eq(storyRoles.id, roleId));
+      await bumpCapabilitiesEpoch(storyId, tx);
+    });
     this.notifyOwner(ownerUserId, storyId);
   }
 }

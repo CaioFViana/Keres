@@ -165,25 +165,29 @@ export class StoryNsfwService {
       return [];
     }
     const userIds = [...new Set(live.map((row) => row.userId))];
+    // Tombstones, invitation cleanup and the epoch bump commit together - a crash between
+    // them would leave the counter announcing a change that never landed (or the reverse).
     // One row at a time so each tombstone carries its own version bump, like the owner's
     // revocation does - a shared version would break the sync conflict screen's base.
-    for (const row of live) {
-      await db
-        .update(storyPermissions)
-        .set({
-          isDeleted: true,
-          deletedAt: new Date(),
-          updatedAt: new Date(),
-          version: row.version + 1,
-        })
-        .where(eq(storyPermissions.id, row.permissionId));
-    }
-    await db
-      .delete(storyInvitations)
-      .where(
-        and(eq(storyInvitations.storyId, storyId), inArray(storyInvitations.inviteeId, userIds)),
-      );
-    await bumpCapabilitiesEpoch(storyId);
+    await db.transaction(async (tx) => {
+      for (const row of live) {
+        await tx
+          .update(storyPermissions)
+          .set({
+            isDeleted: true,
+            deletedAt: new Date(),
+            updatedAt: new Date(),
+            version: row.version + 1,
+          })
+          .where(eq(storyPermissions.id, row.permissionId));
+      }
+      await tx
+        .delete(storyInvitations)
+        .where(
+          and(eq(storyInvitations.storyId, storyId), inArray(storyInvitations.inviteeId, userIds)),
+        );
+      await bumpCapabilitiesEpoch(storyId, tx);
+    });
     for (const userId of userIds) {
       emitUserEvent(userId, {
         type: 'story.access-revoked',

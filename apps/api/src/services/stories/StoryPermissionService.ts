@@ -106,8 +106,15 @@ export class StoryPermissionService {
     const idsToDelete1 = permissionsToDelete1.map((p) => p.id);
 
     if (idsToDelete1.length > 0) {
-      await db.delete(storyPermissions).where(inArray(storyPermissions.id, idsToDelete1)).execute();
-      for (const { storyId } of permissionsToDelete1) await bumpCapabilitiesEpoch(storyId);
+      await db.transaction(async (tx) => {
+        await tx
+          .delete(storyPermissions)
+          .where(inArray(storyPermissions.id, idsToDelete1))
+          .execute();
+        for (const storyId of new Set(permissionsToDelete1.map((p) => p.storyId))) {
+          await bumpCapabilitiesEpoch(storyId, tx);
+        }
+      });
       // userB lost access to userA's stories: their copies must go, and userA's list changed.
       emitUserEvent(userB, { type: 'stories.catalog-changed' });
       for (const { storyId } of permissionsToDelete1) this.notifyOwner(userA, storyId);
@@ -129,8 +136,15 @@ export class StoryPermissionService {
     const idsToDelete2 = permissionsToDelete2.map((p) => p.id);
 
     if (idsToDelete2.length > 0) {
-      await db.delete(storyPermissions).where(inArray(storyPermissions.id, idsToDelete2)).execute();
-      for (const { storyId } of permissionsToDelete2) await bumpCapabilitiesEpoch(storyId);
+      await db.transaction(async (tx) => {
+        await tx
+          .delete(storyPermissions)
+          .where(inArray(storyPermissions.id, idsToDelete2))
+          .execute();
+        for (const storyId of new Set(permissionsToDelete2.map((p) => p.storyId))) {
+          await bumpCapabilitiesEpoch(storyId, tx);
+        }
+      });
       emitUserEvent(userA, { type: 'stories.catalog-changed' });
       for (const { storyId } of permissionsToDelete2) this.notifyOwner(userB, storyId);
     }
@@ -181,17 +195,20 @@ export class StoryPermissionService {
       const role = await storyRoleService.requireLiveRole(storyId, roleId);
       effectiveType = legacyPermissionTypeForGrants((role.grants ?? {}) as StoryRoleGrants);
     }
-    const [updatedPermission] = await db
-      .update(storyPermissions)
-      .set({
-        permissionType: effectiveType,
-        ...(roleId !== undefined ? { roleId } : {}),
-        updatedAt: new Date(),
-        version: existingPermission.version + 1,
-      })
-      .where(eq(storyPermissions.id, existingPermission.id))
-      .returning();
-    await bumpCapabilitiesEpoch(storyId);
+    const updatedPermission = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(storyPermissions)
+        .set({
+          permissionType: effectiveType,
+          ...(roleId !== undefined ? { roleId } : {}),
+          updatedAt: new Date(),
+          version: existingPermission.version + 1,
+        })
+        .where(eq(storyPermissions.id, existingPermission.id))
+        .returning();
+      await bumpCapabilitiesEpoch(storyId, tx);
+      return row;
+    });
     emitUserEvent(targetUserId, { type: 'stories.catalog-changed' });
     this.notifyOwner(ownerUserId, storyId);
     return updatedPermission;
@@ -274,17 +291,19 @@ export class StoryPermissionService {
       throw new AppError(404, 'Story permission not found for this user on this story.');
     }
 
-    // 3. Mark permission as deleted (soft delete)
-    await db
-      .update(storyPermissions)
-      .set({
-        isDeleted: true,
-        deletedAt: new Date(),
-        updatedAt: new Date(),
-        version: permission.version + 1,
-      })
-      .where(eq(storyPermissions.id, permission.id));
-    await bumpCapabilitiesEpoch(storyId);
+    // 3. Mark permission as deleted (soft delete), epoch bump in the same transaction.
+    await db.transaction(async (tx) => {
+      await tx
+        .update(storyPermissions)
+        .set({
+          isDeleted: true,
+          deletedAt: new Date(),
+          updatedAt: new Date(),
+          version: permission.version + 1,
+        })
+        .where(eq(storyPermissions.id, permission.id));
+      await bumpCapabilitiesEpoch(storyId, tx);
+    });
 
     emitUserEvent(targetUserId, { type: 'stories.catalog-changed' });
     // The owner's other devices, which still show the collaborator.
@@ -308,16 +327,18 @@ export class StoryPermissionService {
       throw new AppError(404, 'You do not collaborate on this story.');
     }
 
-    await db
-      .update(storyPermissions)
-      .set({
-        isDeleted: true,
-        deletedAt: new Date(),
-        updatedAt: new Date(),
-        version: permission.version + 1,
-      })
-      .where(eq(storyPermissions.id, permission.id));
-    await bumpCapabilitiesEpoch(storyId);
+    await db.transaction(async (tx) => {
+      await tx
+        .update(storyPermissions)
+        .set({
+          isDeleted: true,
+          deletedAt: new Date(),
+          updatedAt: new Date(),
+          version: permission.version + 1,
+        })
+        .where(eq(storyPermissions.id, permission.id));
+      await bumpCapabilitiesEpoch(storyId, tx);
+    });
 
     // Their own open sockets rebuild the story subscriptions from the permissions they hold now...
     emitUserEvent(userId, { type: 'stories.catalog-changed' });

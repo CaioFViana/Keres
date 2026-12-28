@@ -170,7 +170,7 @@ describe.each([1, 7, 42])('role fuzz seed %i', (seed) => {
     await harness.syncAll();
     checkInvariants();
 
-    const live = (rows: readonly { isDeleted?: unknown }[]) =>
+    const live = (rows: readonly Record<string, unknown>[]) =>
       rows.filter((row) => row.isDeleted !== true);
     const byId = (rows: readonly Record<string, unknown>[]) =>
       new Map(rows.map((row) => [String(row.id), row]));

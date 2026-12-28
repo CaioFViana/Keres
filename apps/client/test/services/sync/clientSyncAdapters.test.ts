@@ -1,3 +1,4 @@
+import type { StoryCapabilities } from '@keres/shared';
 import {
   appContextFromGenericContext,
   importKeresPublicFavorites,
@@ -62,13 +63,13 @@ describe('appContextFromGenericContext', () => {
 
 describe('importKeresPublicFavorites capability handling', () => {
   it('persists the snapshot, purges newly hidden types and applies revealed rows', async () => {
-    const previous = {
+    const previous: StoryCapabilities = {
       role: 'custom:r',
       epoch: 1,
       read: { Tag: 'all', Scene: 'none' },
       write: { Tag: true },
     };
-    const next = {
+    const next: StoryCapabilities = {
       role: 'custom:r',
       epoch: 2,
       read: { Tag: 'none', Scene: 'all' },
@@ -79,8 +80,7 @@ describe('importKeresPublicFavorites capability handling', () => {
       scope: async () => ({ capabilities: previous, capabilityEpoch: 1 }),
       writeScopeSyncState: jest.fn(async () => undefined),
       writeEntityFields: written,
-      listEntityIds: async (entityType: string) =>
-        entityType === 'Tag' ? ['tag-1', 'tag-2'] : [],
+      listEntityIds: async (entityType: string) => (entityType === 'Tag' ? ['tag-1', 'tag-2'] : []),
     } as never;
     const applied: unknown[] = [];
     const handlers = new Map([
@@ -108,7 +108,9 @@ describe('importKeresPublicFavorites capability handling', () => {
       events: { emit: jest.fn() } as never,
     });
 
-    expect(database.writeScopeSyncState).toHaveBeenCalledWith('story-1', {
+    expect(
+      (database as unknown as { writeScopeSyncState: jest.Mock }).writeScopeSyncState,
+    ).toHaveBeenCalledWith('story-1', {
       capabilities: next,
       capabilityEpoch: 2,
     });

@@ -59,6 +59,8 @@ const KNOWN_DIFFERENCES: Record<string, { onlyClient?: string[]; onlyShared?: st
   // The sync bookkeeping of a story on this device (log positions, the server it is linked to, the role held).
   StorySchema: {
     onlyClient: [
+      'capabilities',
+      'capabilityEpoch',
       'lastOperationLog',
       'lastPublicFavoriteLog',
       'lastServerSyncedLog',

@@ -141,6 +141,24 @@ COPY --from=web-build /app/apps/web/dist-landing ./apps/web/dist-landing
 # Electron empacota, que é feito para a raiz. Sem este estágio a API sobe, só o /client 404. Expo
 # fica isolado deste stage para o runtime continuar só com Bun.
 COPY --from=client-web-build /app/apps/client/dist-hosted ./apps/client/dist-hosted
+
+# Assets the server resolves at runtime beside the checkout layout — the same set the zip
+# packager copies next to the executable (scripts/package-server.ts), without which the
+# generated social cards fail outright: ogCardAssets throws on a missing Roboto face and
+# sharp() throws on the missing logo, while the PDF serif matrices (publicationPdfFonts)
+# and the Ionicons avatar drawings would silently degrade (Times fallback, monogram
+# avatars). The Roboto and NotoSerif faces are the tracked client copies — the NotoSerif
+# pair is hash-identical to the pinned pdfFonts manifest the API's fetched cache holds.
+# `test/architecture/dockerRuntimeAssets.test.ts` pins this list against the resolvers.
+COPY apps/client/assets/fonts/Roboto-Regular.ttf apps/client/assets/fonts/Roboto-Medium.ttf ./apps/api/assets/fonts/
+COPY apps/client/assets/fonts/NotoSerif-Variable.ttf apps/client/assets/fonts/NotoSerif-Italic-Variable.ttf ./apps/api/assets/fonts/
+COPY apps/client/assets/images/desktop_icon.png ./apps/client/assets/images/desktop_icon.png
+COPY --from=web-build /app/node_modules/ionicons/dist/svg ./apps/api/assets/avatar-icons/
+# publicationPdfFonts resolves only through apiPackageRoot(), whose candidates are this
+# override, then the executable's folder — in this image the bun binary's folder, which
+# carries no assets. Pointing the override at the API folder the image actually carries
+# makes `assets/fonts` and `assets/avatar-icons` resolve as packaged.
+ENV KERES_RESOURCE_ROOT=/app/apps/api
 # A landing servida em / entra pelo COPY do web-build acima (dist-landing, baseUrl=/_landing):
 # um build próprio, não o `dist` feito para outra base.
 

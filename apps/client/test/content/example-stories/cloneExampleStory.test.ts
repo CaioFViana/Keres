@@ -76,6 +76,43 @@ describe('cloneExampleStoryForInstall favourites', () => {
     ).toBe(false);
   });
 
+  it('remaps item current owners to the cloned characters', () => {
+    const source = exampleExport();
+    const ownedInSource = (source.items ?? []).filter((item) => item.characterOwnerId);
+    expect(ownedInSource.length).toBeGreaterThan(0);
+
+    const cloned = cloneExampleStoryForInstall(source, USER_ID);
+    const clonedCharacterIds = new Set(cloned.characters.map((character) => character.id));
+    expect(cloned.items).toHaveLength(source.items?.length ?? 0);
+    for (const item of cloned.items ?? []) {
+      if (item.characterOwnerId) {
+        expect(clonedCharacterIds.has(item.characterOwnerId)).toBe(true);
+        expect(item.characterOwnerId).not.toBe(ownedInSource[0]?.characterOwnerId);
+      }
+    }
+  });
+
+  it('remaps the field embedded in a custom suggestion type', () => {
+    const source = exampleExport();
+    const sourceCustom = (source.suggestions ?? []).filter((suggestion) =>
+      suggestion.type.startsWith('custom:'),
+    );
+    expect(sourceCustom.length).toBeGreaterThan(0);
+
+    const cloned = cloneExampleStoryForInstall(source, USER_ID);
+    const clonedFieldIds = new Set((cloned.storySchemaFields ?? []).map((field) => field.id));
+    for (const original of sourceCustom) {
+      const copy = (cloned.suggestions ?? []).find(
+        (suggestion) =>
+          suggestion.value === original.value && suggestion.type.startsWith('custom:'),
+      );
+      expect(copy).toBeTruthy();
+      const clonedFieldId = copy!.type.slice('custom:'.length);
+      expect(clonedFieldIds.has(clonedFieldId)).toBe(true);
+      expect(clonedFieldId).not.toBe(original.type.slice('custom:'.length));
+    }
+  });
+
   it('still remaps the rest of the story', () => {
     const source = exampleExport();
     const cloned = cloneExampleStoryForInstall(source, USER_ID);

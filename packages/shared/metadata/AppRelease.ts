@@ -6,8 +6,8 @@
  * This module is consumed by both the client and the API, so there is no separate server version.
  */
 export const APP_RELEASE = {
-  name: 'Eidolon',
-  version: '1.11.1',
+  name: 'Dionysius',
+  version: '1.12.0',
   /**
    * The release's line, shown verbatim on the credits screen. English, never translated - it is
    * the release's voice, quoted from `docs/extras/fluff_release_names.md`. Update it by hand with every

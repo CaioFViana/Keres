@@ -2,7 +2,7 @@
   "expo": {
     "name": "Keres",
     "slug": "Keres-Client",
-    "version": "1.11.1",
+    "version": "1.12.0",
     "icon": "./assets/images/icon.png",
     "scheme": "keresclient",
     "userInterfaceStyle": "automatic",

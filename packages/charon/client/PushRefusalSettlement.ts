@@ -43,10 +43,13 @@ export async function settleRefusedEntity(
   const relatedOps = (await deps.getUnsyncedOperationsForEntity(entityType, entityId)).filter(
     (op) => op.conflictState === null,
   );
-  const localOperationType = relatedOps.some((op) => op.operationType === 'delete')
-    ? 'delete'
-    : relatedOps.some((op) => op.operationType === 'create')
-      ? 'create'
+  // A create among the refused ops dominates: whether the row exists on the server at all is
+  // the decision a discard must make, and a trailing delete must not reframe it as deleting
+  // a server row (that strands the never-applied row live on discard).
+  const localOperationType = relatedOps.some((op) => op.operationType === 'create')
+    ? 'create'
+    : relatedOps.some((op) => op.operationType === 'delete')
+      ? 'delete'
       : 'update';
   const localValues =
     relatedOps.length > 0 ? mergeLocalOperationPayloads(relatedOps) : first.attemptedChanges || {};

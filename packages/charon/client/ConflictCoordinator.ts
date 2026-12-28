@@ -287,9 +287,14 @@ export function createConflictCoordinator(
           (input.reason === 'validation' && existing.reason !== 'validation') || snapshot.stale;
         await store.update(existing.id, {
           reason: contributesOpsOnly ? existing.reason : input.reason,
+          // A folded create stays the conflict's type: whether the row exists on the server
+          // at all is what a discard must decide, and only the create answers it. Letting a
+          // later update/delete refusal overwrite it strands the forgotten row live.
           localOperationType: contributesOpsOnly
             ? existing.localOperationType
-            : input.localOperationType,
+            : existing.localOperationType === 'create'
+              ? 'create'
+              : input.localOperationType,
           localOperationIds: JSON.stringify(mergedOperationIds),
           localValues: JSON.stringify({
             ...parseJson<WireValues>(existing.localValues, {}),

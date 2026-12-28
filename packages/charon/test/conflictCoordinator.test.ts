@@ -220,6 +220,38 @@ describe('ConflictCoordinator', () => {
     expect(database.entity('Chapter', 'chapter-new')).toMatchObject({ isDeleted: true });
   });
 
+  it('a folded update refusal does not demote a create conflict: discarding still forgets the row', async () => {
+    seedOp('op-create', { operationType: 'create', entityId: 'chapter-new' });
+    seedOp('op-update', { entityId: 'chapter-new' });
+    database.seedEntity('Chapter', { id: 'chapter-new', title: 'Newer', version: 2 });
+    await coordinator.recordConflict({
+      scopeId: 'story-1',
+      entityType: 'Chapter',
+      entityId: 'chapter-new',
+      reason: 'validation',
+      localOperationType: 'create',
+      localOperationIds: ['op-create'],
+      localValues: { title: 'New' },
+      serverValues: null,
+      message: 'invalid',
+    });
+    await coordinator.recordConflict({
+      scopeId: 'story-1',
+      entityType: 'Chapter',
+      entityId: 'chapter-new',
+      reason: 'validation',
+      localOperationType: 'update',
+      localOperationIds: ['op-update'],
+      localValues: { title: 'Newer' },
+      serverValues: null,
+      message: 'invalid again',
+    });
+    const [conflict] = await coordinator.getPendingConflicts();
+    expect(conflict.localOperationType).toBe('create');
+    await coordinator.resolveKeepLocal(conflict.id);
+    expect(database.entity('Chapter', 'chapter-new')).toMatchObject({ isDeleted: true });
+  });
+
   it('resolves a route-path conflict through the landing hook', async () => {
     database.registerEntity('Route');
     database.seedEntity('Route', { id: 'route-1', version: 2 });

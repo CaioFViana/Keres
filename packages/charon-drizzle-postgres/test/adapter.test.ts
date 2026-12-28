@@ -760,6 +760,58 @@ describeDb('server operation log', () => {
     expect(page.maxVersion).toBe(5);
   });
 
+  it('applies hidden types and per-type id allowlists and denylists in SQL', async () => {
+    const log = adapter.serverOperationLog;
+    await log.appendApplied(
+      entry({ id: 'op-1', entityType: 'Todo', entityId: 'todo-1', clientOperationId: 'c-1' }),
+    );
+    await log.appendApplied(
+      entry({ id: 'op-2', entityType: 'Todo', entityId: 'todo-2', clientOperationId: 'c-2' }),
+    );
+    await log.appendApplied(
+      entry({ id: 'op-3', entityType: 'Note', entityId: 'note-1', clientOperationId: 'c-3' }),
+    );
+    await log.appendApplied(
+      entry({ id: 'op-4', entityType: 'Secret', entityId: 'secret-1', clientOperationId: 'c-4' }),
+    );
+    await log.appendApplied(
+      entry({ id: 'op-5', entityType: 'Tag', entityId: 'tag-1', clientOperationId: 'c-5' }),
+    );
+    await log.appendApplied(
+      entry({ id: 'op-6', entityType: 'Tag', entityId: 'tag-2', clientOperationId: 'c-6' }),
+    );
+
+    // Small limit: filtering happens before LIMIT, so hidden rows between visible ones
+    // must not stall the page.
+    const page = await log.readPage({
+      scopeId: 'story-1',
+      afterVersion: 0,
+      limit: 2,
+      visibility: {
+        hiddenEntityTypes: ['Secret'],
+        restricted: [
+          { entityType: 'Todo', includeIds: ['todo-2'] },
+          { entityType: 'Tag', excludeIds: ['tag-1'] },
+        ],
+      },
+    });
+    expect(page.entries.map((row) => row.id)).toEqual(['op-2', 'op-3']);
+    expect(page.maxVersion).toBe(6);
+
+    const rest = await log.readPage({
+      scopeId: 'story-1',
+      afterVersion: 3,
+      limit: 10,
+      visibility: {
+        hiddenEntityTypes: ['Secret'],
+        restricted: [
+          { entityType: 'Todo', includeIds: ['todo-2'] },
+          { entityType: 'Tag', excludeIds: ['tag-1'] },
+        ],
+      },
+    });
+    expect(rest.entries.map((row) => row.id)).toEqual(['op-6']);
+  });
   it('finds the first recorded operation of an entity', async () => {
     const log = adapter.serverOperationLog;
     await log.appendApplied(entry());

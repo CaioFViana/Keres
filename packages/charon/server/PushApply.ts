@@ -192,7 +192,12 @@ export async function applyOperationInTransaction(
     if (fresh) {
       policyContext.capabilities = fresh;
       if (fresh.write?.[update.entity] === false) {
-        holder.currentEntity = undefined;
+        // Keep the holder when the row stays readable: the conflict carries it as the
+        // snapshot to discard back to. Only a row the fresh grants hide is forgotten.
+        const readGrant = fresh.read?.[update.entity];
+        if (readGrant === 'none' || (Array.isArray(readGrant) && !readGrant.includes(entityId))) {
+          holder.currentEntity = undefined;
+        }
         throw new PushConflictError(
           'permission_revoked',
           `The caller's role does not permit changes to ${update.entity}.`,

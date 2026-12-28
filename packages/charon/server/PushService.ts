@@ -232,6 +232,16 @@ export class PushService {
         scopeMeta: scope.meta,
       };
 
+      /** Whether a conflict built from this row may describe it: never echo a row the caller cannot read. */
+      const rowReadable = (row: SyncValues | undefined, id: string): boolean => {
+        if (!row) return false;
+        const grant = policyContext.capabilities?.read?.[update.entity];
+        if (grant === undefined || grant === 'all') return true;
+        if (grant === 'none') return false;
+        if (grant === 'own') return isOwnRow(row, userId);
+        return grant.includes(id);
+      };
+
       // An explicit capability denial is authoritative (a handler opt-in never overrides it) and
       // settles on the client as `permission_revoked` — discard, never resend. Without a grant
       // for this type the legacy rule stands: readers refused unless the handler opts in.
@@ -239,10 +249,20 @@ export class PushService {
       if (writeGrant === false) {
         // A reader never held the pen (`unauthorized`, as before capabilities existed); any
         // other role was trusted to push in general, so a type-level denial reads as a
-        // revocation the client settles by discarding rather than resending.
+        // revocation the client settles by discarding rather than resending. A readable
+        // current row rides along as the snapshot to discard back to — without it the client
+        // cannot distinguish "revert to the server row" from "forget this row", and a local
+        // edit discarded blind would tombstone a row the server still has.
+        const current = entityId ? await handler.findById?.(entityId) : undefined;
         recordConflict(
           role === 'reader' ? 'unauthorized' : 'permission_revoked',
           `The caller's role does not permit changes to ${update.entity}.`,
+          current && rowReadable(current, entityId)
+            ? {
+                serverEntity: serializeSyncEntity(current),
+                serverVersion: Number(current.version),
+              }
+            : undefined,
         );
         continue;
       }
@@ -257,16 +277,6 @@ export class PushService {
         );
         continue;
       }
-
-      /** Whether a conflict built from this row may describe it: never echo a row the caller cannot read. */
-      const rowReadable = (row: SyncValues | undefined, id: string): boolean => {
-        if (!row) return false;
-        const grant = policyContext.capabilities?.read?.[update.entity];
-        if (grant === undefined || grant === 'all') return true;
-        if (grant === 'none') return false;
-        if (grant === 'own') return isOwnRow(row, userId);
-        return grant.includes(id);
-      };
 
       const hookRefusal = await hooks.beforeApply?.({
         update,

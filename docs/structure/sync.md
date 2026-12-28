@@ -27,6 +27,33 @@ The server is the source of truth. The log only retransmits what the handler act
 
 A `Story` create with an id different from the URL's is refused. Transplanting an entity (`changes.storyId` / `userId`) is refused.
 
+### Custom roles (protocol 7)
+
+Since protocol 7 the owner may define per-story **custom roles**: entity-type grants
+(`none|read|write`, in `story_roles`, grouped by the categories in
+`STORY_ENTITY_CLASSIFICATION`) assigned through `story_permissions.roleId` or an invitation.
+Only the owner edits definitions and assignments. The legacy tiers above remain the degraded
+form for surfaces that only know reader/writer (the stored tier is derived from the grants at
+assignment time); on the wire a custom role reads as `reader` to pre-7 clients, whose local
+gates then stay closed while the server enforces the real grants.
+
+Authorisation is a Charon capability, not a new role word: the API's policy port resolves
+per-entity `read`/`write` grants plus an `epoch` that bumps on every grant change. Push
+denials for a type the role forbids settle as `permission_revoked` (readers keep
+`unauthorized`): the client discards the local operations — back to the server snapshot when
+the row is readable, forgotten when it is not — and never resends. Pulls are narrowed in SQL
+before the limit: hidden types, own-rows, id allowlists, and, for links/parts/values, the
+instance sets `resolveVisibleEntityIds` derives (a link shows only between visible
+endpoints; a part only under a visible parent; a comment on a hidden target only to its
+author). Writes of links/parts/comment targets are refused the same way (`beforeApply`).
+
+Two consequences of the single-cursor pull: rows a downgrade hides are purged on the client
+when the new epoch arrives (prospective — a device offline through the change keeps them
+until it syncs), and rows an upgrade exposes arrive as a reveal snapshot in the pull extras,
+because the cursor already skipped their operations. Clients opt in with
+`capabilitiesVersion=1` and echo their last epoch plus the types that snapshot hid; legacy
+clients simply receive the filtered stream with the degraded role word.
+
 ## Protocol
 
 Routes authenticated by JWT: `POST /sync/:storyId`, `GET /sync/:storyId/pull`, `GET /sync/pullpreviews`.

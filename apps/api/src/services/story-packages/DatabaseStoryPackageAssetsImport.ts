@@ -121,14 +121,23 @@ export async function importStoryAssets(context: DatabaseStoryPackageImportConte
   }
 
   // --- Items (Optional) ---
+  // The current owner is a character (narrative phase, already in the id map): without remapping
+  // it the row would point at the package's original character id, which does not exist here.
   if (validatedFullStory.items && validatedFullStory.items.length > 0) {
     const newItemsData = validatedFullStory.items.map((original) => {
       const newId = nextId(original.id);
       idMap.set(original.id, newId);
+      const characterOwnerId = original.characterOwnerId
+        ? idMap.get(original.characterOwnerId)
+        : null;
+      if (original.characterOwnerId && !characterOwnerId) {
+        throw new Error(`Import Error: character owner missing for item ${original.id}.`);
+      }
       return {
         ...original,
         id: newId,
         storyId: targetStoryId,
+        characterOwnerId,
         version: 1,
         createdAt: now,
         updatedAt: now,

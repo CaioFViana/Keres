@@ -11,6 +11,7 @@ import {
   choices,
   effects,
   favorites,
+  items,
   locations,
   operationLog,
   scenes,
@@ -596,6 +597,33 @@ describe('choice checks and effects', () => {
       .where(eq(choiceCheckGroups.storyId, second));
     const [reImportedChoice] = await db.select().from(choices).where(eq(choices.storyId, second));
     expect(reImportedGroup.choiceId).toBe(reImportedChoice.id);
+  });
+
+  it('remaps an item current owner to the imported character', async () => {
+    const storyId = await service.importStory(
+      IMPORTER_ID,
+      buildExport({
+        characters: [character()],
+        items: [item({ characterOwnerId: ORIGINAL_CHARACTER_ID })],
+      }),
+    );
+
+    const [importedCharacter] = await db
+      .select()
+      .from(characters)
+      .where(eq(characters.storyId, storyId));
+    const [importedItem] = await db.select().from(items).where(eq(items.storyId, storyId));
+    expect(importedItem.characterOwnerId).toBe(importedCharacter.id);
+    expect(importedItem.characterOwnerId).not.toBe(ORIGINAL_CHARACTER_ID);
+  });
+
+  it('rejects an item whose current owner the package does not carry', async () => {
+    await expect(
+      service.importStory(
+        IMPORTER_ID,
+        buildExport({ items: [item({ characterOwnerId: newId() })] }),
+      ),
+    ).rejects.toThrow(/contradicts itself/);
   });
 
   it('rejects a choice check group pointing at a choice the package does not carry', async () => {

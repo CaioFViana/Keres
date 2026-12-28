@@ -91,7 +91,7 @@ const routeDuplicate = (entityId: string, serverEntity: Record<string, unknown>)
     reason: 'duplicate',
     entityId,
     serverEntity: { sceneId: 'SCENE9', position: 1, version: 3, ...serverEntity },
-  }) as SyncConflict;
+  }) as unknown as SyncConflict;
 
 const seedRoute = (id: string, overrides: Record<string, unknown> = {}) =>
   database.db.insert(schema.routes).values({

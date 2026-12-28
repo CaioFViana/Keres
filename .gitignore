@@ -19,6 +19,8 @@ apps/api/assets/fonts/
 apps/api/*.db
 apps/api/*.db-wal
 apps/api/*.db-shm
+# Servidor de teste descartável (`bun run test:server`): banco e mídia apagados a cada execução.
+.test-api/
 # Dados da demonstração do plugin de pagamento (`bun run payments:demo`).
 apps/api/payments-demo-data/
 

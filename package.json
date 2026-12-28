@@ -17,6 +17,7 @@
     "payments:start": "bun run --cwd apps/payments start",
     "payments:dev": "bun run --cwd apps/payments dev",
     "payments:local": "bun scripts/payments-local.ts",
+    "test:server": "bun scripts/test-server-local.ts",
     "payments:env-check": "bun scripts/payments-env-check.ts",
     "verification:start": "bun run --cwd apps/verification start",
     "verification:dev": "bun run --cwd apps/verification dev",

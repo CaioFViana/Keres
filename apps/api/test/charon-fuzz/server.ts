@@ -70,7 +70,8 @@ import {
   tags,
 } from '@/db/schema';
 import { compactStoryUpdateHistory } from '@/services/sync/SyncHistoryCompaction';
-import { getApp, registerUser, request } from '@test/helpers/app';
+import { storyPermissions, storyRoles } from '@/db/schema';
+import { getApp, newId, registerUser, request } from '@test/helpers/app';
 import { truncateAll } from '@test/helpers/database';
 
 await runMigrations();
@@ -116,7 +117,84 @@ async function reset(storyId: string, type: 'linear' | 'branching') {
       `Could not upload the fuzz story (${upload.status}): ${JSON.stringify(upload.data)}`,
     );
   }
-  return { token: user.token, userId: user.userId };
+  // Two collaborators with fixed initial grants, mirroring the client role fuzz's model-mode
+  // seeding: `bia` writes characters but cannot see tags, `caio` writes tags only. Their
+  // snapshots ride along so each device seeds the epoch the server will resolve.
+  const collaborators = [];
+  for (const [name, grants] of [
+    ['bia', { Character: 'write', Tag: 'none' }],
+    ['caio', { Tag: 'write' }],
+  ] as const) {
+    const collab = await registerUser(name);
+    const roleId = newId();
+    await db
+      .insert(storyRoles)
+      .values({ id: roleId, storyId, name: `${name}-role`, grants, version: 1 });
+    await db.insert(storyPermissions).values({
+      id: newId(),
+      storyId,
+      userId: collab.userId,
+      permissionType: 'writer',
+      roleId,
+      version: 1,
+    });
+    const snapshot = await request('GET', `/sync/${storyId}/pull`, {
+      token: collab.token,
+      query: { lastOperationVersion: 0, capabilitiesVersion: 1 },
+    });
+    collaborators.push({
+      name,
+      userId: collab.userId,
+      token: collab.token,
+      capabilities: snapshot.data.capabilities,
+    });
+  }
+  return { token: user.token, userId: user.userId, collaborators };
+}
+
+async function setRole(storyId: string, userId: string, body: Record<string, any>) {
+  const now = new Date();
+  let [permission] = await db
+    .select()
+    .from(storyPermissions)
+    .where(eq(storyPermissions.storyId, storyId))
+    .then((rows) => rows.filter((row) => row.userId === userId && !row.isDeleted));
+  if (!permission && !body.revoke) {
+    // Re-adding a revoked collaborator revives their tombstoned permission row.
+    const [tombstoned] = await db
+      .select()
+      .from(storyPermissions)
+      .where(eq(storyPermissions.storyId, storyId))
+      .then((rows) => rows.filter((row) => row.userId === userId && row.isDeleted));
+    if (!tombstoned) throw new Error(`no permission for ${userId}`);
+    await db
+      .update(storyPermissions)
+      .set({ isDeleted: false, deletedAt: null, updatedAt: now, version: tombstoned.version + 1 })
+      .where(eq(storyPermissions.id, tombstoned.id));
+    [permission] = await db
+      .select()
+      .from(storyPermissions)
+      .where(eq(storyPermissions.id, tombstoned.id));
+  }
+  if (!permission) throw new Error(`no live permission for ${userId}`);
+  if (body.revoke) {
+    await db
+      .update(storyPermissions)
+      .set({ isDeleted: true, deletedAt: now, updatedAt: now, version: permission.version + 1 })
+      .where(eq(storyPermissions.id, permission.id));
+    return { ok: true };
+  }
+  if (!permission.roleId) throw new Error(`permission ${permission.id} has no role`);
+  const [role] = await db.select().from(storyRoles).where(eq(storyRoles.id, permission.roleId));
+  await db
+    .update(storyRoles)
+    .set({ grants: body.grants, updatedAt: now, version: (role?.version ?? 1) + 1 })
+    .where(eq(storyRoles.id, permission.roleId));
+  await db
+    .update(storyPermissions)
+    .set({ updatedAt: now, version: permission.version + 1 })
+    .where(eq(storyPermissions.id, permission.id));
+  return { ok: true };
 }
 
 async function rows(storyId: string) {
@@ -215,6 +293,8 @@ async function control(url: URL, req: Request): Promise<Response> {
       return json(await reset(storyId, body.type === 'branching' ? 'branching' : 'linear'));
     case '/__fuzz/rows':
       return json(await rows(storyId));
+    case '/__fuzz/role':
+      return json(await setRole(storyId, String(body.userId), body));
     case '/__fuzz/compact':
       // Every row counts as old: the fuzz decides when history is compacted, not the clock.
       return json(

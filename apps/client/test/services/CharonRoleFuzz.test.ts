@@ -9,7 +9,6 @@ import {
   STORY_ID,
   SyncHarness,
   type SyncDevice,
-  USER_ID,
 } from '@/test/helpers/charonDevices';
 
 jest.mock('@/src/state/ui/notificationStore', () => ({
@@ -36,8 +35,9 @@ jest.mock('@/src/services/media/MediaSyncService', () => ({
  * each collaborator also converges fully — the model backend's reveal snapshot (mirroring
  * the API pull extras) delivers rows whose operations sat behind the cursor while hidden.
  *
- * Model backend only: the API fuzz backend acts as the single seeded user, so role
- * scenarios there run owner-mode (see `scripts/charon-fuzz-api.ts`).
+ * Both backends run it: the reference backend acts per-device-user in-process, and the
+ * API fuzz backend (`scripts/charon-fuzz-api.ts`) seeds the same two collaborators with
+ * per-device tokens and answers role mutations at `/__fuzz/role`.
  */
 const COLLAB_USER_ID = 'collab-user';
 const COLLAB2_USER_ID = 'collab2-user';
@@ -77,8 +77,7 @@ function capabilitiesFor(grants: RoleGrants, epoch: number) {
 const idFor = (prefix: string, index: number) =>
   `01J00000000000000000FR${prefix}${String(index).padStart(3, '0')}`;
 
-const describeRoles = process.env.CHARON_FUZZ_API ? describe.skip : describe;
-describeRoles('collaborator role fuzz (model backend)', () => {
+describe('collaborator role fuzz', () => {
   let harness: SyncHarness;
 
   beforeEach(() => {
@@ -102,46 +101,38 @@ describeRoles('collaborator role fuzz (model backend)', () => {
       harness = new SyncHarness(undefined, 'linear');
       harness.install();
       await harness.prepare([]);
-      const policy = harness.server.mutablePolicy!;
-      expect(policy).toBeDefined();
 
       const grantsByUser = new Map<string, RoleGrants>([
         [COLLAB_USER_ID, { characterWrite: true, tagWrite: false, tagReadNone: true }],
         [COLLAB2_USER_ID, { characterWrite: false, tagWrite: true, tagReadNone: false }],
       ]);
-      const epochs = new Map<string, number>([
-        [COLLAB_USER_ID, 1],
-        [COLLAB2_USER_ID, 1],
-      ]);
       const revokedUsers = new Set<string>();
-      const applyGrants = (userId: string) => {
-        if (revokedUsers.has(userId)) {
-          policy.setAccess(userId, null);
-          return;
-        }
-        policy.setCapabilities(
+      const applyGrants = async (userId: string) => {
+        await harness.backend.setCollabGrants?.(
           userId,
-          capabilitiesFor(grantsByUser.get(userId)!, epochs.get(userId)!) as never,
+          revokedUsers.has(userId) ? null : grantsByUser.get(userId)!,
         );
       };
-      for (const userId of grantsByUser.keys()) applyGrants(userId);
+      for (const userId of grantsByUser.keys()) await applyGrants(userId);
 
+      const seedFor = (userId: string) => {
+        const snapshot = harness.backend.snapshotForUser?.(userId) as
+          | { epoch?: number }
+          | undefined;
+        return {
+          userId,
+          myRole: 'reader',
+          capabilities: snapshot ?? capabilitiesFor(grantsByUser.get(userId)!, 1),
+          capabilityEpoch: snapshot?.epoch ?? 1,
+        };
+      };
       const ana = await harness.addDevice('ana');
-      const bia = await harness.addDevice('bia', {
-        userId: COLLAB_USER_ID,
-        myRole: 'reader',
-        capabilities: capabilitiesFor(grantsByUser.get(COLLAB_USER_ID)!, 1),
-        capabilityEpoch: 1,
-      });
-      const caio = await harness.addDevice('caio', {
-        userId: COLLAB2_USER_ID,
-        myRole: 'reader',
-        capabilities: capabilitiesFor(grantsByUser.get(COLLAB2_USER_ID)!, 1),
-        capabilityEpoch: 1,
-      });
+      const bia = await harness.addDevice('bia', seedFor(COLLAB_USER_ID));
+      const caio = await harness.addDevice('caio', seedFor(COLLAB2_USER_ID));
       const devices = [ana, bia, caio];
+      // The owner's id is the backend's (the API reset registers a fresh user per run).
       const userOf = (device: SyncDevice) =>
-        device === bia ? COLLAB_USER_ID : device === caio ? COLLAB2_USER_ID : USER_ID;
+        device === bia ? COLLAB_USER_ID : device === caio ? COLLAB2_USER_ID : harness.userId;
 
       const denied = new Map<string, { entity: string; name: string; type: string }>();
       let localRefusals = 0;
@@ -216,11 +207,11 @@ describeRoles('collaborator role fuzz (model backend)', () => {
         // the toggles left behind; work queued in the window meets the new grants on push.
         if (step === REVOKE_FROM) {
           revokedUsers.add(COLLAB_USER_ID);
-          applyGrants(COLLAB_USER_ID);
+          await applyGrants(COLLAB_USER_ID);
         }
         if (step === REVOKE_UNTIL) {
           revokedUsers.delete(COLLAB_USER_ID);
-          applyGrants(COLLAB_USER_ID);
+          await applyGrants(COLLAB_USER_ID);
         }
         for (const userId of grantsByUser.keys()) {
           if (revokedUsers.has(userId) || !chance(0.1)) continue;
@@ -232,8 +223,7 @@ describeRoles('collaborator role fuzz (model backend)', () => {
           if (next.tagWrite) next.tagReadNone = false;
           if (next.tagReadNone) next.tagWrite = false;
           grantsByUser.set(userId, next);
-          epochs.set(userId, epochs.get(userId)! + 1);
-          applyGrants(userId);
+          await applyGrants(userId);
           toggles += 1;
         }
         const device = pick(devices);
@@ -300,8 +290,7 @@ describeRoles('collaborator role fuzz (model backend)', () => {
       for (const userId of grantsByUser.keys()) {
         revokedUsers.delete(userId);
         grantsByUser.set(userId, { characterWrite: true, tagWrite: true, tagReadNone: false });
-        epochs.set(userId, epochs.get(userId)! + 1);
-        applyGrants(userId);
+        await applyGrants(userId);
       }
       for (let round = 0; round < 12; round += 1) {
         for (const device of devices) {

@@ -54,6 +54,7 @@ const code = await new Promise<number>((resolve) => {
       '--workerIdleMemoryLimit=512MB',
       '--testTimeout=300000',
       'test/services/CharonConvergenceFuzz',
+      'test/services/CharonRoleFuzz',
     ],
     {
       cwd: join(repoRoot, 'apps/client'),

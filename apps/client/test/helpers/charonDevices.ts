@@ -264,6 +264,17 @@ export interface SyncBackend {
   rows(): Promise<Map<string, Record<string, any>>>;
   compact(keepRecentPerEntity: number): Promise<void>;
   log(): Promise<TracedOperation[]>;
+  /**
+   * Role control for collaborator fuzz scenarios: set one collaborator's grants
+   * (Character write; Tag read/write), or revoke their access entirely with `null`.
+   * Optional: backends without a role surface answer via the policy the driver set up.
+   */
+  setCollabGrants?(
+    userId: string,
+    grants: { characterWrite: boolean; tagWrite: boolean; tagReadNone: boolean } | null,
+  ): Promise<void>;
+  /** The capability snapshot a collaborator device should seed from, when the backend has one. */
+  snapshotForUser?(userId: string): unknown;
 }
 
 /** The reference backend (generic server, Keres wire): see `referenceBackend.ts`. */
@@ -303,6 +314,11 @@ function exchange(
 /** The real API: `baseUrl` is the fuzz server's origin (`CHARON_FUZZ_API`). */
 export class ApiSyncBackend implements SyncBackend {
   private token = '';
+  /** Collaborator sessions seeded by `/__fuzz/reset`, keyed by device name. */
+  private collaborators = new Map<
+    string,
+    { userId: string; token: string; capabilities: unknown }
+  >();
 
   constructor(readonly baseUrl: string) {}
 
@@ -322,11 +338,21 @@ export class ApiSyncBackend implements SyncBackend {
     seeder: () => Promise<SyncDevice>,
     type: StoryType,
   ): Promise<string> {
-    const reset = await this.control<{ token: string; userId: string }>('/__fuzz/reset', {
+    const reset = await this.control<{
+      token: string;
+      userId: string;
+      collaborators?: { name: string; userId: string; token: string; capabilities: unknown }[];
+    }>('/__fuzz/reset', {
       storyId: STORY_ID,
       type,
     });
     this.token = reset.token;
+    this.collaborators = new Map(
+      (reset.collaborators ?? []).map((c) => [
+        c.name,
+        { userId: c.userId, token: c.token, capabilities: c.capabilities },
+      ]),
+    );
     if (seeds.length === 0) return reset.userId;
     // The server keeps no history for an uploaded story's rows, so seeds are created the way a
     // user would: on a device, then pushed. A scene takes the next index of its chapter.
@@ -360,7 +386,10 @@ export class ApiSyncBackend implements SyncBackend {
     for (const [key, value] of Object.entries(raw ?? {})) {
       if (typeof value === 'string' || typeof value === 'number') headers[key] = String(value);
     }
-    headers.Authorization = `Bearer ${this.token}`;
+    const deviceToken = config.__deviceName
+      ? this.collaborators.get(String(config.__deviceName))?.token
+      : undefined;
+    headers.Authorization = `Bearer ${deviceToken ?? this.token}`;
     if (typeof config.data === 'string') headers['Content-Type'] = 'application/json';
     const { status, data } = await exchange(
       String(config.method ?? (kind === 'pull' ? 'get' : 'post')).toUpperCase(),
@@ -398,6 +427,30 @@ export class ApiSyncBackend implements SyncBackend {
 
   async compact(keepRecentPerEntity: number): Promise<void> {
     await this.control('/__fuzz/compact', { storyId: STORY_ID, keep: keepRecentPerEntity });
+  }
+
+  async setCollabGrants(
+    userId: string,
+    grants: { characterWrite: boolean; tagWrite: boolean; tagReadNone: boolean } | null,
+  ): Promise<void> {
+    await this.control('/__fuzz/role', {
+      storyId: STORY_ID,
+      userId,
+      revoke: grants === null,
+      grants: grants
+        ? {
+            Character: grants.characterWrite ? 'write' : 'read',
+            Tag: grants.tagReadNone ? 'none' : grants.tagWrite ? 'write' : 'read',
+          }
+        : undefined,
+    });
+  }
+
+  snapshotForUser(userId: string): unknown {
+    for (const collaborator of this.collaborators.values()) {
+      if (collaborator.userId === userId) return collaborator.capabilities;
+    }
+    return undefined;
   }
 
   async log(): Promise<TracedOperation[]> {
@@ -481,6 +534,7 @@ export class SyncHarness {
         throw error;
       }
       (config as any).__syncUserId = device.syncUserId;
+      (config as any).__deviceName = device.name;
       let data = await this.backend.handle(config, kind);
       if (kind === 'push' && this.losingPushResponses.has(device)) {
         // The server applied the batch; the answer never arrives.

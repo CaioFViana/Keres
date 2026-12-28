@@ -471,6 +471,33 @@ export class ReferenceSyncBackend implements SyncBackend {
     });
   }
 
+  private collabEpochs = new Map<string, number>();
+
+  async setCollabGrants(
+    userId: string,
+    grants: { characterWrite: boolean; tagWrite: boolean; tagReadNone: boolean } | null,
+  ): Promise<void> {
+    const policy = this.server.mutablePolicy;
+    if (!policy) throw new Error('reference backend without a mutable policy');
+    if (grants === null) {
+      policy.setAccess(userId, null);
+      return;
+    }
+    const epoch = (this.collabEpochs.get(userId) ?? 0) + 1;
+    this.collabEpochs.set(userId, epoch);
+    const write: Record<string, boolean> = {};
+    for (const entityType of this.options.entities) write[entityType] = false;
+    write.Character = grants.characterWrite;
+    write.Tag = grants.tagWrite;
+    write.Favorite = true;
+    policy.setCapabilities(userId, {
+      role: 'custom:role-fuzz',
+      epoch,
+      read: { Tag: grants.tagReadNone ? 'none' : 'all' },
+      write,
+    } as never);
+  }
+
   async log(): Promise<TracedOperation[]> {
     const history = await this.server.history();
     return history.map((row) => [

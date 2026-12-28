@@ -27,6 +27,7 @@ let mockOptionsProps: OptionsProps | null = null;
 
 let mockStoryType = 'linear';
 let mockStoryTitle = 'My Story';
+let mockStoryCapabilities: unknown = null;
 let mockActiveArcId: string | null = null;
 let mockArcs: { id: string; title: string }[] = [];
 let mockLanguage = 'en';
@@ -70,6 +71,8 @@ jest.mock('@/src/state/story/storyStore', () => ({
         title: mockStoryTitle,
         author: 'Ana',
         coverGalleryId: mockStoryCover,
+        userId: 'user-1',
+        capabilities: mockStoryCapabilities,
       },
       activeArcId: mockActiveArcId,
       effectiveArc: mockEffectiveMedium ? { id: 'arc-x', medium: mockEffectiveMedium } : null,
@@ -332,6 +335,7 @@ beforeEach(() => {
   mockOptionsProps = null;
   mockStoryType = 'linear';
   mockStoryTitle = 'My Story';
+  mockStoryCapabilities = null;
   mockActiveArcId = null;
   mockArcs = [];
   mockLanguage = 'en';
@@ -551,6 +555,21 @@ describe('ManuscriptExportScreen', () => {
     const call = mockExportManuscript.mock.calls[0][0];
     // Start first; the scene nothing leads to closes the book.
     expect(sceneNames(call)).toEqual(['Alpha', 'Beta', 'Attic']);
+  });
+
+  it('exports only the scenes the capability snapshot lets this member read', async () => {
+    mockStoryCapabilities = {
+      role: 'custom:role-1',
+      epoch: 2,
+      read: { Scene: ['s-1'] },
+      write: {},
+    };
+    const view = await renderScreen();
+
+    await exportWith(view, { includeSceneNames: true });
+
+    await waitFor(() => expect(mockExportManuscript).toHaveBeenCalledTimes(1));
+    expect(sceneNames(mockExportManuscript.mock.calls[0][0])).toEqual(['Opening']);
   });
 
   it('closes after a made file and stays open after a failure', async () => {

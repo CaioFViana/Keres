@@ -90,7 +90,13 @@ describe('SyncService facade', () => {
       userId: 'user-1',
       scopeId: 'story-1',
       lastOperationVersion: 4,
-      input: { lastPublicFavoriteVersion: 2, clientFavorites: 'fp-0' },
+      input: {
+        lastPublicFavoriteVersion: 2,
+        clientFavorites: 'fp-0',
+        capabilitiesVersion: 0,
+        lastCapabilityEpoch: undefined,
+        hiddenTypes: undefined,
+      },
     });
 
     ports.sync.pullPage.mockResolvedValue({
@@ -107,7 +113,13 @@ describe('SyncService facade', () => {
       userId: 'user-1',
       scopeId: 'story-1',
       lastOperationVersion: 0,
-      input: { lastPublicFavoriteVersion: 0, clientFavorites: undefined },
+      input: {
+        lastPublicFavoriteVersion: 0,
+        clientFavorites: undefined,
+        capabilitiesVersion: 0,
+        lastCapabilityEpoch: undefined,
+        hiddenTypes: undefined,
+      },
     });
   });
 

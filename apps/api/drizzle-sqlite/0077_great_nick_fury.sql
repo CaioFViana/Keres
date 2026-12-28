@@ -1,0 +1,1 @@
+ALTER TABLE `stories` ADD `capabilities_epoch` integer DEFAULT 0 NOT NULL;

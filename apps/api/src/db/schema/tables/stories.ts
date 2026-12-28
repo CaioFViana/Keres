@@ -91,6 +91,15 @@ export const stories = table('stories', {
    * before either committed).
    */
   lastOperationVersion: integer('last_operation_version').notNull().default(0),
+  /**
+   * Monotonic counter bumped whenever a collaborator's capability snapshot may have changed
+   * (role definitions, assignments, revocations): it is the `epoch` the sync policy port
+   * resolves for every member of the story. A counter, never a timestamp — two grant changes
+   * inside the same millisecond must still produce two distinct epochs, or clients would
+   * neither purge newly hidden rows nor receive reveals for newly visible ones. Bump it
+   * through `bumpCapabilitiesEpoch` (`services/stories/capabilitiesEpoch.ts`).
+   */
+  capabilitiesEpoch: integer('capabilities_epoch').notNull().default(0),
 });
 
 export const storiesRelations = relations(stories, ({ one, many }) => ({

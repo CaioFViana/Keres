@@ -5,6 +5,7 @@ import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
 import { effectiveAdultVerified } from '@/services/age-verification/ageVerificationMode';
 import { registrationSettingsService } from '@/services/admin/RegistrationSettingsService';
+import { bumpCapabilitiesEpoch } from './capabilitiesEpoch';
 
 export type NsfwRevocationReason =
   | 'nsfw-story'
@@ -182,6 +183,7 @@ export class StoryNsfwService {
       .where(
         and(eq(storyInvitations.storyId, storyId), inArray(storyInvitations.inviteeId, userIds)),
       );
+    await bumpCapabilitiesEpoch(storyId);
     for (const userId of userIds) {
       emitUserEvent(userId, {
         type: 'story.access-revoked',

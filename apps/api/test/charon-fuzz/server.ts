@@ -70,6 +70,7 @@ import {
   tags,
 } from '@/db/schema';
 import { compactStoryUpdateHistory } from '@/services/sync/SyncHistoryCompaction';
+import { bumpCapabilitiesEpoch } from '@/services/stories/capabilitiesEpoch';
 import { storyPermissions, storyRoles } from '@/db/schema';
 import { getApp, newId, registerUser, request } from '@test/helpers/app';
 import { truncateAll } from '@test/helpers/database';
@@ -185,6 +186,7 @@ async function setRole(storyId: string, userId: string, body: Record<string, any
       .update(storyPermissions)
       .set({ isDeleted: true, deletedAt: now, updatedAt: now, version: permission.version + 1 })
       .where(eq(storyPermissions.id, permission.id));
+    await bumpCapabilitiesEpoch(storyId);
     return { ok: true };
   }
   if (!permission.roleId) throw new Error(`permission ${permission.id} has no role`);
@@ -197,6 +199,7 @@ async function setRole(storyId: string, userId: string, body: Record<string, any
     .update(storyPermissions)
     .set({ updatedAt: now, version: permission.version + 1 })
     .where(eq(storyPermissions.id, permission.id));
+  await bumpCapabilitiesEpoch(storyId);
   return { ok: true };
 }
 

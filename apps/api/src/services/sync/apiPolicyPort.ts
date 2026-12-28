@@ -38,15 +38,16 @@ export function createApiPolicyPort(): PolicyPort {
   ): Promise<ScopeCapabilities | null> => {
     const story = await db.query.stories.findFirst({
       where: eq(stories.id, scopeId),
-      columns: { userId: true, allowReaderComments: true, updatedAt: true },
+      columns: { userId: true, allowReaderComments: true, capabilitiesEpoch: true },
     });
     if (!story) return null;
-    const epochBase = story.updatedAt.getTime();
-    if (story.userId === userId) return { role: 'owner', epoch: epochBase };
+    // The epoch is the story's monotonic capabilities counter (see `bumpCapabilitiesEpoch`),
+    // never a timestamp: two grant changes in the same millisecond must still differ.
+    const epoch = story.capabilitiesEpoch;
+    if (story.userId === userId) return { role: 'owner', epoch };
 
     const permission = await storyPermissionService.getUserPermissionForStory(userId, scopeId);
     if (!permission) return null;
-    const epoch = Math.max(epochBase, permission.updatedAt.getTime());
     const syncTypes = getStorySyncEntityTypes();
 
     if (permission.roleId) {
@@ -54,7 +55,7 @@ export function createApiPolicyPort(): PolicyPort {
       if (role) {
         return capabilitiesFromGrants({
           role: `custom:${role.id}`,
-          epoch: Math.max(epoch, role.updatedAt.getTime()),
+          epoch,
           grants: (role.grants ?? {}) as StoryRoleGrants,
           syncEntityTypes: syncTypes,
           allowReaderComments: story.allowReaderComments,

@@ -11,6 +11,7 @@ import {
 import { friendships } from '@/db/schema/tables/friendships';
 import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
+import { bumpCapabilitiesEpoch } from './capabilitiesEpoch';
 import { storyNsfwService } from './StoryNsfwService';
 import { storyRoleService } from './StoryRoleService';
 
@@ -106,6 +107,7 @@ export class StoryPermissionService {
 
     if (idsToDelete1.length > 0) {
       await db.delete(storyPermissions).where(inArray(storyPermissions.id, idsToDelete1)).execute();
+      for (const { storyId } of permissionsToDelete1) await bumpCapabilitiesEpoch(storyId);
       // userB lost access to userA's stories: their copies must go, and userA's list changed.
       emitUserEvent(userB, { type: 'stories.catalog-changed' });
       for (const { storyId } of permissionsToDelete1) this.notifyOwner(userA, storyId);
@@ -128,6 +130,7 @@ export class StoryPermissionService {
 
     if (idsToDelete2.length > 0) {
       await db.delete(storyPermissions).where(inArray(storyPermissions.id, idsToDelete2)).execute();
+      for (const { storyId } of permissionsToDelete2) await bumpCapabilitiesEpoch(storyId);
       emitUserEvent(userA, { type: 'stories.catalog-changed' });
       for (const { storyId } of permissionsToDelete2) this.notifyOwner(userB, storyId);
     }
@@ -188,6 +191,7 @@ export class StoryPermissionService {
       })
       .where(eq(storyPermissions.id, existingPermission.id))
       .returning();
+    await bumpCapabilitiesEpoch(storyId);
     emitUserEvent(targetUserId, { type: 'stories.catalog-changed' });
     this.notifyOwner(ownerUserId, storyId);
     return updatedPermission;
@@ -221,6 +225,7 @@ export class StoryPermissionService {
         })
         .where(eq(storyPermissions.id, existing.id))
         .returning();
+      await bumpCapabilitiesEpoch(storyId, database);
       return revived;
     }
     const [created] = await database
@@ -238,6 +243,7 @@ export class StoryPermissionService {
         deletedAt: null,
       })
       .returning();
+    await bumpCapabilitiesEpoch(storyId, database);
     return created;
   }
 
@@ -278,6 +284,7 @@ export class StoryPermissionService {
         version: permission.version + 1,
       })
       .where(eq(storyPermissions.id, permission.id));
+    await bumpCapabilitiesEpoch(storyId);
 
     emitUserEvent(targetUserId, { type: 'stories.catalog-changed' });
     // The owner's other devices, which still show the collaborator.
@@ -310,6 +317,7 @@ export class StoryPermissionService {
         version: permission.version + 1,
       })
       .where(eq(storyPermissions.id, permission.id));
+    await bumpCapabilitiesEpoch(storyId);
 
     // Their own open sockets rebuild the story subscriptions from the permissions they hold now...
     emitUserEvent(userId, { type: 'stories.catalog-changed' });

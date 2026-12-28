@@ -10,6 +10,7 @@ import { db } from '@/db';
 import { stories, storyPermissions, storyRoles } from '@/db/schema';
 import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
+import { bumpCapabilitiesEpoch } from './capabilitiesEpoch';
 
 /**
  * Per-story custom roles: definitions the story owner creates, edits and deletes, then assigns
@@ -104,6 +105,7 @@ export class StoryRoleService {
         deletedAt: null,
       })
       .returning();
+    await bumpCapabilitiesEpoch(storyId);
     this.notifyOwner(ownerUserId, storyId);
     return this.toDto(created);
   }
@@ -130,6 +132,7 @@ export class StoryRoleService {
       })
       .where(eq(storyRoles.id, roleId))
       .returning();
+    await bumpCapabilitiesEpoch(storyId);
     this.notifyOwner(ownerUserId, storyId);
     return this.toDto(updated);
   }
@@ -157,6 +160,7 @@ export class StoryRoleService {
       .update(storyRoles)
       .set({ isDeleted: true, deletedAt: new Date(), version: existing.version + 1 })
       .where(eq(storyRoles.id, roleId));
+    await bumpCapabilitiesEpoch(storyId);
     this.notifyOwner(ownerUserId, storyId);
   }
 }

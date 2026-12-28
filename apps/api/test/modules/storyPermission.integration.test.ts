@@ -823,6 +823,32 @@ describe('custom story roles', () => {
     expect(revealed.data.capabilities.read.Tag).toBe('all');
   });
 
+  it('bumps the capability epoch on every grant change, however fast they land', async () => {
+    const role = (await createRole(ana.token, { Character: 'write' })).data;
+    await shareStory(ana, bia, storyId, 'reader', role.id);
+    const epochNow = async () =>
+      (
+        await request('GET', `/sync/${storyId}/pull`, {
+          token: bia.token,
+          query: { lastOperationVersion: 0, capabilitiesVersion: 1 },
+        })
+      ).data.capabilities.epoch;
+
+    let previous = await epochNow();
+    let version = role.version;
+    for (const grants of [{ Character: 'read' }, { Tag: 'write' }, { Character: 'none' }]) {
+      const updated = await request('PUT', `/story-permissions/story/${storyId}/roles/${role.id}`, {
+        token: ana.token,
+        body: { grants, version },
+      });
+      expect(updated.status).toBe(200);
+      version = updated.data.version;
+      const next = await epochNow();
+      expect(next).toBeGreaterThan(previous);
+      previous = next;
+    }
+  });
+
   it('pages past a hidden type interleaved through the whole backlog', async () => {
     const role = (await createRole(ana.token, { Character: 'write', Tag: 'none' })).data;
     await shareStory(ana, bia, storyId, 'reader', role.id);

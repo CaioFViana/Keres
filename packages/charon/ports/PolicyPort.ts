@@ -19,7 +19,9 @@ export type ScopeRole = 'owner' | 'writer' | 'reader' | (string & {});
  * - `write`: whether create/update/delete of the type may be pushed at all. An explicit
  *   `false` is authoritative — a handler's reader-write opt-in does not override it. A type
  *   absent from the map falls back to the legacy role rule (`reader` refused, others allowed).
- * - `epoch`: bumped by the host whenever this user's grants change. Clients that track it can
+ * - `epoch`: a version token the host bumps whenever this user's grants change — compared by
+ *   equality, never by magnitude, and never reused for the same scope (a timestamp-derived
+ *   epoch violates this whenever two changes land in the same tick). Clients that track it can
  *   ask the server what newly became visible instead of missing it behind their cursor, and
  *   purge what stopped being visible.
  */

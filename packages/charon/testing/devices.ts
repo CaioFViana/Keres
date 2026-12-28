@@ -280,7 +280,7 @@ export class ReferenceDevice {
     const capabilities = page?.capabilities;
     if (capabilities) {
       const previousEpoch = previous?.capabilityEpoch ?? previous?.capabilities?.epoch ?? 0;
-      if ((capabilities.epoch ?? 0) > previousEpoch) {
+      if ((capabilities.epoch ?? 0) !== previousEpoch) {
         for (const [entityType, grant] of Object.entries(capabilities.read ?? {})) {
           if (grant === 'none') this.database.entities.get(entityType)?.clear();
         }

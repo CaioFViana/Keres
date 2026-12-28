@@ -1,15 +1,53 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CURRENT_STORY_FORMAT_VERSION } from '@keres/shared';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import {
+  attributeValues,
   boards,
   chapterAnchors,
   chapters,
+  characterRelations,
+  characterScenes,
+  characters,
+  choiceCheckGroups,
+  choiceChecks,
+  choices,
+  comments,
+  effects,
+  favorites,
+  galleries,
+  galleryRelations,
+  itemJourneys,
+  items,
   locationMaps,
+  locationRelations,
+  locations,
+  modes,
+  noteRelations,
+  notes,
+  plots,
+  plotScenes,
+  routes,
+  routeSteps,
   scenes,
+  sceneMusic,
+  scenePages,
+  seeAlsoRelations,
+  sketches,
+  songs,
+  stats,
+  statRelations,
+  statStrengths,
   stories,
+  storyArcs,
   storyCalendars,
+  storySchemaFields,
+  suggestions,
+  tags,
+  tagRelations,
   tiers,
   users,
 } from '@/db/schema';
@@ -375,6 +413,42 @@ describe('import carries nullable and soft-deleted rows faithfully', () => {
     expect(comments).toHaveLength(1);
     expect(comments[0]).toMatchObject({ storyId: importedId, fieldId: fields[0].id });
     expect(comments[0].fieldId).not.toBe(fieldId);
+  });
+
+  it('remaps a custom suggestion type to the imported field', async () => {
+    const fieldId = newId();
+    const plainType = 'origin';
+    await service.importStory(
+      importerId,
+      buildExport({
+        storySchemaFields: [
+          base({
+            id: fieldId,
+            entityType: 'Character',
+            name: 'Origem',
+            key: 'origem',
+            description: null,
+            type: 'text',
+            isRequired: false,
+            defaultValue: null,
+            order: 0,
+          }),
+        ],
+        suggestions: [
+          base({ type: `custom:${fieldId}`, value: 'Atenas' }),
+          base({ type: plainType, value: 'Plain' }),
+        ],
+      }),
+    );
+
+    const fields = await db.query.storySchemaFields.findMany();
+    expect(fields).toHaveLength(1);
+    const suggestions = await db.query.suggestions.findMany();
+    expect(suggestions).toHaveLength(2);
+    const custom = suggestions.find((row) => row.value === 'Atenas')!;
+    expect(custom.type).toBe(`custom:${fields[0].id}`);
+    expect(custom.type).not.toBe(`custom:${fieldId}`);
+    expect(suggestions.find((row) => row.value === 'Plain')?.type).toBe(plainType);
   });
 
   it('keeps pins at ghosts and deletion timestamps on boards and maps', async () => {
@@ -1087,4 +1161,741 @@ describe('import phases validate their own inputs', () => {
       ],
     );
   });
+});
+
+/**
+ * The fresh-id import of a package wired through every collection: after import, each foreign
+ * reference must point at the imported counterpart's new id - never at the package's original
+ * id. This is the class of bug where an unmapped field either breaks the FK (item owner) or
+ * silently dangles (custom suggestion type); one row per collection, asserted field by field.
+ */
+describe('fresh-id import remaps every reference', () => {
+  it('rewires every foreign key to the imported rows', async () => {
+    const arcId = newId();
+    const chapterId = newId();
+    const locAId = newId();
+    const locBId = newId();
+    const sceneAId = newId();
+    const sceneBId = newId();
+    const choiceId = newId();
+    const charAId = newId();
+    const charBId = newId();
+    const noteId = newId();
+    const tagId = newId();
+    const itemId = newId();
+    const galleryId = newId();
+    const plotId = newId();
+    const routeId = newId();
+    const groupId = newId();
+    const fieldId = newId();
+    const sketchId = newId();
+    const songId = newId();
+    const statId = newId();
+    const modeId = newId();
+
+    const importedId = await service.importStory(
+      importerId,
+      buildExport({
+        storyArcs: [
+          base({
+            id: arcId,
+            title: 'Arc',
+            description: null,
+            sortOrder: 0,
+            color: null,
+            icon: null,
+            themeOverride: null,
+            medium: 'generic',
+            pageFormat: null,
+            vocabulary: null,
+            author: null,
+            coverGalleryId: galleryId,
+            isDefault: false,
+          }),
+        ],
+        chapters: [chapter({ id: chapterId, arcId })],
+        locations: [location({ id: locAId }), location({ id: locBId, name: 'B' })],
+        locationRelations: [
+          base({ locationAId: locAId, locationBId: locBId, relationType: 'contains' }),
+        ],
+        scenes: [
+          scene(chapterId, locAId, { id: sceneAId }),
+          scene(chapterId, locBId, { id: sceneBId, name: 'Dois', index: 2 }),
+        ],
+        choices: [
+          base({ id: choiceId, sceneId: sceneAId, nextSceneId: sceneBId, text: 'Ir', notes: null }),
+        ],
+        characters: [character({ id: charAId }), character({ id: charBId, name: 'Nyx' })],
+        characterRelations: [
+          base({ character1Id: charBId, character2Id: charAId, relationType: 'siblings' }),
+        ],
+        characterScenes: [base({ characterId: charAId, sceneId: sceneAId })],
+        worldRules: [
+          base({
+            title: 'Lei',
+            description: null,
+            section: 'rule',
+            type: null,
+            category: null,
+            behavior: null,
+            usability: null,
+            danger: null,
+            isFavorite: false,
+            extraNotes: null,
+          }),
+        ],
+        notes: [
+          base({ id: noteId, title: 'Lembrete', body: null, isFavorite: false, extraNotes: null }),
+        ],
+        noteRelations: [base({ noteId, relationId: charAId, relationType: 'Character' })],
+        tags: [
+          base({ id: tagId, name: 'Viloes', color: null, isFavorite: false, extraNotes: null }),
+        ],
+        tagRelations: [base({ tagId, relationId: charAId, relationType: 'Character' })],
+        items: [
+          base({
+            id: itemId,
+            characterOwnerId: charAId,
+            name: 'Chave',
+            category: null,
+            description: null,
+            initialState: null,
+            isFavorite: false,
+            extraNotes: null,
+          }),
+        ],
+        itemJourneys: [
+          base({
+            itemId,
+            sceneId: sceneBId,
+            newCharacterOwnerId: charBId,
+            newState: 'owned',
+            extraNotes: null,
+          }),
+        ],
+        galleryItems: [
+          base({
+            id: galleryId,
+            mediaType: 'image',
+            mimeType: 'image/png',
+            fileName: 'nyx.png',
+            hash: 'b'.repeat(32),
+            sizeBytes: 1,
+            sourceUrl: null,
+            title: null,
+            isFavorite: false,
+            extraNotes: null,
+          }),
+        ],
+        galleryRelations: [base({ galleryId, ownerId: itemId, ownerType: 'Item' })],
+        plots: [base({ id: plotId, name: 'Trama', details: null })],
+        plotScenes: [base({ plotId, sceneId: sceneAId, note: 'Nota' })],
+        routes: [base({ id: routeId, name: 'Trilha', details: null })],
+        routeSteps: [base({ routeId, position: 1, sceneId: sceneBId, selectedChoiceId: choiceId })],
+        choiceCheckGroups: [base({ id: groupId, choiceId, combinator: 'AND', order: 0 })],
+        choiceChecks: [
+          base({
+            groupId,
+            mode: 'block',
+            type: 'inventory',
+            order: 0,
+            sceneId: sceneAId,
+            minVisits: null,
+            itemId,
+            itemPresence: 'has',
+            triggerName: null,
+            triggerState: null,
+          }),
+        ],
+        effects: [
+          base({
+            entityType: 'Choice',
+            entityId: choiceId,
+            effectType: 'itemGrant',
+            itemId,
+            triggerName: null,
+          }),
+        ],
+        storySchemaFields: [
+          base({
+            id: fieldId,
+            entityType: 'Character',
+            name: 'Origem',
+            key: 'origem',
+            description: null,
+            type: 'text',
+            isRequired: false,
+            defaultValue: null,
+            order: 0,
+          }),
+        ],
+        attributeValues: [
+          base({ entityType: 'Character', entityId: charAId, fieldId, value: 'Atenas' }),
+        ],
+        suggestions: [base({ type: `custom:${fieldId}`, value: 'Atenas' })],
+        chapterAnchors: [
+          base({
+            chapterId,
+            order: 1,
+            startSceneId: sceneAId,
+            startPosition: 'start',
+            startOffset: null,
+            startOffsetUnit: null,
+            endSceneId: sceneBId,
+            endPosition: 'end',
+            endOffset: null,
+            endOffsetUnit: null,
+          }),
+        ],
+        storyCalendars: [
+          base({
+            name: 'Antigo',
+            isPrimary: true,
+            description: null,
+            extraNotes: null,
+            definition: {
+              secondsPerMinute: 60,
+              minutesPerHour: 60,
+              hoursPerDay: 24,
+              daysPerWeek: 7,
+              weekdayNames: [],
+              unitNames: {},
+              months: [{ name: 'First', days: 30 }],
+              eras: [],
+              moons: [],
+              seasons: [],
+            },
+          }),
+        ],
+        storyBoards: [
+          base({
+            name: 'Pins',
+            description: null,
+            content: {
+              nodes: [
+                {
+                  id: 'AAAAAAAA',
+                  kind: 'entity',
+                  x: 1,
+                  y: 2,
+                  entityType: 'Character',
+                  entityId: charAId,
+                  labelAtPin: 'Keres',
+                },
+              ],
+              edges: [],
+            },
+          }),
+        ],
+        storyLocationMaps: [
+          base({
+            name: 'Continente',
+            description: null,
+            content: {
+              images: [{ id: 'AAAAAAAA', galleryId, x: 0, y: 0, width: 10, height: 10 }],
+              nodes: [
+                {
+                  id: 'BBBBBBBB',
+                  locationId: locAId,
+                  x: 1,
+                  y: 2,
+                  icon: 'pin',
+                  labelAtPin: 'Avalon',
+                },
+              ],
+            },
+          }),
+        ],
+        storySketches: [
+          base({
+            id: sketchId,
+            name: 'Planta',
+            description: null,
+            content: {
+              page: { width: 794, height: 1123, preset: 'a4', background: 'paper' },
+              layers: [
+                {
+                  id: 'AAAAAAAA',
+                  name: 'Layer',
+                  visible: true,
+                  opacity: 1,
+                  locked: false,
+                  data: '',
+                },
+              ],
+              overlays: [],
+            },
+            coverGalleryId: galleryId,
+            coverSourceHash: null,
+          }),
+        ],
+        scenePages: [
+          base({
+            sceneId: sceneAId,
+            rank: 'a0',
+            sketchId,
+            galleryId,
+            fit: 'contain',
+            spread: false,
+            text: null,
+          }),
+        ],
+        songs: [
+          base({
+            id: songId,
+            title: 'Tema',
+            notes: null,
+            lyrics: '',
+            lyricsTranslation: null,
+            melody: null,
+            key: null,
+            tempo: null,
+            meter: null,
+          }),
+        ],
+        sceneMusic: [
+          base({
+            sceneId: sceneAId,
+            rank: 'a0',
+            songId,
+            galleryId: null,
+            role: 'score',
+            cue: null,
+            sections: null,
+          }),
+        ],
+        seeAlsoRelations: [
+          base({
+            entityAType: 'Character',
+            entityAId: charAId,
+            entityBType: 'Location',
+            entityBId: locAId,
+          }),
+        ],
+        comments: [
+          base({
+            entityType: 'Character',
+            entityId: charAId,
+            fieldId,
+            fieldKey: 'origem',
+            contentSnapshot: 'Atenas',
+            excerptText: null,
+            authorUserId: importerId,
+            commentText: 'Olha',
+            criticality: 2,
+          }),
+        ],
+        stats: [base({ id: statId, name: 'Coragem', isPrimary: true, order: 0, rank: 'a0' })],
+        statStrengths: [base({ statId, label: 'F', minValue: 0 })],
+        modes: [
+          base({ id: modeId, characterId: charAId, name: 'Eco', modeChanges: null, order: 0 }),
+        ],
+        statRelations: [base({ characterId: charAId, statId, modeId, value: 5 })],
+        favorites: [base({ entityType: 'Character', entityId: charAId, userId: importerId })],
+      }),
+    );
+    const one = async <T>(rows: T[]): Promise<T> => {
+      expect(rows).toHaveLength(1);
+      return rows[0];
+    };
+    const arc = await one(
+      await db.select().from(storyArcs).where(eq(storyArcs.storyId, importedId)),
+    );
+    const importedChapter = await one(
+      await db.select().from(chapters).where(eq(chapters.storyId, importedId)),
+    );
+    const importedLocations = await db
+      .select()
+      .from(locations)
+      .where(eq(locations.storyId, importedId));
+    const locA = importedLocations.find((row) => row.name === 'Avalon')!;
+    const locB = importedLocations.find((row) => row.name === 'B')!;
+    const importedScenes = await db.select().from(scenes).where(eq(scenes.storyId, importedId));
+    const sceneA = importedScenes.find((row) => row.name === 'Abertura')!;
+    const sceneB = importedScenes.find((row) => row.name === 'Dois')!;
+    const importedChoice = await one(
+      await db.select().from(choices).where(eq(choices.storyId, importedId)),
+    );
+    const importedCharacters = await db
+      .select()
+      .from(characters)
+      .where(eq(characters.storyId, importedId));
+    const charA = importedCharacters.find((row) => row.name === 'Keres')!;
+    const charB = importedCharacters.find((row) => row.name === 'Nyx')!;
+    const importedNote = await one(
+      await db.select().from(notes).where(eq(notes.storyId, importedId)),
+    );
+    const importedTag = await one(await db.select().from(tags).where(eq(tags.storyId, importedId)));
+    const importedItem = await one(
+      await db.select().from(items).where(eq(items.storyId, importedId)),
+    );
+    const importedGallery = await one(
+      await db.select().from(galleries).where(eq(galleries.storyId, importedId)),
+    );
+    const importedPlot = await one(
+      await db.select().from(plots).where(eq(plots.storyId, importedId)),
+    );
+    const importedRoute = await one(
+      await db.select().from(routes).where(eq(routes.storyId, importedId)),
+    );
+    const importedGroup = await one(
+      await db.select().from(choiceCheckGroups).where(eq(choiceCheckGroups.storyId, importedId)),
+    );
+    const importedField = await one(
+      await db.select().from(storySchemaFields).where(eq(storySchemaFields.storyId, importedId)),
+    );
+    const importedSketch = await one(
+      await db.select().from(sketches).where(eq(sketches.storyId, importedId)),
+    );
+    const importedSong = await one(
+      await db.select().from(songs).where(eq(songs.storyId, importedId)),
+    );
+    const importedStat = await one(
+      await db.select().from(stats).where(eq(stats.storyId, importedId)),
+    );
+    const importedMode = await one(
+      await db.select().from(modes).where(eq(modes.storyId, importedId)),
+    );
+
+    expect(arc.id).not.toBe(arcId);
+    expect(arc.coverGalleryId).toBe(importedGallery.id);
+    expect(importedChapter.arcId).toBe(arc.id);
+
+    const locationRelation = await one(
+      await db.select().from(locationRelations).where(eq(locationRelations.storyId, importedId)),
+    );
+    expect(locationRelation.locationAId).toBe(locA.id);
+    expect(locationRelation.locationBId).toBe(locB.id);
+    expect(sceneA.chapterId).toBe(importedChapter.id);
+    expect(sceneA.locationId).toBe(locA.id);
+    expect(sceneB.chapterId).toBe(importedChapter.id);
+    expect(sceneB.locationId).toBe(locB.id);
+    expect(importedChoice.sceneId).toBe(sceneA.id);
+    expect(importedChoice.nextSceneId).toBe(sceneB.id);
+
+    const characterRelation = await one(
+      await db.select().from(characterRelations).where(eq(characterRelations.storyId, importedId)),
+    );
+    expect([characterRelation.character1Id, characterRelation.character2Id].sort()).toEqual(
+      [charA.id, charB.id].sort(),
+    );
+    const characterScene = await one(
+      await db.select().from(characterScenes).where(eq(characterScenes.storyId, importedId)),
+    );
+    expect(characterScene.characterId).toBe(charA.id);
+    expect(characterScene.sceneId).toBe(sceneA.id);
+
+    const noteRelation = await one(
+      await db.select().from(noteRelations).where(eq(noteRelations.storyId, importedId)),
+    );
+    expect(noteRelation.noteId).toBe(importedNote.id);
+    expect(noteRelation.relationId).toBe(charA.id);
+    const tagRelation = await one(
+      await db.select().from(tagRelations).where(eq(tagRelations.storyId, importedId)),
+    );
+    expect(tagRelation.tagId).toBe(importedTag.id);
+    expect(tagRelation.relationId).toBe(charA.id);
+
+    expect(importedItem.characterOwnerId).toBe(charA.id);
+    expect(importedItem.characterOwnerId).not.toBe(charAId);
+    const journey = await one(
+      await db.select().from(itemJourneys).where(eq(itemJourneys.storyId, importedId)),
+    );
+    expect(journey.itemId).toBe(importedItem.id);
+    expect(journey.sceneId).toBe(sceneB.id);
+    expect(journey.newCharacterOwnerId).toBe(charB.id);
+
+    const galleryRelation = await one(
+      await db.select().from(galleryRelations).where(eq(galleryRelations.storyId, importedId)),
+    );
+    expect(galleryRelation.galleryId).toBe(importedGallery.id);
+    expect(galleryRelation.ownerId).toBe(importedItem.id);
+
+    const plotScene = await one(
+      await db.select().from(plotScenes).where(eq(plotScenes.storyId, importedId)),
+    );
+    expect(plotScene.plotId).toBe(importedPlot.id);
+    expect(plotScene.sceneId).toBe(sceneA.id);
+    const routeStep = await one(
+      await db.select().from(routeSteps).where(eq(routeSteps.storyId, importedId)),
+    );
+    expect(routeStep.routeId).toBe(importedRoute.id);
+    expect(routeStep.sceneId).toBe(sceneB.id);
+    expect(routeStep.selectedChoiceId).toBe(importedChoice.id);
+
+    expect(importedGroup.choiceId).toBe(importedChoice.id);
+    const check = await one(
+      await db.select().from(choiceChecks).where(eq(choiceChecks.storyId, importedId)),
+    );
+    expect(check.groupId).toBe(importedGroup.id);
+    expect(check.sceneId).toBe(sceneA.id);
+    expect(check.itemId).toBe(importedItem.id);
+    const effect = await one(
+      await db.select().from(effects).where(eq(effects.storyId, importedId)),
+    );
+    expect(effect.entityId).toBe(importedChoice.id);
+    expect(effect.itemId).toBe(importedItem.id);
+
+    const attributeValue = await one(
+      await db.select().from(attributeValues).where(eq(attributeValues.storyId, importedId)),
+    );
+    expect(attributeValue.fieldId).toBe(importedField.id);
+    expect(attributeValue.entityId).toBe(charA.id);
+    const suggestion = await one(
+      await db.select().from(suggestions).where(eq(suggestions.storyId, importedId)),
+    );
+    expect(suggestion.type).toBe(`custom:${importedField.id}`);
+
+    const anchor = await one(
+      await db.select().from(chapterAnchors).where(eq(chapterAnchors.storyId, importedId)),
+    );
+    expect(anchor.chapterId).toBe(importedChapter.id);
+    expect(anchor.startSceneId).toBe(sceneA.id);
+    expect(anchor.endSceneId).toBe(sceneB.id);
+
+    const board = await one(await db.select().from(boards).where(eq(boards.storyId, importedId)));
+    const boardContent = board.content as { nodes: Array<{ entityId: string }> };
+    expect(boardContent.nodes[0].entityId).toBe(charA.id);
+    const map = await one(
+      await db.select().from(locationMaps).where(eq(locationMaps.storyId, importedId)),
+    );
+    const mapContent = map.content as {
+      images: Array<{ galleryId: string }>;
+      nodes: Array<{ locationId: string }>;
+    };
+    expect(mapContent.images[0].galleryId).toBe(importedGallery.id);
+    expect(mapContent.nodes[0].locationId).toBe(locA.id);
+
+    expect(importedSketch.coverGalleryId).toBe(importedGallery.id);
+    const scenePage = await one(
+      await db.select().from(scenePages).where(eq(scenePages.storyId, importedId)),
+    );
+    expect(scenePage.sceneId).toBe(sceneA.id);
+    expect(scenePage.sketchId).toBe(importedSketch.id);
+    expect(scenePage.galleryId).toBe(importedGallery.id);
+    const sceneMusicRow = await one(
+      await db.select().from(sceneMusic).where(eq(sceneMusic.storyId, importedId)),
+    );
+    expect(sceneMusicRow.sceneId).toBe(sceneA.id);
+    expect(sceneMusicRow.songId).toBe(importedSong.id);
+
+    const seeAlso = await one(
+      await db.select().from(seeAlsoRelations).where(eq(seeAlsoRelations.storyId, importedId)),
+    );
+    expect(seeAlso.entityAId).toBe(charA.id);
+    expect(seeAlso.entityBId).toBe(locA.id);
+
+    const comment = await one(
+      await db.select().from(comments).where(eq(comments.storyId, importedId)),
+    );
+    expect(comment.entityId).toBe(charA.id);
+    expect(comment.fieldId).toBe(importedField.id);
+    expect(comment.authorUserId).toBe(importerId);
+
+    const strength = await one(
+      await db.select().from(statStrengths).where(eq(statStrengths.storyId, importedId)),
+    );
+    expect(strength.statId).toBe(importedStat.id);
+    expect(importedMode.characterId).toBe(charA.id);
+    const statRelation = await one(
+      await db.select().from(statRelations).where(eq(statRelations.storyId, importedId)),
+    );
+    expect(statRelation.characterId).toBe(charA.id);
+    expect(statRelation.statId).toBe(importedStat.id);
+    expect(statRelation.modeId).toBe(importedMode.id);
+
+    const favorite = await one(
+      await db.select().from(favorites).where(eq(favorites.storyId, importedId)),
+    );
+    expect(favorite.entityId).toBe(charA.id);
+    expect(favorite.userId).toBe(importerId);
+  });
+});
+
+/**
+ * The shipped example stories through the server importer in fresh-id mode (no storyId passed,
+ * so every id is renumbered): the import must succeed, keep every row count, and leave an export
+ * whose references all resolve inside the export itself. This is the path the item-owner bug
+ * broke - the examples carry owned items, and the client-side flows never renumber server-side.
+ */
+describe('example stories import fresh through the server', () => {
+  type Row = Record<string, unknown>;
+
+  const COLLECTION_OF_TYPE: Record<string, string> = {
+    Character: 'characters',
+    Location: 'locations',
+    Item: 'items',
+    Scene: 'scenes',
+    Chapter: 'chapters',
+    Note: 'notes',
+    WorldRule: 'worldRules',
+    Choice: 'choices',
+    Tag: 'tags',
+    StoryArc: 'storyArcs',
+    Song: 'songs',
+    Sketch: 'storySketches',
+    Gallery: 'galleryItems',
+    Story: 'story',
+    ItemJourney: 'itemJourneys',
+    Plot: 'plots',
+    Route: 'routes',
+    Stat: 'stats',
+    Mode: 'modes',
+    StoryCalendar: 'storyCalendars',
+    ChapterAnchor: 'chapterAnchors',
+    GalleryItem: 'galleryItems',
+    LocationMap: 'storyLocationMaps',
+    Board: 'storyBoards',
+  };
+
+  function assertReferencesResolve(exported: Record<string, unknown>): void {
+    const rows = (key: string): Row[] =>
+      Array.isArray(exported[key]) ? (exported[key] as Row[]) : [];
+    const idsOf = (key: string): Set<string> =>
+      key === 'story'
+        ? new Set([(exported.story as Row).id as string])
+        : new Set(rows(key).map((row) => row.id as string));
+    const ref = (value: unknown, targets: Set<string>, label: string): void => {
+      if (value === null || value === undefined) return;
+      expect(targets.has(value as string), `${label} -> ${String(value)}`).toBe(true);
+    };
+    const poly = (type: unknown, id: unknown, label: string): void => {
+      const key = COLLECTION_OF_TYPE[String(type)];
+      expect(key, `unknown polymorphic type ${String(type)} for ${label}`).toBeTruthy();
+      ref(id, idsOf(key), label);
+    };
+    const each = (key: string, check: (row: Row) => void): void => rows(key).forEach(check);
+
+    ref((exported.story as Row).coverGalleryId, idsOf('galleryItems'), 'story.coverGalleryId');
+    each('storyArcs', (r) => ref(r.coverGalleryId, idsOf('galleryItems'), 'arc.coverGalleryId'));
+    each('chapters', (r) => ref(r.arcId, idsOf('storyArcs'), 'chapter.arcId'));
+    each('scenes', (r) => {
+      ref(r.chapterId, idsOf('chapters'), 'scene.chapterId');
+      ref(r.locationId, idsOf('locations'), 'scene.locationId');
+    });
+    each('choices', (r) => {
+      ref(r.sceneId, idsOf('scenes'), 'choice.sceneId');
+      ref(r.nextSceneId, idsOf('scenes'), 'choice.nextSceneId');
+    });
+    each('locationRelations', (r) => {
+      ref(r.locationAId, idsOf('locations'), 'locationRelation.A');
+      ref(r.locationBId, idsOf('locations'), 'locationRelation.B');
+    });
+    each('characterRelations', (r) => {
+      ref(r.character1Id, idsOf('characters'), 'characterRelation.1');
+      ref(r.character2Id, idsOf('characters'), 'characterRelation.2');
+    });
+    each('characterScenes', (r) => {
+      ref(r.characterId, idsOf('characters'), 'characterScene.character');
+      ref(r.sceneId, idsOf('scenes'), 'characterScene.scene');
+    });
+    each('noteRelations', (r) => {
+      ref(r.noteId, idsOf('notes'), 'noteRelation.note');
+      poly(r.relationType, r.relationId, 'noteRelation.relation');
+    });
+    each('tagRelations', (r) => {
+      ref(r.tagId, idsOf('tags'), 'tagRelation.tag');
+      poly(r.relationType, r.relationId, 'tagRelation.relation');
+    });
+    each('items', (r) => ref(r.characterOwnerId, idsOf('characters'), 'item.owner'));
+    each('itemJourneys', (r) => {
+      ref(r.itemId, idsOf('items'), 'journey.item');
+      ref(r.sceneId, idsOf('scenes'), 'journey.scene');
+      ref(r.newCharacterOwnerId, idsOf('characters'), 'journey.newOwner');
+    });
+    each('galleryRelations', (r) => {
+      ref(r.galleryId, idsOf('galleryItems'), 'galleryRelation.gallery');
+      poly(r.ownerType, r.ownerId, 'galleryRelation.owner');
+    });
+    each('plotScenes', (r) => {
+      ref(r.plotId, idsOf('plots'), 'plotScene.plot');
+      ref(r.sceneId, idsOf('scenes'), 'plotScene.scene');
+    });
+    each('routeSteps', (r) => {
+      ref(r.routeId, idsOf('routes'), 'routeStep.route');
+      ref(r.sceneId, idsOf('scenes'), 'routeStep.scene');
+      ref(r.selectedChoiceId, idsOf('choices'), 'routeStep.choice');
+    });
+    each('choiceCheckGroups', (r) => ref(r.choiceId, idsOf('choices'), 'group.choice'));
+    each('choiceChecks', (r) => {
+      ref(r.groupId, idsOf('choiceCheckGroups'), 'check.group');
+      ref(r.sceneId, idsOf('scenes'), 'check.scene');
+      ref(r.itemId, idsOf('items'), 'check.item');
+    });
+    each('effects', (r) => {
+      poly(r.entityType, r.entityId, 'effect.entity');
+      ref(r.itemId, idsOf('items'), 'effect.item');
+    });
+    each('attributeValues', (r) => {
+      ref(r.fieldId, idsOf('storySchemaFields'), 'attributeValue.field');
+      poly(r.entityType, r.entityId, 'attributeValue.entity');
+    });
+    each('suggestions', (r) => {
+      const type = String(r.type);
+      if (type.startsWith('custom:')) {
+        ref(type.slice('custom:'.length), idsOf('storySchemaFields'), 'suggestion.custom');
+      }
+    });
+    each('chapterAnchors', (r) => {
+      ref(r.chapterId, idsOf('chapters'), 'anchor.chapter');
+      ref(r.startSceneId, idsOf('scenes'), 'anchor.start');
+      ref(r.endSceneId, idsOf('scenes'), 'anchor.end');
+    });
+    each('storySketches', (r) => ref(r.coverGalleryId, idsOf('galleryItems'), 'sketch.cover'));
+    each('scenePages', (r) => {
+      ref(r.sceneId, idsOf('scenes'), 'scenePage.scene');
+      ref(r.sketchId, idsOf('storySketches'), 'scenePage.sketch');
+      ref(r.galleryId, idsOf('galleryItems'), 'scenePage.gallery');
+    });
+    each('sceneMusic', (r) => {
+      ref(r.sceneId, idsOf('scenes'), 'sceneMusic.scene');
+      ref(r.songId, idsOf('songs'), 'sceneMusic.song');
+    });
+    each('seeAlsoRelations', (r) => {
+      poly(r.entityAType, r.entityAId, 'seeAlso.A');
+      poly(r.entityBType, r.entityBId, 'seeAlso.B');
+    });
+    each('comments', (r) => {
+      poly(r.entityType, r.entityId, 'comment.entity');
+      ref(r.fieldId, idsOf('storySchemaFields'), 'comment.field');
+    });
+    each('statStrengths', (r) => ref(r.statId, idsOf('stats'), 'strength.stat'));
+    each('modes', (r) => ref(r.characterId, idsOf('characters'), 'mode.character'));
+    each('statRelations', (r) => {
+      ref(r.characterId, idsOf('characters'), 'statRelation.character');
+      ref(r.statId, idsOf('stats'), 'statRelation.stat');
+      ref(r.modeId, idsOf('modes'), 'statRelation.mode');
+    });
+    each('favorites', (r) => poly(r.entityType, r.entityId, 'favorite.entity'));
+  }
+
+  it.each(['cinderella', 'alice-in-wonderland'])(
+    'imports the %s example fresh and exports a self-consistent package',
+    async (slug) => {
+      const source = JSON.parse(
+        readFileSync(
+          fileURLToPath(
+            new URL(
+              `../../../client/src/content/example-stories/content/${slug}/en.json`,
+              import.meta.url,
+            ),
+          ),
+          'utf8',
+        ),
+      ) as Record<string, unknown>;
+
+      const importedId = await service.importStory(importerId, source);
+      const exported = (await service.exportStory(importedId, importerId)) as unknown as Record<
+        string,
+        unknown
+      >;
+
+      for (const [key, value] of Object.entries(source)) {
+        if (Array.isArray(value)) {
+          expect(exported[key], `count of ${key}`).toHaveLength(value.length);
+        }
+      }
+      assertReferencesResolve(exported);
+    },
+  );
 });

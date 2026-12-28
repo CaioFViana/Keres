@@ -286,6 +286,41 @@ export async function importStoryInteractions(
     );
   }
 
+  // --- Suggestions (Optional, map the field embedded in a custom type) ---
+  // A `custom:<fieldId>` suggestion type is a text column that is secretly an id: with fresh ids
+  // the catalogue must point at the imported field, or the suggestions are silently never found
+  // (the client's clone remaps it the same way). Plain types carry no id and pass through.
+  if (validatedFullStory.suggestions && validatedFullStory.suggestions.length > 0) {
+    const newSuggestionsData = validatedFullStory.suggestions.map((original) => {
+      const newId = nextId(original.id);
+      idMap.set(original.id, newId);
+      let type = original.type;
+      if (type.startsWith('custom:')) {
+        const mappedFieldId = idMap.get(type.slice('custom:'.length));
+        if (!mappedFieldId) {
+          throw new Error(
+            `Import Error: custom suggestion ${original.id} references a field absent from the export.`,
+          );
+        }
+        type = `custom:${mappedFieldId}`;
+      }
+      return {
+        ...original,
+        id: newId,
+        storyId: targetStoryId,
+        type,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+        isDeleted: false,
+        deletedAt: null,
+      };
+    });
+    pendingInserts.push(() =>
+      insertPortableCollection(context, OperationLogEntityType.Suggestion, newSuggestionsData),
+    );
+  }
+
   // Attribute values of entity fields store another entity's ID. Those IDs
   // belong to the source export, so remap them just like other references.
   // Missing targets are intentionally preserved as dangling references by

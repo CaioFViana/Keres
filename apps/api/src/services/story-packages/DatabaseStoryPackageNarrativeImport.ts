@@ -5,6 +5,8 @@ import { insertPortableCollection } from './DatabaseStoryPackageCollectionReposi
 /**
  * Prepares narrative entities after their core references exist: characters, notes, tags, calendars,
  * anchors, and character relationships. Symmetric relationships are normalized before persistence.
+ * Suggestions are deliberately not here: a custom suggestion's type embeds a schema field id,
+ * which only enters the id map in the interactions phase - they are written there.
  */
 export async function importNarrativeCollections(
   context: DatabaseStoryPackageImportContext,
@@ -122,25 +124,6 @@ export async function importNarrativeCollections(
   });
   if (newTagsData.length > 0) {
     await insertPortableCollection(context, OperationLogEntityType.Tag, newTagsData);
-  }
-
-  // --- Suggestions ---
-  const newSuggestionsData = validatedFullStory.suggestions.map((original) => {
-    const newId = nextId(original.id);
-    idMap.set(original.id, newId);
-    return {
-      ...original,
-      id: newId,
-      storyId: targetStoryId,
-      version: 1,
-      createdAt: now,
-      updatedAt: now,
-      isDeleted: false,
-      deletedAt: null,
-    };
-  });
-  if (newSuggestionsData.length > 0) {
-    await insertPortableCollection(context, OperationLogEntityType.Suggestion, newSuggestionsData);
   }
 
   /*

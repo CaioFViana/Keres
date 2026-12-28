@@ -89,8 +89,23 @@ describe('sanitizeReaderSaves', () => {
     ])!;
     expect(anchored[0]).toMatchObject({ place: 0.4, anchor: 'scene-s2' });
     expect(anchored[1]).not.toHaveProperty('anchor');
-    expect(list[1]).toEqual({ id: 'prefs', kind: 'prefs', theme: 'dark', size: 130 });
-    expect(list[2]).toEqual({ id: 'prefs', kind: 'prefs', theme: '', size: 100 });
+    expect(list[1]).toEqual({
+      id: 'prefs',
+      kind: 'prefs',
+      theme: 'dark',
+      size: 130,
+      speed: 'instant',
+    });
+    expect(list[2]).toEqual({ id: 'prefs', kind: 'prefs', theme: '', size: 100, speed: 'instant' });
+
+    // The text speed is whitelisted like the theme: a known speed survives, anything
+    // else (or a prefs entry written before the speed existed) reads as `instant`.
+    const sped = sanitizeReaderSaves([
+      { id: 'prefs', kind: 'prefs', theme: 'sepia', size: 110, speed: 'slow' },
+      { id: 'prefs', kind: 'prefs', theme: 'sepia', size: 110, speed: 'ludicrous' },
+    ])!;
+    expect(sped[0]).toMatchObject({ speed: 'slow' });
+    expect(sped[1]).toMatchObject({ speed: 'instant' });
   });
 
   it('keeps a linear bookmark written by the reader, through store and reload', () => {
@@ -122,7 +137,11 @@ describe('sanitizeReaderSaves', () => {
       place: 0.42,
       anchor: 'scene-s2',
     });
-    expect(reloaded.find((save) => save.kind === 'prefs')).toMatchObject({ theme: 'dark' });
+    expect(reloaded.find((save) => save.kind === 'prefs')).toMatchObject({
+      theme: 'dark',
+      size: 110,
+      speed: 'normal',
+    });
   });
 
   it('drops the entries it cannot read and keeps the rest', () => {

@@ -33,10 +33,10 @@ export const READER_BRANCHING_SOURCE = `
     return delay;
   }
   function visibleAt(full, elapsed, timing) {
-    var used = 0;
+    var used = timing.perChar;
     for (var i = 0; i < full.length; i += 1) {
-      used += revealDelayAfter(full, i, timing);
       if (used > elapsed) return i;
+      used += revealDelayAfter(full, i, timing);
     }
     return full.length;
   }

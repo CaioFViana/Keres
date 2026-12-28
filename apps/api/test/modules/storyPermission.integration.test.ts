@@ -885,3 +885,162 @@ describe('custom story roles', () => {
     expect(v7Pull.data.capabilities).toMatchObject({ write: { Character: true, Tag: false } });
   });
 });
+
+describe('multi-user sync aftermath', () => {
+  const push = (token: string, ops: unknown[]) =>
+    request('POST', `/sync/${storyId}`, { token, body: ops });
+  const createCharacter = (id: string, name: string) => ({
+    type: 'create',
+    entity: 'Character',
+    id,
+    data: { id, storyId, name },
+  });
+
+  async function thirdWriter() {
+    const carla = await registerUser('carla');
+    await befriend(ana, carla);
+    await shareStory(ana, carla, storyId, 'writer');
+    return carla;
+  }
+
+  it('a revoked user stops syncing, then resumes from its cursor with the backlog on re-add', async () => {
+    const carla = await thirdWriter();
+    const before = await pull(carla.token);
+    const cursor = before.data.serverMaxOperationVersion;
+
+    const firstId = newId();
+    await push(ana.token, [createCharacter(firstId, 'before-revoke')]);
+
+    expect((await revoke(ana.token, carla.userId)).status).toBe(200);
+    const previews = await request('GET', '/sync/pullpreviews', { token: carla.token });
+    expect(previews.data.storyPreviews ?? []).toEqual([]);
+    expect((await pull(carla.token)).status).toBe(403);
+
+    const denied = await push(carla.token, [createCharacter(newId(), 'while-revoked')]);
+    expect(denied.status).toBe(403);
+
+    const secondId = newId();
+    await push(ana.token, [createCharacter(secondId, 'while-revoked-owner')]);
+
+    // Re-adding goes through a fresh invitation, like the first share.
+    await shareStory(ana, carla, storyId, 'writer');
+    const resumed = await request('GET', `/sync/${storyId}/pull`, {
+      token: carla.token,
+      query: { lastOperationVersion: cursor },
+    });
+    const deliveredIds = resumed.data.updates.map((update: any) => update.id);
+    expect(deliveredIds).toContain(firstId);
+    expect(deliveredIds).toContain(secondId);
+  });
+
+  it('merges a three-way edit war on one character across owner and two collaborators', async () => {
+    const carla = await thirdWriter();
+    await shareStory(ana, bia, storyId, 'writer');
+    const characterId = newId();
+    const created = await push(ana.token, [
+      {
+        type: 'create',
+        entity: 'Character',
+        id: characterId,
+        data: { id: characterId, storyId, name: 'Base', description: 'base-desc' },
+      },
+    ]);
+    expect(created.data.conflicts).toEqual([]);
+    const baseVersion = created.data.applied[0].entityVersion;
+
+    const biaEdit = await push(bia.token, [
+      {
+        type: 'update',
+        entity: 'Character',
+        id: characterId,
+        version: baseVersion,
+        changes: { name: 'Bia Name', version: baseVersion },
+        clientOperationId: `local-${characterId}-bia`,
+      },
+    ]);
+    expect(biaEdit.data.conflicts).toEqual([]);
+    const afterBia = biaEdit.data.applied[0].entityVersion;
+
+    const carlaEdit = await push(carla.token, [
+      {
+        type: 'update',
+        entity: 'Character',
+        id: characterId,
+        version: baseVersion,
+        changes: { description: 'Carla Desc', version: baseVersion },
+        clientOperationId: `local-${characterId}-carla`,
+      },
+    ]);
+    expect(carlaEdit.data.conflicts).toEqual([
+      expect.objectContaining({ entity: 'Character', reason: 'version_conflict' }),
+    ]);
+
+    const rebased = await push(carla.token, [
+      {
+        type: 'update',
+        entity: 'Character',
+        id: characterId,
+        version: afterBia,
+        changes: { description: 'Carla Desc', version: afterBia },
+        clientOperationId: `local-${characterId}-carla-rebased`,
+      },
+    ]);
+    expect(rebased.data.conflicts).toEqual([]);
+
+    const view = await pull(ana.token);
+    const merged = view.data.updates
+      .filter((update: any) => update.id === characterId)
+      .reduce(
+        (acc: any, update: any) => ({ ...acc, ...(update.changes ?? update.data ?? {}) }),
+        {},
+      );
+    expect(merged).toMatchObject({ name: 'Bia Name', description: 'Carla Desc' });
+  });
+
+  it('refuses the second cross-user create of a duplicate tag name', async () => {
+    const carla = await thirdWriter();
+    await shareStory(ana, bia, storyId, 'writer');
+    const firstId = newId();
+    const secondId = newId();
+    const createTag = (id: string) => ({
+      type: 'create',
+      entity: 'Tag',
+      id,
+      data: { id, storyId, name: 'shared-name' },
+    });
+
+    expect((await push(bia.token, [createTag(firstId)])).data.conflicts).toEqual([]);
+
+    const duplicate = await push(carla.token, [createTag(secondId)]);
+    expect(duplicate.data.conflicts).toEqual([expect.objectContaining({ entity: 'Tag' })]);
+
+    const view = await pull(ana.token);
+    const tags = view.data.updates.filter(
+      (update: any) =>
+        update.entity === 'Tag' && (update.changes?.name ?? update.data?.name) === 'shared-name',
+    );
+    expect(tags).toHaveLength(1);
+    expect(tags[0].id).toBe(firstId);
+  });
+
+  it('keeps a deleted account contributions readable by the remaining members', async () => {
+    const carla = await thirdWriter();
+    const characterId = newId();
+    const created = await push(carla.token, [createCharacter(characterId, 'Carla Char')]);
+    expect(created.data.conflicts).toEqual([]);
+
+    const deleted = await request('DELETE', '/user/account', {
+      token: carla.token,
+      body: { currentPassword: 'senha-de-teste-123' },
+    });
+    expect(deleted.status).toBe(200);
+
+    const login = await request('POST', '/auth/login', {
+      body: { username: carla.username, password: 'senha-de-teste-123' },
+    });
+    expect(login.status).toBe(401);
+
+    const view = await pull(ana.token);
+    expect(view.data.updates.some((update: any) => update.id === characterId)).toBe(true);
+  });
+});

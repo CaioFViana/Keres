@@ -72,7 +72,7 @@ describe('showcase branding card', () => {
     await changeInput(view.container.querySelector('select')!, 'ocean');
     await click(
       [...view.container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save hosted pages',
       )!,
     );
     await flush();
@@ -89,14 +89,14 @@ describe('showcase branding card', () => {
     await flush();
 
     // On a server shape without the fields the draft reads counts private, posts
-    // login-required and discovery off (checkbox order: showcase, hosted client, landing,
+    // login-required and discovery off (checkbox order: showcase, landing, hosted client,
     // search-engine discovery, favourite counts, login-required).
     const toggles = view.container.querySelectorAll('input[type="checkbox"]');
     await click(toggles[4]); // favourite counts become public
     await click(toggles[5]); // posts stop requiring a sign-in
     await click(
       [...view.container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save hosted pages',
       )!,
     );
     await flush();
@@ -120,7 +120,7 @@ describe('showcase branding card', () => {
     await changeInput(view.container.querySelector('input[type="text"]')!, 'New Name');
     await click(
       [...view.container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save hosted pages',
       )!,
     );
     await flush();
@@ -138,7 +138,7 @@ describe('showcase branding card', () => {
     await changeInput(view.container.querySelector('input[type="text"]')!, 'New Name');
     await click(
       [...view.container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save hosted pages',
       )!,
     );
     await flush();
@@ -183,8 +183,24 @@ describe('showcase branding card', () => {
     await flush();
 
     expect(mocks.uploadLogo).toHaveBeenCalledWith(file);
-    expect(view.container.querySelector('.success-text')).not.toBeNull();
+    expect(view.container.querySelector('.success-text')?.textContent).toBe('Logo updated.');
     expect(view.container.querySelector('img')).not.toBeNull();
+    await view.unmount();
+  });
+
+  it('does nothing when the file picker is cancelled', async () => {
+    const view = await render(<ShowcaseSettingsCard />);
+    await flush();
+    const input = view.container.querySelector('input[type="file"]')!;
+
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [], configurable: true });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+
+    expect(mocks.uploadLogo).not.toHaveBeenCalled();
+    expect(view.container.querySelector('.error-text')).toBeNull();
     await view.unmount();
   });
 
@@ -240,7 +256,7 @@ describe('showcase branding card', () => {
 
     expect(mocks.deleteLogo).toHaveBeenCalledOnce();
     expect(view.container.querySelector('img')).toBeNull();
-    expect(view.container.querySelector('.success-text')).not.toBeNull();
+    expect(view.container.querySelector('.success-text')?.textContent).toBe('Logo removed.');
     await view.unmount();
   });
 
@@ -263,6 +279,36 @@ describe('showcase branding card', () => {
     await flush();
 
     expect(view.container.querySelector('.error-text')?.textContent).toBe('Logo is stuck.');
+    await view.unmount();
+  });
+
+  it('saves the hosted-client and search-discovery toggles with the rest', async () => {
+    const view = await render(<ShowcaseSettingsCard />);
+    await flush();
+    const switchByLabel = (label: string) =>
+      Array.from(view.container.querySelectorAll('input[type="checkbox"]')).find(
+        (input) => input.getAttribute('aria-label') === label,
+      )!;
+
+    await click(switchByLabel('Enable the hosted client at /client'));
+    await click(
+      switchByLabel(
+        'Let search engines discover the public pages (robots.txt and sitemap; off by default)',
+      ),
+    );
+    await click(
+      [...view.container.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Save hosted pages',
+      )!,
+    );
+    await flush();
+
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isHostedClientEnabled: false,
+        isSearchEngineDiscoverable: true,
+      }),
+    );
     await view.unmount();
   });
 

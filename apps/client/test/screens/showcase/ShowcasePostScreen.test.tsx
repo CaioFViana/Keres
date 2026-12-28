@@ -9,6 +9,7 @@ const mockParentNavigate = jest.fn();
 const mockHeader = jest.fn();
 const mockGetServerById = jest.fn();
 const mockGetPostDetail = jest.fn();
+const mockGetConfig = jest.fn();
 const mockRoute: { params: Record<string, unknown> } = { params: {} };
 
 jest.mock('@react-native-async-storage/async-storage', () => {
@@ -90,7 +91,7 @@ jest.mock('@/src/services/api/ShowcaseApiService', () => ({
     `post://${postId}/${hash}`,
   showcaseApiService: {
     getPostDetail: (...args: unknown[]) => mockGetPostDetail(...args),
-    getConfig: async () => ({}),
+    getConfig: (...args: unknown[]) => mockGetConfig(...args),
     reactToPost: jest.fn(),
     fetchPostImageObjectUrl: async () => null,
   },
@@ -134,6 +135,7 @@ describe('ShowcasePostScreen', () => {
     mockRoute.params = { serverId: 'srv-1', kind: 'user', postId: 'post-1' };
     mockGetServerById.mockResolvedValue(server);
     mockGetPostDetail.mockResolvedValue(post());
+    mockGetConfig.mockResolvedValue({ showcaseEnabled: true });
     openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
@@ -171,6 +173,18 @@ describe('ShowcasePostScreen', () => {
     mockHeader.mock.calls.at(-1)![0].actions[0].onPress();
 
     expect(openUrl).toHaveBeenCalledWith('https://keres.example/showcase/news/post-1');
+  });
+
+  it('hides the browser action while the server showcase is off', async () => {
+    mockGetConfig.mockResolvedValue({ showcaseEnabled: false });
+    const view = await render(<ShowcasePostScreen />);
+    await waitFor(() => expect(view.getByText('Stars to Count')).toBeTruthy());
+    await waitFor(() => expect(mockGetConfig).toHaveBeenCalled());
+
+    const header = mockHeader.mock.calls.at(-1)![0];
+    expect(header.actions[0].visible).toBe(false);
+    header.actions[0].onPress();
+    expect(openUrl).not.toHaveBeenCalled();
   });
 
   it('offers nothing to open in the browser before it knows whose site this is', async () => {

@@ -36,6 +36,7 @@ import {
   favoriteOriginKey,
   useTimelineFavoritesStore,
 } from '@/src/state/ui/timelineFavoritesStore';
+import { useShowcaseEnabled } from './useShowcaseEnabled';
 import { useShowcaseSource } from './useShowcaseSource';
 import {
   reconcileTimelineFavorites,
@@ -61,6 +62,7 @@ const ShowcasePostScreen = () => {
   const { colors } = useTheme();
   const { serverId, guestOrigin, kind, postId } = route.params;
   const { source, loading: sourceLoading, missing } = useShowcaseSource({ serverId, guestOrigin });
+  const showcaseEnabled = useShowcaseEnabled(source);
   const styles = useThemedStyles(createStyles);
 
   const load = useMemo(
@@ -93,9 +95,10 @@ const ShowcasePostScreen = () => {
   } | null>(null);
   const summary = reacted && reacted.postId === postId ? reacted.summary : post?.reactions;
 
-  const openInBrowser = source
-    ? () => void Linking.openURL(buildPostPublicUrl(showcaseSourceUrl(source), kind, postId))
-    : undefined;
+  const openInBrowser =
+    source && showcaseEnabled
+      ? () => void Linking.openURL(buildPostPublicUrl(showcaseSourceUrl(source), kind, postId))
+      : undefined;
   useScreenHeader({
     target: 'parent',
     // The header carries the post's own title once it is read; until then the generic one.

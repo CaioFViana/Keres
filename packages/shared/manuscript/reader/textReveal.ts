@@ -62,10 +62,13 @@ export function visibleCountAt(text: string, elapsedMs: number, speed: TextSpeed
   if (speed === 'instant' || elapsedMs <= 0) {
     return speed === 'instant' ? text.length : 0;
   }
-  let elapsed = 0;
+  // The first character owes the per-char wait; each later one owes the delay of the
+  // character before it, so a punctuation pause elapses while the punctuation itself
+  // is already on screen — the beat comes after the comma or period, never before it.
+  let elapsed = TEXT_SPEED_TIMING[speed].perCharMs;
   for (let index = 0; index < text.length; index += 1) {
-    elapsed += revealDelayAfter(text, index, speed);
     if (elapsed > elapsedMs) return index;
+    elapsed += revealDelayAfter(text, index, speed);
   }
   return text.length;
 }

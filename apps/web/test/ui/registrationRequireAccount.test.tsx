@@ -57,13 +57,13 @@ async function renderPage() {
   return view;
 }
 
-const onboardingLabel = (container: HTMLDivElement) =>
-  Array.from(container.querySelectorAll('label')).find((label) =>
-    label.textContent?.includes('Require an account on first use of the web client'),
+const onboardingCard = (container: HTMLDivElement) =>
+  Array.from(container.querySelectorAll('.setting-card')).find((card) =>
+    card.textContent?.includes('Require an account on first use of the web client'),
   )!;
 
 const onboardingCheckbox = (container: HTMLDivElement) =>
-  onboardingLabel(container).querySelector('input') as HTMLInputElement;
+  onboardingCard(container).querySelector('input') as HTMLInputElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -80,7 +80,7 @@ describe('the account onboarding gate', () => {
     const view = await renderPage();
 
     expect(onboardingCheckbox(view.container).type).toBe('checkbox');
-    expect(onboardingLabel(view.container).textContent).toContain(
+    expect(onboardingCard(view.container).textContent).toContain(
       'sends a new person to sign in or create an account before their stories',
     );
     await view.unmount();

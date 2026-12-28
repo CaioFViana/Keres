@@ -12,6 +12,11 @@ describe('splitBytes', () => {
     expect(splitBytes(500)).toEqual({ amount: 500, unit: 'B' });
   });
 
+  it('states a fractional size in bytes, the unit that always holds it', () => {
+    expect(splitBytes(1.5)).toEqual({ amount: 1.5, unit: 'B' });
+    expect(formatStorage(1.5)).toBe('1.5 B');
+  });
+
   it('keeps no limit empty and zero as zero', () => {
     expect(splitBytes(null)).toEqual({ amount: null, unit: 'MB' });
     expect(splitBytes(0)).toEqual({ amount: 0, unit: 'MB' });

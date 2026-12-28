@@ -14,6 +14,7 @@ export function Checkbox({
   className,
   testId,
   ariaLabel,
+  describedBy,
   children,
 }: {
   checked: boolean;
@@ -23,6 +24,8 @@ export function Checkbox({
   className?: string;
   testId?: string;
   ariaLabel?: string;
+  /** Id of the element describing this switch (its settings-card description). */
+  describedBy?: string;
   children?: ReactNode;
 }) {
   return (
@@ -33,6 +36,7 @@ export function Checkbox({
         checked={checked}
         disabled={disabled}
         aria-label={ariaLabel}
+        aria-describedby={describedBy}
         data-testid={testId}
         onChange={(event) => onChange(event.target.checked)}
       />

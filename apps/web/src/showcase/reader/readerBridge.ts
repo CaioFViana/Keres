@@ -27,7 +27,14 @@ export type ReaderSave =
       /** Linear only: id of the heading last passed, the precise half of the bookmark. */
       anchor?: string;
     }
-  | { id: 'prefs'; kind: 'prefs'; theme: '' | 'light' | 'dark' | 'sepia'; size: number };
+  | {
+      id: 'prefs';
+      kind: 'prefs';
+      theme: '' | 'light' | 'dark' | 'sepia';
+      size: number;
+      /** Text-speed reveal (branching stories); absent in saves written before it existed. */
+      speed: 'instant' | 'fast' | 'normal' | 'slow';
+    };
 
 export function readerStorageKey(storyId: string, publicationId: string): string {
   return `keres_reader_${storyId}_${publicationId}`;
@@ -43,7 +50,17 @@ function sanitizeSave(value: unknown): ReaderSave | null {
     const theme =
       save.theme === 'light' || save.theme === 'dark' || save.theme === 'sepia' ? save.theme : '';
     const size = Number(save.size);
-    return { id: 'prefs', kind: 'prefs', theme, size: size >= 70 && size <= 200 ? size : 100 };
+    const speed =
+      save.speed === 'fast' || save.speed === 'normal' || save.speed === 'slow'
+        ? save.speed
+        : 'instant';
+    return {
+      id: 'prefs',
+      kind: 'prefs',
+      theme,
+      size: size >= 70 && size <= 200 ? size : 100,
+      speed,
+    };
   }
   if (save.kind !== 'auto' && save.kind !== 'manual') return null;
   const id = text(save.id, MAX_ID);

@@ -112,7 +112,8 @@ export function cloneExampleStoryForInstall(
       version: 1,
       isDeleted: false,
       deletedAt: null,
-      // The story itself always starts unfavourited; the rest of the file clones as-is.
+      // The story itself always starts unfavourited — in the column above and in the
+      // favourite rows below, which are the authoritative flag outside `global` mode.
       isFavorite: false,
       coverGalleryId: remapSketchCoverGalleryId(example.story.coverGalleryId ?? null, (id) =>
         idMap.get(id),
@@ -297,12 +298,20 @@ export function cloneExampleStoryForInstall(
       entityAId: remapId(relation.entityAId),
       entityBId: remapId(relation.entityBId),
     })),
-    favorites: example.favorites?.map((favorite) => ({
-      ...cloneEntity(favorite),
-      storyId,
-      entityId: remapId(favorite.entityId),
-      userId,
-    })),
+    // Favourite rows for the story itself are dropped with the column reset above:
+    // in `individual` modes the row is the flag, so keeping it would re-favourite the
+    // import for the importing user (the rows were the exporter's). Rows for the
+    // story's characters and scenes clone as-is.
+    favorites: example.favorites
+      ?.filter(
+        (favorite) => !(favorite.entityType === 'Story' && favorite.entityId === example.story.id),
+      )
+      .map((favorite) => ({
+        ...cloneEntity(favorite),
+        storyId,
+        entityId: remapId(favorite.entityId),
+        userId,
+      })),
     locationRelations: example.locationRelations?.map((relation) => ({
       ...cloneEntity(relation),
       storyId,

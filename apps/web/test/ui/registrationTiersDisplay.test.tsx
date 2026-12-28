@@ -55,8 +55,8 @@ async function renderPage() {
 }
 
 const displaySelect = (container: HTMLDivElement) =>
-  Array.from(container.querySelectorAll('label'))
-    .find((label) => label.textContent?.includes('Plans on the public site'))!
+  Array.from(container.querySelectorAll('.setting-card'))
+    .find((card) => card.textContent?.includes('Plans on the public site'))!
     .querySelector('select') as HTMLSelectElement;
 
 beforeEach(() => {

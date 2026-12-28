@@ -150,14 +150,16 @@ describe('registration settings', () => {
     await view.unmount();
   });
 
-  it('hides the manual switch while registration is automatic', async () => {
+  it('disables the manual switch while registration is automatic', async () => {
     const view = await withProviders(<RegistrationSettingsPage />);
     await flush();
     const checkboxes = () => Array.from(view.container.querySelectorAll('input[type="checkbox"]'));
 
     expect(checkboxes()).toHaveLength(4); // registration ×2, the account-required and adults-only switches; other tabs stay hidden
-    await click(checkboxes()[0]); // auto-manage on
-    expect(view.container.querySelectorAll('input[type="checkbox"]')).toHaveLength(3);
+    expect((checkboxes()[1] as HTMLInputElement).disabled).toBe(false);
+    await click(checkboxes()[0]); // auto-manage on: the manual switch stays, decided by the count
+    expect(checkboxes()).toHaveLength(4);
+    expect((checkboxes()[1] as HTMLInputElement).disabled).toBe(true);
 
     await submit(view.container.querySelector('form')!);
     await flush();
@@ -282,7 +284,7 @@ describe('registration settings', () => {
     const form = view.container.querySelector('form')!;
     const save = () =>
       Array.from(form.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save registration',
       )! as HTMLButtonElement;
 
     expect(save().disabled).toBe(true);
@@ -300,10 +302,10 @@ describe('registration settings', () => {
     const view = await withProviders(<RegistrationSettingsPage />);
     await flush();
 
-    const label = Array.from(view.container.querySelectorAll('form label')).find((node) =>
+    const card = Array.from(view.container.querySelectorAll('.setting-card')).find((node) =>
       node.textContent?.includes('Currency (ISO code)'),
     )!;
-    await changeInput(label.querySelector('input')!, 'usd');
+    await changeInput(card.querySelector('input')!, 'usd');
     await submit(view.container.querySelector('form')!);
     await flush();
 
@@ -339,7 +341,9 @@ describe('showcase settings card', () => {
     await showTab(view.container, 'Hosted Pages');
     const card = showcaseCard(view.container);
     const save = () =>
-      Array.from(card.querySelectorAll('button')).find((button) => button.textContent === 'Save')!;
+      Array.from(card.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Save hosted pages',
+      )!;
 
     await click(card.querySelectorAll('input[type="checkbox"]')[0]);
     await flush();
@@ -376,7 +380,9 @@ describe('showcase settings card', () => {
     await click(card.querySelectorAll('input[type="checkbox"]')[1]);
     await flush();
     await click(
-      Array.from(card.querySelectorAll('button')).find((button) => button.textContent === 'Save')!,
+      Array.from(card.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Save hosted pages',
+      )!,
     );
     await flush();
 
@@ -400,10 +406,12 @@ describe('showcase settings card', () => {
     await showTab(view.container, 'Hosted Pages');
     const card = showcaseCard(view.container);
 
-    await click(card.querySelectorAll('input[type="checkbox"]')[2]);
+    await click(card.querySelectorAll('input[type="checkbox"]')[1]); // landing (order: showcase, landing, hosted client, ...)
     await flush();
     await click(
-      Array.from(card.querySelectorAll('button')).find((button) => button.textContent === 'Save')!,
+      Array.from(card.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Save hosted pages',
+      )!,
     );
     await flush();
 
@@ -435,7 +443,9 @@ describe('showcase settings card', () => {
     await click(card.querySelectorAll('input[type="checkbox"]')[0]);
     await flush();
     await click(
-      Array.from(card.querySelectorAll('button')).find((button) => button.textContent === 'Save')!,
+      Array.from(card.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Save hosted pages',
+      )!,
     );
     await flush();
     expect(card.querySelector('.error-text')?.textContent).toBe('Save failed.');

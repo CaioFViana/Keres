@@ -57,9 +57,9 @@ async function renderPage() {
 }
 
 const nsfwSwitch = (container: HTMLDivElement) =>
-  Array.from(container.querySelectorAll('label'))
-    .find((label) => label.textContent?.includes('Allow adults-only (+18) content'))!
-    .querySelector('input') as HTMLInputElement;
+  container.querySelector(
+    'input[aria-label="Allow adults-only (+18) content"]',
+  ) as HTMLInputElement;
 
 const maxUsersInput = (container: HTMLDivElement) =>
   container.querySelector('input[type="number"]') as HTMLInputElement;

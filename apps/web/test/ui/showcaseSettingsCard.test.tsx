@@ -72,7 +72,7 @@ describe('showcase branding card', () => {
     await changeInput(view.container.querySelector('select')!, 'ocean');
     await click(
       [...view.container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save hosted pages',
       )!,
     );
     await flush();
@@ -89,14 +89,14 @@ describe('showcase branding card', () => {
     await flush();
 
     // On a server shape without the fields the draft reads counts private, posts
-    // login-required and discovery off (checkbox order: showcase, hosted client, landing,
+    // login-required and discovery off (checkbox order: showcase, landing, hosted client,
     // search-engine discovery, favourite counts, login-required).
     const toggles = view.container.querySelectorAll('input[type="checkbox"]');
     await click(toggles[4]); // favourite counts become public
     await click(toggles[5]); // posts stop requiring a sign-in
     await click(
       [...view.container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save hosted pages',
       )!,
     );
     await flush();
@@ -120,7 +120,7 @@ describe('showcase branding card', () => {
     await changeInput(view.container.querySelector('input[type="text"]')!, 'New Name');
     await click(
       [...view.container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save hosted pages',
       )!,
     );
     await flush();
@@ -138,7 +138,7 @@ describe('showcase branding card', () => {
     await changeInput(view.container.querySelector('input[type="text"]')!, 'New Name');
     await click(
       [...view.container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save',
+        (button) => button.textContent === 'Save hosted pages',
       )!,
     );
     await flush();

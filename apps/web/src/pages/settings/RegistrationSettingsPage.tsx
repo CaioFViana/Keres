@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { AgeVerificationMode, RegistrationSettings, Tier, TiersDisplay } from '@keres/shared';
 import { RegistrationSettingsApiService } from '@/api/RegistrationSettingsApiService';
 import { TierApiService } from '@/api/TierApiService';
-import { Checkbox } from '@/components/Checkbox';
 import { AppearanceCard } from './components/AppearanceCard';
+import { SettingFieldCard, SettingsSaveBar, SettingToggleCard } from './components/SettingCard';
 import { ShowcaseSettingsCard } from './components/ShowcaseSettingsCard';
 
 const SECTION_IDS = ['settings-registration', 'settings-showcase', 'settings-appearance'] as const;
@@ -81,6 +81,13 @@ export function RegistrationSettingsPage() {
 
   const dirty = savedSnapshot !== null && JSON.stringify(settings) !== savedSnapshot;
 
+  const discard = () => {
+    if (savedSnapshot === null) return;
+    setSettings(JSON.parse(savedSnapshot) as RegistrationSettings);
+    setError(null);
+    setMessage(null);
+  };
+
   // The page gathers more than one subject: registration, public site and appearance. The last two
   // do not depend on the first one loading, so they stay usable even if it fails.
   return (
@@ -113,124 +120,143 @@ export function RegistrationSettingsPage() {
           tab === SECTION_IDS[0] && (
             <form className="form-card settings-section" onSubmit={(e) => void save(e)}>
               <h2>{t('settings.registration')}</h2>
-              <Checkbox
-                checked={settings.autoManage}
-                onChange={(checked) => setSettings({ ...settings, autoManage: checked })}
-              >
-                {t('settings.autoManage')}
-              </Checkbox>
 
-              {!settings.autoManage && (
-                <Checkbox
+              <div className="setting-group">
+                <h3>{t('settings.accessGroup')}</h3>
+                <SettingToggleCard
+                  icon="autoManage"
+                  title={t('settings.autoManage')}
+                  description={t('settings.autoManageDescription')}
+                  checked={settings.autoManage}
+                  onChange={(checked) => setSettings({ ...settings, autoManage: checked })}
+                />
+                <SettingToggleCard
+                  icon="registrationOpen"
+                  title={t('settings.registrationOpen')}
+                  description={t('settings.registrationOpenDescription')}
                   checked={settings.isRegistrationOpen}
+                  disabled={settings.autoManage}
                   onChange={(checked) => setSettings({ ...settings, isRegistrationOpen: checked })}
+                />
+                <SettingFieldCard
+                  icon="maxUsers"
+                  title={t('settings.maxUsers')}
+                  description={t('settings.maxUsersDescription')}
                 >
-                  {t('settings.registrationOpen')}
-                </Checkbox>
-              )}
+                  <input
+                    type="number"
+                    min={0}
+                    value={settings.maxUsers ?? ''}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        maxUsers: e.target.value === '' ? null : Number(e.target.value),
+                      })
+                    }
+                  />
+                </SettingFieldCard>
+              </div>
 
-              <Checkbox
-                checked={settings.requireAccountOnboarding}
-                onChange={(checked) =>
-                  setSettings({ ...settings, requireAccountOnboarding: checked })
-                }
-              >
-                {t('settings.requireAccountOnboarding')}{' '}
-                <span className="hint">{t('settings.requireAccountOnboardingHint')}</span>
-              </Checkbox>
+              <div className="setting-group">
+                <h3>{t('settings.accountGroup')}</h3>
+                <SettingToggleCard
+                  icon="onboarding"
+                  title={t('settings.requireAccountOnboarding')}
+                  description={t('settings.requireAccountOnboardingHint')}
+                  checked={settings.requireAccountOnboarding}
+                  onChange={(checked) =>
+                    setSettings({ ...settings, requireAccountOnboarding: checked })
+                  }
+                />
+                <SettingFieldCard
+                  icon="defaultTier"
+                  title={t('settings.defaultTier')}
+                  description={t('settings.defaultTierHint')}
+                  descriptionTestId="default-tier-hint"
+                >
+                  <select
+                    value={settings.defaultTierId ?? ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, defaultTierId: e.target.value || null })
+                    }
+                  >
+                    <option value="">{t('settings.defaultTierNone')}</option>
+                    {tiers.map((tier) => (
+                      <option key={tier.id} value={tier.id}>
+                        {tier.name}
+                      </option>
+                    ))}
+                  </select>
+                </SettingFieldCard>
+              </div>
 
-              <Checkbox
-                checked={settings.allowNsfw}
-                onChange={(checked) => setSettings({ ...settings, allowNsfw: checked })}
-              >
-                {t('settings.allowNsfw')}{' '}
-                <span className="hint">{t('settings.allowNsfwHint')}</span>
-              </Checkbox>
-              <p className="hint" data-testid="nsfw-verified-only-hint">
-                {t('settings.allowNsfwVerifiedOnly')}
-              </p>
-              {ageMode && (
-                <p className="hint" data-testid="age-verification-mode">
-                  {t('settings.ageVerificationLine', {
-                    mode: t(`settings.ageVerificationModes.${ageMode}`),
-                  })}
+              <div className="setting-group">
+                <h3>{t('settings.contentGroup')}</h3>
+                <SettingToggleCard
+                  icon="nsfw"
+                  title={t('settings.allowNsfw')}
+                  description={t('settings.allowNsfwHint')}
+                  checked={settings.allowNsfw}
+                  onChange={(checked) => setSettings({ ...settings, allowNsfw: checked })}
+                />
+                <p className="hint" data-testid="nsfw-verified-only-hint">
+                  {t('settings.allowNsfwVerifiedOnly')}
                 </p>
-              )}
+                {ageMode && (
+                  <p className="hint" data-testid="age-verification-mode">
+                    {t('settings.ageVerificationLine', {
+                      mode: t(`settings.ageVerificationModes.${ageMode}`),
+                    })}
+                  </p>
+                )}
+              </div>
 
-              <label>
-                {t('settings.maxUsers')} <span className="hint">{t('settings.maxUsersHint')}</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={settings.maxUsers ?? ''}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      maxUsers: e.target.value === '' ? null : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-
-              <label>
-                {t('settings.defaultTier')}
-                <select
-                  value={settings.defaultTierId ?? ''}
-                  onChange={(e) =>
-                    setSettings({ ...settings, defaultTierId: e.target.value || null })
-                  }
+              <div className="setting-group">
+                <h3>{t('settings.plansGroup')}</h3>
+                <SettingFieldCard
+                  icon="currency"
+                  title={t('settings.currency')}
+                  description={t('settings.currencyHint')}
                 >
-                  <option value="">{t('settings.defaultTierNone')}</option>
-                  {tiers.map((tier) => (
-                    <option key={tier.id} value={tier.id}>
-                      {tier.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p className="hint" data-testid="default-tier-hint">
-                {t('settings.defaultTierHint')}
-              </p>
-
-              <label>
-                {t('settings.currency')} <span className="hint">{t('settings.currencyHint')}</span>
-                <input
-                  type="text"
-                  value={settings.currency ?? ''}
-                  maxLength={3}
-                  onChange={(e) =>
-                    setSettings({ ...settings, currency: e.target.value.toUpperCase() })
-                  }
-                />
-              </label>
-
-              <label>
-                {t('settings.tiersDisplay')}
-                <select
-                  value={settings.tiersDisplay}
-                  onChange={(e) =>
-                    setSettings({ ...settings, tiersDisplay: e.target.value as TiersDisplay })
-                  }
+                  <input
+                    type="text"
+                    value={settings.currency ?? ''}
+                    maxLength={3}
+                    onChange={(e) =>
+                      setSettings({ ...settings, currency: e.target.value.toUpperCase() })
+                    }
+                  />
+                </SettingFieldCard>
+                <SettingFieldCard
+                  icon="tiersDisplay"
+                  title={t('settings.tiersDisplay')}
+                  description={t('settings.tiersDisplayHint')}
+                  descriptionTestId="tiers-display-hint"
                 >
-                  <option value="sale">{t('settings.tiersDisplaySale')}</option>
-                  <option value="info">{t('settings.tiersDisplayInfo')}</option>
-                </select>
-              </label>
-              <p className="hint" data-testid="tiers-display-hint">
-                {t('settings.tiersDisplayHint')}
-              </p>
+                  <select
+                    value={settings.tiersDisplay}
+                    onChange={(e) =>
+                      setSettings({ ...settings, tiersDisplay: e.target.value as TiersDisplay })
+                    }
+                  >
+                    <option value="sale">{t('settings.tiersDisplaySale')}</option>
+                    <option value="info">{t('settings.tiersDisplayInfo')}</option>
+                  </select>
+                </SettingFieldCard>
+              </div>
 
               {tierError && <p className="error-text">{tierError}</p>}
               {error && <p className="error-text">{error}</p>}
               {message && <p className="success-text">{message}</p>}
-              <div className="form-actions">
-                <button type="submit" disabled={saving || !dirty}>
-                  {saving ? t('common.saving') : t('common.save')}
-                </button>
-                <span className={dirty ? 'hint' : 'success-text'} role="status">
-                  {dirty ? t('settings.unsavedChanges') : t('settings.allSaved')}
-                </span>
-              </div>
+              <SettingsSaveBar
+                submit
+                status={dirty ? t('settings.unsavedChanges') : t('settings.allSaved')}
+                dirty={dirty}
+                saving={saving}
+                discardLabel={t('common.discard')}
+                saveLabel={saving ? t('common.saving') : t('settings.saveRegistration')}
+                onDiscard={discard}
+              />
             </form>
           )
         )}

@@ -4,8 +4,8 @@ import {
   ShowcaseSettingsApiService,
   type ShowcaseSettings,
 } from '@/api/ShowcaseSettingsApiService';
-import { Checkbox } from '@/components/Checkbox';
 import { PALETTE_NAMES, paletteLabel } from '@/theme/theme';
+import { SettingCard, SettingFieldCard, SettingsSaveBar, SettingToggleCard } from './SettingCard';
 
 /**
  * Controls for the pages hosted on the API's own origin.
@@ -14,8 +14,9 @@ import { PALETTE_NAMES, paletteLabel } from '@/theme/theme';
  * at `/client`, otherwise the showcase, otherwise the API docs. The showcase and the landing
  * start off, while the hosted client starts on. Turning any off deletes no data.
  *
- * Branding (name, palette, logo) is the public site's face; the toggles stay immediate while the
- * name and palette save together through one button.
+ * The toggles and the branding are one draft, saved together by the section's save bar; the
+ * logo is its own action (upload/remove apply at once) with its own confirmation, because
+ * picking a file is already the deliberate gesture.
  */
 export function ShowcaseSettingsCard() {
   const { t } = useTranslation('admin');
@@ -79,13 +80,24 @@ export function ShowcaseSettingsCard() {
     }
   };
 
+  const discard = () => {
+    if (savedSnapshot === null) return;
+    const saved = JSON.parse(savedSnapshot) as typeof draft;
+    const { siteName: name, sitePalette: palette, ...savedToggles } = saved;
+    setToggles(savedToggles);
+    setSiteName(name);
+    setSitePalette(palette);
+    setError(null);
+    setMessage(null);
+  };
+
   const upload = async (file: File) => {
     setSaving(true);
     setError(null);
     setMessage(null);
     try {
       setSettings(await ShowcaseSettingsApiService.uploadLogo(file));
-      setMessage(t('settings.saved'));
+      setMessage(t('showcaseSettings.logoSaved'));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('common.saveFailed'));
     } finally {
@@ -99,7 +111,7 @@ export function ShowcaseSettingsCard() {
     setMessage(null);
     try {
       setSettings(await ShowcaseSettingsApiService.deleteLogo());
-      setMessage(t('settings.saved'));
+      setMessage(t('showcaseSettings.logoRemoved'));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('common.saveFailed'));
     } finally {
@@ -127,128 +139,156 @@ export function ShowcaseSettingsCard() {
 
       {settings && (
         <>
-          <Checkbox
-            checked={toggles.isShowcaseEnabled}
-            disabled={saving}
-            onChange={(checked) => setToggles((prev) => ({ ...prev, isShowcaseEnabled: checked }))}
-          >
-            {t('showcaseSettings.enabled')}
-          </Checkbox>
-          <Checkbox
-            checked={toggles.isHostedClientEnabled}
-            disabled={saving}
-            onChange={(checked) =>
-              setToggles((prev) => ({ ...prev, isHostedClientEnabled: checked }))
-            }
-          >
-            {t('showcaseSettings.hostedClientEnabled')}
-          </Checkbox>
-          <Checkbox
-            checked={toggles.isLandingEnabled}
-            disabled={saving}
-            onChange={(checked) => setToggles((prev) => ({ ...prev, isLandingEnabled: checked }))}
-          >
-            {t('showcaseSettings.landingEnabled')}
-          </Checkbox>
-          <Checkbox
-            checked={toggles.isSearchEngineDiscoverable}
-            disabled={saving}
-            onChange={(checked) =>
-              setToggles((prev) => ({ ...prev, isSearchEngineDiscoverable: checked }))
-            }
-          >
-            {t('showcaseSettings.searchEngineDiscoverable')}
-          </Checkbox>
-          <Checkbox
-            checked={toggles.isFavoriteCountsPublic}
-            disabled={saving}
-            onChange={(checked) =>
-              setToggles((prev) => ({ ...prev, isFavoriteCountsPublic: checked }))
-            }
-          >
-            {t('showcaseSettings.favoriteCountsPublic')}
-          </Checkbox>
-          <Checkbox
-            checked={toggles.isNewsTimelineLoginRequired}
-            disabled={saving}
-            onChange={(checked) =>
-              setToggles((prev) => ({ ...prev, isNewsTimelineLoginRequired: checked }))
-            }
-          >
-            {t('showcaseSettings.newsTimelineLoginRequired')}
-          </Checkbox>
-
-          <h3>{t('showcaseSettings.branding')}</h3>
-          <label>
-            {t('showcaseSettings.siteName')}
-            <input
-              type="text"
-              value={siteName}
-              maxLength={60}
+          <div className="setting-group">
+            <h3>{t('showcaseSettings.surfacesGroup')}</h3>
+            <SettingToggleCard
+              icon="showcase"
+              title={t('showcaseSettings.enabled')}
+              description={t('showcaseSettings.enabledDescription')}
+              checked={toggles.isShowcaseEnabled}
               disabled={saving}
-              onChange={(e) => setSiteName(e.target.value)}
+              onChange={(checked) =>
+                setToggles((prev) => ({ ...prev, isShowcaseEnabled: checked }))
+              }
             />
-          </label>
-          <label>
-            {t('showcaseSettings.sitePalette')}
-            <select
-              value={sitePalette}
+            <SettingToggleCard
+              icon="landing"
+              title={t('showcaseSettings.landingEnabled')}
+              description={t('showcaseSettings.landingEnabledDescription')}
+              checked={toggles.isLandingEnabled}
               disabled={saving}
-              onChange={(e) => setSitePalette(e.target.value)}
+              onChange={(checked) => setToggles((prev) => ({ ...prev, isLandingEnabled: checked }))}
+            />
+            <SettingToggleCard
+              icon="hostedClient"
+              title={t('showcaseSettings.hostedClientEnabled')}
+              description={t('showcaseSettings.hostedClientEnabledDescription')}
+              checked={toggles.isHostedClientEnabled}
+              disabled={saving}
+              onChange={(checked) =>
+                setToggles((prev) => ({ ...prev, isHostedClientEnabled: checked }))
+              }
+            />
+          </div>
+
+          <div className="setting-group">
+            <h3>{t('showcaseSettings.discoveryGroup')}</h3>
+            <SettingToggleCard
+              icon="search"
+              title={t('showcaseSettings.searchEngineDiscoverable')}
+              description={t('showcaseSettings.searchEngineDiscoverableDescription')}
+              checked={toggles.isSearchEngineDiscoverable}
+              disabled={saving}
+              onChange={(checked) =>
+                setToggles((prev) => ({ ...prev, isSearchEngineDiscoverable: checked }))
+              }
+            />
+            <SettingToggleCard
+              icon="favourites"
+              title={t('showcaseSettings.favoriteCountsPublic')}
+              description={t('showcaseSettings.favoriteCountsPublicDescription')}
+              checked={toggles.isFavoriteCountsPublic}
+              disabled={saving}
+              onChange={(checked) =>
+                setToggles((prev) => ({ ...prev, isFavoriteCountsPublic: checked }))
+              }
+            />
+            <SettingToggleCard
+              icon="login"
+              title={t('showcaseSettings.newsTimelineLoginRequired')}
+              description={t('showcaseSettings.newsTimelineLoginRequiredDescription')}
+              checked={toggles.isNewsTimelineLoginRequired}
+              disabled={saving}
+              onChange={(checked) =>
+                setToggles((prev) => ({ ...prev, isNewsTimelineLoginRequired: checked }))
+              }
+            />
+          </div>
+
+          <div className="setting-group">
+            <h3>{t('showcaseSettings.branding')}</h3>
+            <SettingFieldCard
+              icon="siteName"
+              title={t('showcaseSettings.siteName')}
+              description={t('showcaseSettings.siteNameDescription')}
             >
-              {PALETTE_NAMES.map((name) => (
-                <option key={name} value={name}>
-                  {paletteLabel(name)}
-                </option>
-              ))}
-            </select>
-          </label>
+              <input
+                type="text"
+                value={siteName}
+                maxLength={60}
+                disabled={saving}
+                onChange={(e) => setSiteName(e.target.value)}
+              />
+            </SettingFieldCard>
+            <SettingFieldCard
+              icon="palette"
+              title={t('showcaseSettings.sitePalette')}
+              description={t('showcaseSettings.sitePaletteDescription')}
+            >
+              <select
+                value={sitePalette}
+                disabled={saving}
+                onChange={(e) => setSitePalette(e.target.value)}
+              >
+                {PALETTE_NAMES.map((name) => (
+                  <option key={name} value={name}>
+                    {paletteLabel(name)}
+                  </option>
+                ))}
+              </select>
+            </SettingFieldCard>
+            <SettingCard
+              icon="logo"
+              title={t('showcaseSettings.logo')}
+              description={t('showcaseSettings.logoHint')}
+            >
+              <div className="setting-card-logo-actions">
+                {logoUrl && (
+                  <img src={logoUrl} alt={t('showcaseSettings.logoPreview')} height={40} />
+                )}
+                <label className="file-picker">
+                  <span className="file-picker-button" aria-hidden="true">
+                    {fileName ?? t('showcaseSettings.uploadLogo')}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={saving}
+                    aria-label={t('showcaseSettings.uploadLogo')}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setFileName(file.name);
+                      void upload(file);
+                    }}
+                  />
+                </label>
+                {logoUrl && (
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    disabled={saving}
+                    onClick={() => void removeLogo()}
+                  >
+                    {t('showcaseSettings.removeLogo')}
+                  </button>
+                )}
+              </div>
+            </SettingCard>
+          </div>
+
           {error && <p className="error-text">{error}</p>}
           {message && <p className="success-text">{message}</p>}
-          <div className="form-actions">
-            <button type="button" disabled={saving || !dirty} onClick={() => void save()}>
-              {saving ? t('common.saving') : t('common.save')}
-            </button>
-            <span className={dirty ? 'hint' : 'success-text'} role="status">
-              {dirty ? t('settings.unsavedChanges') : t('settings.allSaved')}
-            </span>
-          </div>
-
-          <h3>{t('showcaseSettings.logo')}</h3>
-          <p className="hint">{t('showcaseSettings.logoHint')}</p>
-          {logoUrl && (
-            <p>
-              <img src={logoUrl} alt={t('showcaseSettings.logoPreview')} height={40} />
-            </p>
-          )}
-          <span>{t('showcaseSettings.uploadLogo')}</span>
-          <div className="form-actions">
-            <label className="file-picker">
-              <span className="file-picker-button" aria-hidden="true">
-                {fileName ?? t('showcaseSettings.uploadLogo')}
-              </span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                disabled={saving}
-                aria-label={t('showcaseSettings.uploadLogo')}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!file) return;
-                  setFileName(file.name);
-                  void upload(file);
-                }}
-              />
-            </label>
-          </div>
-          {logoUrl && (
-            <div className="form-actions">
-              <button type="button" disabled={saving} onClick={() => void removeLogo()}>
-                {t('showcaseSettings.removeLogo')}
-              </button>
-            </div>
-          )}
+          <SettingsSaveBar
+            status={dirty ? t('settings.unsavedChanges') : t('settings.allSaved')}
+            dirty={dirty}
+            saving={saving}
+            discardLabel={t('common.discard')}
+            saveLabel={saving ? t('common.saving') : t('showcaseSettings.saveSection')}
+            onDiscard={discard}
+            onSave={() => void save()}
+          />
         </>
       )}
     </div>

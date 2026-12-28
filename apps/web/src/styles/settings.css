@@ -1,0 +1,135 @@
+/* Settings sections: groups of adjustment cards, one card per setting.
+   A card is a row on wide screens (icon, title+description, control at the end) and
+   stacks on narrow ones, so the switch stays a comfortable touch target. */
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.setting-group > h3 {
+  margin: 0.25rem 0 0;
+  font-size: 0.95rem;
+}
+
+.setting-card {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.setting-card--disabled {
+  opacity: 0.6;
+}
+
+.setting-card-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-text-secondary);
+}
+
+.setting-card-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.setting-card-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.setting-card-description {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.setting-card-control {
+  display: flex;
+  align-items: center;
+}
+
+.setting-card-control input[type="text"],
+.setting-card-control input[type="number"],
+.setting-card-control select {
+  width: 12rem;
+  max-width: 100%;
+}
+
+.setting-card-switch {
+  margin: 0;
+  padding-left: 2.75rem;
+  min-height: 1.5rem;
+}
+
+.settings-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 0.5rem -1.5rem -1.5rem;
+  padding: 0.85rem 1.5rem;
+  background: var(--color-card);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.settings-savebar--dirty {
+  border-top-color: var(--color-primary);
+}
+
+.settings-savebar-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.setting-card-logo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+@media (max-width: 640px) {
+  .setting-card {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .setting-card-control {
+    grid-column: 2;
+    justify-self: stretch;
+  }
+
+  .setting-card-control input[type="text"],
+  .setting-card-control input[type="number"],
+  .setting-card-control select {
+    width: 100%;
+  }
+
+  .setting-card-control .segmented {
+    flex-wrap: wrap;
+  }
+
+  .settings-savebar {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+}

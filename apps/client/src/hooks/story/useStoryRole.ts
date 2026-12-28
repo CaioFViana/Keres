@@ -69,7 +69,16 @@ export function useStoryRole(storyId: string | undefined | null): {
     };
   }, [fetchRole]);
 
-  const canEdit = role === 'owner' || role === 'writer';
+  // A custom role degrades to `reader` in the legacy word, so the tier alone would hide every
+  // create affordance from someone the snapshot lets write. Any writable grant reopens the
+  // generic affordances; per-entity gates (`canEditEntity`, the service guards) stay precise.
+  const canEdit =
+    role === 'owner' ||
+    role === 'writer' ||
+    (capabilities !== null &&
+      Object.entries(capabilities.write).some(
+        ([entityType, allowed]) => allowed && entityType !== 'Favorite' && entityType !== 'Comment',
+      ));
   const canEditEntity = useCallback(
     (entityType: string) => {
       if (!capabilities) return canEdit;

@@ -82,6 +82,21 @@ describe('capability snapshot write guards', () => {
   });
 });
 
+describe('empty secondary saves', () => {
+  it('saveValuesForEntity with no values is a no-op even for a reader', async () => {
+    const service = createAttributeValueService(database.db);
+    await linkStory({ serverId: 'server-1', myRole: 'reader' });
+    await expect(
+      service.saveValuesForEntity(TEST_USER_ID, TEST_STORY_ID, 'Character', 'char-1', {}),
+    ).resolves.toBeUndefined();
+    await expect(
+      service.saveValuesForEntity(TEST_USER_ID, TEST_STORY_ID, 'Character', 'char-1', {
+        'field-1': 'x',
+      }),
+    ).rejects.toBeInstanceOf(StoryReadOnlyError);
+  });
+});
+
 describe('reader write guards', () => {
   it('refuses tag mutations', async () => {
     const service = createTagService(database.db);

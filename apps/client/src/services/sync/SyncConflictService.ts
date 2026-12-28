@@ -11,6 +11,7 @@ import { logger } from '@/src/utils/logging/logger';
 import { cloneConflictBoard } from './boardConflictClone';
 import { cloneConflictSketch } from './sketchConflictClone';
 import { KERES_ARRANGED } from './clientSyncAdapters';
+import { SYNC_ENTITY_EVENTS } from './syncEvents';
 import { isRoutePathConflict, landRoutePath } from './routePathDecision';
 import { createSyncDatabase } from './syncDatabase';
 import type { WireValues } from '@/src/types/wireValues';
@@ -112,6 +113,20 @@ export const createSyncConflictService = (db: AppDrizzleClient): SyncConflictSer
       }),
   });
 
+  /**
+   * Resolutions rewrite the local row through the generic coordinator, which announces only
+   * conflict/log events. Entity lists refresh on their per-entity event, so after a resolution
+   * the host re-emits it — without it a discarded or reverted row stays on screen stale.
+   */
+  const emitResolvedEntity = async (conflictId: string, resolve: () => Promise<void>) => {
+    const conflict = await coordinator.getConflict(conflictId).catch(() => undefined);
+    await resolve();
+    const eventName = conflict ? SYNC_ENTITY_EVENTS[conflict.entityType] : undefined;
+    if (conflict && eventName) {
+      entityEventEmitter.emit(eventName, conflict.scopeId, conflict.entityId);
+    }
+  };
+
   const api: SyncConflictService = {
     recordConflict: (input) =>
       coordinator.recordConflict({
@@ -143,9 +158,10 @@ export const createSyncConflictService = (db: AppDrizzleClient): SyncConflictSer
     countPendingConflicts: (storyId) => coordinator.countPendingConflicts(storyId),
 
     resolveKeepLocal: (conflictId, chosenValues) =>
-      coordinator.resolveKeepLocal(conflictId, chosenValues),
+      emitResolvedEntity(conflictId, () => coordinator.resolveKeepLocal(conflictId, chosenValues)),
 
-    resolveKeepServer: (conflictId) => coordinator.resolveKeepServer(conflictId),
+    resolveKeepServer: (conflictId) =>
+      emitResolvedEntity(conflictId, () => coordinator.resolveKeepServer(conflictId)),
 
     async resolveKeepServerAndCloneBoard(conflictId, currentUserId, cloneName) {
       const conflict = await coordinator.getConflict(conflictId);
@@ -153,7 +169,7 @@ export const createSyncConflictService = (db: AppDrizzleClient): SyncConflictSer
         throw new Error('Board clone is only available for a Board content conflict.');
       }
       await cloneConflictBoard(db, toAppPendingConflict(conflict), currentUserId, cloneName);
-      await coordinator.resolveKeepServer(conflictId);
+      await emitResolvedEntity(conflictId, () => coordinator.resolveKeepServer(conflictId));
     },
 
     async resolveKeepServerAndCloneSketch(conflictId, currentUserId, cloneName) {
@@ -162,10 +178,11 @@ export const createSyncConflictService = (db: AppDrizzleClient): SyncConflictSer
         throw new Error('Sketch clone is only available for a Sketch content conflict.');
       }
       await cloneConflictSketch(db, toAppPendingConflict(conflict), currentUserId, cloneName);
-      await coordinator.resolveKeepServer(conflictId);
+      await emitResolvedEntity(conflictId, () => coordinator.resolveKeepServer(conflictId));
     },
 
-    dismissConflict: (conflictId) => coordinator.dismissConflict(conflictId),
+    dismissConflict: (conflictId) =>
+      emitResolvedEntity(conflictId, () => coordinator.dismissConflict(conflictId)),
   };
   return api;
 };

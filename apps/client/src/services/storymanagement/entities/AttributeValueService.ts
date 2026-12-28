@@ -77,11 +77,13 @@ export const createAttributeValueService = (db: AppDrizzleClient): AttributeValu
     },
 
     async saveValuesForEntity(currentUserId, storyId, entityType, entityId, values): Promise<void> {
-      await assertStoryIsWritable(db, storyId, 'AttributeValue');
       const fieldIds = Object.keys(values);
+      // An empty save is no save: forms persist secondary values unconditionally, and a role
+      // without AttributeValue writing must not fail the whole entity save over nothing.
       if (fieldIds.length === 0) {
         return;
       }
+      await assertStoryIsWritable(db, storyId, 'AttributeValue');
 
       // Tombstones too: (entityId, fieldId) is unique across deleted rows, so a value set again
       // after its field's values were removed must revive the old row, not insert a second one.

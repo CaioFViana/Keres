@@ -7,6 +7,7 @@ import {
   databaseOf,
   type SyncDatabase,
 } from '@/src/services/sync/syncDatabase';
+import { seedLocalStory, TEST_STORY_ID } from '@/test/helpers/storyTestData';
 import { createTestDatabase, type TestDatabase } from '@/test/helpers/testDb';
 
 const STORY_ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
@@ -86,6 +87,40 @@ describe('SyncDatabase.anyOperationPending', () => {
   it('is false for no ids and for ids that are not queued', async () => {
     await expect(syncDatabase.anyOperationPending([])).resolves.toBe(false);
     await expect(syncDatabase.anyOperationPending(['missing-id'])).resolves.toBe(false);
+  });
+});
+
+describe('writeEntityFields tombstone', () => {
+  it('applies a same-version tombstone (the permission_revoked discard shape)', async () => {
+    await seedCharacter();
+    await syncDatabase.writeEntityFields('Character', 'char-1', {
+      isDeleted: true,
+      deletedAt: NOW,
+      version: 1,
+      updatedAt: NOW,
+    });
+    const row = await syncDatabase.readEntity('Character', 'char-1');
+    expect(row?.isDeleted).toBe(true);
+  });
+});
+
+describe('capability snapshot persistence', () => {
+  it('round-trips capabilities and epoch through writeScopeSyncState/scope', async () => {
+    await seedLocalStory(database);
+    const capabilities = {
+      role: 'custom:role-1',
+      epoch: 7,
+      read: { Tag: 'none' as const },
+      write: { Character: true },
+    };
+    await syncDatabase.writeScopeSyncState(TEST_STORY_ID, {
+      capabilities,
+      capabilityEpoch: 7,
+    });
+
+    const state = await syncDatabase.scope(TEST_STORY_ID);
+    expect(state?.capabilities).toEqual(capabilities);
+    expect(state?.capabilityEpoch).toBe(7);
   });
 });
 

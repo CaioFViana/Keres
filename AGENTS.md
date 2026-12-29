@@ -120,6 +120,8 @@ push, run the full gate set from [CONTRIBUTING.md](CONTRIBUTING.md):
   `(APP)`, `(API)`, `(SYNC)`, `(TEST)`, `(DOCS)`, `(REPO)` and so on. There
   is no closed list; pick the tag a reader would search `git log` by, and
   combine areas with a slash when a change truly spans two (`(APP/API)`).
+  The Tauri shell in `apps/desktop-nymph` is `(NYM)`, kept apart from the
+  Electron desktop's `(APP)` history.
 - Update the documentation that describes what you changed — the relevant
   `README.md` or `docs/` page — in the same commit. A document that disagrees
   with the code is worse than none; every path in backticks in docs must

@@ -3,7 +3,7 @@ const page: HelpPage = {
   id: 'collaborators',
   title: 'Writing together',
   summary: 'Invite friends to read or edit a synchronized story.',
-  keywords: ['collaborator', 'owner', 'writer', 'reader'],
+  keywords: ['collaborator', 'owner', 'writer', 'reader', 'custom role'],
   blocks: [
     { type: 'heading', level: 2, text: 'What it is' },
     {
@@ -28,6 +28,11 @@ const page: HelpPage = {
         'Change the role or remove the collaborator at any time. Removing takes the access away: the collaborator is told, and the copy of the story on their devices is removed - at once if they are connected, otherwise the next time they sync.',
         'A collaborator can leave on their own: in Story settings of a story someone else owns, tap Leave this story. They lose access, the copy on this device is removed, and the owner can invite them again.',
       ],
+    },
+    { type: 'heading', level: 2, text: 'Custom roles' },
+    {
+      type: 'paragraph',
+      text: 'Instead of the plain writer and reader tiers, the owner can define custom roles in Story settings › Custom roles: for each kind of content, whether people with the role can edit it, only view it, or not see it at all. A custom role is then assigned to a collaborator like any other role. Links and parts follow the rows they point at - a character-scene link is only as visible as its character and scene - so they need no setting of their own. Changes apply on each person’s next sync; content they already downloaded stays on their device until then.',
     },
     { type: 'heading', level: 2, text: 'What it affects elsewhere' },
     {

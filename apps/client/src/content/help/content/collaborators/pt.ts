@@ -3,7 +3,7 @@ const page: HelpPage = {
   id: 'collaborators',
   title: 'Escrevendo junto',
   summary: 'Convide amigos para ler ou editar uma história sincronizada.',
-  keywords: ['colaborador', 'dono', 'escritor', 'leitor'],
+  keywords: ['colaborador', 'dono', 'escritor', 'leitor', 'papel personalizado'],
   blocks: [
     { type: 'heading', level: 2, text: 'O que é' },
     {
@@ -28,6 +28,11 @@ const page: HelpPage = {
         'Altere o papel ou remova o colaborador a qualquer momento. Remover tira o acesso: o colaborador é avisado e a cópia da história nos aparelhos dele é removida - na hora, se estiver conectado, ou na próxima sincronização.',
         'Quem colabora pode sair por conta própria: nas Configurações de uma história de outra pessoa, toque em Sair desta história. O acesso é perdido, a cópia neste aparelho é removida e o dono pode convidar de novo.',
       ],
+    },
+    { type: 'heading', level: 2, text: 'Papéis personalizados' },
+    {
+      type: 'paragraph',
+      text: 'Em vez dos papéis simples de escritor e leitor, o dono pode definir papéis personalizados em Configurações da história › Papéis personalizados: para cada tipo de conteúdo, se quem tem o papel pode editá-lo, apenas vê-lo ou não vê-lo. Um papel personalizado é atribuído a um colaborador como qualquer outro papel. Vínculos e partes seguem as linhas para que apontam - um vínculo personagem-cena é tão visível quanto seu personagem e sua cena - por isso não precisam de configuração própria. As alterações valem na próxima sincronização de cada pessoa; o conteúdo já baixado continua no aparelho dela até lá.',
     },
     { type: 'heading', level: 2, text: 'O que isso afeta em outros lugares' },
     {

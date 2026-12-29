@@ -20,6 +20,18 @@ export const APP_ICON = app.isPackaged
   ? path.join(process.resourcesPath, 'desktop_icon.png')
   : path.join(__dirname, '..', '..', 'client', 'assets', 'images', 'desktop_icon.png');
 
+// The BrowserWindow icon on Windows: the multi-size .ico, not the PNG. Windows downscales a
+// single 1024px PNG to the 16px title-bar size with a poor filter (pixelated), while an .ico
+// lets it pick the entry rendered at exactly that size - the same treatment the packaged exe
+// icon gets from electron-builder's conversion. macOS/Linux keep the PNG: the dock icon is
+// scaled by AppKit and a window icon is a no-op there (see main.ts).
+export const WINDOW_ICON =
+  process.platform === 'win32'
+    ? app.isPackaged
+      ? path.join(process.resourcesPath, 'desktop_icon.ico')
+      : path.join(__dirname, '..', 'assets', 'desktop_icon.ico')
+    : APP_ICON;
+
 export const SCHEME = 'app';
 
 export const APP_NAME = 'Keres';

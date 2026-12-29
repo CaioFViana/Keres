@@ -7,13 +7,13 @@ import { logger } from './logger';
 import { resolveClientFile } from './paths';
 import { isExternalBrowserUrl, isInAppNavigation } from './security';
 import {
-  APP_ICON,
   APP_NAME,
   CAPTURE_PLAN_PATH,
   CLIENT_DIST,
   HEADLESS,
   SCHEME,
   SQLITE_WEB_SMOKE_TEST,
+  WINDOW_ICON,
 } from './shellConfig';
 
 export function withIsolationHeaders(response: Response): Response {
@@ -80,7 +80,7 @@ export async function createWindow() {
     minHeight: MIN_WINDOW_HEIGHT,
     title: APP_NAME,
     show: !HEADLESS,
-    icon: APP_ICON, // Windows/Linux taskbar + title bar. No-op on macOS - see app.dock.setIcon below.
+    icon: WINDOW_ICON, // Windows/Linux taskbar + title bar. No-op on macOS - see app.dock.setIcon below.
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

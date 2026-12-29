@@ -24,14 +24,18 @@ files:
 extraResources:
   - from: ../client/dist
     to: dist-client
-  # For main.ts's runtime window/dock icon (APP_ICON) in the packaged app - the source tree
-  # isn't shipped, so it needs its own copy alongside dist-client rather than reaching into
-  # ../client/assets directly.
+  # For main.ts's runtime window/dock icon (APP_ICON/WINDOW_ICON) in the packaged app - the source
+  # tree isn't shipped, so it needs its own copy alongside dist-client rather than reaching into
+  # ../client/assets directly. The .ico is the multi-size file the Windows window icon picks
+  # exact-size entries from (see shellConfig.ts); the PNG remains the macOS/Linux dock icon.
   - from: ../client/assets/images/desktop_icon.png
     to: desktop_icon.png
+  - from: assets/desktop_icon.ico
+    to: desktop_icon.ico
 # win/mac/linux icon below is a single 1024x1024 PNG - electron-builder converts it to
-# .ico/.icns automatically at package time (via app-builder-bin's "icon" command), so no
-# pre-generated multi-resolution icon files are needed.
+# .ico/.icns automatically at package time (via app-builder-bin's "icon" command) for the
+# packaged exe/app icon, so no pre-generated file is needed for that. The extraResource .ico
+# above is only the runtime window icon (shellConfig.ts WINDOW_ICON).
 # No code signing is configured below - Windows/Mac builds today are unsigned (Windows shows
 # a SmartScreen "unknown publisher" warning, Mac needs Gatekeeper right-click-to-open). To sign:
 #   Windows: buy/obtain a code-signing certificate (.pfx), add it as the GitHub secrets

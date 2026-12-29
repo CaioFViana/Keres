@@ -13,10 +13,10 @@
     "package:mac": "tauri build --bundles dmg",
     "package:linux": "tauri build --bundles appimage,deb",
     "probe:build": "cargo build --features spike-probe --manifest-path src-tauri/Cargo.toml",
-    "typecheck": "cargo check --manifest-path src-tauri/Cargo.toml && tsc -p tsconfig.scripts.json",
-    "lint": "cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings",
-    "test": "cargo test --manifest-path src-tauri/Cargo.toml",
-    "test:coverage": "cargo test --manifest-path src-tauri/Cargo.toml"
+    "typecheck": "bun scripts/ensure-frontend-dist.ts && cargo check --manifest-path src-tauri/Cargo.toml && tsc -p tsconfig.scripts.json",
+    "lint": "bun scripts/ensure-frontend-dist.ts && cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings",
+    "test": "bun scripts/ensure-frontend-dist.ts && cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:coverage": "bun scripts/ensure-frontend-dist.ts && cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",

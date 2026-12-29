@@ -158,6 +158,9 @@ const StoryRoleFormScreen = () => {
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: colors.border,
         },
+        // The card's own padding closes the group: the last row keeps only its top breathing
+        // room, or the bottom edge ends up deeper than the top one and the row reads misaligned.
+        rowLast: { paddingBottom: 0 },
         badge: {
           width: 28,
           height: 28,
@@ -275,7 +278,10 @@ const StoryRoleFormScreen = () => {
             return (
               <View
                 key={entityType}
-                style={[styles.row, index < group.entityTypes.length - 1 && styles.rowDivider]}
+                style={[
+                  styles.row,
+                  index < group.entityTypes.length - 1 ? styles.rowDivider : styles.rowLast,
+                ]}
               >
                 <View
                   style={[styles.badge, { backgroundColor: `${badge.color}22` }]}

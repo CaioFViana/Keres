@@ -8,7 +8,7 @@ import {
 } from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
-import { favorites, stories } from '@/db/schema';
+import { favorites, stories, storyRoles } from '@/db/schema';
 import { apiEntityRegistry } from '@/services/entity-sync-handlers/apiEntityRegistry';
 import { eventManager } from '@/utils/EventManager';
 import { logger } from '@/utils/logger';
@@ -236,10 +236,27 @@ export function createSyncPullExtrasPort(): ServerPullExtrasPort<
           : [];
       const { capabilities: stateCapabilities } = (state ?? {}) as PullState;
       const resolved = stateCapabilities ?? capabilities;
+      // A custom role's name rides along for display only: definitions are owner-only to list,
+      // so this snapshot (already delivered to exactly its holder) is the collaborator's copy.
+      let roleName: string | undefined;
+      const resolvedRole = String(resolved?.role ?? '');
+      if (wantCapabilities && resolvedRole.startsWith('custom:')) {
+        const roleId = resolvedRole.slice('custom:'.length);
+        const role = await db.query.storyRoles.findFirst({
+          where: and(
+            eq(storyRoles.id, roleId),
+            eq(storyRoles.storyId, scopeId),
+            eq(storyRoles.isDeleted, false),
+          ),
+          columns: { name: true },
+        });
+        roleName = role?.name;
+      }
       const snapshot: StoryCapabilities | undefined =
         wantCapabilities && resolved
           ? {
               role: String(resolved.role),
+              ...(roleName ? { roleName } : {}),
               epoch: resolved.epoch ?? 0,
               read: Object.fromEntries(
                 Object.entries(resolved.read ?? {}).map(([entityType, grant]) => [

@@ -1,5 +1,6 @@
 import { Button, SingleSelectPill } from '@/src/components/common';
 import Avatar from '@/src/components/common/display/Avatar/Avatar';
+import StoryMyRoleCard from '@/src/components/features/story/StoryMyRoleCard/StoryMyRoleCard';
 import ThemedSwitch from '@/src/components/common/controls/ThemedSwitch/ThemedSwitch';
 import { useResponsiveLayout } from '@/src/hooks/ui/useResponsiveLayout';
 import {
@@ -80,9 +81,13 @@ export default function StoryCollaborationSection({
             >
               {t('send_to_server')}
             </Button>
+            <StoryMyRoleCard storyId={storyId} />
           </View>
         ) : (
-          <Text style={styles.muted}>{t('no_registered_servers')}</Text>
+          <View style={styles.block}>
+            <Text style={styles.muted}>{t('no_registered_servers')}</Text>
+            <StoryMyRoleCard storyId={storyId} />
+          </View>
         )
       ) : (
         <View style={styles.block}>
@@ -98,6 +103,8 @@ export default function StoryCollaborationSection({
               </Text>
             </View>
           </View>
+
+          <StoryMyRoleCard storyId={storyId} />
 
           {isOwner && (
             <View style={styles.preferenceRow}>
@@ -471,7 +478,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       gap: 4,
       maxWidth: 190,
-      paddingVertical: 7,
+      paddingVertical: 6,
       paddingLeft: 12,
       paddingRight: 8,
       borderRadius: 999,

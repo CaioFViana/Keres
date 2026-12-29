@@ -5,6 +5,7 @@ import {
   legacyPermissionTypeForGrants,
   unknownStoryRoleGrantTypes,
 } from '../../rules/storyRoles';
+import { StoryCapabilitiesSchema } from '../../schemas/story/StoryRoleSchemas';
 
 const TYPES = ['Story', 'Character', 'Scene', 'CharacterScene', 'Favorite', 'Comment'] as const;
 
@@ -59,6 +60,16 @@ describe('capabilitiesFromGrants', () => {
     expect(capabilitiesFromGrants({ ...base, grants: { Comment: 'read' } }).write.Comment).toBe(
       false,
     );
+  });
+});
+
+describe('StoryCapabilitiesSchema roleName', () => {
+  it('carries a custom role name when the server sends one, and does not require it', () => {
+    const base = { role: 'custom:role-1', epoch: 3, read: {}, write: { Character: true } };
+    expect(StoryCapabilitiesSchema.parse({ ...base, roleName: 'Editor' })).toMatchObject({
+      roleName: 'Editor',
+    });
+    expect(StoryCapabilitiesSchema.parse(base).roleName).toBeUndefined();
   });
 });
 

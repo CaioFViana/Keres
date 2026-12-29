@@ -56,6 +56,8 @@ export interface StoryRole {
  */
 export const StoryCapabilitiesSchema = z.object({
   role: z.string(),
+  /** Display name of a custom role (`role` is `custom:<id>`); absent on tiers and older servers. */
+  roleName: z.string().optional(),
   epoch: z.number().int().nonnegative(),
   read: z.record(
     z.string(),

@@ -646,6 +646,7 @@ describe('custom story roles', () => {
     expect(snap.data.role).toBe('reader');
     expect(snap.data.capabilities).toMatchObject({
       role: `custom:${role.id}`,
+      roleName: 'Editor',
       write: { Character: true, Tag: false },
       read: { Tag: 'none' },
     });

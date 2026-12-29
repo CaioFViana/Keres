@@ -108,6 +108,14 @@ jest.mock('@/src/components/common/controls/ThemedSwitch/ThemedSwitch', () => {
 });
 
 let mockCollaboration: any = null;
+jest.mock('@/src/components/features/story/StoryMyRoleCard/StoryMyRoleCard', () => {
+  const ReactActual = require('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: () => ReactActual.createElement(View, { testID: 'my-story-role-stub' }),
+  };
+});
 jest.mock('@/src/components/common/display/Avatar/Avatar', () => {
   const ReactActual = require('react');
   const { View } = jest.requireActual('react-native');

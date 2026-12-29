@@ -24,6 +24,7 @@ import { shouldCompleteFirstStory } from '@/src/utils/ui/tutorialProgress';
 import { useNavigateAcrossStacks } from '@/src/hooks/nav/useNavigateAcrossStacks';
 import { useResumeScene } from '@/src/hooks/scene/useResumeScene';
 import { MainDashboardContent } from './MainDashboardContent';
+import StoryMyRoleCard from '@/src/components/features/story/StoryMyRoleCard/StoryMyRoleCard';
 import { logger } from '@/src/utils/logging/logger';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 
@@ -232,6 +233,7 @@ const MainDashboardScreen = () => {
         onSend={storyReport.report}
       />
       <MainDashboardContent
+        myRole={<StoryMyRoleCard storyId={selectedStory?.id} />}
         story={selectedStory}
         t={t}
         conflictCount={conflictCount}

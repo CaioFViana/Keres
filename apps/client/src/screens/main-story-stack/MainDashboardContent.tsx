@@ -6,12 +6,12 @@ import SyncConflictBanner from '@/src/components/features/sync/SyncConflictBanne
 import SyncConflictReviewSheet from '@/src/components/features/sync/SyncConflictReviewSheet/SyncConflictReviewSheet';
 import StoryIdentityCard from '@/src/components/features/story/StoryIdentityCard';
 import StoryWritingSection from '@/src/components/features/story/StoryWritingSection/StoryWritingSection';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import DetailContainer from '@/src/components/layout/DetailContainer/DetailContainer';
 import DashboardSection from '@/src/components/layout/DashboardSection/DashboardSection';
 import type { Story } from '@keres/shared/entities/story/Story';
 import type { TFunction } from 'i18next';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useScreenAnchor } from '@/src/hooks/guides/useGuideAnchor';
 import { type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
@@ -43,6 +43,8 @@ export type MainDashboardContentProps = {
   analysisIssueCount: number | undefined;
   onOpenAnalysis: () => void;
   onOpenOperationLog: () => void;
+  /** The current user's own role, under the identity card; absent leaves no gap. */
+  myRole?: ReactNode;
   /** The story's works, when the screen can list and open them. */
   arcs?: readonly StoryArcSelect[];
   onOpenArcs?: () => void;
@@ -89,6 +91,7 @@ export function MainDashboardContent({
   analysisIssueCount,
   onOpenAnalysis,
   onOpenOperationLog,
+  myRole,
   arcs,
   onOpenArcs,
   onOpenArc,
@@ -116,6 +119,8 @@ export function MainDashboardContent({
           coverGalleryId={story.coverGalleryId}
         />
       )}
+
+      {!!story && myRole && <View style={styles.myRoleWrap}>{myRole}</View>}
 
       {!!story && !!writing && (
         <StoryWritingSection
@@ -194,5 +199,9 @@ const createStyles = (colors: ThemeColors) =>
     sectionLink: {
       ...typography.label,
       color: colors.primary,
+    },
+    myRoleWrap: {
+      marginTop: 10,
+      marginBottom: 12,
     },
   });

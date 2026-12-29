@@ -84,6 +84,13 @@ pub fn run() {
             .inner_size(1280.0, 800.0)
             .min_inner_size(360.0, 560.0)
             .on_navigation(navigation_policy)
+            // The client's DocumentTitleSync keeps document.title in sync with the focused
+            // screen ("Keres: Story Settings", badge-prefixed while unseen notifications pile
+            // up). Electron mirrors that into the window title by default; Tauri does not, so
+            // mirror it here or the window stays at the configured "Keres" forever.
+            .on_document_title_changed(|window, title| {
+                let _ = window.set_title(&title);
+            })
             .initialization_script(BRIDGE_JS);
             #[cfg(feature = "spike-probe")]
             let builder = builder.initialization_script(

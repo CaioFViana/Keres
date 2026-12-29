@@ -1,5 +1,5 @@
 # Flatpak manifest for the Tauri shell, following the official Tauri Flathub guide's
-# deb-extraction approach: CI builds the .deb bundle first (see the desktop-nymph-flatpak job
+# deb-extraction approach: CI builds the .deb bundle first (see the desktop-nymph-linux job
 # in release.yml and dev-build.yml, which copies it to flatpak/input.deb), and this manifest
 # only unpacks it.
 # The GNOME runtime is what ships WebKitGTK for Tauri on Linux - its version pins the engine,

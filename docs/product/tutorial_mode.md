@@ -27,6 +27,8 @@ Requirements that shape the design:
   the story can skip the storytelling without skipping the tutorial.
 - The drawer entry offers three starts (§4.3): from zero, resume where saved, or
   jump to a specific topic (step or step group).
+- Optional advanced sessions (Calendar for example) accessible at any time
+  from the tutorial home screen, without leaving the main track (§4.4).
 - The tutorial story is never listed as a story; everything tutorial-owned lives in the
   tutorial module.
 - Entering story drawers during Tutorial must not trigger (or consume) the traditional
@@ -38,7 +40,7 @@ Viable without modifying any screen, form, or service. Tutorial is a new contain
 (engine + progress + overlay + script-as-data) that drives the existing navigation,
 services, and forms from the outside:
 
-- 4–6 new files, roughly 900–1,350 new lines.
+- 4–6 new files, roughly 950–1,450 new lines.
 - 3–4 existing files touched, additively (drawer entry, i18n merge, overlay mount,
   list exclusion, tour suppression).
 - 0 screens or forms changed; 0 changes to the stories table.
@@ -137,8 +139,8 @@ own files merged at init (§5.6), rather than growing the main files.
 - `apps/client/src/state/ui/...` — a small tutorial UI store beside `notificationStore` and
   the guide store: session active, current step, current beat. UI state only; durable
   progress lives in the database (§4.2).
-- `apps/client/src/content/tutorial/...` — the script as data: step definitions and the
-  en/pt prose files (§5.6), mirroring `example-stories` content.
+- `apps/client/src/content/tutorial/...` — the script as data: session/step definitions
+  and the en/pt prose files (§5.6), mirroring `example-stories` content.
 - `apps/client/src/db/schemas/...` — one `tutorialProgress` table plus its generated
   migration (generated with the package scripts, never by hand).
 - The tutorial home screen under `apps/client/src/screens/tutorial/...`: the drawer
@@ -162,7 +164,11 @@ One local-only table, `tutorialProgress`, holding pointers only:
 - `id`, `storyId` (foreign key to stories, cascade on delete), `currentStepId`,
 - `mode` (`story` | `system`, §5.1) — switchable mid-run from the overlay; the engine
   is the only writer of it too,
+- `activeSessionId` (nullable, §4.4) — the optional session currently driving the
+  overlay, or null when the main track is active,
 - `steps` (json): per step id, the `entityId` created for it and completion state,
+- `scriptVersion` (the bundled script's version when the run started; a mismatch
+  triggers reconciliation on next entry, §5.9 — never a data migration),
 - `createdAt`/`updatedAt` per local-table conventions. No sync handler is registered
   for this table; it never leaves the device.
 
@@ -197,6 +203,34 @@ with script payloads and marks them complete without the person typing. Jumping
 backward reopens the target step's existing entity and rewinds `currentStepId`;
 later steps keep their entities but lose completion and re-validate on re-save. The
 `mode` (§5.1) is chosen the same way and remains switchable afterwards.
+
+### 4.4 Script structure: sessions, main track and optionals
+
+The script is a list of **sessions**; each session is an ordered list of steps. The
+main session is the linear spine (create the story, a character, scenes, …). Optional
+sessions carry advanced topics — Calendar, and so on — each addressing
+its steps as `sessionId`/`stepId`.
+
+Optional sessions run **inside the same tutorial story**, entered and exited without
+disturbing the main track:
+
+- `currentStepId` always points at the main track's cursor. `activeSessionId` is null
+  on the main track, or names the optional session the overlay is currently driving.
+- Entering an optional session stacks it over the main step: its steps create their
+  entities (a calendar for the story being built, a route between its locations, a
+  plot over its scenes) and mark themselves in the same `steps` map. Leaving returns
+  the overlay to the main step exactly where it was.
+- The tutorial home screen lists every session with its derived state (not started /
+  in progress / done, from the `steps` map), so optionals are reachable at any time —
+  beforewards, between main steps, or after the finale.
+- Prerequisites stay honest: an optional step that needs a main-track entity checks
+  for it on entry. Missing means the voice says so plainly and offers the jump
+  (§4.3) to that prerequisite step; the fast-forward machinery is reused, not bent.
+
+A separate story per optional session was considered and rejected: it fragments the
+very context those topics teach (a calendar *for these scenes*, a route *between
+these locations*) and multiplies progress rows for no isolation gain — the main story
+is already local and unlisted (§5.4).
 
 Starting Tutorial creates the story (`serverId` null), selects it exactly like the story
 list does (§3.2), and replaces into `MainSystem`. Every later navigation goes through
@@ -311,6 +345,60 @@ the stable contracts, never UI selectors. Consequences:
   it: the script would wait for typing the person cannot see. Only end-to-end UI tests
   (`apps/e2e`) catch that class; explicitly out of scope for a first version.
 
+### 5.8 Configuration surface: contained by design
+
+Everything configurable about the tutorial lives in the tutorial module's own files;
+nothing is added to existing settings screens, feature flags, or app configuration:
+
+- **Content** (what is taught, in what words): the script data and en/pt prose under
+  the tutorial content folder (§4.1). Adding an optional session, reordering
+  steps, or rewriting a voice line is a data edit, not a code change — the same
+  content-driven shape as `example-stories`.
+- **Presentation** (how the guides look and sound): the overlay component and its
+  speaker registry (§5.1), including the undecided character representation.
+- **Structure** (step kinds, completion detection, validation semantics): the engine
+  in the tutorial services. Changing these is a code change, but still inside the
+  module — by §3.4–§3.5 the engine only ever calls public service/route contracts,
+  so structural edits cannot leak into screens.
+
+The script ships bundled with the app and versions with it. Step ids are therefore
+contractual across releases: renaming one orphans an in-flight run's `currentStepId`,
+and the engine must fall back sanely (resume at the session start) when the id no
+longer exists — the policy decision is recorded in §8.
+
+### 5.9 Updates and reconciliation: knowing the state at any moment
+
+The stored row is never trusted blindly. On every entry the engine reconciles three
+sources — the progress row (position), the bundled script (shape, carrying its own
+`scriptVersion`), and the entities themselves:
+
+- Step ids in the row that no longer exist in the script are dropped from the map.
+- A `currentStepId`/`activeSessionId` pointing at a removed step resolves to the
+  session's first incomplete step, else the session start.
+- A current step whose entity was deleted underneath (the person deleted it inside
+  the form) is recreated through its service and remapped — session restart (§4.3
+  jump-to-start) is the manual version of the same move.
+
+With that reconciliation, updates sort themselves:
+
+- **New session or step (additive).** Nothing migrates. Absence from the `steps` map
+  means not started; the home screen lists it on next entry.
+- **Revision of a pending step.** If its entity is untouched since creation
+  (`version` at baseline), the engine refreshes its fields to the new payload on next
+  entry. If the person already typed (version advanced, or a durable draft exists),
+  it is left alone — the draft stale-guard discards drafts whose base moved (§3.5).
+- **Revision of a completed step.** Stays completed, with the person's saved content.
+  The new shape only resurfaces via jump-back / replay (§4.3).
+
+Operation logs need one explicit lesson. Because every write goes through a service
+(§3.4), the tutorial story accumulates local operations like any other: pre-creates,
+saves, edits. That is accepted, not worked around — isolation comes from `serverId`
+null plus progress ownership (§5.4), never from bypassing the write path. Discard
+leaves a tombstone and its local operations invisible; graduating pushes the full
+history once (server-side compaction already absorbs backlogs). Operations are never
+hand-purged: sync cursors are story-scoped, and a hand-purged log under a live story
+breaks its next sync instead of saving space nobody sees.
+
 ## 6. Cost summary
 
 | Piece | Cost | Touches existing code |
@@ -318,6 +406,7 @@ the stable contracts, never UI selectors. Consequences:
 | Drawer entry (ExampleStories precedent) | ~15 lines + 2 locale keys | `StorySelectionStack.tsx` |
 | Tutorial home (start / resume / jump-to-topic) | ~100 new lines | entry targets it |
 | System mode (beat filtering + mode switch) | ~30–50 lines | overlay + progress field |
+| Optional sessions (script groups + active-session state) | data + ~30–60 lines | progress field |
 | Engine (loop, completion detection, validation) | ~300–500 new lines | none (uses `navigationRef`, services) |
 | Voice overlay (two speakers, listen/type phases) | ~200–300 new lines | mounted once in `AppNavigator.tsx` |
 | `tutorialProgress` table + migration (generated) | 1 schema file + 1 migration | schema index only |
@@ -327,7 +416,7 @@ the stable contracts, never UI selectors. Consequences:
 | Engine integration test | ~150 lines, 1 file | none |
 | Auto-filled long prompts | 0 — engine pre-creates via service (§3.5) | none |
 
-Total: 4–6 new files (plus content), ~900–1,350 new lines, 3–4 existing files touched
+Total: 4–6 new files (plus content), ~950–1,450 new lines, 3–4 existing files touched
 additively, zero screens/forms/services modified, zero changes to the stories table.
 
 ## 7. Alternatives considered and rejected
@@ -362,6 +451,12 @@ additively, zero screens/forms/services modified, zero changes to the stories ta
   or simply inherits the last run's `mode`.
 - Restart semantics: discard the previous run (proposed, §5.4) vs. archive several
   runs — and confirmation of the jump-backward completion reset (§4.3).
+- Optional sessions inside the main run's story with an active-session overlay
+  (proposed, §4.4) vs. a separate story per session — and the prerequisite policy
+  when an optional session needs a main-track entity that does not exist yet.
+- Script revision nuance (§5.9): which revisions count as material enough to
+  auto-refresh pending untouched entities vs. only text — and whether the home
+  screen should announce "tutorial updated" when `scriptVersion` advances.
 
 ## 9. Files touched if built (checklist)
 
@@ -380,9 +475,24 @@ New files:
 
 - Tutorial engine service and progress service under the tutorial services folder (§4.1).
 - Voice overlay component and tutorial UI store.
-- Tutorial content: script steps + en/pt prose.
+- Tutorial content: script (main + optional sessions) + en/pt prose.
 - Tutorial home screen (start / resume / jump-to-topic); intro/finale cards can live on it.
 - Engine integration test (headless, test database).
+
+## 10. Future directions (out of v1 scope)
+
+- **Graduation recap.** The finale summarises what was built (entity counts read
+  from the story itself) before graduate/discard — presentation only.
+- **Update badges.** The home screen compares the row's `scriptVersion` with the
+  bundled one and badges new/changed sessions. Derived, no migration.
+- **Callbacks in real use.** A completed session can flag a one-line voice callback
+  the first time the person opens that area on their own story (a read-only check
+  of progress flags) — continuity without coupling screens to tutorial state.
+- **Authored scripts.** The script is plain data like the example-stories content;
+  once the format stabilises, user/community tutorials could reuse the same
+  pipeline (the packs precedent).
+- **Run archive** instead of discard-on-restart (§8), only if people actually
+  finish the tutorial twice.
 
 
 

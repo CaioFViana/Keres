@@ -77,9 +77,20 @@ function storedGrant(
   return grants?.[entityType] as StoredRoleGrant | undefined;
 }
 
-/** Every syncable entity type a role may govern, in the-shared classification order. */
+/**
+ * The entity types a role may govern in the editor, in classification order: the `root` rows,
+ * which stand on their own grant, plus the `personal` rows (favorites, comments), whose grants
+ * carry their documented exceptions. Derived rows - `part`s, `link`s and `value`s - are not
+ * governable: a link is seen and written only as its endpoints allow (edit scenes + view
+ * characters leaves a character-scene link view-only), a part follows its parent, a value the
+ * row it fills in. Offering them a switch would promise a control that decides nothing, and
+ * the plan counting already separates these kinds from the entities a writer creates.
+ */
 export function roleEntityTypes(): string[] {
-  return [...getStorySyncEntityTypes()];
+  return getStorySyncEntityTypes().filter((entityType) => {
+    const { kind } = classifyStoryEntity(entityType as OperationLogEntityType);
+    return kind === 'root' || kind === 'personal';
+  });
 }
 
 /**
@@ -107,14 +118,22 @@ export function complexGrantTypes(existing: StoryRoleGrants | null | undefined):
 
 /**
  * The grants to send on save: the person's choices for every type the simple form governs, with
- * any pre-existing complex grants (`own`, allowlists) preserved exactly as stored.
+ * any pre-existing complex grants (`own`, allowlists) preserved exactly as stored - and grants
+ * for derived types (links, parts, values) carried over untouched, since the editor no longer
+ * offers them a switch but silently dropping a stored grant would change what the role does.
  */
 export function buildRoleGrantsPayload(
   existing: StoryRoleGrants | null | undefined,
   choices: Record<string, RoleGrantChoice>,
 ): StoryRoleGrants {
   const grants: StoryRoleGrants = {};
-  for (const entityType of roleEntityTypes()) {
+  const governable = new Set(roleEntityTypes());
+  for (const entityType of getStorySyncEntityTypes()) {
+    if (governable.has(entityType)) continue;
+    const stored = storedGrant(existing, entityType);
+    if (stored !== undefined) grants[entityType] = stored as StoryRoleGrant;
+  }
+  for (const entityType of governable) {
     const stored = storedGrant(existing, entityType);
     if (isComplexGrant(stored)) {
       grants[entityType] = stored as StoryRoleGrant;

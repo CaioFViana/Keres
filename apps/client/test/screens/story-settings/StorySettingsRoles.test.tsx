@@ -497,6 +497,48 @@ describe('StoryRoleFormScreen', () => {
 });
 
 describe('storyRoleGrants helpers', () => {
+  it('governs only roots and personal rows - derived links, parts and values derive from their rows', () => {
+    const governable = roleEntityTypes();
+    // Roots and the personal rows carry their own grant.
+    expect(governable).toEqual(
+      expect.arrayContaining(['Scene', 'Character', 'Chapter', 'Comment', 'Favorite', 'Board']),
+    );
+    // Links, parts and values are decided by the rows they point at, never by a grant of their own.
+    for (const derived of [
+      'CharacterRelation',
+      'CharacterScene',
+      'LocationRelation',
+      'NoteRelation',
+      'TagRelation',
+      'GalleryRelation',
+      'SeeAlsoRelation',
+      'PlotScene',
+      'RouteStep',
+      'ItemJourney',
+      'ScenePage',
+      'SceneMusic',
+      'ChoiceCheckGroup',
+      'ChoiceCheck',
+      'StatStrength',
+      'Effect',
+      'ChapterAnchor',
+      'AttributeValue',
+      'StatRelation',
+      'Mode',
+    ]) {
+      expect(governable).not.toContain(derived);
+    }
+  });
+
+  it('preserves stored grants of derived types when saving', () => {
+    const existing = { CharacterScene: 'write', ScenePage: 'none', Scene: 'write' } as never;
+    const payload = buildRoleGrantsPayload(existing, initialRoleGrantChoices(existing));
+    expect(payload.CharacterScene).toBe('write');
+    expect(payload.ScenePage).toBe('none');
+    expect(payload.Scene).toBe('write');
+    expect(payload.Character).toBe('read');
+  });
+
   it('groups every governable type under its semantic category, none lost or duplicated', () => {
     const groups = groupRoleEntityTypesByCategory();
     const grouped = groups.flatMap((group) => group.entityTypes);

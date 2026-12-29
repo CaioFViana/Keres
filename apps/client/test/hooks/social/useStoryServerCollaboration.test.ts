@@ -25,6 +25,7 @@ const mockApi = {
   updateCollaboratorPermission: jest.fn(),
   removeCollaborator: jest.fn(),
   leaveStory: jest.fn(),
+  listRoles: jest.fn(),
 };
 
 jest.mock('@/src/db', () => ({ __esModule: true, useDrizzle: jest.fn(() => mockDb) }));
@@ -64,6 +65,7 @@ jest.mock('@/src/services/social/StoryPermissionService', () => ({
       mockApi.updateCollaboratorPermission(...args),
     removeCollaborator: (...args: unknown[]) => mockApi.removeCollaborator(...args),
     leaveStory: (...args: unknown[]) => mockApi.leaveStory(...args),
+    listRoles: (...args: unknown[]) => mockApi.listRoles(...args),
   },
 }));
 jest.mock('@/src/services/api/StoryInvitationApiService', () => ({
@@ -137,6 +139,7 @@ beforeEach(() => {
   mockApi.updateCollaboratorPermission.mockResolvedValue(undefined);
   mockApi.removeCollaborator.mockResolvedValue(undefined);
   mockApi.leaveStory.mockResolvedValue(undefined);
+  mockApi.listRoles.mockResolvedValue([]);
   mockStoryService.discardCollaboratedCopy.mockResolvedValue(undefined);
   mockUpload.mockResolvedValue({ success: true });
 });
@@ -176,14 +179,61 @@ describe('useStoryServerCollaboration', () => {
       view.result.current.handleUpdateCollaboratorPermission(collaborator, 'writer'),
     );
     // Adding is inviting: access only starts when the friend accepts.
-    expect(mockInvite).toHaveBeenCalledWith(server, 'story-1', 'friend-2', 'reader');
+    expect(mockInvite).toHaveBeenCalledWith(server, 'story-1', 'friend-2', 'reader', undefined);
     expect(mockNotify).toHaveBeenCalledWith('story_invitation_sent', 'success');
+    // A plain tier assignment clears any custom role (roleId null), so the tier is what governs.
     expect(mockApi.updateCollaboratorPermission).toHaveBeenCalledWith(
       server,
       'story-1',
       'friend-1',
       'writer',
+      null,
     );
+  });
+
+  it('offers the custom roles beside the tiers, assigns them, and clears them back to the tier', async () => {
+    mockStoryState.selectedStory = { id: 'story-1', serverId: 'server-1' };
+    mockApi.listRoles.mockResolvedValue([{ id: 'role-1', name: 'Editor' }]);
+    const customCollaborator = {
+      id: 'col-9',
+      userId: 'friend-1',
+      permissionType: 'writer',
+      roleId: 'role-1',
+      user: { username: 'Friend' },
+    } as never;
+    mockApi.getCollaborators.mockResolvedValue([customCollaborator]);
+    const view = await renderHook(() => useStoryServerCollaboration('story-1'));
+    await waitFor(() =>
+      expect(view.result.current.roleAssignmentOptions).toEqual([
+        { label: 'permission_reader', value: 'reader' },
+        { label: 'permission_writer', value: 'writer' },
+        { label: 'Editor', value: 'custom:role-1' },
+      ]),
+    );
+
+    // Re-picking the assignment the collaborator already carries is a no-op.
+    await act(async () =>
+      view.result.current.handleUpdateCollaboratorPermission(customCollaborator, 'custom:role-1'),
+    );
+    expect(mockApi.updateCollaboratorPermission).not.toHaveBeenCalled();
+
+    // Back to the plain tier: roleId null clears the custom role instead of leaving it governing.
+    await act(async () =>
+      view.result.current.handleUpdateCollaboratorPermission(customCollaborator, 'reader'),
+    );
+    expect(mockApi.updateCollaboratorPermission).toHaveBeenCalledWith(
+      server,
+      'story-1',
+      'friend-1',
+      'reader',
+      null,
+    );
+
+    // Inviting with a custom role picked offers that role, tier degraded server-side.
+    await act(async () => view.result.current.setSelectedRoleAssignment('custom:role-1'));
+    await act(async () => view.result.current.setSelectedFriendId('friend-2'));
+    await act(async () => view.result.current.handleAddCollaborator());
+    expect(mockInvite).toHaveBeenCalledWith(server, 'story-1', 'friend-2', 'reader', 'role-1');
   });
 
   it('does nothing without required context and treats forbidden collaborators as non-owner', async () => {
@@ -538,7 +588,7 @@ describe('useStoryServerCollaboration', () => {
     await act(async () =>
       view.result.current.handleUpdateInvitationRole(pendingInvitation, 'writer'),
     );
-    expect(mockInvite).toHaveBeenCalledWith(server, 'story-1', 'friend-3', 'writer');
+    expect(mockInvite).toHaveBeenCalledWith(server, 'story-1', 'friend-3', 'writer', null);
 
     await act(async () => view.result.current.handleCancelInvitation(pendingInvitation));
     const [, , buttons] = mockAlert.mock.calls.at(-1);

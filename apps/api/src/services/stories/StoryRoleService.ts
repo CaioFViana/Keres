@@ -7,7 +7,7 @@ import {
   type StoryRoleGrants,
 } from '@keres/shared';
 import { db } from '@/db';
-import { stories, storyPermissions, storyRoles } from '@/db/schema';
+import { stories, storyInvitations, storyPermissions, storyRoles } from '@/db/schema';
 import { emitUserEvent } from '@/modules/web-socket/webSocket.route';
 import { AppError } from '@/utils/errors';
 import { bumpCapabilitiesEpoch } from './capabilitiesEpoch';
@@ -146,9 +146,10 @@ export class StoryRoleService {
   }
 
   /**
-   * Soft-deletes the definition. Refused while a live collaborator still carries the role:
-   * silently dropping their grants would change what they can do without the owner choosing a
-   * replacement first, so the owner reassigns (or revokes) them explicitly.
+   * Soft-deletes the definition. Refused while a live collaborator still carries the role, or a
+   * pending invitation still offers it: silently dropping their grants would change what they
+   * can do without the owner choosing a replacement first, so the owner reassigns (or revokes)
+   * them explicitly.
    */
   async deleteRole(ownerUserId: string, storyId: string, roleId: string): Promise<void> {
     await this.requireOwner(ownerUserId, storyId);
@@ -158,10 +159,17 @@ export class StoryRoleService {
       .from(storyPermissions)
       .where(and(eq(storyPermissions.roleId, roleId), eq(storyPermissions.isDeleted, false)))
       .limit(1);
-    if (inUse) {
+    // A pending invitation offering this role blocks the delete too: accepting it later would
+    // grant a role that no longer exists.
+    const [invited] = await db
+      .select({ id: storyInvitations.id })
+      .from(storyInvitations)
+      .where(eq(storyInvitations.roleId, roleId))
+      .limit(1);
+    if (inUse || invited) {
       throw new AppError(
         409,
-        'This role is still assigned to a collaborator; reassign or revoke them first.',
+        'This role is still assigned to a collaborator or offered in a pending invitation; reassign or revoke them first.',
       );
     }
     await db.transaction(async (tx) => {

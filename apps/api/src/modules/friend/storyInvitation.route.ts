@@ -1,4 +1,9 @@
-import { CreateStoryInvitationSchema, StoryIdParam, StoryInvitationIdParam } from '@keres/shared';
+import {
+  CreateStoryInvitationSchema,
+  StoryIdParam,
+  StoryInvitationIdParam,
+  type StoryInvitation,
+} from '@keres/shared';
 import { Elysia, t } from 'elysia';
 import type { JWTPayload } from '@/index';
 import { storyInvitationService } from '@/services/stories/StoryInvitationService';
@@ -13,7 +18,14 @@ const StoryInvitationResponseSchema = t.Object({
   inviteeId: t.String(),
   inviteeUsername: t.String(),
   permissionType: t.String(),
+  roleId: t.Union([t.String(), t.Null()]),
   createdAt: t.String(),
+});
+
+/** The wire shape always carries `roleId` (null for the plain tier), even where the shared type leaves it optional. */
+const withRoleId = (invitation: StoryInvitation) => ({
+  ...invitation,
+  roleId: invitation.roleId ?? null,
 });
 
 /**
@@ -29,17 +41,22 @@ export const storyInvitationRoutes = new Elysia()
     }
     return { userId: user.userId };
   })
-  .get('/', async ({ userId }) => storyInvitationService.listForUser(userId), {
-    response: t.Array(StoryInvitationResponseSchema),
-    detail: {
-      summary: 'List open story invitations',
-      description: 'Every open invitation the user sent or received.',
-      tags: ['Story Invitations'],
+  .get(
+    '/',
+    async ({ userId }) => (await storyInvitationService.listForUser(userId)).map(withRoleId),
+    {
+      response: t.Array(StoryInvitationResponseSchema),
+      detail: {
+        summary: 'List open story invitations',
+        description: 'Every open invitation the user sent or received.',
+        tags: ['Story Invitations'],
+      },
     },
-  })
+  )
   .get(
     '/story/:storyId',
-    async ({ params, userId }) => storyInvitationService.listForStory(userId, params.storyId),
+    async ({ params, userId }) =>
+      (await storyInvitationService.listForStory(userId, params.storyId)).map(withRoleId),
     {
       params: StoryIdParam,
       response: t.Array(StoryInvitationResponseSchema),
@@ -53,12 +70,14 @@ export const storyInvitationRoutes = new Elysia()
   .post(
     '/',
     async ({ body, userId }) =>
-      storyInvitationService.invite(
-        userId,
-        body.storyId,
-        body.targetUserId,
-        body.permissionType,
-        body.roleId ?? null,
+      withRoleId(
+        await storyInvitationService.invite(
+          userId,
+          body.storyId,
+          body.targetUserId,
+          body.permissionType,
+          body.roleId ?? null,
+        ),
       ),
     {
       body: CreateStoryInvitationSchema,

@@ -443,6 +443,22 @@ describe('StoryRoleDetailScreen', () => {
     expect(mockGoBack).toHaveBeenCalled();
   });
 
+  it('explains a refused deletion with the in-use hint instead of a generic failure', async () => {
+    mockRouteParams = { roleId: 'role-2' };
+    mockDeleteRole.mockRejectedValue({ response: { status: 409 } });
+    const view = await render(<StoryRoleDetailScreen />);
+    await fireEvent.press(view.getByTestId('btn-delete'));
+    const confirm = alertButtons(0).find((b) => b.text === 'delete');
+    await act(async () => {
+      await confirm!.onPress!();
+    });
+    await waitFor(() =>
+      expect(mockAppAlert).toHaveBeenCalledWith('error', 'story_role_in_use_hint'),
+    );
+    expect(mockAppAlert).not.toHaveBeenCalledWith('error', 'story_role_delete_failed');
+    expect(mockGoBack).not.toHaveBeenCalled();
+  });
+
   it('reports a missing role', async () => {
     mockRouteParams = { roleId: 'role-gone' };
     const view = await render(<StoryRoleDetailScreen />);

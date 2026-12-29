@@ -4,7 +4,13 @@ import StoryCollaborationSection from '@/src/components/features/story/StoryColl
 const mockLeave = jest.fn();
 let mockCollaboration: Record<string, unknown> = {};
 
+jest.mock('@/src/components/common/display/Avatar/Avatar', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('@/src/hooks/social/useStoryServerCollaboration', () => ({
+  assignmentFor: (roleId: string | null | undefined, permissionType: string) =>
+    roleId ? `custom:${roleId}` : permissionType,
   useStoryServerCollaboration: () => mockCollaboration,
 }));
 jest.mock('@/src/hooks/ui/useResponsiveLayout', () => ({
@@ -58,8 +64,8 @@ const base = {
   addableFriendOptions: [],
   selectedFriendId: null,
   setSelectedFriendId: jest.fn(),
-  selectedPermissionType: 'reader',
-  setSelectedPermissionType: jest.fn(),
+  selectedRoleAssignment: 'reader',
+  setSelectedRoleAssignment: jest.fn(),
   handleLeaveStory: (...args: unknown[]) => mockLeave(...args),
 };
 

@@ -78,6 +78,11 @@ describe('POST /story-permissions/', () => {
 
     const { data } = await listFor(ana.token);
     expect(data.some((permission: any) => permission.userId === bia.userId)).toBe(true);
+    // The collaborator list carries the avatar the person picked, for the shared Avatar to draw.
+    expect(data.find((permission: any) => permission.userId === bia.userId).user).toMatchObject({
+      avatarColor: null,
+      avatarIcon: null,
+    });
   });
 
   it('makes the story reachable for the person it was shared with', async () => {
@@ -746,6 +751,45 @@ describe('custom story roles', () => {
     });
     expect(pushed.data.conflicts).toEqual([]);
     expect(pushed.data.applied).toHaveLength(1);
+  });
+
+  it('refuses to delete a role still offered in a pending invitation, and names it on the wire', async () => {
+    const role = (await createRole(ana.token, { Tag: 'none' })).data;
+    const invited = await request('POST', '/friend/story-invitations/', {
+      token: ana.token,
+      body: { storyId, targetUserId: bia.userId, permissionType: 'reader', roleId: role.id },
+    });
+    expect(invited.status).toBe(200);
+    expect(invited.data.roleId).toBe(role.id);
+
+    const refused = await request(
+      'DELETE',
+      `/story-permissions/story/${storyId}/roles/${role.id}`,
+      {
+        token: ana.token,
+      },
+    );
+    expect(refused.status).toBe(409);
+  });
+
+  it('clears a custom role back to the plain tier when the grant sends roleId null', async () => {
+    const role = (await createRole(ana.token, { Tag: 'none' })).data;
+    await shareStory(ana, bia, storyId, 'reader', role.id);
+    const snap = () =>
+      request('GET', `/sync/${storyId}/pull`, {
+        token: bia.token,
+        query: { lastOperationVersion: 0, capabilitiesVersion: 1 },
+      });
+    expect((await snap()).data.capabilities.role).toBe(`custom:${role.id}`);
+
+    const cleared = await request('POST', '/story-permissions/', {
+      token: ana.token,
+      body: { storyId, targetUserId: bia.userId, permissionType: 'writer', roleId: null },
+    });
+    expect(cleared.status).toBe(200);
+    expect(cleared.data.roleId).toBeNull();
+    expect((await snap()).data.role).toBe('writer');
+    expect((await snap()).data.capabilities.role).toBe('writer');
   });
 
   it('keeps hidden types filtered after compaction, and still reveals them on re-grant', async () => {

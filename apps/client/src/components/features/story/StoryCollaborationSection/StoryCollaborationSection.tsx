@@ -1,7 +1,12 @@
 import { Button, SingleSelectPill } from '@/src/components/common';
+import Avatar from '@/src/components/common/display/Avatar/Avatar';
 import ThemedSwitch from '@/src/components/common/controls/ThemedSwitch/ThemedSwitch';
 import { useResponsiveLayout } from '@/src/hooks/ui/useResponsiveLayout';
-import { useStoryServerCollaboration } from '@/src/hooks/social/useStoryServerCollaboration';
+import {
+  assignmentFor,
+  useStoryServerCollaboration,
+  type RoleAssignment,
+} from '@/src/hooks/social/useStoryServerCollaboration';
 import { Ionicons } from '@expo/vector-icons';
 import type { ThemeColors } from '@keres/shared';
 import { useMemo } from 'react';
@@ -36,6 +41,15 @@ export default function StoryCollaborationSection({
     { label: t('permission_reader'), value: 'reader' },
     { label: t('permission_writer'), value: 'writer' },
   ];
+  // Every assignment a person can carry: the plain tiers plus the story's custom roles by name.
+  // A custom role the list no longer knows (deleted elsewhere, or not loaded yet) still gets an
+  // option below, so its row shows a value instead of a blank picker.
+  const roleAssignmentOptions: { label: string; value: RoleAssignment }[] =
+    collaboration.roleAssignmentOptions ?? permissionTypeOptions;
+  const optionsFor = (value: RoleAssignment) =>
+    roleAssignmentOptions.some((option) => option.value === value)
+      ? roleAssignmentOptions
+      : [...roleAssignmentOptions, { label: t('story_role_deleted_label'), value }];
 
   const linked = collaboration.serverId !== null;
   const isOwner = collaboration.isOwnerOnServer === true;
@@ -142,10 +156,10 @@ export default function StoryCollaborationSection({
                 ]}
               >
                 <SingleSelectPill
-                  options={permissionTypeOptions}
-                  value={collaboration.selectedPermissionType}
+                  options={roleAssignmentOptions}
+                  value={collaboration.selectedRoleAssignment ?? 'reader'}
                   onValueChange={(value) =>
-                    collaboration.setSelectedPermissionType(value as 'reader' | 'writer')
+                    collaboration.setSelectedRoleAssignment?.(value as RoleAssignment)
                   }
                   placeholder={t('select_permission_type')}
                   style={styles.pillFlush}
@@ -170,79 +184,128 @@ export default function StoryCollaborationSection({
             )}
 
           <View style={styles.collaboratorList}>
-            {(collaboration.collaborators ?? []).map((collaborator) => (
-              <View key={collaborator.id} style={styles.collaboratorCard}>
-                <Text style={styles.collaboratorName} numberOfLines={1}>
-                  {collaborator.user?.username ?? collaborator.userId}
-                </Text>
-                <View style={styles.collaboratorPermission}>
+            {(collaboration.collaborators ?? []).map((collaborator) => {
+              const assignment = assignmentFor(collaborator.roleId, collaborator.permissionType);
+              const options = optionsFor(assignment);
+              const currentLabel =
+                options.find((option) => option.value === assignment)?.label ?? assignment;
+              const name = collaborator.user?.username ?? collaborator.userId;
+              return (
+                <View key={collaborator.id} style={styles.collaboratorRow}>
+                  <Avatar
+                    color={collaborator.user?.avatarColor}
+                    icon={collaborator.user?.avatarIcon}
+                    seed={collaborator.userId}
+                    size={38}
+                  />
+                  <Text style={styles.collaboratorName} numberOfLines={1}>
+                    {name}
+                  </Text>
                   <SingleSelectPill
-                    options={permissionTypeOptions}
-                    value={collaborator.permissionType}
+                    options={options}
+                    value={assignment}
                     onValueChange={(value) => {
-                      if (value === 'reader' || value === 'writer') {
+                      if (typeof value === 'string') {
                         void collaboration.handleUpdateCollaboratorPermission(collaborator, value);
                       }
                     }}
                     disabled={collaboration.serverActionLoading}
-                    style={styles.pillFlush}
+                    trigger={(open) => (
+                      <TouchableOpacity
+                        onPress={open}
+                        disabled={collaboration.serverActionLoading}
+                        accessibilityRole="button"
+                        accessibilityLabel={currentLabel}
+                        style={[
+                          styles.assignmentChip,
+                          collaboration.serverActionLoading && styles.assignmentChipDisabled,
+                        ]}
+                      >
+                        <Text style={styles.assignmentChipText} numberOfLines={1}>
+                          {currentLabel}
+                        </Text>
+                        <Ionicons name="chevron-down" size={16} color={colors.textSecondary} />
+                      </TouchableOpacity>
+                    )}
                   />
+                  <TouchableOpacity
+                    onPress={() => collaboration.handleRemoveCollaborator(collaborator)}
+                    disabled={collaboration.serverActionLoading}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('remove')}
+                    style={[
+                      styles.removeButton,
+                      collaboration.serverActionLoading && styles.removeButtonDisabled,
+                    ]}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="trash-outline" size={20} color={colors.error} />
+                  </TouchableOpacity>
                 </View>
-                <TouchableOpacity
-                  onPress={() => collaboration.handleRemoveCollaborator(collaborator)}
-                  disabled={collaboration.serverActionLoading}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('remove')}
-                  style={[
-                    styles.removeButton,
-                    collaboration.serverActionLoading && styles.removeButtonDisabled,
-                  ]}
-                  hitSlop={8}
+              );
+            })}
+            {collaboration.pendingInvitations.map((invitation) => {
+              const assignment = assignmentFor(invitation.roleId, invitation.permissionType);
+              const options = optionsFor(assignment);
+              const currentLabel =
+                options.find((option) => option.value === assignment)?.label ?? assignment;
+              return (
+                <View
+                  key={invitation.id}
+                  style={styles.collaboratorRow}
+                  testID={`pending-invitation-${invitation.inviteeId}`}
                 >
-                  <Ionicons name="trash-outline" size={20} color={colors.error} />
-                </TouchableOpacity>
-              </View>
-            ))}
-            {collaboration.pendingInvitations.map((invitation) => (
-              <View
-                key={invitation.id}
-                style={[styles.collaboratorCard, styles.pendingCard]}
-                testID={`pending-invitation-${invitation.inviteeId}`}
-              >
-                <View style={styles.collaboratorName}>
-                  <Text style={styles.pendingName} numberOfLines={1}>
-                    {invitation.inviteeUsername}
-                  </Text>
-                  <Text style={styles.pendingTag}>{t('story_invitation_pending')}</Text>
-                </View>
-                <View style={styles.collaboratorPermission}>
+                  {/* Invitations carry no avatar fields yet: the shared fallback (seed colour, default icon) is the look. */}
+                  <Avatar seed={invitation.inviteeId} size={38} />
+                  <View style={styles.collaboratorBody}>
+                    <Text style={styles.collaboratorName} numberOfLines={1}>
+                      {invitation.inviteeUsername}
+                    </Text>
+                    <Text style={styles.pendingTag}>{t('story_invitation_pending')}</Text>
+                  </View>
                   <SingleSelectPill
-                    options={permissionTypeOptions}
-                    value={invitation.permissionType}
+                    options={options}
+                    value={assignment}
                     onValueChange={(value) => {
-                      if (value === 'reader' || value === 'writer') {
+                      if (typeof value === 'string') {
                         void collaboration.handleUpdateInvitationRole(invitation, value);
                       }
                     }}
                     disabled={collaboration.serverActionLoading}
-                    style={styles.pillFlush}
+                    trigger={(open) => (
+                      <TouchableOpacity
+                        onPress={open}
+                        disabled={collaboration.serverActionLoading}
+                        accessibilityRole="button"
+                        accessibilityLabel={currentLabel}
+                        style={[
+                          styles.assignmentChip,
+                          collaboration.serverActionLoading && styles.assignmentChipDisabled,
+                        ]}
+                      >
+                        <Text style={styles.assignmentChipText} numberOfLines={1}>
+                          {currentLabel}
+                        </Text>
+                        <Ionicons name="chevron-down" size={16} color={colors.textSecondary} />
+                      </TouchableOpacity>
+                    )}
                   />
+                  <TouchableOpacity
+                    onPress={() => collaboration.handleCancelInvitation(invitation)}
+                    disabled={collaboration.serverActionLoading}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('story_invitation_withdraw')}
+                    style={[
+                      styles.removeButton,
+                      collaboration.serverActionLoading && styles.removeButtonDisabled,
+                    ]}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="close-circle-outline" size={20} color={colors.error} />
+                  </TouchableOpacity>
                 </View>
-                <TouchableOpacity
-                  onPress={() => collaboration.handleCancelInvitation(invitation)}
-                  disabled={collaboration.serverActionLoading}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('story_invitation_withdraw')}
-                  style={[
-                    styles.removeButton,
-                    collaboration.serverActionLoading && styles.removeButtonDisabled,
-                  ]}
-                  hitSlop={8}
-                >
-                  <Ionicons name="close-circle-outline" size={20} color={colors.error} />
-                </TouchableOpacity>
-              </View>
-            ))}
+              );
+            })}
           </View>
 
           <View style={styles.dangerZone}>
@@ -350,7 +413,7 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 8,
-      marginBottom: 12,
+      marginBottom: 16,
     },
     addFormStacked: {
       flexDirection: 'column',
@@ -365,8 +428,8 @@ const createStyles = (colors: ThemeColors) =>
       flex: 2,
     },
     addFieldPermission: {
-      flex: 1,
-      minWidth: 120,
+      width: 180,
+      flexShrink: 0,
     },
     addButtonWide: {
       alignSelf: 'stretch',
@@ -376,31 +439,25 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 8,
     },
     collaboratorList: {
-      gap: 8,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
     },
-    collaboratorCard: {
+    collaboratorRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      paddingVertical: 8,
-      paddingHorizontal: 10,
-      borderRadius: 8,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
+      gap: 10,
+      paddingVertical: 10,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
-    pendingCard: {
-      borderStyle: 'dashed',
-    },
-    pendingName: {
-      fontSize: 15,
-      fontWeight: '600',
-      color: colors.text,
+    collaboratorBody: {
+      flex: 1,
+      minWidth: 0,
     },
     pendingTag: {
       fontSize: 12,
       color: colors.textSecondary,
-      marginTop: 2,
+      marginTop: 1,
     },
     collaboratorName: {
       flex: 1,
@@ -409,15 +466,35 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: '600',
       color: colors.text,
     },
-    collaboratorPermission: {
-      width: 130,
+    assignmentChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      maxWidth: 190,
+      paddingVertical: 7,
+      paddingLeft: 12,
+      paddingRight: 8,
+      borderRadius: 999,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
       flexShrink: 0,
     },
+    assignmentChipDisabled: {
+      opacity: 0.4,
+    },
+    assignmentChipText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.text,
+      flexShrink: 1,
+    },
     removeButton: {
-      minWidth: 44,
-      minHeight: 44,
+      width: 36,
+      height: 36,
       alignItems: 'center',
       justifyContent: 'center',
+      flexShrink: 0,
     },
     removeButtonDisabled: {
       opacity: 0.4,

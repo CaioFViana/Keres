@@ -69,7 +69,7 @@ export const storyPermissionRoutes = new Elysia()
           body.storyId,
           body.targetUserId,
           body.permissionType,
-          body.roleId ?? undefined,
+          body.roleId,
         ),
       );
     },
@@ -143,7 +143,14 @@ export const storyPermissionRoutes = new Elysia()
       response: t.Array(
         t.Composite([
           StoryPermissionResponseSchema,
-          t.Object({ user: t.Object({ id: t.String(), username: t.String() }) }),
+          t.Object({
+            user: t.Object({
+              id: t.String(),
+              username: t.String(),
+              avatarColor: t.Nullable(t.String()),
+              avatarIcon: t.Nullable(t.String()),
+            }),
+          }),
         ]),
       ),
       detail: {

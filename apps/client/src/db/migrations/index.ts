@@ -66,6 +66,7 @@ import migration_62 from './0061_allow_community_servers';
 import migration_63 from './0062_guest_servers';
 import migration_64 from './0063_glossy_matthew_murdock';
 import migration_65 from './0064_sour_morbius';
+import migration_66 from './0065_harsh_matthew_murdock';
 
 const migrations = [
   { id: 1, name: '0000_curly_mockingbird', run: migration_1 },
@@ -133,6 +134,7 @@ const migrations = [
   { id: 63, name: '0062_guest_servers', run: migration_63 },
   { id: 64, name: '0063_glossy_matthew_murdock', run: migration_64 },
   { id: 65, name: '0064_sour_morbius', run: migration_65 },
+  { id: 66, name: '0065_harsh_matthew_murdock', run: migration_66 },
 ];
 
 export default migrations;

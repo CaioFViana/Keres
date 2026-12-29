@@ -1,4 +1,5 @@
 import { FriendStatus } from '@keres/shared/metadata/FriendStatus';
+import type { StoryRole } from '@keres/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDrizzle } from '@/src/db';
@@ -27,6 +28,32 @@ import { httpStatusOf } from '@/src/utils/errors/errorInfo';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import { serverDisplayName } from '@/src/utils/auth/defaultServer';
 
+/** A collaborator-picker value: the plain reader/writer tiers, or `custom:<roleId>` for a per-story role. */
+export type RoleAssignment = 'reader' | 'writer' | `custom:${string}`;
+
+/** The picker value for a collaborator or invitation: their custom role when they carry one, else their tier. */
+export function assignmentFor(
+  roleId: string | null | undefined,
+  permissionType: 'reader' | 'writer',
+): RoleAssignment {
+  return roleId ? `custom:${roleId}` : permissionType;
+}
+
+/**
+ * Splits a picker value back into the tier to store and the custom role (null = plain tier).
+ * A custom assignment keeps `fallback` as the stored tier - the server degrades it from the
+ * role's grants, and it is the tier shown if the role later disappears.
+ */
+function parseAssignment(
+  value: string,
+  fallback: 'reader' | 'writer',
+): { permissionType: 'reader' | 'writer'; roleId: string | null } {
+  if (value.startsWith('custom:')) {
+    return { permissionType: fallback, roleId: value.slice('custom:'.length) };
+  }
+  return { permissionType: value === 'writer' ? 'writer' : 'reader', roleId: null };
+}
+
 /**
  * Server linkage and collaboration state for one story's settings screen.
  *
@@ -54,9 +81,8 @@ export function useStoryServerCollaboration(storyId: string | undefined) {
   const [serverActionLoading, setServerActionLoading] = useState(false);
   const [addableFriends, setAddableFriends] = useState<{ id: string; username: string }[]>([]);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
-  const [selectedPermissionType, setSelectedPermissionType] = useState<'reader' | 'writer'>(
-    'reader',
-  );
+  const [selectedRoleAssignment, setSelectedRoleAssignment] = useState<RoleAssignment>('reader');
+  const [storyRoles, setStoryRoles] = useState<StoryRole[]>([]);
 
   useEffect(() => {
     if (!storyId) return;
@@ -131,6 +157,7 @@ export function useStoryServerCollaboration(storyId: string | undefined) {
     if (!storyId || !linkedServer) {
       setIsOwnerOnServer(null);
       setCollaborators(null);
+      setStoryRoles([]);
     }
   }
 
@@ -169,6 +196,32 @@ export function useStoryServerCollaboration(storyId: string | undefined) {
       cancelled = true;
     };
   }, [storyId, linkedServer, pendingKey, collaboratorsTick]);
+
+  // The story's custom roles, so the pickers can offer (and name) them next to reader/writer.
+  // Loaded best-effort: a failure leaves the plain tiers only, never a broken screen.
+  useEffect(() => {
+    if (!storyId || !linkedServer || isOwnerOnServer !== true) {
+      return;
+    }
+    let cancelled = false;
+    fireAndLog(
+      (async () => {
+        try {
+          const fetchedRoles = await storyPermissionApi.listRoles(linkedServer, storyId);
+          if (!cancelled) setStoryRoles(fetchedRoles);
+        } catch (err) {
+          if (!cancelled) {
+            logger.error('Failed to load story roles for collaboration:', err);
+            setStoryRoles([]);
+          }
+        }
+      })(),
+      'useStoryServerCollaboration',
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [storyId, linkedServer, isOwnerOnServer, collaboratorsTick]);
 
   useEffect(() => {
     if (linkedServer && isOwnerOnServer === true) {
@@ -275,15 +328,17 @@ export function useStoryServerCollaboration(storyId: string | undefined) {
     if (!storyId || !linkedServer || !selectedFriendId) return;
     setServerActionLoading(true);
     try {
+      const assignment = parseAssignment(selectedRoleAssignment, 'reader');
       const invitation = await storyInvitationApi.invite(
         linkedServer,
         storyId,
         selectedFriendId,
-        selectedPermissionType,
+        assignment.permissionType,
+        assignment.roleId ?? undefined,
       );
       await createStoryInvitationService(drizzleDb).syncWithServer(linkedServer);
       setSelectedFriendId(null);
-      setSelectedPermissionType('reader');
+      setSelectedRoleAssignment('reader');
       showNotification(t('story_invitation_sent', { name: invitation.inviteeUsername }), 'success');
     } catch (err) {
       logger.error('Failed to invite collaborator:', err);
@@ -304,14 +359,19 @@ export function useStoryServerCollaboration(storyId: string | undefined) {
   };
 
   /** Changes the role offered by an unanswered invitation (inviting again only updates it). */
-  const handleUpdateInvitationRole = async (
-    invitation: ServerStoryInvitation,
-    permissionType: 'reader' | 'writer',
-  ) => {
-    if (!storyId || !linkedServer || permissionType === invitation.permissionType) return;
+  const handleUpdateInvitationRole = async (invitation: ServerStoryInvitation, value: string) => {
+    if (!storyId || !linkedServer) return;
+    if (value === assignmentFor(invitation.roleId, invitation.permissionType)) return;
+    const assignment = parseAssignment(value, invitation.permissionType);
     setServerActionLoading(true);
     try {
-      await storyInvitationApi.invite(linkedServer, storyId, invitation.inviteeId, permissionType);
+      await storyInvitationApi.invite(
+        linkedServer,
+        storyId,
+        invitation.inviteeId,
+        assignment.permissionType,
+        assignment.roleId,
+      );
       await createStoryInvitationService(drizzleDb).syncWithServer(linkedServer);
     } catch (err) {
       logger.error('Failed to change the invitation role:', err);
@@ -350,16 +410,19 @@ export function useStoryServerCollaboration(storyId: string | undefined) {
 
   const handleUpdateCollaboratorPermission = async (
     collaborator: StoryCollaborator,
-    permissionType: 'reader' | 'writer',
+    value: string,
   ) => {
-    if (!storyId || !linkedServer || permissionType === collaborator.permissionType) return;
+    if (!storyId || !linkedServer) return;
+    if (value === assignmentFor(collaborator.roleId, collaborator.permissionType)) return;
+    const assignment = parseAssignment(value, collaborator.permissionType);
     setServerActionLoading(true);
     try {
       await storyPermissionApi.updateCollaboratorPermission(
         linkedServer,
         storyId,
         collaborator.userId,
-        permissionType,
+        assignment.permissionType,
+        assignment.roleId,
       );
       setCollaborators(await storyPermissionApi.getCollaborators(linkedServer, storyId));
     } catch (err) {
@@ -492,8 +555,9 @@ export function useStoryServerCollaboration(storyId: string | undefined) {
     addableFriends,
     selectedFriendId,
     setSelectedFriendId,
-    selectedPermissionType,
-    setSelectedPermissionType,
+    selectedRoleAssignment,
+    setSelectedRoleAssignment,
+    storyRoles,
     handleSendToServer,
     handleAddCollaborator,
     handleUpdateCollaboratorPermission,
@@ -510,5 +574,13 @@ export function useStoryServerCollaboration(storyId: string | undefined) {
       label: friend.username,
       value: friend.id,
     })),
+    roleAssignmentOptions: [
+      { label: t('permission_reader'), value: 'reader' as RoleAssignment },
+      { label: t('permission_writer'), value: 'writer' as RoleAssignment },
+      ...storyRoles.map((role) => ({
+        label: role.name,
+        value: `custom:${role.id}` as RoleAssignment,
+      })),
+    ],
   };
 }

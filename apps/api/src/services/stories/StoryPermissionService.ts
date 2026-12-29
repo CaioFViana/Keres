@@ -372,6 +372,8 @@ export class StoryPermissionService {
           columns: {
             id: true,
             username: true,
+            avatarColor: true,
+            avatarIcon: true,
           },
         },
       },

@@ -56,6 +56,33 @@ describe('server-bound API services', () => {
       targetUserId: 'writer',
       permissionType: 'reader',
     });
+    // A custom role is sent when assigning one, and sent as null when clearing back to the tier.
+    await storyPermissionApi.updateCollaboratorPermission(
+      server,
+      'story',
+      'writer',
+      'reader',
+      'role-1',
+    );
+    expect(mockClient.post).toHaveBeenLastCalledWith('/story-permissions/', {
+      storyId: 'story',
+      targetUserId: 'writer',
+      permissionType: 'reader',
+      roleId: 'role-1',
+    });
+    await storyPermissionApi.updateCollaboratorPermission(
+      server,
+      'story',
+      'writer',
+      'writer',
+      null,
+    );
+    expect(mockClient.post).toHaveBeenLastCalledWith('/story-permissions/', {
+      storyId: 'story',
+      targetUserId: 'writer',
+      permissionType: 'writer',
+      roleId: null,
+    });
     expect(mockClient.delete).toHaveBeenCalledWith('/story-permissions/story/story/user/writer');
   });
 
@@ -80,6 +107,13 @@ describe('server-bound API services', () => {
       storyId: 'story',
       targetUserId: 'bia',
       permissionType: 'writer',
+    });
+    await storyInvitationApi.invite(server, 'story', 'bia', 'reader', 'role-1');
+    expect(mockClient.post).toHaveBeenLastCalledWith('/friend/story-invitations/', {
+      storyId: 'story',
+      targetUserId: 'bia',
+      permissionType: 'reader',
+      roleId: 'role-1',
     });
     expect(mockClient.put).toHaveBeenCalledWith('/friend/story-invitations/inv/accept');
     expect(mockClient.delete).toHaveBeenCalledWith('/friend/story-invitations/inv');

@@ -16,7 +16,13 @@ export interface StoryCollaborator {
   permissionType: 'reader' | 'writer';
   /** The custom role assigned to this collaborator, or null for the plain reader/writer tier. */
   roleId: string | null;
-  user: { id: string; username: string } | null;
+  user: {
+    id: string;
+    username: string;
+    /** The avatar they picked on the server; absent on older responses, when the fallback seed colour shows. */
+    avatarColor?: string | null;
+    avatarIcon?: string | null;
+  } | null;
 }
 
 function clientFor(server: ServerSelect) {
@@ -86,18 +92,28 @@ export const storyPermissionApi = {
     return response.data;
   },
 
-  /** Refused (409) while a collaborator still carries the role. */
+  /** Refused (409) while a collaborator carries the role or a pending invitation offers it. */
   async deleteRole(server: ServerSelect, storyId: string, roleId: string): Promise<void> {
     await clientFor(server).delete(`/story-permissions/story/${storyId}/roles/${roleId}`);
   },
 
-  /** Changes an existing collaborator's role. New collaborators are invited (`StoryInvitationApiService`). */
+  /**
+   * Changes an existing collaborator's role. New collaborators are invited (`StoryInvitationApiService`).
+   * `roleId` names the custom role to assign, `null` clears it back to the plain tier, and omitting
+   * it leaves the current assignment alone.
+   */
   async updateCollaboratorPermission(
     server: ServerSelect,
     storyId: string,
     targetUserId: string,
     permissionType: 'reader' | 'writer',
+    roleId?: string | null,
   ): Promise<void> {
-    await clientFor(server).post('/story-permissions/', { storyId, targetUserId, permissionType });
+    await clientFor(server).post('/story-permissions/', {
+      storyId,
+      targetUserId,
+      permissionType,
+      ...(roleId !== undefined ? { roleId } : {}),
+    });
   },
 };

@@ -1,0 +1,1 @@
+ALTER TABLE `story_invitations` ADD `role_id` text;

@@ -19,6 +19,7 @@ import type { StorySettingsStackParamList } from '@/src/navigation/stacks/StoryS
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { useTheme } from '@/src/theme';
 import { AppAlert } from '@/src/state/ui/AppAlert';
+import { httpStatusOf } from '@/src/utils/errors/errorInfo';
 import { logger } from '@/src/utils/logging/logger';
 import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
 import {
@@ -58,7 +59,7 @@ const StoryRoleDetailScreen = () => {
   const route = useRoute<StoryRoleDetailRouteProp>();
   const { roleId } = route.params;
   const storyId = useStoryStore((state) => state.selectedStory?.id);
-  const { roles, membersOfRole, loading, loadFailed, deleteRole } = useStoryRoles(storyId);
+  const { roles, membersOfRole, loading, loadFailed, refresh, deleteRole } = useStoryRoles(storyId);
   const { label: entityLabel } = useStoryVocabulary();
   const [deleting, setDeleting] = useState(false);
 
@@ -130,7 +131,14 @@ const StoryRoleDetailScreen = () => {
               navigation.goBack();
             } catch (err) {
               logger.error('Failed to delete story role:', err);
-              AppAlert.alert(t('error'), t('story_role_delete_failed'));
+              // Somebody took the role (or was offered it) after this screen loaded: the server
+              // refused, so reload and say why instead of blaming the connection.
+              if (httpStatusOf(err) === 409) {
+                refresh();
+                AppAlert.alert(t('error'), t('story_role_in_use_hint'));
+              } else {
+                AppAlert.alert(t('error'), t('story_role_delete_failed'));
+              }
             } finally {
               setDeleting(false);
             }

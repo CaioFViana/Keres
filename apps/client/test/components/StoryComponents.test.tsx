@@ -108,8 +108,19 @@ jest.mock('@/src/components/common/controls/ThemedSwitch/ThemedSwitch', () => {
 });
 
 let mockCollaboration: any = null;
+jest.mock('@/src/components/common/display/Avatar/Avatar', () => {
+  const ReactActual = require('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: (props: Record<string, any>) =>
+      ReactActual.createElement(View, { testID: `avatar-${String(props.seed)}`, ...props }),
+  };
+});
 jest.mock('@/src/hooks/social/useStoryServerCollaboration', () => ({
   __esModule: true,
+  assignmentFor: (roleId: string | null | undefined, permissionType: string) =>
+    roleId ? `custom:${roleId}` : permissionType,
   useStoryServerCollaboration: (...args: unknown[]) => {
     (mockCollaborationCalls as unknown[]).push(args);
     return mockCollaboration;
@@ -129,8 +140,13 @@ const collaborationState = (overrides = {}) => ({
   addableFriends: [],
   selectedFriendId: null,
   setSelectedFriendId: jest.fn(),
-  selectedPermissionType: 'reader',
-  setSelectedPermissionType: jest.fn(),
+  selectedRoleAssignment: 'reader',
+  setSelectedRoleAssignment: jest.fn(),
+  storyRoles: [],
+  roleAssignmentOptions: [
+    { label: 'permission_reader', value: 'reader' },
+    { label: 'permission_writer', value: 'writer' },
+  ],
   handleSendToServer: jest.fn(),
   handleAddCollaborator: jest.fn(),
   handleUpdateCollaboratorPermission: jest.fn(),
@@ -277,7 +293,7 @@ describe('StoryCollaborationSection', () => {
     await act(async () => {
       screen.getByTestId('pill-select_permission_type').props.onValueChange('writer');
     });
-    expect(mockCollaboration.setSelectedPermissionType).toHaveBeenCalledWith('writer');
+    expect(mockCollaboration.setSelectedRoleAssignment).toHaveBeenCalledWith('writer');
 
     await fireEvent.press(screen.getByTestId('button-invite'));
     expect(mockCollaboration.handleAddCollaborator).toHaveBeenCalledTimes(1);
@@ -315,14 +331,95 @@ describe('StoryCollaborationSection', () => {
     );
 
     await act(async () => {
-      permissionPills[0].props.onValueChange('owner');
+      permissionPills[0].props.onValueChange('custom:role-1');
     });
-    expect(mockCollaboration.handleUpdateCollaboratorPermission).toHaveBeenCalledTimes(1);
+    expect(mockCollaboration.handleUpdateCollaboratorPermission).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'col-1' }),
+      'custom:role-1',
+    );
 
     await fireEvent.press(screen.getAllByLabelText('remove')[0]);
     expect(mockCollaboration.handleRemoveCollaborator).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'col-1' }),
     );
+  });
+
+  it('shows a collaborator custom role by name instead of the tier it degrades to', async () => {
+    mockCollaboration = linkedOwner({
+      storyRoles: [{ id: 'role-1', name: 'Editor' }],
+      roleAssignmentOptions: [
+        { label: 'permission_reader', value: 'reader' },
+        { label: 'permission_writer', value: 'writer' },
+        { label: 'Editor', value: 'custom:role-1' },
+      ],
+      collaborators: [collaborator({ permissionType: 'writer', roleId: 'role-1' })],
+    });
+    const screen = await render(<StoryCollaborationSection {...sectionProps()} />);
+
+    const [pill] = screen.getAllByTestId('pill-plain');
+    expect(pill.props.value).toBe('custom:role-1');
+    expect(pill.props.options).toEqual(
+      expect.arrayContaining([{ label: 'Editor', value: 'custom:role-1' }]),
+    );
+
+    await act(async () => {
+      pill.props.onValueChange('reader');
+    });
+    expect(mockCollaboration.handleUpdateCollaboratorPermission).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'col-1' }),
+      'reader',
+    );
+  });
+
+  it('draws each collaborator with the avatar they picked, seeded by their id', async () => {
+    mockCollaboration = linkedOwner({
+      collaborators: [
+        collaborator({
+          user: { id: 'user-2', username: 'bob', avatarColor: '#123456', avatarIcon: 'ion:rocket' },
+        }),
+      ],
+    });
+    const screen = await render(<StoryCollaborationSection {...sectionProps()} />);
+
+    expect(screen.getByTestId('avatar-user-2').props).toMatchObject({
+      color: '#123456',
+      icon: 'ion:rocket',
+      seed: 'user-2',
+    });
+  });
+
+  it('keeps a selectable option for a custom role the loaded list no longer knows', async () => {
+    mockCollaboration = linkedOwner({
+      collaborators: [collaborator({ permissionType: 'reader', roleId: 'role-gone' })],
+    });
+    const screen = await render(<StoryCollaborationSection {...sectionProps()} />);
+
+    const [pill] = screen.getAllByTestId('pill-plain');
+    expect(pill.props.value).toBe('custom:role-gone');
+    expect(pill.props.options).toEqual(
+      expect.arrayContaining([{ label: 'story_role_deleted_label', value: 'custom:role-gone' }]),
+    );
+  });
+
+  it('offers the custom roles in the invite picker', async () => {
+    mockCollaboration = linkedOwner({
+      addableFriendOptions: [{ label: 'bob', value: 'user-2' }],
+      roleAssignmentOptions: [
+        { label: 'permission_reader', value: 'reader' },
+        { label: 'permission_writer', value: 'writer' },
+        { label: 'Editor', value: 'custom:role-1' },
+      ],
+    });
+    const screen = await render(<StoryCollaborationSection {...sectionProps()} />);
+
+    const picker = screen.getByTestId('pill-select_permission_type');
+    expect(picker.props.options).toEqual(
+      expect.arrayContaining([{ label: 'Editor', value: 'custom:role-1' }]),
+    );
+    await act(async () => {
+      picker.props.onValueChange('custom:role-1');
+    });
+    expect(mockCollaboration.setSelectedRoleAssignment).toHaveBeenCalledWith('custom:role-1');
   });
 
   it('lists unanswered invitations apart, with their offered role and a way to withdraw', async () => {

@@ -19,6 +19,8 @@ export const storyInvitations = sqliteTable('story_invitations', {
   inviteeId: text('invitee_id').notNull(),
   inviteeUsername: text('invitee_username').notNull(),
   permissionType: text('permission_type', { enum: ['reader', 'writer'] }).notNull(),
+  /** The per-story custom role offered with the invitation, or null for the plain tier. */
+  roleId: text('role_id'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
 

@@ -29,18 +29,23 @@ export const storyInvitationApi = {
     ).data;
   },
 
-  /** Invites a friend, or changes the role offered to somebody already invited. */
+  /**
+   * Invites a friend, or changes the role offered to somebody already invited. `roleId` names the
+   * custom role offered, `null` offers the plain tier again, and omitting it offers the plain tier.
+   */
   async invite(
     server: ServerSelect,
     storyId: string,
     targetUserId: string,
     permissionType: Role,
+    roleId?: string | null,
   ): Promise<StoryInvitation> {
     return (
       await clientFor(server).post<StoryInvitation>('/friend/story-invitations/', {
         storyId,
         targetUserId,
         permissionType,
+        ...(roleId !== undefined ? { roleId } : {}),
       })
     ).data;
   },

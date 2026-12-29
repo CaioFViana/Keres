@@ -18,7 +18,7 @@ pub async fn notify_show(app: AppHandle, title: String, body: String) -> bool {
         notification
             .summary(&title)
             .body(&body)
-            .app_id("com.keres.desktop")
+            .app_id("me.keres.desktop")
             .action("default", "Open Keres");
         match notification.show() {
             Ok(handle) => {

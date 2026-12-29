@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// Keychain service name: the bundle identifier the Electron shell encrypted under, kept so the
 /// two shells are recognizably the same app to the OS keychain UI.
-const SERVICE: &str = "com.keres.desktop";
+const SERVICE: &str = "me.keres.desktop";
 
 static VAULT_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static SECURE_STORAGE_AVAILABLE: OnceLock<bool> = OnceLock::new();

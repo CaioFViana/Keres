@@ -1,3 +1,4 @@
+import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { StoryRole, StoryRoleGrants } from '@keres/shared';
 import { useDrizzle } from '@/src/db';
@@ -29,6 +30,7 @@ export function useStoryRoles(storyId: string | undefined) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const mountedRef = useRef(true);
+  const hasLoadedRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -50,6 +52,7 @@ export function useStoryRoles(storyId: string | undefined) {
           setRoles([]);
           setCollaborators([]);
           setLoading(false);
+          hasLoadedRef.current = true;
           return;
         }
         const [roleList, collaboratorList] = await Promise.all([
@@ -61,11 +64,13 @@ export function useStoryRoles(storyId: string | undefined) {
         setRoles(roleList);
         setCollaborators(collaboratorList);
         setLoading(false);
+        hasLoadedRef.current = true;
       } catch (err) {
         if (cancelled) return;
         logger.error('Failed to load story roles:', err);
         setLoadFailed(true);
         setLoading(false);
+        hasLoadedRef.current = true;
       }
     })();
     return () => {
@@ -78,6 +83,15 @@ export function useStoryRoles(storyId: string | undefined) {
     setLoadFailed(false);
     setRefreshTick((tick) => tick + 1);
   }, []);
+
+  // Stack screens stay mounted: returning from the form after a save must show the change
+  // without leaving and re-entering. Refocus reloads silently once a load has completed - no
+  // spinner over the list the person is looking at, and no double load on first mount.
+  useFocusEffect(
+    useCallback(() => {
+      if (hasLoadedRef.current) setRefreshTick((tick) => tick + 1);
+    }, []),
+  );
 
   const createRole = useCallback(
     async (name: string, grants: StoryRoleGrants): Promise<StoryRole> => {

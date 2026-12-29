@@ -15,6 +15,14 @@ let mockSelectedStory: { id: string; serverId: string | null } | null = {
 };
 
 const mockDb = {};
+let mockFocusCallback: (() => void) | undefined;
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  __esModule: true,
+  useFocusEffect: (callback: () => void) => {
+    mockFocusCallback = callback;
+  },
+}));
 jest.mock('@/src/db', () => ({ __esModule: true, useDrizzle: () => mockDb }));
 jest.mock('@/src/services/servers/ServerService', () => ({
   __esModule: true,
@@ -94,6 +102,19 @@ describe('useStoryRoles', () => {
     });
     expect(mockCreateRole).toHaveBeenCalledWith(SERVER, 'story-1', 'Guest', { Scene: 'read' });
     await waitFor(() => expect(mockListRoles.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('reloads when the screen regains focus after the first load, so a saved role appears on return', async () => {
+    const { result } = await renderHook(() => useStoryRoles('story-1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const callsAfterLoad = mockListRoles.mock.calls.length;
+
+    await act(async () => {
+      mockFocusCallback?.();
+    });
+    await waitFor(() => expect(mockListRoles.mock.calls.length).toBeGreaterThan(callsAfterLoad));
+    // The refocus reload is silent: no spinner replaces the list the person is looking at.
+    expect(result.current.loading).toBe(false);
   });
 
   it('refuses mutations when the story is not linked', async () => {

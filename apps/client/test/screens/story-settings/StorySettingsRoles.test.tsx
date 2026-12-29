@@ -127,6 +127,10 @@ jest.mock('@/src/theme', () => ({
       border: '#ddd',
       background: '#fff',
       primary: '#00f',
+      secondary: '#0a0',
+      primaryContainer: '#d0d8ff',
+      onPrimary: '#fff',
+      onPrimaryContainer: '#111',
     },
   }),
 }));
@@ -442,6 +446,9 @@ describe('StoryRoleFormScreen', () => {
     expect(view.getByTestId('story-role-category-narrative')).toBeTruthy();
     expect(view.getByTestId('story-role-category-media')).toBeTruthy();
     expect(view.getByTestId('story-role-grant-legend')).toBeTruthy();
+    // Each entity row wears its type's badge, like the Story Analysis count rows.
+    expect(view.getByTestId('story-role-badge-Scene')).toBeTruthy();
+    expect(view.getByTestId('story-role-badge-Board')).toBeTruthy();
   });
 
   it('creates a role with view-only defaults everywhere', async () => {

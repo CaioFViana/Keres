@@ -20,7 +20,9 @@ import { useStoryStore } from '@/src/state/story/storyStore';
 import { useTheme } from '@/src/theme';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import { logger } from '@/src/utils/logging/logger';
+import { Ionicons } from '@expo/vector-icons';
 import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
+import { getEntityTypeBadge } from '@/src/utils/entity/entityTypeBadge';
 import {
   ROLE_GRANT_CATEGORY_ORDER,
   roleEntityTypeCategory,
@@ -89,7 +91,15 @@ const StoryRoleDetailScreen = () => {
           marginTop: 10,
           marginBottom: 4,
         },
-        line: { fontSize: 14, color: colors.text, lineHeight: 20, marginBottom: 4 },
+        grantRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
+        badge: {
+          width: 28,
+          height: 28,
+          borderRadius: 14,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        line: { flex: 1, fontSize: 14, color: colors.text, lineHeight: 20 },
         muted: { fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginBottom: 4 },
         member: { fontSize: 14, color: colors.text, lineHeight: 20, marginBottom: 4 },
         actions: { gap: 10, marginTop: 24 },
@@ -176,16 +186,20 @@ const StoryRoleDetailScreen = () => {
                 <Text style={styles.groupHeader} testID={`story-role-category-${category}`}>
                   {t(`story_role_category_${category}`)}
                 </Text>
-                {lines.map((line) => (
-                  <Text
-                    key={line.entityType}
-                    style={styles.line}
-                    testID={`story-role-grant-${line.entityType}`}
-                  >
-                    {labelFor(line.entityType)}:{' '}
-                    {t(GRANT_KIND_KEYS[line.kind], { count: line.count ?? 0 })}
-                  </Text>
-                ))}
+                {lines.map((line) => {
+                  const badge = getEntityTypeBadge(line.entityType, colors.secondary);
+                  return (
+                    <View key={line.entityType} style={styles.grantRow}>
+                      <View style={[styles.badge, { backgroundColor: `${badge.color}22` }]}>
+                        <Ionicons name={badge.icon} size={16} color={badge.color} />
+                      </View>
+                      <Text style={styles.line} testID={`story-role-grant-${line.entityType}`}>
+                        {labelFor(line.entityType)}:{' '}
+                        {t(GRANT_KIND_KEYS[line.kind], { count: line.count ?? 0 })}
+                      </Text>
+                    </View>
+                  );
+                })}
               </View>
             );
           })

@@ -17,6 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useStoryRoles } from '@/src/hooks/social/useStoryRoles';
 import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
+import { getEntityTypeBadge } from '@/src/utils/entity/entityTypeBadge';
+import type { StoryEntityCategory } from '@keres/shared';
 import type { StorySettingsStackParamList } from '@/src/navigation/stacks/StorySettingsStack';
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { useTheme } from '@/src/theme';
@@ -31,6 +33,16 @@ import {
   ROLE_GRANT_CHOICES,
   type RoleGrantChoice,
 } from './storyRoleGrants';
+
+/** The header glyph of each category card, in the Story Analysis count screen's manner. */
+const CATEGORY_ICONS: Record<StoryEntityCategory, keyof typeof Ionicons.glyphMap> = {
+  structure: 'layers-outline',
+  narrative: 'book-outline',
+  world: 'earth-outline',
+  media: 'images-outline',
+  system: 'settings-outline',
+  collaboration: 'people-outline',
+};
 
 type StoryRoleFormRouteProp = RouteProp<StorySettingsStackParamList, 'StoryRoleForm'>;
 type StoryRoleFormNavigationProp = NativeStackNavigationProp<
@@ -116,23 +128,45 @@ const StoryRoleFormScreen = () => {
           justifyContent: 'center',
         },
         legendLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
+        // One card per category, in the Story Analysis count screen's language: a bordered card
+        // whose header pairs a tinted icon circle with the section title.
+        card: {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderWidth: 1,
+          borderRadius: 8,
+          padding: 15,
+          marginBottom: 14,
+        },
+        categoryHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+        categoryIcon: {
+          width: 32,
+          height: 32,
+          borderRadius: 16,
+          backgroundColor: colors.primaryContainer,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        categoryHeader: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text },
         row: {
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
+          gap: 10,
           paddingVertical: 8,
+        },
+        rowDivider: {
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: colors.border,
         },
-        rowBody: { flexGrow: 1, flexShrink: 1 },
-        categoryHeader: {
-          fontSize: 13,
-          fontWeight: '700',
-          color: colors.textSecondary,
-          marginTop: 18,
-          marginBottom: 2,
+        badge: {
+          width: 28,
+          height: 28,
+          borderRadius: 14,
+          alignItems: 'center',
+          justifyContent: 'center',
         },
-        rowLabel: { fontSize: 15, color: colors.text },
+        rowBody: { flexGrow: 1, flexShrink: 1 },
+        rowLabel: { fontSize: 14, color: colors.text },
         rowNote: { fontSize: 12, lineHeight: 16, marginTop: 2, color: colors.textSecondary },
       }),
     [colors],
@@ -223,29 +257,50 @@ const StoryRoleFormScreen = () => {
       </View>
 
       {entityGroups.map((group) => (
-        <View key={group.category}>
-          <Text style={styles.categoryHeader} testID={`story-role-category-${group.category}`}>
-            {t(`story_role_category_${group.category}`)}
-          </Text>
-          {group.entityTypes.map((entityType) => (
-            <View key={entityType} style={styles.row}>
-              <View style={styles.rowBody}>
-                <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
-                {complexTypes.has(entityType) && (
-                  <Text style={styles.rowNote}>{t('story_role_complex_note')}</Text>
-                )}
-              </View>
-              <TriStateSwitch
-                options={grantOptions}
-                value={choices[entityType] ?? 'read'}
-                onValueChange={(value) =>
-                  setChoices((current) => ({ ...current, [entityType]: value }))
-                }
-                accessibilityLabel={labelFor(entityType)}
-                testID={`story-role-grant-${entityType}`}
+        <View key={group.category} style={styles.card}>
+          <View style={styles.categoryHeaderRow}>
+            <View style={styles.categoryIcon}>
+              <Ionicons
+                name={CATEGORY_ICONS[group.category]}
+                size={16}
+                color={colors.onPrimaryContainer}
               />
             </View>
-          ))}
+            <Text style={styles.categoryHeader} testID={`story-role-category-${group.category}`}>
+              {t(`story_role_category_${group.category}`)}
+            </Text>
+          </View>
+          {group.entityTypes.map((entityType, index) => {
+            const badge = getEntityTypeBadge(entityType, colors.secondary);
+            return (
+              <View
+                key={entityType}
+                style={[styles.row, index < group.entityTypes.length - 1 && styles.rowDivider]}
+              >
+                <View
+                  style={[styles.badge, { backgroundColor: `${badge.color}22` }]}
+                  testID={`story-role-badge-${entityType}`}
+                >
+                  <Ionicons name={badge.icon} size={16} color={badge.color} />
+                </View>
+                <View style={styles.rowBody}>
+                  <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
+                  {complexTypes.has(entityType) && (
+                    <Text style={styles.rowNote}>{t('story_role_complex_note')}</Text>
+                  )}
+                </View>
+                <TriStateSwitch
+                  options={grantOptions}
+                  value={choices[entityType] ?? 'read'}
+                  onValueChange={(value) =>
+                    setChoices((current) => ({ ...current, [entityType]: value }))
+                  }
+                  accessibilityLabel={labelFor(entityType)}
+                  testID={`story-role-grant-${entityType}`}
+                />
+              </View>
+            );
+          })}
         </View>
       ))}
     </EntityFormContainer>

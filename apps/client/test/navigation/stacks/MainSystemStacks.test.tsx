@@ -83,6 +83,18 @@ jest.mock('@/src/screens/story-settings/StorySettingsCollaborationScreen', () =>
   __esModule: true,
   default: () => null,
 }));
+jest.mock('@/src/screens/story-settings/StorySettingsRolesScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/story-settings/StoryRoleDetailScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock('@/src/screens/story-settings/StoryRoleFormScreen', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('@/src/screens/story-settings/StorySettingsGeneralScreen', () => ({
   __esModule: true,
   default: () => null,
@@ -509,6 +521,9 @@ const stacks: {
       'StorySettingsGeneral',
       'StorySettingsAppearance',
       'StorySettingsCollaboration',
+      'StorySettingsRoles',
+      'StoryRoleDetail',
+      'StoryRoleForm',
       'Vocabulary',
       'StorySchemaList',
       'StorySchemaFieldForm',

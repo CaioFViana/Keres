@@ -20,9 +20,10 @@ import { useStoryStore } from '@/src/state/story/storyStore';
 import { useTheme } from '@/src/theme';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import { logger } from '@/src/utils/logging/logger';
+import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
 import {
-  humanizeEntityType,
-  roleEntityTypeLabelKey,
+  ROLE_GRANT_CATEGORY_ORDER,
+  roleEntityTypeCategory,
   summarizeRoleGrants,
   type RoleGrantSummaryKind,
 } from './storyRoleGrants';
@@ -55,6 +56,7 @@ const StoryRoleDetailScreen = () => {
   const { roleId } = route.params;
   const storyId = useStoryStore((state) => state.selectedStory?.id);
   const { roles, membersOfRole, loading, loadFailed, deleteRole } = useStoryRoles(storyId);
+  const { label: entityLabel } = useStoryVocabulary();
   const [deleting, setDeleting] = useState(false);
 
   const role = roles.find((candidate) => candidate.id === roleId);
@@ -80,6 +82,13 @@ const StoryRoleDetailScreen = () => {
   const styles = useMemo(
     () =>
       StyleSheet.create({
+        groupHeader: {
+          fontSize: 13,
+          fontWeight: '700',
+          color: colors.textSecondary,
+          marginTop: 10,
+          marginBottom: 4,
+        },
         line: { fontSize: 14, color: colors.text, lineHeight: 20, marginBottom: 4 },
         muted: { fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginBottom: 4 },
         member: { fontSize: 14, color: colors.text, lineHeight: 20, marginBottom: 4 },
@@ -133,10 +142,7 @@ const StoryRoleDetailScreen = () => {
     );
   }
 
-  const labelFor = (entityType: string) => {
-    const key = roleEntityTypeLabelKey(entityType);
-    return key ? t(key) : humanizeEntityType(entityType);
-  };
+  const labelFor = (entityType: string) => entityLabel(entityType, true);
 
   return (
     <DetailContainer title={role.name} description={t('story_roles_intro')}>
@@ -160,16 +166,29 @@ const StoryRoleDetailScreen = () => {
         {summary.lines.length === 0 ? (
           <Text style={styles.muted}>{t('story_role_view_only')}</Text>
         ) : (
-          summary.lines.map((line) => (
-            <Text
-              key={line.entityType}
-              style={styles.line}
-              testID={`story-role-grant-${line.entityType}`}
-            >
-              {labelFor(line.entityType)}:{' '}
-              {t(GRANT_KIND_KEYS[line.kind], { count: line.count ?? 0 })}
-            </Text>
-          ))
+          ROLE_GRANT_CATEGORY_ORDER.map((category) => {
+            const lines = summary.lines.filter(
+              (line) => roleEntityTypeCategory(line.entityType) === category,
+            );
+            if (lines.length === 0) return null;
+            return (
+              <View key={category}>
+                <Text style={styles.groupHeader} testID={`story-role-category-${category}`}>
+                  {t(`story_role_category_${category}`)}
+                </Text>
+                {lines.map((line) => (
+                  <Text
+                    key={line.entityType}
+                    style={styles.line}
+                    testID={`story-role-grant-${line.entityType}`}
+                  >
+                    {labelFor(line.entityType)}:{' '}
+                    {t(GRANT_KIND_KEYS[line.kind], { count: line.count ?? 0 })}
+                  </Text>
+                ))}
+              </View>
+            );
+          })
         )}
         {summary.counts.implicitRead > 0 && (
           <Text style={styles.muted}>{t('story_role_default_read')}</Text>

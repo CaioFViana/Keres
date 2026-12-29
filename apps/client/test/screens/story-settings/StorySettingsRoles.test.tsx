@@ -8,7 +8,9 @@ import StorySettingsRolesScreen from '@/src/screens/story-settings/StorySettings
 import {
   buildRoleGrantsPayload,
   complexGrantTypes,
+  groupRoleEntityTypesByCategory,
   initialRoleGrantChoices,
+  roleEntityTypes,
   summarizeRoleGrants,
 } from '@/src/screens/story-settings/storyRoleGrants';
 
@@ -76,6 +78,12 @@ jest.mock('@/src/screens/story-settings/useResetToStorySelection', () => ({
   __esModule: true,
   useResetToStorySelection: () => jest.fn(),
 }));
+jest.mock('@/src/hooks/vocabulary/useStoryVocabulary', () => ({
+  __esModule: true,
+  useStoryVocabulary: () => ({
+    label: (type: string, plural = false) => (plural ? `${type}s-vocab` : `${type}-vocab`),
+  }),
+}));
 jest.mock('@/src/hooks/story/useStoryRole', () => ({
   __esModule: true,
   useStoryRole: () => ({ canEdit: true, canManageStoryPolicy: mockCanManageStoryPolicy }),
@@ -131,7 +139,7 @@ jest.mock('@/src/state/ui/AppAlert', () => ({
   AppAlert: { alert: (...args: unknown[]) => mockAppAlert(...args) },
 }));
 jest.mock('@/src/components/common', () => {
-  const { Text } = require('react-native');
+  const { Text, View } = require('react-native');
   return {
     __esModule: true,
     Button: ({
@@ -146,6 +154,30 @@ jest.mock('@/src/components/common', () => {
       <Text testID={`btn-${children}`} onPress={disabled ? undefined : onPress}>
         {`${children}:${disabled ? 'disabled' : 'enabled'}`}
       </Text>
+    ),
+    TriStateSwitch: ({
+      options,
+      value,
+      onValueChange,
+      testID,
+    }: {
+      options: { label: string; value: string }[];
+      value: string;
+      onValueChange: (value: string) => void;
+      testID?: string;
+    }) => (
+      <View testID={testID}>
+        {options.map((option) => (
+          <Text
+            key={option.value}
+            testID={`${testID}-${option.value}`}
+            accessibilityState={{ checked: option.value === value }}
+            onPress={() => onValueChange(option.value)}
+          >
+            {`seg:${option.value}`}
+          </Text>
+        ))}
+      </View>
     ),
   };
 });
@@ -228,36 +260,6 @@ jest.mock('@/src/components/common/forms/FormField/FormField', () => {
 jest.mock('@/src/components/common/inputs/TextInput/TextInput', () => {
   const { TextInput } = require('react-native');
   return { __esModule: true, default: TextInput };
-});
-jest.mock('@/src/components/common/controls/TriStateSwitch/TriStateSwitch', () => {
-  const { Text, View } = require('react-native');
-  return {
-    __esModule: true,
-    default: ({
-      options,
-      value,
-      onValueChange,
-      testID,
-    }: {
-      options: { label: string; value: string }[];
-      value: string;
-      onValueChange: (value: string) => void;
-      testID?: string;
-    }) => (
-      <View testID={testID}>
-        {options.map((option) => (
-          <Text
-            key={option.value}
-            testID={`${testID}-${option.value}`}
-            accessibilityState={{ checked: option.value === value }}
-            onPress={() => onValueChange(option.value)}
-          >
-            {`seg:${option.value}`}
-          </Text>
-        ))}
-      </View>
-    ),
-  };
 });
 jest.mock('react-i18next', () => ({
   ...jest.requireActual('react-i18next'),
@@ -433,6 +435,15 @@ describe('StoryRoleDetailScreen', () => {
 });
 
 describe('StoryRoleFormScreen', () => {
+  it('groups the entity switches under their category headers', async () => {
+    mockRouteParams = {};
+    const view = await render(<StoryRoleFormScreen />);
+    expect(view.getByTestId('story-role-category-structure')).toBeTruthy();
+    expect(view.getByTestId('story-role-category-narrative')).toBeTruthy();
+    expect(view.getByTestId('story-role-category-media')).toBeTruthy();
+    expect(view.getByTestId('story-role-grant-legend')).toBeTruthy();
+  });
+
   it('creates a role with view-only defaults everywhere', async () => {
     mockRouteParams = {};
     const view = await render(<StoryRoleFormScreen />);
@@ -486,6 +497,20 @@ describe('StoryRoleFormScreen', () => {
 });
 
 describe('storyRoleGrants helpers', () => {
+  it('groups every governable type under its semantic category, none lost or duplicated', () => {
+    const groups = groupRoleEntityTypesByCategory();
+    const grouped = groups.flatMap((group) => group.entityTypes);
+    expect(new Set(grouped).size).toBe(grouped.length);
+    expect(grouped.sort()).toEqual([...roleEntityTypes()].sort());
+    const categoryOf = (type: string) =>
+      groups.find((group) => group.entityTypes.includes(type))?.category;
+    expect(categoryOf('Chapter')).toBe('structure');
+    expect(categoryOf('Scene')).toBe('narrative');
+    expect(categoryOf('Character')).toBe('world');
+    expect(categoryOf('Board')).toBe('media');
+    expect(categoryOf('Comment')).toBe('collaboration');
+  });
+
   it('defaults every type to view-only and keeps simple stored grants', () => {
     const choices = initialRoleGrantChoices({ Scene: 'write', Note: 'none' });
     expect(choices.Scene).toBe('write');

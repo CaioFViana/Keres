@@ -59,6 +59,26 @@ describe('every synchronized entity type', () => {
     expect(missing).toEqual([]);
   });
 
+  it('resolves through the vocabulary label keys, in both languages', () => {
+    // `useStoryVocabulary().label(type, true)` names vocabulary types through the story's terms
+    // and every other type through its `${type}s` locale key (ItemJourney has its own pair). A
+    // missing key renders the raw key on screens that label mixed entity types.
+    const dictionaries = { en: en as Record<string, string>, pt: pt as Record<string, string> };
+    const missing: string[] = [];
+    for (const type of synced) {
+      if (isStoryVocabularyEntityType(type)) continue;
+      const keys =
+        type === 'ItemJourney' ? ['vocabulary_item_journeys'] : [`${type.toLowerCase()}s`];
+      for (const language of ['en', 'pt'] as const) {
+        for (const key of keys) {
+          if (!dictionaries[language][key])
+            missing.push(`${type}: "${key}" is missing in ${language}.json`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it('is named on the entity count screen, in both languages, unless the story vocabulary names it', () => {
     const counted = [...getTierCountedEntityTypes(), ...getTierFreeEntityTypes()];
     const dictionaries = { en: en as Record<string, string>, pt: pt as Record<string, string> };

@@ -1,4 +1,11 @@
-import { getStorySyncEntityTypes, type StoryRoleGrants, type StoryRoleGrant } from '@keres/shared';
+import {
+  classifyStoryEntity,
+  getStorySyncEntityTypes,
+  type OperationLogEntityType,
+  type StoryEntityCategory,
+  type StoryRoleGrants,
+  type StoryRoleGrant,
+} from '@keres/shared';
 
 /**
  * Pure grant helpers shared by the roles list, detail and form screens: which entity types a role
@@ -11,37 +18,44 @@ export type RoleGrantChoice = 'write' | 'read' | 'none';
 
 export const ROLE_GRANT_CHOICES: RoleGrantChoice[] = ['write', 'read', 'none'];
 
-/** Locale keys for the entity types that have a titled screen of their own. */
-const LABEL_KEYS: Partial<Record<string, string>> = {
-  Chapter: 'chapters_title',
-  Choice: 'choices_title',
-  Scene: 'scenes_title',
-  Route: 'routes_title',
-  Plot: 'plots_title',
-  Item: 'items_title',
-  ItemJourney: 'item_journeys_title',
-  Character: 'characters_title',
-  Location: 'locations_title',
-  Note: 'notes_title',
-  Tag: 'tags_title',
-  Board: 'boards_title',
-  Sketch: 'sketches_title',
-  Song: 'songs_title',
-  Stat: 'stats_title',
-  Gallery: 'gallery_title',
-  WorldRule: 'world_rules_title',
-  Mode: 'modes_title',
-  Comment: 'comments_title',
-};
+/**
+ * Entity names are not resolved here: the screens ask the story vocabulary (`label()`), which
+ * honours per-story renames for the core nouns and the locale keys for everything else.
+ */
+export const ROLE_GRANT_CATEGORY_ORDER: readonly StoryEntityCategory[] = [
+  'structure',
+  'narrative',
+  'world',
+  'media',
+  'system',
+  'collaboration',
+];
 
-/** The locale key naming an entity type, when one exists; the screens fall back to its name. */
-export function roleEntityTypeLabelKey(entityType: string): string | undefined {
-  return LABEL_KEYS[entityType];
+/** The shared semantic category one entity type belongs to, for the editors' section headers. */
+export function roleEntityTypeCategory(entityType: string): StoryEntityCategory {
+  return classifyStoryEntity(entityType as OperationLogEntityType).category;
 }
 
-/** `CharacterRelation` -> `Character Relation`, for the types with no titled screen. */
-export function humanizeEntityType(entityType: string): string {
-  return entityType.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+export interface RoleEntityTypeGroup {
+  category: StoryEntityCategory;
+  entityTypes: string[];
+}
+
+/**
+ * The governable types grouped by the shared semantic classification - the grouping the role
+ * editor was designed around - in display order, empty categories dropped.
+ */
+export function groupRoleEntityTypesByCategory(): RoleEntityTypeGroup[] {
+  const byCategory = new Map<StoryEntityCategory, string[]>();
+  for (const entityType of roleEntityTypes()) {
+    const category = roleEntityTypeCategory(entityType);
+    const group = byCategory.get(category);
+    if (group) group.push(entityType);
+    else byCategory.set(category, [entityType]);
+  }
+  return ROLE_GRANT_CATEGORY_ORDER.filter((category) => byCategory.has(category)).map(
+    (category) => ({ category, entityTypes: byCategory.get(category)! }),
+  );
 }
 
 /**

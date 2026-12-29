@@ -1,7 +1,4 @@
-import { Button } from '@/src/components/common';
-import TriStateSwitch, {
-  type TriStateOption,
-} from '@/src/components/common/controls/TriStateSwitch/TriStateSwitch';
+import { Button, TriStateSwitch, type TriStateOption } from '@/src/components/common';
 import { Ionicons } from '@expo/vector-icons';
 import EntityFormContainer from '@/src/components/common/forms/EntityFormContainer/EntityFormContainer';
 import FormField from '@/src/components/common/forms/FormField/FormField';
@@ -19,6 +16,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useStoryRoles } from '@/src/hooks/social/useStoryRoles';
+import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
 import type { StorySettingsStackParamList } from '@/src/navigation/stacks/StorySettingsStack';
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { useTheme } from '@/src/theme';
@@ -28,10 +26,8 @@ import { logger } from '@/src/utils/logging/logger';
 import {
   buildRoleGrantsPayload,
   complexGrantTypes,
-  humanizeEntityType,
+  groupRoleEntityTypesByCategory,
   initialRoleGrantChoices,
-  roleEntityTypeLabelKey,
-  roleEntityTypes,
   ROLE_GRANT_CHOICES,
   type RoleGrantChoice,
 } from './storyRoleGrants';
@@ -81,7 +77,8 @@ const StoryRoleFormScreen = () => {
     () => new Set(complexGrantTypes(existingRole?.grants)),
     [existingRole],
   );
-  const entityTypes = useMemo(() => roleEntityTypes(), []);
+  const entityGroups = useMemo(() => groupRoleEntityTypesByCategory(), []);
+  const { label: entityLabel } = useStoryVocabulary();
 
   useScreenHeader({
     target: 'parent',
@@ -128,16 +125,20 @@ const StoryRoleFormScreen = () => {
           borderBottomColor: colors.border,
         },
         rowBody: { flexGrow: 1, flexShrink: 1 },
+        categoryHeader: {
+          fontSize: 13,
+          fontWeight: '700',
+          color: colors.textSecondary,
+          marginTop: 18,
+          marginBottom: 2,
+        },
         rowLabel: { fontSize: 15, color: colors.text },
         rowNote: { fontSize: 12, lineHeight: 16, marginTop: 2, color: colors.textSecondary },
       }),
     [colors],
   );
 
-  const labelFor = (entityType: string) => {
-    const key = roleEntityTypeLabelKey(entityType);
-    return key ? t(key) : humanizeEntityType(entityType);
-  };
+  const labelFor = (entityType: string) => entityLabel(entityType, true);
 
   const handleSave = async () => {
     const trimmed = name.trim();
@@ -221,23 +222,30 @@ const StoryRoleFormScreen = () => {
         ))}
       </View>
 
-      {entityTypes.map((entityType) => (
-        <View key={entityType} style={styles.row}>
-          <View style={styles.rowBody}>
-            <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
-            {complexTypes.has(entityType) && (
-              <Text style={styles.rowNote}>{t('story_role_complex_note')}</Text>
-            )}
-          </View>
-          <TriStateSwitch
-            options={grantOptions}
-            value={choices[entityType] ?? 'read'}
-            onValueChange={(value) =>
-              setChoices((current) => ({ ...current, [entityType]: value }))
-            }
-            accessibilityLabel={labelFor(entityType)}
-            testID={`story-role-grant-${entityType}`}
-          />
+      {entityGroups.map((group) => (
+        <View key={group.category}>
+          <Text style={styles.categoryHeader} testID={`story-role-category-${group.category}`}>
+            {t(`story_role_category_${group.category}`)}
+          </Text>
+          {group.entityTypes.map((entityType) => (
+            <View key={entityType} style={styles.row}>
+              <View style={styles.rowBody}>
+                <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
+                {complexTypes.has(entityType) && (
+                  <Text style={styles.rowNote}>{t('story_role_complex_note')}</Text>
+                )}
+              </View>
+              <TriStateSwitch
+                options={grantOptions}
+                value={choices[entityType] ?? 'read'}
+                onValueChange={(value) =>
+                  setChoices((current) => ({ ...current, [entityType]: value }))
+                }
+                accessibilityLabel={labelFor(entityType)}
+                testID={`story-role-grant-${entityType}`}
+              />
+            </View>
+          ))}
         </View>
       ))}
     </EntityFormContainer>

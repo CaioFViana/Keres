@@ -17,7 +17,6 @@ import { useTranslation } from 'react-i18next';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useStoryRoles } from '@/src/hooks/social/useStoryRoles';
 import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
-import { getEntityTypeBadge } from '@/src/utils/entity/entityTypeBadge';
 import type { StorySettingsStackParamList } from '@/src/navigation/stacks/StorySettingsStack';
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { useTheme } from '@/src/theme';
@@ -33,16 +32,7 @@ import {
   ROLE_GRANT_CHOICES,
   type RoleGrantChoice,
 } from './storyRoleGrants';
-
-/** The header glyph of each group card, in the Story Analysis count screen's manner. */
-const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  structure: 'layers-outline',
-  content: 'earth-outline',
-  flow_time: 'time-outline',
-  media: 'images-outline',
-  system: 'settings-outline',
-  collaboration: 'people-outline',
-};
+import { RoleGrantEntityRow, RoleGrantGroupCard } from './roleGrantGroupCard';
 
 /** The small pill after a row's name, in the Settings manner (see `SettingsRow`'s badge). */
 function RowTag({
@@ -150,47 +140,6 @@ const StoryRoleFormScreen = () => {
           justifyContent: 'center',
         },
         legendLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
-        // One card per category, in the Story Analysis count screen's language: a bordered card
-        // whose header pairs a tinted icon circle with the section title.
-        card: {
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          borderWidth: 1,
-          borderRadius: 8,
-          padding: 15,
-          marginBottom: 14,
-        },
-        categoryHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
-        categoryIcon: {
-          width: 32,
-          height: 32,
-          borderRadius: 16,
-          backgroundColor: colors.primaryContainer,
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        categoryHeader: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text },
-        row: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          paddingVertical: 8,
-        },
-        rowDivider: {
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: colors.border,
-        },
-        // The card's own padding closes the group: the last row keeps only its top breathing
-        // room, or the bottom edge ends up deeper than the top one and the row reads misaligned.
-        rowLast: { paddingBottom: 0 },
-        badge: {
-          width: 28,
-          height: 28,
-          borderRadius: 14,
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        rowBody: { flexGrow: 1, flexShrink: 1 },
         labelLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
         rowLabel: { fontSize: 14, color: colors.text },
         rowNote: { fontSize: 12, lineHeight: 16, marginTop: 2, color: colors.textSecondary },
@@ -283,63 +232,46 @@ const StoryRoleFormScreen = () => {
       </View>
 
       {entityGroups.map((group) => (
-        <View key={group.id} style={styles.card}>
-          <View style={styles.categoryHeaderRow}>
-            <View style={styles.categoryIcon}>
-              <Ionicons
-                name={CATEGORY_ICONS[group.id]}
-                size={16}
-                color={colors.onPrimaryContainer}
-              />
-            </View>
-            <Text style={styles.categoryHeader} testID={`story-role-category-${group.id}`}>
-              {t(group.labelKey)}
-            </Text>
-          </View>
+        <RoleGrantGroupCard key={group.id} group={group}>
           {group.entityTypes.map((entityType, index) => {
-            const badge = getEntityTypeBadge(entityType, colors.secondary);
+            const tagKey = roleEntityTypeTagKey(entityType);
             return (
-              <View
+              <RoleGrantEntityRow
                 key={entityType}
-                style={[
-                  styles.row,
-                  index < group.entityTypes.length - 1 ? styles.rowDivider : styles.rowLast,
-                ]}
-              >
-                <View
-                  style={[styles.badge, { backgroundColor: `${badge.color}22` }]}
-                  testID={`story-role-badge-${entityType}`}
-                >
-                  <Ionicons name={badge.icon} size={16} color={badge.color} />
-                </View>
-                <View style={styles.rowBody}>
+                entityType={entityType}
+                isLast={index === group.entityTypes.length - 1}
+                label={
                   <View style={styles.labelLine}>
                     <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
-                    {roleEntityTypeTagKey(entityType) && (
+                    {tagKey && (
                       <RowTag
-                        label={t(roleEntityTypeTagKey(entityType)!)}
+                        label={t(tagKey)}
                         testID={`story-role-tag-${entityType}`}
                         colors={colors}
                       />
                     )}
                   </View>
-                  {complexTypes.has(entityType) && (
+                }
+                note={
+                  complexTypes.has(entityType) ? (
                     <Text style={styles.rowNote}>{t('story_role_complex_note')}</Text>
-                  )}
-                </View>
-                <TriStateSwitch
-                  options={grantOptions}
-                  value={choices[entityType] ?? 'read'}
-                  onValueChange={(value) =>
-                    setChoices((current) => ({ ...current, [entityType]: value }))
-                  }
-                  accessibilityLabel={labelFor(entityType)}
-                  testID={`story-role-grant-${entityType}`}
-                />
-              </View>
+                  ) : undefined
+                }
+                right={
+                  <TriStateSwitch
+                    options={grantOptions}
+                    value={choices[entityType] ?? 'read'}
+                    onValueChange={(value) =>
+                      setChoices((current) => ({ ...current, [entityType]: value }))
+                    }
+                    accessibilityLabel={labelFor(entityType)}
+                    testID={`story-role-grant-${entityType}`}
+                  />
+                }
+              />
             );
           })}
-        </View>
+        </RoleGrantGroupCard>
       ))}
     </EntityFormContainer>
   );

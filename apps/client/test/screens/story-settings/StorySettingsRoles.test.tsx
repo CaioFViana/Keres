@@ -390,13 +390,20 @@ describe('StoryRoleDetailScreen', () => {
     const view = await render(<StoryRoleDetailScreen />);
     expect(view.getByText('bia')).toBeTruthy();
     expect(view.queryByText('caio')).toBeNull();
-    expect(view.getByTestId('story-role-grant-Scene').props.children).toContain(
-      'story_role_grant_write',
+    // The detail mirrors the form's cards: disabled switches show each grant, implicit reads included.
+    expect(view.getByTestId('story-role-grant-Scene-write').props.accessibilityState).toMatchObject(
+      { checked: true },
     );
-    expect(view.getByTestId('story-role-grant-Note').props.children).toContain(
-      'story_role_grant_none',
-    );
-    expect(view.getByText('story_role_default_read')).toBeTruthy();
+    expect(view.getByTestId('story-role-grant-Note-none').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    expect(
+      view.getByTestId('story-role-grant-Location-read').props.accessibilityState,
+    ).toMatchObject({ checked: true });
+    expect(view.getByTestId('story-role-category-structure')).toBeTruthy();
+    expect(view.getByTestId('story-role-category-content')).toBeTruthy();
+    expect(view.getByTestId('story-role-badge-Scene')).toBeTruthy();
+    expect(view.queryByText('story_role_default_read')).toBeNull();
   });
 
   it('opens the form from the edit action', async () => {

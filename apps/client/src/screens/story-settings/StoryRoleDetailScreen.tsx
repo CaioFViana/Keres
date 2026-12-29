@@ -1,4 +1,4 @@
-import { Button } from '@/src/components/common';
+import { Button, TriStateSwitch, type TriStateOption } from '@/src/components/common';
 import {
   ScreenError,
   ScreenLoading,
@@ -20,14 +20,15 @@ import { useStoryStore } from '@/src/state/story/storyStore';
 import { useTheme } from '@/src/theme';
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import { logger } from '@/src/utils/logging/logger';
-import { Ionicons } from '@expo/vector-icons';
 import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
-import { getEntityTypeBadge } from '@/src/utils/entity/entityTypeBadge';
 import {
   groupRoleEntityTypesForEditor,
+  ROLE_GRANT_CHOICES,
   summarizeRoleGrants,
+  type RoleGrantChoice,
   type RoleGrantSummaryKind,
 } from './storyRoleGrants';
+import { RoleGrantEntityRow, RoleGrantGroupCard } from './roleGrantGroupCard';
 
 type StoryRoleDetailRouteProp = RouteProp<StorySettingsStackParamList, 'StoryRoleDetail'>;
 type StoryRoleDetailNavigationProp = NativeStackNavigationProp<
@@ -68,6 +69,22 @@ const StoryRoleDetailScreen = () => {
     [summary],
   );
   const editorGroups = useMemo(() => groupRoleEntityTypesForEditor(), []);
+  const grantOptions = useMemo<readonly TriStateOption<RoleGrantChoice>[]>(
+    () =>
+      ROLE_GRANT_CHOICES.map((value) => ({
+        value,
+        icon:
+          value === 'write' ? 'create-outline' : value === 'read' ? 'eye-outline' : 'ban-outline',
+        label: t(
+          value === 'write'
+            ? 'story_role_grant_write'
+            : value === 'read'
+              ? 'story_role_grant_read'
+              : 'story_role_grant_none',
+        ),
+      })),
+    [t],
+  );
 
   useScreenHeader({
     target: 'parent',
@@ -88,22 +105,6 @@ const StoryRoleDetailScreen = () => {
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        groupHeader: {
-          fontSize: 13,
-          fontWeight: '700',
-          color: colors.textSecondary,
-          marginTop: 10,
-          marginBottom: 4,
-        },
-        grantRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
-        badge: {
-          width: 28,
-          height: 28,
-          borderRadius: 14,
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        line: { flex: 1, fontSize: 14, color: colors.text, lineHeight: 20 },
         muted: { fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginBottom: 4 },
         member: { fontSize: 14, color: colors.text, lineHeight: 20, marginBottom: 4 },
         actions: { gap: 10, marginTop: 24 },
@@ -177,41 +178,41 @@ const StoryRoleDetailScreen = () => {
       </ScreenSection>
 
       <ScreenSection title={t('story_role_allows_title')}>
-        {summary.lines.length === 0 ? (
-          <Text style={styles.muted}>{t('story_role_view_only')}</Text>
-        ) : (
-          editorGroups.map((group) => {
-            const lines = group.entityTypes.flatMap((entityType) => {
+        {editorGroups.map((group) => (
+          <RoleGrantGroupCard key={group.id} group={group}>
+            {group.entityTypes.map((entityType, index) => {
+              const grant = role.grants[entityType];
               const line = lineByType.get(entityType);
-              return line ? [line] : [];
-            });
-            if (lines.length === 0) return null;
-            return (
-              <View key={group.id}>
-                <Text style={styles.groupHeader} testID={`story-role-category-${group.id}`}>
-                  {t(group.labelKey)}
-                </Text>
-                {lines.map((line) => {
-                  const badge = getEntityTypeBadge(line.entityType, colors.secondary);
-                  return (
-                    <View key={line.entityType} style={styles.grantRow}>
-                      <View style={[styles.badge, { backgroundColor: `${badge.color}22` }]}>
-                        <Ionicons name={badge.icon} size={16} color={badge.color} />
-                      </View>
-                      <Text style={styles.line} testID={`story-role-grant-${line.entityType}`}>
-                        {labelFor(line.entityType)}:{' '}
-                        {t(GRANT_KIND_KEYS[line.kind], { count: line.count ?? 0 })}
+              const complex =
+                line && (line.kind === 'own' || line.kind === 'specific') ? line : undefined;
+              return (
+                <RoleGrantEntityRow
+                  key={entityType}
+                  entityType={entityType}
+                  isLast={index === group.entityTypes.length - 1}
+                  label={labelFor(entityType)}
+                  note={
+                    complex ? (
+                      <Text style={styles.muted}>
+                        {t(GRANT_KIND_KEYS[complex.kind], { count: complex.count ?? 0 })}
                       </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            );
-          })
-        )}
-        {summary.counts.implicitRead > 0 && (
-          <Text style={styles.muted}>{t('story_role_default_read')}</Text>
-        )}
+                    ) : undefined
+                  }
+                  right={
+                    <TriStateSwitch
+                      options={grantOptions}
+                      value={grant === 'write' || grant === 'none' ? grant : 'read'}
+                      onValueChange={() => undefined}
+                      disabled
+                      accessibilityLabel={labelFor(entityType)}
+                      testID={`story-role-grant-${entityType}`}
+                    />
+                  }
+                />
+              );
+            })}
+          </RoleGrantGroupCard>
+        ))}
       </ScreenSection>
 
       <View style={styles.actions}>

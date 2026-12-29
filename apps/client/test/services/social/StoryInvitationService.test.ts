@@ -46,6 +46,7 @@ const invitation = (overrides: Record<string, unknown> = {}) => ({
   inviteeId: 'me',
   inviteeUsername: 'Me',
   permissionType: 'reader' as const,
+  roleId: null,
   createdAt: '2026-09-27T10:00:00.000Z',
   ...overrides,
 });

@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import type { TFunction } from 'i18next';
-import { canTalkToServer } from '@keres/shared';
+import { negotiateSyncProtocol, SYNC_PROTOCOL_VERSION } from '@keres/shared';
 import apiClient from '@/src/services/api/apiClient';
 import {
   authenticateWithKeresServer,
@@ -20,7 +20,7 @@ jest.mock('@keres/shared', () => ({
   // The real verification schema: a registration's `verification` is read with it.
   ...jest.requireActual('@keres/shared'),
   APP_RELEASE: { version: '9.9.9-test' },
-  canTalkToServer: jest.fn(),
+  negotiateSyncProtocol: jest.fn(),
 }));
 
 const mockGet = apiClient.get as jest.Mock;
@@ -43,7 +43,7 @@ const healthyCheck = { status: 200, data: { version: '2.0.0', syncProtocol: { cu
 beforeEach(() => {
   jest.clearAllMocks();
   mockGet.mockResolvedValue(healthyCheck);
-  (canTalkToServer as jest.Mock).mockReturnValue(true);
+  (negotiateSyncProtocol as jest.Mock).mockReturnValue(SYNC_PROTOCOL_VERSION);
 });
 
 describe('server probing', () => {
@@ -70,14 +70,14 @@ describe('server probing', () => {
   });
 
   it('refuses servers outside the sync protocol with both versions', async () => {
-    (canTalkToServer as jest.Mock).mockReturnValueOnce(false);
+    (negotiateSyncProtocol as jest.Mock).mockReturnValueOnce(null);
 
     await expect(authenticateWithKeresServer(baseInput)).resolves.toEqual({
       ok: false,
       alertKey: 'server_version_mismatch',
       params: { serverVersion: '2.0.0', appVersion: '9.9.9-test' },
     });
-    expect(canTalkToServer).toHaveBeenCalledWith({ current: 3 });
+    expect(negotiateSyncProtocol).toHaveBeenCalledWith({ current: 3 });
   });
 
   it('requires a password when the URL changed', async () => {

@@ -9,6 +9,7 @@
 import {
   canTalkToServer,
   isProtocolSupported,
+  negotiateSyncProtocol,
   MIN_SUPPORTED_SYNC_PROTOCOL,
   SYNC_PROTOCOL_RANGE,
   SYNC_PROTOCOL_VERSION,
@@ -18,6 +19,7 @@ import {
 export {
   canTalkToServer,
   isProtocolSupported,
+  negotiateSyncProtocol,
   MIN_SUPPORTED_SYNC_PROTOCOL,
   SYNC_PROTOCOL_RANGE,
   SYNC_PROTOCOL_VERSION,

@@ -1,11 +1,12 @@
 import {
   APP_RELEASE,
   AccountVerificationStatusSchema,
-  canTalkToServer,
+  negotiateSyncProtocol,
   type AccountVerificationStatus,
 } from '@keres/shared';
 import type { TFunction } from 'i18next';
 import apiClient, { apiUrl } from '@/src/services/api/apiClient';
+import { setNegotiatedSyncProtocol } from '@/src/services/api/negotiatedSyncProtocol';
 
 export type KeresAuthFailure = {
   ok: false;
@@ -69,7 +70,8 @@ export async function authenticateWithKeresServer(input: {
     return { ok: false, alertKey: 'invalid_keres_server' };
   }
 
-  if (!canTalkToServer(checkResponse.data.syncProtocol)) {
+  const negotiatedProtocol = negotiateSyncProtocol(checkResponse.data.syncProtocol);
+  if (negotiatedProtocol === null) {
     return {
       ok: false,
       alertKey: 'server_version_mismatch',
@@ -79,6 +81,10 @@ export async function authenticateWithKeresServer(input: {
       },
     };
   }
+  // Announce the negotiated version from here on: a server older than this build (but inside
+  // both ranges) refuses this build's own current version, which is not a reason to refuse
+  // the login - the overlap is exactly the version both sides serve.
+  setNegotiatedSyncProtocol(negotiatedProtocol);
 
   if (input.urlChangedWithoutPassword) {
     return { ok: false, alertKey: 'password_required_for_url_change' };

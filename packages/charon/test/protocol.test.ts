@@ -6,6 +6,7 @@ import {
   canTalkToServer,
   isProtocolSupported,
   MIN_SUPPORTED_SYNC_PROTOCOL,
+  negotiateSyncProtocol,
   SYNC_PROTOCOL_VERSION,
 } from '../protocol/SyncProtocol';
 import {
@@ -72,7 +73,14 @@ describe('protocol constants', () => {
     expect(isProtocolSupported('7')).toBe(true);
     expect(isProtocolSupported(undefined)).toBe(false);
     expect(canTalkToServer({ current: 7, minSupported: 6 })).toBe(true);
-    expect(canTalkToServer({ current: 6, minSupported: 6 })).toBe(false);
+    // A 6-only server (1.11.x) overlaps this build's range at its minimum: talkable, at 6.
+    expect(canTalkToServer({ current: 6, minSupported: 6 })).toBe(true);
+    expect(canTalkToServer({ current: 5, minSupported: 5 })).toBe(false);
+    expect(canTalkToServer({ current: 8, minSupported: 8 })).toBe(false);
     expect(canTalkToServer(null)).toBe(false);
+    expect(negotiateSyncProtocol({ current: 6, minSupported: 6 })).toBe(6);
+    expect(negotiateSyncProtocol({ current: 7, minSupported: 6 })).toBe(7);
+    expect(negotiateSyncProtocol({ current: 9, minSupported: 7 })).toBe(7);
+    expect(negotiateSyncProtocol({ current: 6 })).toBeNull();
   });
 });

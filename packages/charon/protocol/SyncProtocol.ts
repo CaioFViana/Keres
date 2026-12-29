@@ -46,18 +46,35 @@ export function isProtocolSupported(
 }
 
 /**
- * The mirror image, for a client deciding about a server it just probed. A server that publishes
- * no range predates the announcement and is refused for the same reason.
+ * The highest protocol both ranges support, or null when the ranges do not overlap.
+ *
+ * Compatibility is overlap, not containment: each side publishes [minSupported..current], so a
+ * build speaking 6..7 talking to a 6-only server negotiates 6 — announcing the negotiated
+ * version is what lets that older server accept the sync at all, since it refuses anything
+ * outside its own range. A server that publishes no complete range predates the announcement
+ * and is refused for the same reason as a peer speaking no protocol.
+ */
+export function negotiateSyncProtocol(
+  serverRange: Partial<SyncProtocolRange> | null | undefined,
+  clientRange: SyncProtocolRange = SYNC_PROTOCOL_RANGE,
+): number | null {
+  const { current, minSupported } = serverRange ?? {};
+  if (!Number.isInteger(current) || !Number.isInteger(minSupported)) return null;
+  if (!Number.isInteger(clientRange.current) || !Number.isInteger(clientRange.minSupported)) {
+    return null;
+  }
+  const lowestCommon = Math.max(minSupported as number, clientRange.minSupported);
+  const highestCommon = Math.min(current as number, clientRange.current);
+  return lowestCommon <= highestCommon ? highestCommon : null;
+}
+
+/**
+ * Whether a client can talk to a server it just probed: some protocol both sides serve. The
+ * version to actually announce is negotiateSyncProtocol's result, not either current.
  */
 export function canTalkToServer(
   serverRange: Partial<SyncProtocolRange> | null | undefined,
-  clientVersion: number = SYNC_PROTOCOL_VERSION,
+  clientRange: SyncProtocolRange = SYNC_PROTOCOL_RANGE,
 ): boolean {
-  if (!serverRange) return false;
-  const { current, minSupported } = serverRange;
-  if (!Number.isInteger(current) || !Number.isInteger(minSupported)) return false;
-  return isProtocolSupported(clientVersion, {
-    current: current as number,
-    minSupported: minSupported as number,
-  });
+  return negotiateSyncProtocol(serverRange, clientRange) !== null;
 }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { APP_RELEASE, canTalkToServer } from '@keres/shared';
+import { APP_RELEASE, negotiateSyncProtocol } from '@keres/shared';
 import { useDrizzle } from '@/src/db';
 import apiClient, {
   apiUrl,
@@ -8,6 +8,7 @@ import apiClient, {
   isSessionExpiredError,
   isVerificationPendingError,
 } from '@/src/services/api/apiClient';
+import { setNegotiatedSyncProtocol } from '@/src/services/api/negotiatedSyncProtocol';
 import { authTokenManager, setAuthDb } from '@/src/services/auth/AuthTokenManager';
 import { setEditorDraftDb } from '@/src/services/drafts/EditorDraftService';
 import { createFriendshipService } from '@/src/services/social/FriendshipService';
@@ -145,9 +146,10 @@ const SyncInitializer: React.FC<SyncInitializerProps> = ({ children }) => {
           .get(apiUrl(server.url, '/kerescheck'), { timeout: 5000, validateStatus: () => true })
           .catch(() => null);
         if (check && check.status === 200 && check.data?.version) {
-          if (!canTalkToServer(check.data.syncProtocol)) {
+          const negotiatedProtocol = negotiateSyncProtocol(check.data.syncProtocol);
+          if (negotiatedProtocol === null) {
             logger.debug(
-              `Server ${server.name} speaks sync protocol ${JSON.stringify(check.data.syncProtocol)}, too old for this app; skipping until it updates.`,
+              `Server ${server.name} speaks sync protocol ${JSON.stringify(check.data.syncProtocol)}, with no version in common with this app; skipping until one side updates.`,
             );
             showNotification(
               t('server_version_mismatch', {
@@ -158,6 +160,9 @@ const SyncInitializer: React.FC<SyncInitializerProps> = ({ children }) => {
             );
             continue;
           }
+          // Inside both ranges but below this build's current: announce the negotiated
+          // version for this server's calls below, or its sync gate refuses every one.
+          setNegotiatedSyncProtocol(negotiatedProtocol);
         }
         // Unreachable or unparsable: fall through to the normal calls below, whose own
         // offline/failure handling already covers those cases.

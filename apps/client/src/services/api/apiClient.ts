@@ -8,6 +8,7 @@ import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { canRefreshSessionWithCookie } from '@/src/services/auth/browserCookieSession';
 import { isAllowedServerUrl } from '@/src/utils/auth/serverUrl';
 import { logger } from '@/src/utils/logging/logger';
+import { getNegotiatedSyncProtocol } from '@/src/services/api/negotiatedSyncProtocol';
 
 export const NO_RESPONSE_ERROR = 'NO_RESPONSE';
 export const TIMEOUT_ERROR = 'TIMEOUT';
@@ -303,8 +304,14 @@ function applyInterceptors(instance: KeresAxiosInstance): void {
        * gating on the release would refuse peers that understand each other perfectly. Set here
        * rather than at the call sites because the server gates on its *absence* too - one forgetful
        * call site would be indistinguishable from an old app. Harmless to a server that ignores it.
+       *
+       * When a `/kerescheck` probe negotiated a lower version with this server (the ranges
+       * overlap below this build's current), that negotiated version is announced instead:
+       * an older server refuses anything outside its own range, ours included.
        */
-      config.headers[SYNC_PROTOCOL_HEADER] = String(SYNC_PROTOCOL_VERSION);
+      config.headers[SYNC_PROTOCOL_HEADER] = String(
+        getNegotiatedSyncProtocol() ?? SYNC_PROTOCOL_VERSION,
+      );
 
       const accessToken =
         (currentServer && serverTokenCache.get(currentServer.id)?.jwtToken) || null;

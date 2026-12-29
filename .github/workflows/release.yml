@@ -495,7 +495,7 @@ jobs:
 
   # ---- Collect every platform's artifacts onto one GitHub Release ----
   create-release:
-    needs: [version, docker, desktop-windows, desktop-mac, desktop-linux, mobile-android, keres-server]
+    needs: [version, docker, desktop-windows, desktop-mac, desktop-linux, desktop-nymph-windows, desktop-nymph-mac, desktop-nymph-linux, desktop-nymph-flatpak, mobile-android, keres-server]
     runs-on: ubuntu-latest
     permissions:
       contents: write

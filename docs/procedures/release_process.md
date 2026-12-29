@@ -57,8 +57,11 @@ Pushing the tag runs `.github/workflows/release.yml`, which:
 2. Builds and publishes the API's Docker image to GHCR, tagged with the
    version and `latest`.
 3. Builds desktop installers for Windows (nsis + portable), macOS (dmg),
-   and Linux (AppImage + Flatpak) — all currently **unsigned** (no
-   code-signing certificate configured yet).
+   and Linux (AppImage + Flatpak) — for both shells, the Electron
+   `apps/desktop` and the Tauri `apps/desktop-nymph` — all currently
+   **unsigned** (no code-signing certificate configured yet). The release is
+   only created once the Nymph jobs finish too (`create-release` needs them),
+   so a failed or still-running Nymph build never ships a release without it.
 4. Builds a signed Android APK + AAB. iOS is out of scope (no paid Apple
    Developer account or bundle identifier configured).
 5. Packages **Keres Server** zips for Windows x64, Linux x64, and

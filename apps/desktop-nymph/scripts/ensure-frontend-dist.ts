@@ -10,7 +10,8 @@
  * directory wholesale, placeholder included.
  *
  * Deliberately NOT wired into build/package: a release binary embedding this placeholder
- * would open on an empty page, so packaging must build the client first (release.yml does).
+ * would open on an empty page, so packaging must build the client first (the release and
+ * dev-build workflows do).
  *
  *   bun scripts/ensure-frontend-dist.ts   (wired into typecheck, lint and test)
  */

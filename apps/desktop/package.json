@@ -1,6 +1,6 @@
 {
   "name": "@keres/desktop",
-  "desktopName": "com.keres.desktop.desktop",
+  "desktopName": "me.keres.desktop",
   "version": "1.12.0",
   "private": true,
   "license": "MPL-2.0",

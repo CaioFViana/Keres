@@ -10,25 +10,25 @@ import { focusRunningInstance, handleAppRequest, launchWindow } from './window';
 // mediaIpc); this file is the composition root: it sets the app identity before anything reads
 // the userData path, registers the privileged scheme, and wires the app lifecycle. The pieces
 // the tests drive are re-exported below so they keep importing from here.
-export {
-  capturePageWithRetry,
-  captureScreens,
-  isFullyPainted,
-  pressControl,
-  waitForShowcase,
-} from './capture';
 export { registerAuthIpcHandlers } from './authIpc';
+export {
+    capturePageWithRetry,
+    captureScreens,
+    isFullyPainted,
+    pressControl,
+    waitForShowcase
+} from './capture';
 export { registerMediaIpcHandlers } from './mediaIpc';
 export { registerNotifyIpcHandlers } from './notifyIpc';
 export {
-  flushVaultWrites,
-  handleBeforeQuit,
-  handleProcessSignal,
-  handleSigint,
-  handleSigterm,
-  registerProcessSignalHandlers,
-  resetQuitFlushForTests,
-  resetSignalShutdownForTests,
+    flushVaultWrites,
+    handleBeforeQuit,
+    handleProcessSignal,
+    handleSigint,
+    handleSigterm,
+    registerProcessSignalHandlers,
+    resetQuitFlushForTests,
+    resetSignalShutdownForTests
 } from './vault';
 export { focusRunningInstance } from './window';
 
@@ -46,7 +46,7 @@ app.setName('Keres');
 // version strings into that executable (scripts/apply-dev-icon.ts), so the identity the shell
 // resolves is Keres however it looks the binary up.
 if (app.isPackaged) {
-  app.setAppUserModelId('com.keres.desktop');
+  app.setAppUserModelId('me.keres.desktop');
 } else {
   app.setAppUserModelId(process.execPath);
 }

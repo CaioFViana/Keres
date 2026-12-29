@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.keres.desktop</id>
+  <id>me.keres.desktop</id>
   <name>Keres</name>
   <summary>Stories, characters and worlds, together.</summary>
   <description>
     <p>Keres is a writing studio for stories, characters and worlds, built for people who write by hand and think in systems.</p>
   </description>
-  <launchable type="desktop-id">com.keres.desktop.desktop</launchable>
+  <launchable type="desktop-id">me.keres.desktop.desktop</launchable>
   <provides>
     <binary>keres-desktop-nymph</binary>
   </provides>

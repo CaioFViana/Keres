@@ -362,7 +362,7 @@ jobs:
           bunx tauri build --bundles deb
           cp src-tauri/target/release/bundle/deb/*.deb flatpak/input.deb
       # The Flathub-packaged flatpak-builder (per the Tauri guide) instead of the distro's,
-      # whose packaging has known issues. The runtime must match flatpak/com.keres.desktop.yaml.
+      # whose packaging has known issues. The runtime must match flatpak/me.keres.desktop.yaml.
       - name: Install Flatpak tooling
         run: |
           sudo apt-get install -y flatpak
@@ -370,8 +370,8 @@ jobs:
           flatpak install --user -y flathub org.gnome.Platform//51 org.gnome.Sdk//51 org.flatpak.Builder
       - name: Build Flatpak
         run: |
-          flatpak run org.flatpak.Builder --force-clean --user --disable-cache --repo flatpak-repo desktop-nymph-flatpak-build apps/desktop-nymph/flatpak/com.keres.desktop.yaml
-          flatpak build-bundle flatpak-repo keres-desktop-nymph.flatpak com.keres.desktop
+          flatpak run org.flatpak.Builder --force-clean --user --disable-cache --repo flatpak-repo desktop-nymph-flatpak-build apps/desktop-nymph/flatpak/me.keres.desktop.yaml
+          flatpak build-bundle flatpak-repo keres-desktop-nymph.flatpak me.keres.desktop
       - uses: actions/upload-artifact@v5
         with:
           name: desktop-nymph-linux-flatpak

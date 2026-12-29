@@ -54,7 +54,7 @@ bun run --cwd apps/desktop-nymph typecheck  # cargo check
   app's asset responses, never on a dev server.
 - **Bundle targets differ.** Windows ships NSIS + a copied portable exe (CI stages it); Linux
   ships AppImage + deb + Flatpak (the Flatpak unpacks the deb CI builds first — see
-  `flatpak/com.keres.desktop.yaml`). Everything is unsigned until certificates exist, same as
+  `flatpak/me.keres.desktop.yaml`). Everything is unsigned until certificates exist, same as
   the Electron builds.
 - **Linux/macOS WebView support is spike-gated.** Windows (WebView2) is measured working —
   see [probe/README.md](probe/README.md). macOS and especially Linux (WebKitGTK) still need

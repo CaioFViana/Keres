@@ -3,7 +3,7 @@
 # in release.yml, which copies it to flatpak/input.deb), and this manifest only unpacks it.
 # The GNOME runtime is what ships WebKitGTK for Tauri on Linux - its version pins the engine,
 # which is also the lever for the OPFS spike matrix (see ../probe/README.md).
-app-id: com.keres.desktop
+app-id: me.keres.desktop
 runtime: org.gnome.Platform
 runtime-version: '51'
 sdk: org.gnome.Sdk
@@ -23,15 +23,15 @@ modules:
       - type: file
         path: input.deb
       - type: file
-        path: com.keres.desktop.metainfo.xml
+        path: me.keres.desktop.metainfo.xml
     build-commands:
       - ar x input.deb
       - mkdir -p deb-extract
       - tar -xf data.tar.*
       - install -Dm755 usr/bin/keres-desktop-nymph /app/bin/keres-desktop-nymph
-      - sed -i 's/^Icon=.*/Icon=com.keres.desktop/' usr/share/applications/Keres.desktop
-      - install -Dm644 usr/share/applications/Keres.desktop /app/share/applications/com.keres.desktop.desktop
-      - install -Dm644 usr/share/icons/hicolor/32x32/apps/keres-desktop-nymph.png /app/share/icons/hicolor/32x32/apps/com.keres.desktop.png
-      - install -Dm644 usr/share/icons/hicolor/128x128/apps/keres-desktop-nymph.png /app/share/icons/hicolor/128x128/apps/com.keres.desktop.png
-      - install -Dm644 usr/share/icons/hicolor/256x256@2/apps/keres-desktop-nymph.png /app/share/icons/hicolor/256x256@2/apps/com.keres.desktop.png
-      - install -Dm644 com.keres.desktop.metainfo.xml /app/share/metainfo/com.keres.desktop.metainfo.xml
+      - sed -i 's/^Icon=.*/Icon=me.keres.desktop/' usr/share/applications/Keres.desktop
+      - install -Dm644 usr/share/applications/Keres.desktop /app/share/applications/me.keres.desktop.desktop
+      - install -Dm644 usr/share/icons/hicolor/32x32/apps/keres-desktop-nymph.png /app/share/icons/hicolor/32x32/apps/me.keres.desktop.png
+      - install -Dm644 usr/share/icons/hicolor/128x128/apps/keres-desktop-nymph.png /app/share/icons/hicolor/128x128/apps/me.keres.desktop.png
+      - install -Dm644 usr/share/icons/hicolor/256x256@2/apps/keres-desktop-nymph.png /app/share/icons/hicolor/256x256@2/apps/me.keres.desktop.png
+      - install -Dm644 me.keres.desktop.metainfo.xml /app/share/metainfo/me.keres.desktop.metainfo.xml

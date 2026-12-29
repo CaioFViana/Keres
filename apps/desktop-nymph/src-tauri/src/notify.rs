@@ -15,11 +15,13 @@ pub async fn notify_show(app: AppHandle, title: String, body: String) -> bool {
     }
     tauri::async_runtime::spawn_blocking(move || {
         let mut notification = notify_rust::Notification::new();
-        notification
-            .summary(&title)
-            .body(&body)
-            .app_id("me.keres.desktop")
-            .action("default", "Open Keres");
+        notification.summary(&title).body(&body);
+        // System.AppUserModel.ID for the Windows toast identity. notify-rust exposes app_id
+        // only on Windows (it sets the AUMID there; other platforms have no equivalent call),
+        // so the call is gated or Linux/macOS builds do not compile.
+        #[cfg(target_os = "windows")]
+        notification.app_id("me.keres.desktop");
+        notification.action("default", "Open Keres");
         match notification.show() {
             Ok(handle) => {
                 let focus_app = app.clone();

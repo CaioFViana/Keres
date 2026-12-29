@@ -7,6 +7,8 @@ import {
   TIER_EXEMPT_ENTITY_TYPES,
   TIER_PART_ENTITY_TYPES,
   TIER_RELATIONAL_ENTITY_TYPES,
+  classifyStoryEntity,
+  type OperationLogEntityType,
 } from '../../index';
 
 /**
@@ -37,6 +39,28 @@ describe('which entities a plan counts', () => {
       expect([type, groups.length]).toEqual([type, 1]);
     }
     expect(counted.size + free.size + exempt.size).toBe(synchronized.length);
+  });
+
+  it('derives its free groups from the structural classification, with named billing adjustments', () => {
+    const free = new Set<string>(getTierFreeEntityTypes());
+    const counted = new Set<string>(getTierCountedEntityTypes());
+    const kindOf = (type: string) => classifyStoryEntity(type as OperationLogEntityType).kind;
+
+    // The structural kinds are the single definition: every part, link and value is free...
+    for (const type of synchronized) {
+      const kind = kindOf(type);
+      if (kind === 'part' || kind === 'link') expect(free.has(type), type).toBe(true);
+      if (kind === 'value' && type !== 'Mode') expect(free.has(type), type).toBe(true);
+      // ...and every root is counted, unless a named billing adjustment below frees it.
+      if (kind === 'root' && type !== 'Story') {
+        const adjusted = ['Choice', 'Suggestion', 'Gallery'].includes(type);
+        expect(counted.has(type), type).toBe(adjusted ? false : true);
+      }
+    }
+    // The adjustments themselves: Mode (a value) bills as a counted character entity;
+    // Choice, Suggestion and Gallery (roots) bill free for the reasons recorded in EntityRegistry.
+    expect(counted.has('Mode')).toBe(true);
+    for (const type of ['Choice', 'Suggestion', 'Gallery']) expect(free.has(type)).toBe(true);
   });
 
   it('counts exactly the nineteen types a plan has always meant by an entity', () => {

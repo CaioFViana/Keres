@@ -1,4 +1,10 @@
-import type { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
+import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
+import {
+  STORY_LINK_ENTITY_TYPES,
+  STORY_PART_ENTITY_TYPES,
+  STORY_PERSONAL_ENTITY_TYPES,
+  STORY_VALUE_ENTITY_TYPES,
+} from './storyEntityClassification';
 import { chapterEntityHandler } from './ChapterEntityHandler';
 import { choiceEntityHandler } from './ChoiceEntityHandler';
 import type {
@@ -199,56 +205,49 @@ export function getStorySyncEntityTypes(): readonly OperationLogEntityType[] {
  * on the story, not story content: it has its own per-story ceiling (`maxCommentsPerStory`), counted
  * for all its authors, against the story owner's plan.
  */
-export const TIER_EXEMPT_ENTITY_TYPES: readonly string[] = ['Story', 'Favorite', 'Comment'];
+export const TIER_EXEMPT_ENTITY_TYPES: readonly string[] = [
+  OperationLogEntityType.Story,
+  ...STORY_PERSONAL_ENTITY_TYPES,
+];
 
 /**
  * Rows that only tie entities together or give them a value. Kept, synchronized and shown, never counted:
  * a plan limits what the writer creates (characters, scenes, custom field and stat definitions...), not how
  * many times those are linked or filled in.
  *
- *  - links between two entities: character, location, note, tag, gallery and see-also relations, the
- *    characters of a scene, the scenes of a plot, the steps of a route, an item's journey through scenes;
- *  - values: what a custom field holds for an entity (`AttributeValue`) and a character's value of a stat
- *    (`StatRelation`). The definitions they fill in (`StorySchemaField`, `Stat`) still count.
+ * Derived from the structural classification in `entityVisibility` - the `link` kinds (character,
+ * location, note, tag, gallery and see-also relations, the characters of a scene, the scenes of a plot,
+ * an item's journey through scenes, a scene's music) and the `value` kinds (what a custom field holds
+ * for an entity, a character's stat value, a choice's effects, a stat's ladder levels) - so deciding a
+ * row "is a link" in one place moves billing with it. One billing adjustment on top: `Mode` bills as a
+ * counted entity, so a character's modes count like the character's own definitions do; every other
+ * link or value is free. The definitions links and values fill in (`StorySchemaField`, `Stat`) still count.
  */
 export const TIER_RELATIONAL_ENTITY_TYPES: readonly string[] = [
-  'CharacterRelation',
-  'LocationRelation',
-  'NoteRelation',
-  'TagRelation',
-  'GalleryRelation',
-  'SeeAlsoRelation',
-  'CharacterScene',
-  'PlotScene',
-  'RouteStep',
-  'ItemJourney',
-  'AttributeValue',
-  'StatRelation',
+  ...STORY_LINK_ENTITY_TYPES,
+  ...STORY_VALUE_ENTITY_TYPES.filter((entityType) => entityType !== OperationLogEntityType.Mode),
 ];
 
 /**
  * Rows that are part of another entity, or a consequence or configuration of one, so no plan counts them.
- * Counting the parts would charge twice for one thing the writer made: a scene is one entity whatever pages,
- * music and choices it holds, and a choice is one whatever checks and effects it has.
+ * Counting the parts would charge twice for one thing the writer made: a scene is one entity whatever pages
+ * and choices it holds, and a choice is one whatever checks and effects it has.
  *
- *  - parts of an entity: a scene's pages (`ScenePage`) and music (`SceneMusic`), a choice's checks
- *    (`ChoiceCheckGroup`, `ChoiceCheck`), a stat's ladder levels (`StatStrength`);
- *  - consequences and configuration: the effects a choice applies (`Effect`), the branching `Choice` itself,
- *    a chapter's anchor scene (`ChapterAnchor`), the suggested values of a custom field (`Suggestion`);
+ * Derived from the structural classification's `part` kinds (a scene's pages, a choice's checks, a
+ * chapter's anchor scene, a route's steps), plus three billing adjustments on root kinds, each free for
+ * its own reason:
+ *  - `Choice`: the branching choice itself - its checks and effects already ride free as parts and
+ *    values, and the choice is one with the scene that holds it;
+ *  - `Suggestion`: the suggested values of a custom field - configuration of the field, not a new
+ *    definition the writer made;
  *  - `Gallery`: a media file is limited by its bytes, which keep their own quota (`maxStorageBytesPerStory`,
  *    `maxStorageBytesTotal`), so counting the file as an entity as well would charge it twice.
  */
 export const TIER_PART_ENTITY_TYPES: readonly string[] = [
-  'ScenePage',
-  'SceneMusic',
-  'ChoiceCheckGroup',
-  'ChoiceCheck',
-  'StatStrength',
-  'Effect',
-  'Choice',
-  'ChapterAnchor',
-  'Suggestion',
-  'Gallery',
+  ...STORY_PART_ENTITY_TYPES,
+  OperationLogEntityType.Choice,
+  OperationLogEntityType.Suggestion,
+  OperationLogEntityType.Gallery,
 ];
 
 /**

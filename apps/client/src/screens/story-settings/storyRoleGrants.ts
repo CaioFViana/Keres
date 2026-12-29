@@ -78,16 +78,15 @@ export function groupRoleEntityTypesForEditor(): RoleEditorGroup[] {
 }
 
 /**
- * Row tags in the Settings manner: media rows are experimental features, and choices and routes
- * exist only in branching stories - the tag key each type carries in the form, when it has one.
+ * Row tags in the Settings manner: choices and routes exist only in branching stories, and songs
+ * are the one media feature the settings themselves mark EXPERIMENTAL (the music tools row) -
+ * the tag key each type carries in the form and the detail, when it has one.
  */
 export function roleEntityTypeTagKey(entityType: string): string | undefined {
   if (entityType === 'Choice' || entityType === 'Route') {
     return 'story_role_tag_branching_only';
   }
-  if (['Gallery', 'Board', 'LocationMap', 'Sketch', 'Song'].includes(entityType)) {
-    return 'experimental';
-  }
+  if (entityType === 'Song') return 'experimental';
   return undefined;
 }
 

@@ -83,13 +83,16 @@ export function RoleGrantGroupCard({
 export function RoleGrantEntityRow({
   entityType,
   label,
+  tagLabel,
   note,
   right,
   isLast,
 }: {
   entityType: string;
-  /** The name line: plain text, or text plus a tag pill in the form. */
+  /** The name line: plain text, or a custom node (the form's name-plus-tag line). */
   label: ReactNode;
+  /** A small pill after the name, in the Settings manner - branching-only, experimental. */
+  tagLabel?: string;
   note?: ReactNode;
   right: ReactNode;
   isLast: boolean;
@@ -114,6 +117,14 @@ export function RoleGrantEntityRow({
         },
         rowBody: { flexGrow: 1, flexShrink: 1 },
         rowLabel: { fontSize: 14, color: colors.text },
+        labelLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+        tag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+        tagText: {
+          fontSize: 11,
+          fontWeight: '700',
+          letterSpacing: 0.4,
+          textTransform: 'uppercase',
+        },
       }),
     [colors],
   );
@@ -127,7 +138,23 @@ export function RoleGrantEntityRow({
         <Ionicons name={badge.icon} size={16} color={badge.color} />
       </View>
       <View style={styles.rowBody}>
-        {typeof label === 'string' ? <Text style={styles.rowLabel}>{label}</Text> : label}
+        {typeof label === 'string' ? (
+          <View style={styles.labelLine}>
+            <Text style={styles.rowLabel}>{label}</Text>
+            {tagLabel && (
+              <View
+                style={[styles.tag, { backgroundColor: colors.primaryContainer }]}
+                testID={`story-role-tag-${entityType}`}
+              >
+                <Text style={[styles.tagText, { color: colors.onPrimaryContainer }]}>
+                  {tagLabel}
+                </Text>
+              </View>
+            )}
+          </View>
+        ) : (
+          label
+        )}
         {note}
       </View>
       {right}

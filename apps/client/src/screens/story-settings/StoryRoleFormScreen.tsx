@@ -34,28 +34,6 @@ import {
 } from './storyRoleGrants';
 import { RoleGrantEntityRow, RoleGrantGroupCard } from './roleGrantGroupCard';
 
-/** The small pill after a row's name, in the Settings manner (see `SettingsRow`'s badge). */
-function RowTag({
-  label,
-  testID,
-  colors,
-}: {
-  label: string;
-  testID: string;
-  colors: { primaryContainer: string; onPrimaryContainer: string };
-}) {
-  return (
-    <View style={[rowTagStyles.tag, { backgroundColor: colors.primaryContainer }]} testID={testID}>
-      <Text style={[rowTagStyles.tagText, { color: colors.onPrimaryContainer }]}>{label}</Text>
-    </View>
-  );
-}
-
-const rowTagStyles = StyleSheet.create({
-  tag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  tagText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
-});
-
 type StoryRoleFormRouteProp = RouteProp<StorySettingsStackParamList, 'StoryRoleForm'>;
 type StoryRoleFormNavigationProp = NativeStackNavigationProp<
   StorySettingsStackParamList,
@@ -140,8 +118,6 @@ const StoryRoleFormScreen = () => {
           justifyContent: 'center',
         },
         legendLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
-        labelLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-        rowLabel: { fontSize: 14, color: colors.text },
         rowNote: { fontSize: 12, lineHeight: 16, marginTop: 2, color: colors.textSecondary },
       }),
     [colors],
@@ -240,18 +216,8 @@ const StoryRoleFormScreen = () => {
                 key={entityType}
                 entityType={entityType}
                 isLast={index === group.entityTypes.length - 1}
-                label={
-                  <View style={styles.labelLine}>
-                    <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
-                    {tagKey && (
-                      <RowTag
-                        label={t(tagKey)}
-                        testID={`story-role-tag-${entityType}`}
-                        colors={colors}
-                      />
-                    )}
-                  </View>
-                }
+                label={labelFor(entityType)}
+                tagLabel={tagKey ? t(tagKey) : undefined}
                 note={
                   complexTypes.has(entityType) ? (
                     <Text style={styles.rowNote}>{t('story_role_complex_note')}</Text>

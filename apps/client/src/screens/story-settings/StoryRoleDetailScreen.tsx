@@ -24,6 +24,7 @@ import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
 import {
   groupRoleEntityTypesForEditor,
   ROLE_GRANT_CHOICES,
+  roleEntityTypeTagKey,
   summarizeRoleGrants,
   type RoleGrantChoice,
   type RoleGrantSummaryKind,
@@ -185,12 +186,14 @@ const StoryRoleDetailScreen = () => {
               const line = lineByType.get(entityType);
               const complex =
                 line && (line.kind === 'own' || line.kind === 'specific') ? line : undefined;
+              const tagKey = roleEntityTypeTagKey(entityType);
               return (
                 <RoleGrantEntityRow
                   key={entityType}
                   entityType={entityType}
                   isLast={index === group.entityTypes.length - 1}
                   label={labelFor(entityType)}
+                  tagLabel={tagKey ? t(tagKey) : undefined}
                   note={
                     complex ? (
                       <Text style={styles.muted}>

@@ -404,6 +404,10 @@ describe('StoryRoleDetailScreen', () => {
     expect(view.getByTestId('story-role-category-content')).toBeTruthy();
     expect(view.getByTestId('story-role-badge-Scene')).toBeTruthy();
     expect(view.queryByText('story_role_default_read')).toBeNull();
+    // Tags render in the detail too: branching-only on Choice, experimental only on Song.
+    expect(view.getByTestId('story-role-tag-Choice')).toBeTruthy();
+    expect(view.getByTestId('story-role-tag-Song')).toBeTruthy();
+    expect(view.queryByTestId('story-role-tag-Gallery')).toBeNull();
   });
 
   it('opens the form from the edit action', async () => {
@@ -458,8 +462,9 @@ describe('StoryRoleFormScreen', () => {
     expect(view.getByTestId('story-role-tag-Choice')).toBeTruthy();
     expect(view.getByTestId('story-role-tag-Route')).toBeTruthy();
     expect(view.getAllByText('story_role_tag_branching_only')).toHaveLength(2);
-    expect(view.getByTestId('story-role-tag-Gallery')).toBeTruthy();
-    expect(view.getAllByText('experimental')).toHaveLength(5);
+    expect(view.getByTestId('story-role-tag-Song')).toBeTruthy();
+    expect(view.queryByTestId('story-role-tag-Gallery')).toBeNull();
+    expect(view.getAllByText('experimental')).toHaveLength(1);
     expect(view.queryByTestId('story-role-tag-Scene')).toBeNull();
     expect(view.getByTestId('story-role-grant-legend')).toBeTruthy();
     // Each entity row wears its type's badge, like the Story Analysis count rows.
@@ -583,13 +588,14 @@ describe('storyRoleGrants helpers', () => {
     expect(groups[5].entityTypes).toEqual(['Favorite', 'Comment', 'Suggestion']);
   });
 
-  it('tags choices and routes as branching-only and media rows as experimental', () => {
+  it('tags choices and routes as branching-only and only songs as experimental', () => {
     expect(roleEntityTypeTagKey('Choice')).toBe('story_role_tag_branching_only');
     expect(roleEntityTypeTagKey('Route')).toBe('story_role_tag_branching_only');
     expect(roleEntityTypeTagKey('Plot')).toBeUndefined();
     expect(roleEntityTypeTagKey('StoryCalendar')).toBeUndefined();
-    for (const type of ['Gallery', 'Board', 'LocationMap', 'Sketch', 'Song']) {
-      expect(roleEntityTypeTagKey(type)).toBe('experimental');
+    expect(roleEntityTypeTagKey('Song')).toBe('experimental');
+    for (const type of ['Gallery', 'Board', 'LocationMap', 'Sketch']) {
+      expect(roleEntityTypeTagKey(type)).toBeUndefined();
     }
     expect(roleEntityTypeTagKey('Scene')).toBeUndefined();
     expect(roleEntityTypeTagKey('Character')).toBeUndefined();

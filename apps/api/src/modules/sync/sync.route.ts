@@ -275,6 +275,10 @@ export const syncRoute = new Elysia()
         capabilities: t.Optional(
           t.Object({
             role: t.String(),
+            // A custom role's display name, for the collaborator's own role card: definitions
+            // are owner-only to list, so the snapshot is the holder's only copy. Undeclared
+            // here, Elysia strips it from the response.
+            roleName: t.Optional(t.String()),
             epoch: t.Number(),
             read: t.Record(t.String(), t.Any()),
             write: t.Record(t.String(), t.Boolean()),

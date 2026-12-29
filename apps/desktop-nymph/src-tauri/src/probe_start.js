@@ -17,9 +17,7 @@ window.__probeResult = null;
     out.storageError = String(e && e.message ? e.message : e);
   }
   try {
-    await WebAssembly.compile(
-      new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]),
-    );
+    await WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
     out.wasmCompile = 'ok';
   } catch (e) {
     out.wasmCompile = String(e && e.message ? e.message : e);
@@ -76,7 +74,12 @@ window.__probeResult = null;
       const el = document.getElementById('root')?.firstElementChild;
       if (!el) return null;
       const cs = getComputedStyle(el);
-      return { display: cs.display, flexDirection: cs.flexDirection, width: cs.width, height: cs.height };
+      return {
+        display: cs.display,
+        flexDirection: cs.flexDirection,
+        width: cs.width,
+        height: cs.height,
+      };
     })(),
   };
   try {

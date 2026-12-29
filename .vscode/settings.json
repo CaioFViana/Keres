@@ -1,7 +1,30 @@
 {
+  // Biome is this project's only formatter: the built-in TypeScript formatter formats by its
+  // own rules (trailing commas, line width, quotes) and Biome formats again on the next check,
+  // so the two fight on save. Per-language defaults keep every other file type's formatter as
+  // the person's own setup has it. JSON is deliberately absent: biome.json disables Biome's
+  // JSON formatter.
+  "editor.formatOnSave": true,
+  "[typescript]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[javascript]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[javascriptreact]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  // The generic keys are the TypeScript extension's actions; they merge with (and would run
+  // alongside) the Biome ones from user settings, so refuse them here and route both actions
+  // to Biome. "never" in workspace settings wins over a user-level "explicit"/"always".
   "editor.codeActionsOnSave": {
-    "source.fixAll": "explicit",
-    "source.organizeImports": "explicit",
+    "source.organizeImports": "never",
+    "source.fixAll": "never",
+    "source.organizeImports.biome": "explicit",
+    "source.fixAll.biome": "explicit",
     "source.sortMembers": "explicit"
   }
 }

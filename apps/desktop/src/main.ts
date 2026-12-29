@@ -12,23 +12,23 @@ import { focusRunningInstance, handleAppRequest, launchWindow } from './window';
 // the tests drive are re-exported below so they keep importing from here.
 export { registerAuthIpcHandlers } from './authIpc';
 export {
-    capturePageWithRetry,
-    captureScreens,
-    isFullyPainted,
-    pressControl,
-    waitForShowcase
+  capturePageWithRetry,
+  captureScreens,
+  isFullyPainted,
+  pressControl,
+  waitForShowcase,
 } from './capture';
 export { registerMediaIpcHandlers } from './mediaIpc';
 export { registerNotifyIpcHandlers } from './notifyIpc';
 export {
-    flushVaultWrites,
-    handleBeforeQuit,
-    handleProcessSignal,
-    handleSigint,
-    handleSigterm,
-    registerProcessSignalHandlers,
-    resetQuitFlushForTests,
-    resetSignalShutdownForTests
+  flushVaultWrites,
+  handleBeforeQuit,
+  handleProcessSignal,
+  handleSigint,
+  handleSigterm,
+  registerProcessSignalHandlers,
+  resetQuitFlushForTests,
+  resetSignalShutdownForTests,
 } from './vault';
 export { focusRunningInstance } from './window';
 

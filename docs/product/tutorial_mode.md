@@ -1,498 +1,457 @@
-# Tutorial mode: a scripted first story — viability study
-
-Status: study only. Nothing here is implemented; this document records what the client
-already provides, a design that reuses it without modifying screens, and what each piece
-would cost. Written against the client as it stands (locales measured at 4,021 lines of
-English keys).
-
-## 1. The idea
-
-The tutorial mode is entered from the main menu (the story-selection drawer). The
-person is guided screen by screen through a pre-made story: the system fills the long
-prompts, the person types the short expected answers and confirms each screen, and two
-guide characters carry the story between steps. The generated story is not a real one:
-it stays local, invisible in the story list, and resumable from a checkpoint ("part 2
-done, now at scenes and items").
-
-Requirements that shape the design:
-
-- Extremely guided, heavily scripted, values mostly fixed by the script.
-- Reuse the real screens; guarantee by architecture that the scripted story keeps
-  working when screens change.
-- Two characters telling the story between beats. How they are represented (art,
-  portraits, panels, names only) is undecided — the engine and script carry speaker
-  identities only, and one presentation component owns rendering (§5.1).
-- A system mode that ignores the story layer entirely: same steps, same entities,
-  but the overlay shows only plain instructions per screen. People who do not want
-  the story can skip the storytelling without skipping the tutorial.
-- The drawer entry offers three starts (§4.3): from zero, resume where saved, or
-  jump to a specific topic (step or step group).
-- Optional advanced sessions (Calendar for example) accessible at any time
-  from the tutorial home screen, without leaving the main track (§4.4).
-- The tutorial story is never listed as a story; everything tutorial-owned lives in the
-  tutorial module.
-- Entering story drawers during Tutorial must not trigger (or consume) the traditional
-  onboarding tours. That onboarding keeps existing, unrelated.
-
-## 2. Verdict
-
-Viable without modifying any screen, form, or service. Tutorial is a new contained module
-(engine + progress + overlay + script-as-data) that drives the existing navigation,
-services, and forms from the outside:
-
-- 4–6 new files, roughly 950–1,450 new lines.
-- 3–4 existing files touched, additively (drawer entry, i18n merge, overlay mount,
-  list exclusion, tour suppression).
-- 0 screens or forms changed; 0 changes to the stories table.
-
-## 3. What the client already provides
-
-### 3.1 A menu entry that creates a story: Example Stories
-
-`ExampleStories` is a drawer screen in `apps/client/src/navigation/stacks/StorySelectionStack.tsx`
-(`StorySelectionNavigator`, param list type `StorySelectionDrawerParamList`), beside
-`ImportStory`, for the same reason Tutorial belongs there: it creates a story, so it depends
-on no already-open story. Its screen (`apps/client/src/screens/example-stories/ExampleStoriesScreen.tsx`)
-installs packaged content through `createExampleStoryService` into
-`StoryService.importFullStory` (signature in `apps/client/src/services/storymanagement/story-lifecycle/StoryService.ts`),
-from static en+pt content under `apps/client/src/content/example-stories/content/`.
-Tutorial's drawer entry is the same ~12 lines; its content format precedent is the same
-folder shape.
-
-### 3.2 Opening a story programmatically
-
-`StorySelectionScreen` opens a story with three moves (`setSelectedStory` from
-`apps/client/src/state/story/storyStore.ts`, theme, then
-`navigation.replace('MainSystem', { storyId })`). The Tutorial engine replicates exactly
-that to enter the story drawer with its own story.
-
-### 3.3 Global navigation from outside components
-
-`apps/client/src/navigation/AppNavigator.tsx` already holds a
-`createNavigationContainerRef<RootStackParamList>()` and uses it imperatively (see
-`openServerVerification(navigationRef, ...)` in `apps/client/src/navigation/links/openServerVerification.ts`).
-The ref is module-private today; Tutorial needs it exported (one line) or the engine hosted
-in a hook. Either way, an engine outside the component tree can navigate and dispatch.
-
-### 3.4 Services are the only write path — and they are granular
-
-Per the repository rules, screens never write tables directly; services record the
-operation that makes a change reach other devices. Tutorial inherits this for free because
-every entity already has a service the forms call on save:
-`createStory`/`importFullStory` in `StoryService`, and per-entity creators such as
-`createCharacter` in `apps/client/src/services/storymanagement/entities/CharacterService.ts`
-(same shape for chapters, scenes, items, and the rest under
-`apps/client/src/services/storymanagement/entities/`). `createStory` also creates the
-default arc (`createStoryArcService.createArc`), so a Tutorial story starts structurally
-complete.
-
-### 3.5 Forms open populated in edit mode
-
-Every form follows one pattern — a thin Screen (route params carry the entity id), a
-Content component, a state hook seeded from `CREATE_PRISTINE` defaults, and a durable
-draft (`useDurableFormDraft` in `apps/client/src/hooks/forms/useDurableFormDraft.ts`,
-keyed by story + entity type + entity id, with the `new` creation draft as
-`NEW_ENTITY_DRAFT_ID`). Example: `CharacterFormScreen` reads `characterId` from route
-params and passes it as `initialCharacterId` to `useCharacterFormState`, which loads the
-entity into the fields. There are 20 `*FormScreen.tsx` screens; the Tutorial path needs at
-most Story, Character, Chapter, and Scene forms.
-
-This is the auto-fill mechanism: the engine pre-creates the entity through its service
-with the long prompts already filled, then opens the form in edit mode. The field
-arrives populated; the person edits, types their expected short answers, and saves.
-No form gains an injection point (see rejected alternatives, §7).
-
-### 3.6 Local-only stories already exist
-
-In `apps/client/src/db/schemas/stories.ts`, `serverId` is nullable and `myRole` is
-documented as null meaning "never synced yet (a purely local story)". A story created
-with `serverId` null is never pushed anywhere. Tutorial isolation needs no schema change
-on stories.
-
-### 3.7 The guides/onboarding system (to suppress, not to reuse as the engine)
-
-First-open screen tours already exist: `screenGuides` in `apps/client/src/guides/registry.ts`
-(keyed by route, steps anchored via `screenAnchorId`/`drawerAnchorId` from
-`apps/client/src/guides/anchorRegistry.ts`, rendered through `GuideAnchor`), started by
-`useScreenTour` in `apps/client/src/hooks/guides/useScreenTour.ts` on focus when
-`shouldStartTour` (`apps/client/src/guides/shouldStartTour.ts`) approves — master switch,
-unseen in `tutorialProgress.seen` (user settings), nothing playing, not a showcase
-capture. The `isShowcase` precedent in that predicate is exactly where Tutorial suppression
-attaches (§5.5). Naming note: `tutorialProgress` in user settings means *guides seen* —
-the guides' seen-state. The tutorial progress table (§4.2) is a database table in a
-different store; same name, different scope. Keep the two concepts apart in prose.
-
-### 3.8 Translations today
-
-`apps/client/src/utils/format/i18n.ts` registers one `translation` namespace per locale
-from the single static imports `apps/client/src/locales/en.json` and
-`apps/client/src/locales/pt.json`. The Tutorial script's prose is large enough to earn its
-own files merged at init (§5.6), rather than growing the main files.
-
-## 4. Proposed design
-
-### 4.1 Module layout (all new, tutorial-contained)
-
-- `apps/client/src/services/tutorial/...` — the engine and the progress service. Services own
-  the database, per the client layering (screens call hooks, hooks call services).
-- `apps/client/src/components/features/tutorial/...` — the voice overlay (the two speakers).
-- `apps/client/src/state/ui/...` — a small tutorial UI store beside `notificationStore` and
-  the guide store: session active, current step, current beat. UI state only; durable
-  progress lives in the database (§4.2).
-- `apps/client/src/content/tutorial/...` — the script as data: session/step definitions
-  and the en/pt prose files (§5.6), mirroring `example-stories` content.
-- `apps/client/src/db/schemas/...` — one `tutorialProgress` table plus its generated
-  migration (generated with the package scripts, never by hand).
-- The tutorial home screen under `apps/client/src/screens/tutorial/...`: the drawer
-  entry lands here, not in a run — start from zero, resume, or jump to a topic (§4.3).
-  An intro/finale card can live on this same screen. The overlay itself is not a screen.
-
-### 4.2 Tutorial progress: the tutorial's state, as a bookmark
-
-**Definition.** `tutorialProgress` is the tutorial's state machine, persisted. Exactly
-one row exists per tutorial run, bound to that run's story, and it answers one question
-at any moment: *which step is this run on, and which entity belongs to each step so
-far?* Everything the UI says about progress — "part 2 of 5 — scenes and items", the
-current voice line, whether continue is unlocked — is derived from this row plus the
-static script (step ids, titles, groupings). No other place stores position: not the
-UI store (which only mirrors the row for rendering), not the story row, not form
-drafts. The engine is the only writer, and the row advances only when a step's entity
-has been saved and validated (§5.2–§5.3).
-
-One local-only table, `tutorialProgress`, holding pointers only:
-
-- `id`, `storyId` (foreign key to stories, cascade on delete), `currentStepId`,
-- `mode` (`story` | `system`, §5.1) — switchable mid-run from the overlay; the engine
-  is the only writer of it too,
-- `activeSessionId` (nullable, §4.4) — the optional session currently driving the
-  overlay, or null when the main track is active,
-- `steps` (json): per step id, the `entityId` created for it and completion state,
-- `scriptVersion` (the bundled script's version when the run started; a mismatch
-  triggers reconciliation on next entry, §5.9 — never a data migration),
-- `createdAt`/`updatedAt` per local-table conventions. No sync handler is registered
-  for this table; it never leaves the device.
-
-Entities are the source of truth, in their normal tables, created through their normal
-services. The row advances only after a step's entity has been saved, so resume is exact
-by construction: read the row, open the current step's screen with its `entityId` — there
-is no snapshot to drift. Mid-typing state also survives a restart on its own, because
-form drafts are durable per entity (§3.5).
-
-### 4.3 The engine loop
-
-One step, end to end:
-
-1. **Enter.** The engine creates the step's entity through its service, with the long
-   fields (prompts, prose) already filled from the script. It records the entity id in
-   `tutorialProgress` and remembers the entity's `version`/`updatedAt` baseline.
-2. **Narrate.** Voice beats play over the destination screen (§5.1, "listen" phase).
-3. **Type.** The overlay lifts its blocking layer; the person is in the real form,
-   editing what the system pre-filled and typing the expected short answers.
-4. **Complete.** The engine detects the save without any form cooperation (§5.2), reads
-   the entity back, validates the script's expected fields (§5.3), writes the progress
-   row, and advances.
-5. **Exit paths, any time.** Pause: progress row stays; resume re-enters at the current
-   step. Discard or graduate at the finale: §5.4.
-
-**Starting options (the drawer entry).** The drawer lands on the tutorial home screen
-(§4.1), offering: start from zero (discards any previous run — story tombstone plus
-progress cascade, §5.4 — then a fresh run); resume (only when a progress row exists;
-opens at `currentStepId`); or jump to a topic (a step or step group from the script).
-Jumping forward fast-forwards the skipped steps: the engine creates their entities
-with script payloads and marks them complete without the person typing. Jumping
-backward reopens the target step's existing entity and rewinds `currentStepId`;
-later steps keep their entities but lose completion and re-validate on re-save. The
-`mode` (§5.1) is chosen the same way and remains switchable afterwards.
-
-### 4.4 Script structure: sessions, main track and optionals
-
-The script is a list of **sessions**; each session is an ordered list of steps. The
-main session is the linear spine (create the story, a character, scenes, …). Optional
-sessions carry advanced topics — Calendar, and so on — each addressing
-its steps as `sessionId`/`stepId`.
-
-Optional sessions run **inside the same tutorial story**, entered and exited without
-disturbing the main track:
-
-- `currentStepId` always points at the main track's cursor. `activeSessionId` is null
-  on the main track, or names the optional session the overlay is currently driving.
-- Entering an optional session stacks it over the main step: its steps create their
-  entities (a calendar for the story being built, a route between its locations, a
-  plot over its scenes) and mark themselves in the same `steps` map. Leaving returns
-  the overlay to the main step exactly where it was.
-- The tutorial home screen lists every session with its derived state (not started /
-  in progress / done, from the `steps` map), so optionals are reachable at any time —
-  beforewards, between main steps, or after the finale.
-- Prerequisites stay honest: an optional step that needs a main-track entity checks
-  for it on entry. Missing means the voice says so plainly and offers the jump
-  (§4.3) to that prerequisite step; the fast-forward machinery is reused, not bent.
-
-A separate story per optional session was considered and rejected: it fragments the
-very context those topics teach (a calendar *for these scenes*, a route *between
-these locations*) and multiplies progress rows for no isolation gain — the main story
-is already local and unlisted (§5.4).
-
-Starting Tutorial creates the story (`serverId` null), selects it exactly like the story
-list does (§3.2), and replaces into `MainSystem`. Every later navigation goes through
-the shared `navigationRef` (§3.3) to existing routes with existing params — edit forms
-by entity id, detail/list screens by story-scoped routes the drawer already owns.
-
-## 5. Extreme guidance without touching the current flow
-
-### 5.1 Two overlay phases: listen, then type
-
-Guidance strength comes from an overlay mounted once above the navigator, inert
-whenever the tutorial UI store says no session is active:
-
-- **Listen beats.** A voice card (speaker, line, continue) over a touch-catching dim
-  layer: the explanation cannot be swiped past accidentally, and the drawer cannot be
-  opened mid-line. The two guide characters alternate from the script data; a typewriter
-  effect is component-local state if wanted.
-- **Type beats.** The blocking layer lifts completely. Only the voice card (collapsed
-  to the current instruction) and, optionally, a `GuideAnchor` highlight on the target
-  field remain. The form is fully interactive — this is the real screen, unmodified.
-- **System mode.** Beats carry a kind: `story` (the characters' lines) or
-  `instruction` (the plain "do this on this screen" direction every step has).
-  Story mode plays both; system mode filters to instructions only — no personas,
-  no listen phase, no typewriter — while steps, entities, and validation stay
-  identical. The mode lives on the progress row (§4.2) and can be switched from the
-  overlay mid-run.
-- **Character representation (undecided).** Beats reference speakers by id only.
-  How the two characters look — names, portraits (the shared `Avatar` seeded by
-  speaker id covers the interim), panels, or commissioned art — is a single
-  presentation decision owned by the overlay component and its speaker registry;
-  the script and engine do not change when it is made.
-- **Always an exit.** Pause/exit affordances live on the voice card itself, never
-  dependent on system back behaviour.
-
-Hardening available during a session, runtime-only: the engine can set drawer
-`gestureEnabled` off through navigation options and restore it on exit. No permanent
-code path changes; the worst case without it is an edge-swipe peeking at the drawer,
-which the overlay's blocking layer already covers on the screen surface.
-
-### 5.2 Detecting "the person saved" with zero form changes
-
-Forms differ in what save does next (pop back, stay, confirm persistence), so the engine
-does not watch navigation alone. It watches the entity:
-
-- At step entry, the engine holds the created entity's `version` baseline.
-- On navigation focus returning to the overlay's host (or when the voice card's
-  continue is pressed), the engine re-reads the entity through its service's getter.
-  `version` advanced past baseline = saved = step complete.
-- Saved nothing and left? The pre-created entity and its durable draft persist; resume
-  reopens the same edit form with the same values. Nothing to reconcile.
-
-### 5.3 Validating what the person typed
-
-A script step may declare expected fields (for example the character name the tutorial
-is waiting for). After the save is detected, the engine compares the stored entity
-against them: match advances; mismatch keeps the step open with a corrective voice line
-("almost — the name goes here") and reopens the same form. Validation reads through
-service getters, so it tracks the service contract, not the screen's pixels.
-
-### 5.4 Isolation: never listed, never synced, clean endings
-
-- **Not listed.** The story list (`storyListStore.fetchStories`) excludes story ids the
-  tutorial progress service reports as tutorial-owned — about ten lines in the store, knowledge
-  of the table stays inside the tutorial module. Audit the direct `getAllStories` callers
-  that bypass the store (`usePackFormResources`, showcase actions in
-  `useShowcaseVersionActions`/`prepareShowcase`) and give pickers the same exclusion.
-  The sync initializer already skips `serverId`-null stories by design (offline stories
-  are the common case); confirm during implementation.
-- **Never synced.** `serverId` null (§3.6) plus no sync handler for `tutorialProgress`.
-- **Discard.** The existing story delete (tombstone through its service) plus the
-  foreign-key cascade removing the progress row. Complete containment.
-- **Restart.** Starting from zero (§4.3) discards the previous run exactly like
-  Discard above, then creates a fresh story — exactly one tutorial story exists at
-  a time.
-- **Graduate.** Deleting the progress row alone turns the story into an ordinary local
-  story: it appears in the list and can be assigned to a server through the normal
-  flows. Zero extra machinery.
-
-### 5.5 Onboarding isolation
-
-Tutorial is entered from the selection drawer, after cold-install onboarding, so that flow
-is untouched. Inside story drawers, first-open tours would normally fire on the Tutorial
-story's screens; they must not. The precedent is `isShowcase` in `shouldStartTour`:
-`useScreenTour` gains the tutorial session flag from the tutorial UI store (active session ⇒
-treat as showcase ⇒ no tour starts). Seen-state is not touched, so traditional onboarding
-still fires later on first real use of each screen — unrelated, un-consumed, intact.
-
-### 5.6 Translations, separated
-
-The script's prose (voice lines, prompts, story text) goes in tutorial-owned en/pt files
-under the tutorial content folder and is merged into the i18next resources at init in
-`apps/client/src/utils/format/i18n.ts` — its own namespace, consumed via
-`useTranslation` with that namespace in tutorial components. The main locale files gain
-only the drawer entry's title/label keys (two keys, both locales). Tutorial en/pt key
-parity is enforced by extending the locales architecture test (or a tutorial-local parity
-check beside it); the main files' parity test is unaffected.
-
-### 5.7 The architecture guarantee
-
-The script is data shaped like
-`{ id, route, entity, payload, expect, beats }` — route names and service payloads are
-the stable contracts, never UI selectors. Consequences:
-
-- A screen redesign that keeps routes and services working cannot break the engine;
-  the person still lands in the same form with the same entity.
-- A route rename breaks loudly (navigation coverage architecture tests already enforce
-  registered routes), and a service contract change breaks the engine's integration
-  test: run the engine headless against the test database (`createTestDatabase`
-  precedent in the service suites) asserting the final story shape and progress
-  transitions — about 150 lines, one test file.
-- The residual risk is a field removed from a form's UI while its service still accepts
-  it: the script would wait for typing the person cannot see. Only end-to-end UI tests
-  (`apps/e2e`) catch that class; explicitly out of scope for a first version.
-
-### 5.8 Configuration surface: contained by design
-
-Everything configurable about the tutorial lives in the tutorial module's own files;
-nothing is added to existing settings screens, feature flags, or app configuration:
-
-- **Content** (what is taught, in what words): the script data and en/pt prose under
-  the tutorial content folder (§4.1). Adding an optional session, reordering
-  steps, or rewriting a voice line is a data edit, not a code change — the same
-  content-driven shape as `example-stories`.
-- **Presentation** (how the guides look and sound): the overlay component and its
-  speaker registry (§5.1), including the undecided character representation.
-- **Structure** (step kinds, completion detection, validation semantics): the engine
-  in the tutorial services. Changing these is a code change, but still inside the
-  module — by §3.4–§3.5 the engine only ever calls public service/route contracts,
-  so structural edits cannot leak into screens.
-
-The script ships bundled with the app and versions with it. Step ids are therefore
-contractual across releases: renaming one orphans an in-flight run's `currentStepId`,
-and the engine must fall back sanely (resume at the session start) when the id no
-longer exists — the policy decision is recorded in §8.
-
-### 5.9 Updates and reconciliation: knowing the state at any moment
-
-The stored row is never trusted blindly. On every entry the engine reconciles three
-sources — the progress row (position), the bundled script (shape, carrying its own
-`scriptVersion`), and the entities themselves:
-
-- Step ids in the row that no longer exist in the script are dropped from the map.
-- A `currentStepId`/`activeSessionId` pointing at a removed step resolves to the
-  session's first incomplete step, else the session start.
-- A current step whose entity was deleted underneath (the person deleted it inside
-  the form) is recreated through its service and remapped — session restart (§4.3
-  jump-to-start) is the manual version of the same move.
-
-With that reconciliation, updates sort themselves:
-
-- **New session or step (additive).** Nothing migrates. Absence from the `steps` map
-  means not started; the home screen lists it on next entry.
-- **Revision of a pending step.** If its entity is untouched since creation
-  (`version` at baseline), the engine refreshes its fields to the new payload on next
-  entry. If the person already typed (version advanced, or a durable draft exists),
-  it is left alone — the draft stale-guard discards drafts whose base moved (§3.5).
-- **Revision of a completed step.** Stays completed, with the person's saved content.
-  The new shape only resurfaces via jump-back / replay (§4.3).
-
-Operation logs need one explicit lesson. Because every write goes through a service
-(§3.4), the tutorial story accumulates local operations like any other: pre-creates,
-saves, edits. That is accepted, not worked around — isolation comes from `serverId`
-null plus progress ownership (§5.4), never from bypassing the write path. Discard
-leaves a tombstone and its local operations invisible; graduating pushes the full
-history once (server-side compaction already absorbs backlogs). Operations are never
-hand-purged: sync cursors are story-scoped, and a hand-purged log under a live story
-breaks its next sync instead of saving space nobody sees.
-
-## 6. Cost summary
-
-| Piece | Cost | Touches existing code |
-| --- | --- | --- |
-| Drawer entry (ExampleStories precedent) | ~15 lines + 2 locale keys | `StorySelectionStack.tsx` |
-| Tutorial home (start / resume / jump-to-topic) | ~100 new lines | entry targets it |
-| System mode (beat filtering + mode switch) | ~30–50 lines | overlay + progress field |
-| Optional sessions (script groups + active-session state) | data + ~30–60 lines | progress field |
-| Engine (loop, completion detection, validation) | ~300–500 new lines | none (uses `navigationRef`, services) |
-| Voice overlay (two speakers, listen/type phases) | ~200–300 new lines | mounted once in `AppNavigator.tsx` |
-| `tutorialProgress` table + migration (generated) | 1 schema file + 1 migration | schema index only |
-| List isolation | ~10 lines in `storyListStore` + picker audit | `storyListStore.ts`, 2–3 callers |
-| Onboarding suppression | ~5 lines, `isShowcase` precedent | `useScreenTour` (+ predicate param) |
-| Separated translations | 2 new files + ~6 init lines | `i18n.ts`, locales test extension |
-| Engine integration test | ~150 lines, 1 file | none |
-| Auto-filled long prompts | 0 — engine pre-creates via service (§3.5) | none |
-
-Total: 4–6 new files (plus content), ~950–1,450 new lines, 3–4 existing files touched
-additively, zero screens/forms/services modified, zero changes to the stories table.
-
-## 7. Alternatives considered and rejected
-
-- **Inject `initialValues` into each form.** ~30–50 lines per form across screen, route
-  params, and state hook, for the same result the edit-mode path gives for free (§3.5).
-  Also couples Tutorial to every form's internals — the exact fragility to avoid.
-- **A flag column on stories** (`isTutorial`): schema + shared schema + sync payload risk
-  (the flag would travel if the story is ever assigned a server), plus a filter in every
-  list query. Progress-table ownership (§5.4) achieves invisibility with the knowledge
-  contained in the tutorial module.
-- **Title-prefix convention** for exclusion: fragile, user-visible, breaks on rename.
-- **Bulk `importFullStory` upfront** (§3.1): creates the whole story before anyone
-  types anything, which defeats progressive beats and checkpoints. Kept as the content
-  format precedent only.
-- **Writing form drafts directly** to pre-fill: couples Tutorial to draft storage internals
-  (`useDurableFormDraft` keys/stale guards) instead of the service contract.
-
-## 8. Open decisions for the planning step
-
-- Script scope: which forms are on the Tutorial path (Story → Character → Chapter → Scene
-  is the natural minimum; Arc comes free with `createStory`), and how strict each step's
-  expected-field validation is.
-- Typewriter effect for voice lines: component-local either way; decide on tone, not cost.
-- Finale default: graduate (keep as a real local story) or discard — and replay policy
-  (proposed: one story per run; replay creates a new one, old progress row deleted).
-- Gesture hardening strength during sessions: overlay blocking only, or also runtime
-  drawer `gestureEnabled` off (§5.1).
-- Character representation: portrait style, art assets, and how much presence the two
-  guides get on screen (§5.1) — presentation-owned, but it sets the tutorial's tone.
-- Default mode on a fresh start (story vs. system) and whether the home screen asks,
-  or simply inherits the last run's `mode`.
-- Restart semantics: discard the previous run (proposed, §5.4) vs. archive several
-  runs — and confirmation of the jump-backward completion reset (§4.3).
-- Optional sessions inside the main run's story with an active-session overlay
-  (proposed, §4.4) vs. a separate story per session — and the prerequisite policy
-  when an optional session needs a main-track entity that does not exist yet.
-- Script revision nuance (§5.9): which revisions count as material enough to
-  auto-refresh pending untouched entities vs. only text — and whether the home
-  screen should announce "tutorial updated" when `scriptVersion` advances.
-
-## 9. Files touched if built (checklist)
-
-Existing files, additive only:
-
-- `apps/client/src/navigation/stacks/StorySelectionStack.tsx` — drawer entry + param list.
-- `apps/client/src/navigation/AppNavigator.tsx` — overlay mount; export `navigationRef`
-  if the engine lives outside components.
+# Tutorial mode — implementation spec
+
+Status: design settled; nothing implemented yet. This is the build spec for the
+implementing session: what to create, what to touch (additively only), and the rules
+that keep the tutorial contained. The pre-existing systems it relies on are listed in
+the Appendix; everything else here is new tutorial-owned code.
+
+## 1. What it is
+
+- **Entry:** story-selection drawer → tutorial home screen (start / resume / jump /
+  sessions).
+- **Experience:** the person is guided screen by screen through a pre-made story in
+  the *real* screens. The system pre-fills long prompts; the person types the short
+  expected answers and confirms each screen. Two guide characters narrate between
+  beats; **system mode** skips them entirely and shows plain per-screen instructions.
+- **The story is disposable and sealed:** one local story, fixed invalid-format id,
+  never listed, never synced, never exported, never published. It is reset in place
+  between runs; there is exactly one, ever.
+- **Resumable:** progress lives in a `tutorialProgress` row (§3.2); closing the app
+  mid-step and returning reopens the same step with the same entity and draft intact.
+- **Onboarding untouched:** traditional first-open tours keep working everywhere else
+  and are suppressed (not consumed) while a tutorial session is active (§6).
+
+## 2. Module map
+
+Create (all tutorial-owned, nothing else imports them except the touch-points below):
+
+- `apps/client/src/services/tutorial/...` — engine, progress service, persona registry.
+- `apps/client/src/components/features/tutorial/...` — voice overlay.
+- `apps/client/src/state/ui/...` — tutorial UI store (session/UI state only).
+- `apps/client/src/screens/tutorial/...` — tutorial home screen.
+- `apps/client/src/content/tutorial/...` — script data + en/pt prose.
+- `apps/client/src/db/schemas/...` — `tutorialProgress` table + generated migration.
+
+Touch (additive only, a few lines each):
+
+- `apps/client/src/navigation/stacks/StorySelectionStack.tsx` — drawer entry.
+- `apps/client/src/navigation/AppNavigator.tsx` — overlay mount; export `navigationRef`.
 - `apps/client/src/utils/format/i18n.ts` — merge tutorial namespace resources.
-- `apps/client/src/state/story/storyListStore.ts` — tutorial-owned exclusion.
-- `apps/client/src/hooks/guides/useScreenTour.ts` (+ `shouldStartTour` param) — suppression.
-- `apps/client/src/locales/en.json` / `pt.json` — drawer entry title/label only.
-- DB schema index + generated migration for `tutorialProgress`.
+- `apps/client/src/state/story/storyListStore.ts` — exclude the fixed tutorial id.
+- `apps/client/src/services/sync/SyncEngineService.ts` — scope entries refuse the id.
+- `apps/client/src/screens/story-settings/StorySettingsIndexScreen.tsx` — delete refused
+  during an active session.
+- `apps/client/src/hooks/guides/useScreenTour.ts` (+ predicate) — tour suppression.
+- `apps/client/src/hooks/social/useUserProfileResolver.ts`,
+  `apps/client/src/hooks/social/useUserDisplayName.ts` — persona-registry first check.
+- `apps/client/src/locales/en.json` / `pt.json` — drawer entry title/label keys only.
+- DB schema index + generated migration.
 
-New files:
+No screen, form, or service behavior changes. No shared-schema or server changes.
 
-- Tutorial engine service and progress service under the tutorial services folder (§4.1).
-- Voice overlay component and tutorial UI store.
-- Tutorial content: script (main + optional sessions) + en/pt prose.
-- Tutorial home screen (start / resume / jump-to-topic); intro/finale cards can live on it.
-- Engine integration test (headless, test database).
+## 3. Data model
 
-## 10. Future directions (out of v1 scope)
+### 3.1 The one story
 
-- **Graduation recap.** The finale summarises what was built (entity counts read
-  from the story itself) before graduate/discard — presentation only.
-- **Update badges.** The home screen compares the row's `scriptVersion` with the
-  bundled one and badges new/changed sessions. Derived, no migration.
-- **Callbacks in real use.** A completed session can flag a one-line voice callback
-  the first time the person opens that area on their own story (a read-only check
-  of progress flags) — continuity without coupling screens to tutorial state.
-- **Authored scripts.** The script is plain data like the example-stories content;
-  once the format stabilises, user/community tutorials could reuse the same
-  pipeline (the packs precedent).
-- **Run archive** instead of discard-on-restart (§8), only if people actually
-  finish the tutorial twice.
+- Id: a fixed constant that is deliberately **not** a ULID (e.g. `tutorial-story`),
+  owned by the tutorial module. Created once through `StoryService.createStory` with
+  the explicit id — `prepareNewEntityData` spreads the payload last, so the id wins
+  (Appendix). `serverId` is always null.
+- Reused for every run; reset in place between runs (§5). Never listed, synced,
+  exported, or published (§6).
+- Exactly one exists, ever. Restart/replay never mints a new story row.
 
+### 3.2 `tutorialProgress` — the tutorial's state, persisted
 
+One row per run, bound to the fixed story. It answers one question: *which step is
+this run on, and which entity belongs to each step so far?* Everything the UI says
+about progress (current step, "part 2 of 5", continue unlocked) derives from this
+row plus the static script. The engine is the only writer. It stores pointers, never
+content: entities hold content (written through their services), form drafts hold
+in-progress typing.
 
+Fields:
+
+- `id`, `storyId` (always the fixed tutorial id; FK to stories, cascade on delete)
+- `userId` (who started the run; mismatch on entry = treat as discard, §10)
+- `currentStepId` — cursor on the main track
+- `activeSessionId` (nullable) — optional session currently driving the overlay, or
+  null when the main track is active (§4)
+- `mode` — `story` | `system` (§5); switchable mid-run, engine-written
+- `simulatedPermissions` (json: personaId → role) — narrative state only (§5.3)
+- `steps` (json: stepId → `{ entityId, completed }`)
+- `scriptVersion` — bundled script version at run start (§7)
+- `createdAt`/`updatedAt`
+
+Local-only: no sync handler is ever registered for this table. Naming note:
+`tutorialProgress` in user settings means *guides seen* — a different store; keep
+the concepts apart in prose. Local-only table precedent: `editorDrafts`
+(`apps/client/src/db/schemas/editorDrafts.ts`).
+
+### 3.3 Persona registry
+
+One constants map in the tutorial module, the single source for the two guide
+characters — who are also the story's simulated collaborators (§5.3):
+
+- Ids: deliberately non-ULID strings (`tutorial-ana`, `tutorial-bia`).
+- Per persona: `{ nameKey, color, icon }`. Initially placeholders: `color: null`
+  (Avatar derives from seed hash) and `icon: null` (default avatar icon) until the
+  characters' representation is decided (§10). Names resolve through
+  tutorial-namespace keys.
+- Consumers: the voice overlay (speaker presentation), `useUserProfileResolver`
+  (comments/favouriters), `useUserDisplayName` (operation log). Client-only by
+  design: shared and server never learn personas exist, and the server would refuse
+  these ids at ingest anyway (third sync lock, §6).
+
+### 3.4 Script data shape
+
+The script is data (JSON/TS in the content folder), versioned with the app:
+
+```json
+{
+  "version": 1,
+  "sessions": [
+    {
+      "id": "main",
+      "steps": [
+        {
+          "id": "create-ana",
+          "route": "CharacterForm",
+          "entity": "Character",
+          "actor": "user",
+          "payload": { "name": "Ana", "description": "long prompt text…" },
+          "expect": { "name": "Ana" },
+          "beats": [
+            { "kind": "story", "speaker": "tutorial-ana", "textKey": "…" },
+            { "kind": "instruction", "textKey": "…" }
+          ]
+        },
+        {
+          "id": "ana-comment",
+          "actor": "tutorial-ana",
+          "action": "comment",
+          "entity": "Character",
+          "expect": {},
+          "beats": [ { "kind": "instruction", "textKey": "…" } ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Steps reference **routes and service payloads only** — never UI selectors. `actor`
+names who performs the step's write: the local user (form steps) or a persona id
+(emulation steps, §5.3).
+
+## 4. Script structure: sessions and coverage
+
+- The script is an ordered list of **sessions**; each session is an ordered list of
+  steps. The **main session** is the linear spine. **Optional sessions** carry
+  advanced topics (Calendar, Routes, Plots, …) and run inside the same story:
+  entering one stacks it over the main cursor (`activeSessionId`), leaving returns
+  to the main step untouched. The home screen lists all sessions with derived state
+  (not started / in progress / done from the `steps` map).
+- The spine is **sequential by default**: advanced steps reference base entities
+  (route → locations, plot → scenes), so the recommended path never jumps. Jumps
+  exist (§5.2) but fast-forward creates skipped entities in script order, so a
+  landing step never dangles.
+- **Coverage ambition:** every entity type used at least once. Step kinds by how the
+  entity is prepared:
+  - *Form entities* (story, characters, items, locations, chapters, scenes, plots,
+    tags, notes, world rules, stats, choices…): engine pre-creates with the script
+    payload (long fields filled); the person edits/confirms in the real form.
+  - *Hands-on entities* (boards, location maps, sketches, calendars, routes): engine
+    creates an empty shell through the service; voices walk the person through
+    acting in the canvas (place a node, pin a map, draw, add an event). Completion
+    is a per-step predicate read back via getters (§5.1), not a form save.
+  - *Media entities* (songs, gallery): created and opened; adding real media is the
+    person's choice. Coverage counts touched, not authored.
+- The home screen derives a coverage checklist from `steps` ("N of M entity types
+  explored") — presentation only, never stored.
+- The operation-log lesson is a *viewing* step (open the log of the story being
+  built), placed in the text half, before the halfway boundary (§6).
+
+## 5. Engine
+
+### 5.1 Step loop
+
+For each entered step:
+
+1. **Create.** Engine creates the step's entity through its service with the script
+   payload (long prompts pre-filled; hands-on kinds get an empty shell; chapter/scene
+   steps first fetch the story's arcs via `getArcsForStory` and place entities under
+   the default arc). Records `entityId` in `tutorialProgress` and the entity's
+   `version` baseline. Required fields (a name, a title) arrive pre-filled with the
+   script's canonical values to confirm; optional fields arrive filled or empty
+   exactly as the payload decides.
+2. **Narrate.** Voice beats play over the destination screen (overlay "listen"
+   phase, §6.1).
+3. **Type.** Overlay blocking lifts; the person is in the real form/canvas, editing
+   the pre-fill and typing the expected short answers.
+4. **Complete.** Detection + validation (§5.1 checks below); on success the engine
+   writes progress and advances. On mismatch (expected fields differ) the step stays
+   open with a corrective voice line.
+5. **Exit anytime.** Pause keeps the row; resume reopens the current step (draft
+   intact). Discard/reset only at the home screen or finale (§5.2).
+
+Navigation is imperative through the shared `navigationRef` to existing routes with
+existing params (edit forms by entity id). Starting replicates the story list's open
+flow exactly: `setSelectedStory` (+ theme) then replace into `MainSystem`.
+
+**Completion detection (zero form changes).** Forms differ in post-save navigation
+(pop back vs stay), so the engine watches the entity, not navigation: baseline
+`version` at entry; on overlay-host focus return — or when the voice card's continue
+is pressed — re-read via the service getter. Version advanced ⇒ saved. Hands-on
+steps use their predicate instead (content appeared: nodes/pins/strokes/events).
+**Validation:** read the entity back and compare the step's `expect` fields.
+
+### 5.2 Starts, jumps, resets
+
+- **Start from zero:** reset in place (below), fresh run.
+- **Resume:** open at `currentStepId` (or `activeSessionId`'s current step).
+- **Jump forward:** fast-forward pass creates skipped steps' entities in order
+  (shells for hands-on kinds) and marks them complete; practice remains available
+  via jump-back.
+- **Jump backward:** reopen the target step's entity; `currentStepId` rewinds;
+  later steps keep entities but lose completion and re-validate on re-save.
+- **Reset granularity** — one mechanism, `resetFrom(step)`: delete tracked entities
+  of steps at/after the target through their services, clear completions, land on
+  target.
+  - *Halfway reset* targets the boundary step marked in the script where the
+    advanced part begins: the text half stays intact; only tracked advanced
+    entities are swept. Untracked extras (created by wandering) survive.
+  - *Total reset* is `resetFrom(first)` plus the full per-type sweep (including
+    untracked extras), pristine story fields (`updateStory`: title/description
+    reset, `serverId` null, `myRole`/`capabilities` cleared), and parked `users`
+    rows removed if any were ever seeded (none in this design).
+  - An optional session's restart is `resetFrom` scoped to that session.
+
+### 5.3 Persona actions (online emulation)
+
+The two guide characters are also the story's simulated collaborators. Their
+actions are ordinary writes with persona user ids — no sync engine, no mock
+transport:
+
+- **Comment / favourite / scripted edit:** engine calls the same services screens
+  call, with the persona id as `currentUserId`
+  (`CommentService.createComment`, `FavoriteService.setFavorite`, entity services).
+  This passes by design: write/comment guards return early for `serverId`-null
+  stories, and comments/favourites store bare user-id strings. A persona favourite
+  shows in the real roster UI; a persona comment appears in the real comments
+  screen; every write lands in the operation log with the persona as actor.
+- **Permission promotion is simulated.** Granting roles is server-backed; the
+  tutorial story has no server. The reader→writer beat is narrative: voice card +
+  `simulatedPermissions` write. The persona's later edit lands through the same
+  services, and the voice states plainly that a real story's server confirms the
+  grant first. Never open the real collaboration screen for the act (it would call
+  the API for a locally-only story).
+- **Why not a mock Charon engine:** testing doubles exist for engine tests
+  (`@keres/charon/testing`), but wiring a second engine instance with a fake
+  transport into the app fights the global host binding to reproduce state direct
+  writes already produce identically, operation log included. Teaching *transport*
+  (two devices exchanging pages) is a different future feature (§10), not this one.
+
+## 6. Presentation
+
+### 6.1 Voice overlay: two phases
+
+One overlay mounted above the navigator, inert unless a session is active
+(tutorial UI store). It never modifies screens.
+
+- **Listen phase** (story beats): voice card (speaker, line, continue) over a
+  touch-catching dim layer. The explanation can't be swiped past; the drawer can't
+  open mid-line.
+- **Type phase** (instruction beats, and after story beats): blocking layer lifts.
+  Voice card collapses to the current instruction; the real form/canvas is fully
+  interactive. Optional `GuideAnchor` highlight on the target field.
+- **Always an exit:** pause/exit controls live on the card, independent of system
+  back behaviour.
+- Optional hardening during sessions: engine may set drawer `gestureEnabled` off
+  at runtime and restore on exit (decision, §10). Worst case without it is an
+  edge-swipe peek, already covered by the blocking layer on the screen surface.
+
+### 6.2 System mode
+
+Beats have a `kind`: `story` (the characters' lines) or `instruction` (plain
+per-screen direction; every step has at least one). Story mode plays both in order.
+**System mode filters to instructions only** — no personas, no listen phase, no
+typewriter — while steps, entities, validation, and resets stay identical. `mode`
+lives on the progress row and can be switched from the overlay mid-run (§3.2).
+
+### 6.3 Voices and personas
+
+The two guide characters are **not yet represented**: beats reference speakers by
+persona id only (§3.3). Presentation (names, portraits, panels, art) is owned by
+the overlay component + persona registry; script and engine don't change when art
+lands. Until then: placeholder colours/icons (`null` → seed-hash colour, default
+icon in `Avatar`), names via tutorial-namespace keys.
+
+### 6.4 Home screen
+
+The drawer entry lands here (not in a run): start from zero / resume (only with a
+row) / jump to topic; session list with derived state; coverage checklist (§4);
+finale and discard controls live here too. Derived state comes from
+`tutorialProgress` + script — the screen stores nothing itself.
+
+## 7. Isolation invariants (must not break)
+
+1. **Never listed.** Story list and pickers exclude the fixed tutorial id
+   (string-equality helper from the tutorial module; `storyListStore` + direct
+   `getAllStories` callers).
+2. **Never synced — three locks.** (1) Format: story and persona ids are not ULIDs;
+   every server version validates ids against `UlidSchema` at ingest and refuses
+   them before version/permission rules. (2) `serverId` stays null forever.
+   (3) Sync engine scope entries (`downloadAndImportScope`,
+   `uploadNewStoryToServer`, `syncStoryNow`) refuse the tutorial story id.
+   `tutorialProgress` has no sync handler.
+3. **No exits.** Never exported (any format), never published. A publish attempt
+   dies at the same server-side format validation. Endings are reset/discard only,
+   both local. (Server features are a separate future tutorial, §10.)
+4. **Delete refused mid-session.** Exactly one delete surface exists (settings
+   index → `storyService.deleteStory`); it checks the tutorial session store and
+   refuses while active. There is no revive path (`updateStory` cannot clear
+   `isDeleted`), so prevention replaces cure; entry reconciliation (§8) is the
+   backstop.
+5. **Onboarding suppressed, not consumed.** `useScreenTour` treats an active
+   tutorial session like showcase (the existing `isShowcase` precedent in
+   `shouldStartTour`): no tour starts, seen-state untouched, traditional tours
+   still fire later on first real use. Cold-install flow is before the drawer and
+   untouched.
+6. **Services are the only write path.** Every tutorial write goes through entity
+   services (local user or persona) — including resets. Operations are recorded
+   locally, never synced, never hand-purged; the log doubles as the teaching
+   artifact (§6.1 listen beats point at it; lesson placed before halfway, §4).
+7. **Engine is the only progress writer.** Screens/forms never read or write
+   `tutorialProgress`; the UI store only mirrors it for rendering.
+
+## 8. Updates and reconciliation
+
+The script ships bundled and versions with the app (`scriptVersion` in script data,
+copied to the row at run start). The row is never trusted blindly: on every entry
+the engine reconciles row × script × entities:
+
+- Step ids in the row missing from the script → dropped from the map.
+- `currentStepId`/`activeSessionId` pointing at a removed step → that session's
+  first incomplete step, else session start.
+- Current step's entity missing (deleted inside a form) → recreated through its
+  service, remapped.
+- Fixed story found tombstoned (deleted despite §7.4) → progress cleared, home
+  reports the session unavailable.
+
+Update kinds then sort themselves, with no data migration:
+
+- **Additive** (new session/step): absent from `steps` = not started; home lists it.
+- **Revision of a pending step:** entity untouched since creation (`version` at
+  baseline) → engine refreshes fields to the new payload on entry. Person already
+  typed → left alone (form-draft stale guard discards drafts whose base moved).
+- **Revision of a completed step:** stays completed with saved content; resurface
+  only via jump-back (§5.2).
+
+## 9. Tests and guarantees
+
+- **Engine integration test (required):** run the engine headless against the test
+  database (`createTestDatabase` precedent in the service suites) — full main-session
+  pass produces the expected story shape; progress transitions, halfway reset, and
+  reconciliation cases (removed step, missing entity) assert correctly by reading
+  services' getters only.
+- **Existing architecture tests cover the rest:** route registration (drawer entry
+  must be registered), screen→hook→service layering, locale parity (extend to the
+  tutorial namespace files). No test is weakened to make room.
+- **Explicitly not covered in v1:** a form field removed from a screen while its
+  service still accepts it (script waits for typing nobody can see). Only end-to-end
+  UI tests would catch that class; accepted residual risk.
+
+## 10. Build order
+
+1. Schema + migration for `tutorialProgress` (generated, never hand-written).
+2. Persona registry + fixed story id constants (tutorial module).
+3. Progress service (row CRUD, `resetFrom`, reconciliation helpers).
+4. Script v1 data: main session, text half only (forms) + en/pt prose; halfway
+   boundary marked.
+5. Engine: start/resume/jump, step loop, completion detection, validation.
+6. Overlay + UI store + home screen + drawer entry.
+7. Guards: list exclusion, sync scope refusals, settings delete refusal, tour
+   suppression, persona branches in the two resolution funnels.
+8. i18n merge + drawer label keys (en/pt).
+9. Optional sessions + hands-on steps (shells + predicates).
+10. Persona beats (comment, favourite, simulated promotion + scripted edit,
+    operation-log lesson beat in the text half).
+11. Engine integration test (§9).
+12. Gates on touched scope: format, lint, typecheck, targeted tests + architecture.
+
+Rough size: ~1,000–1,550 new lines across the new module; existing files gain a few
+additive lines each. No screen, form, or service behavior changes.
+
+## 11. Open decisions (do not block the structure)
+
+- **Character representation:** names/portraits/art for the two guides; ships with
+  placeholders (§3.3, §6.3) until decided.
+- **Default mode on first run:** story vs. system, and whether home asks or
+  inherits the last run's `mode`.
+- **v1 coverage scope:** which entity types are in the script (all form entities at
+  minimum; hands-on shells for boards/maps/sketches/calendars); whether media shells
+  count as covered.
+- **Halfway boundary placement** in script v1, and material-vs-textual revision
+  policy (§8) plus an "updated" announcement on home when `scriptVersion` advances.
+- **Drawer gesture hardening** (§6.1): overlay blocking only, or also runtime
+  `gestureEnabled` off during sessions.
+- **Multi-profile future:** one local user today; if profiles ever land, the fixed
+  id becomes per-user derived and `userId` on the row enforces it (§3.2).
+
+## 12. Future directions (separate features, not this tutorial)
+
+- **Server-features tutorial** (publishing, news, timeline, friends) on a real,
+  syncable story — unrelated to this contained one (§7.3).
+- **Live sync spectacle:** a real two-device exchange demonstrating transport —
+  explicitly not the v1 emulation (§5.3).
+- **Finale recap:** entity counts from the story itself before discard/reset —
+  presentation only.
+- **Update badges** on home when `scriptVersion` advances (§8).
+- **Callbacks in real use:** one-line voice callbacks the first time a completed
+  topic is opened on the person's own stories (read-only progress flags).
+- **Authored scripts:** community/user tutorials reusing the content pipeline
+  (packs precedent), once the format stabilises.
+- **Run archive:** export/import copies of finished runs, only if people finish
+  twice (vs. reset-in-place).
+
+## Appendix: existing contracts this design relies on
+
+- `apps/client/src/navigation/AppNavigator.tsx` — `createNavigationContainerRef`
+  (`navigationRef`, currently module-private; export for the engine), single
+  `NavigationContainer` (overlay mount point), precedent
+  `openServerVerification(navigationRef, …)`.
+- `apps/client/src/screens/enter-stack/story-entry/StorySelectionScreen.tsx` — open
+  flow: `setSelectedStory` (+ theme) then `navigation.replace('MainSystem', { storyId })`.
+- `apps/client/src/navigation/stacks/StorySelectionStack.tsx` — drawer entry pattern
+  (`ExampleStories`, `ImportStory` precedents).
+- `apps/client/src/utils/entity/entityUtils.ts` — `prepareNewEntityData` spreads the
+  payload last: explicit ids win over generated ULIDs.
+- `apps/client/src/services/storymanagement/story-lifecycle/StoryService.ts` —
+  `createStory` (creates story + default arc), `updateStory` (cannot clear
+  `isDeleted`; no restore exists), `importFullStory` (example-install precedent).
+- `apps/client/src/services/sync/syncUtils.ts` — `assertStoryIsWritable`: no
+  `serverId` ⇒ always writable. `CommentService.assertCanWriteComment`: same rule.
+- `apps/client/src/services/storymanagement/notes-tags-comments/CommentService.ts` —
+  `createComment(currentUserId, …)`; `FavoriteService.ts` — `setFavorite(…, userId, …)`,
+  `getFavoriterIds`.
+- `apps/client/src/services/sync/SyncEngineService.ts` — public scope entries
+  `downloadAndImportScope`, `uploadNewStoryToServer`, `syncStoryNow` (guard points).
+- `apps/client/src/hooks/social/useUserProfileResolver.ts` →
+  `UserProfileService.getLocalProfile` (users-table profile funnel; used by
+  `useAuthorProfiles`, `useFavoriters`). `useUserDisplayName.ts` — operation-log
+  name funnel (settings → servers → friendships → remote → "user not found").
+- `apps/client/src/components/common/display/Avatar/Avatar.tsx` — `seed` prop with
+  shared hash fallback (`avatarColorFromSeed` in `@keres/shared` metadata).
+- `apps/client/src/hooks/guides/useScreenTour.ts` + `shouldStartTour`
+  (`apps/client/src/guides/shouldStartTour.ts`) — `isShowcase` suppression precedent.
+- `apps/client/src/hooks/forms/useDurableFormDraft.ts` — entity-keyed durable
+  drafts with `baseUpdatedAt` stale guard (mid-typing survives restarts/resets).
+- Form pattern (all `*FormScreen.tsx`, e.g. Character/Chapter/Scene): route params
+  carry entity ids; edit mode loads the entity into fields; save behavior varies
+  (pop back vs replace-to-edit) — engine detection (§5.1) tolerates both.
+- `apps/client/src/screens/story-settings/StorySettingsIndexScreen.tsx` — the only
+  `deleteStory` caller (delete guard point).
+- `apps/client/src/db/schemas/editorDrafts.ts` — local-only table precedent.
+- `@keres/charon/testing` (devices, reference server, conformance, fuzz) — engine
+  test doubles; intentionally not used by the tutorial (§5.3).

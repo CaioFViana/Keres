@@ -18,7 +18,6 @@ import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useStoryRoles } from '@/src/hooks/social/useStoryRoles';
 import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
 import { getEntityTypeBadge } from '@/src/utils/entity/entityTypeBadge';
-import type { StoryEntityCategory } from '@keres/shared';
 import type { StorySettingsStackParamList } from '@/src/navigation/stacks/StorySettingsStack';
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { useTheme } from '@/src/theme';
@@ -28,21 +27,44 @@ import { logger } from '@/src/utils/logging/logger';
 import {
   buildRoleGrantsPayload,
   complexGrantTypes,
-  groupRoleEntityTypesByCategory,
+  groupRoleEntityTypesForEditor,
+  roleEntityTypeTagKey,
   initialRoleGrantChoices,
   ROLE_GRANT_CHOICES,
   type RoleGrantChoice,
 } from './storyRoleGrants';
 
-/** The header glyph of each category card, in the Story Analysis count screen's manner. */
-const CATEGORY_ICONS: Record<StoryEntityCategory, keyof typeof Ionicons.glyphMap> = {
+/** The header glyph of each group card, in the Story Analysis count screen's manner. */
+const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   structure: 'layers-outline',
-  narrative: 'book-outline',
-  world: 'earth-outline',
+  content: 'earth-outline',
+  flow_time: 'time-outline',
   media: 'images-outline',
   system: 'settings-outline',
   collaboration: 'people-outline',
 };
+
+/** The small pill after a row's name, in the Settings manner (see `SettingsRow`'s badge). */
+function RowTag({
+  label,
+  testID,
+  colors,
+}: {
+  label: string;
+  testID: string;
+  colors: { primaryContainer: string; onPrimaryContainer: string };
+}) {
+  return (
+    <View style={[rowTagStyles.tag, { backgroundColor: colors.primaryContainer }]} testID={testID}>
+      <Text style={[rowTagStyles.tagText, { color: colors.onPrimaryContainer }]}>{label}</Text>
+    </View>
+  );
+}
+
+const rowTagStyles = StyleSheet.create({
+  tag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  tagText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
+});
 
 type StoryRoleFormRouteProp = RouteProp<StorySettingsStackParamList, 'StoryRoleForm'>;
 type StoryRoleFormNavigationProp = NativeStackNavigationProp<
@@ -89,7 +111,7 @@ const StoryRoleFormScreen = () => {
     () => new Set(complexGrantTypes(existingRole?.grants)),
     [existingRole],
   );
-  const entityGroups = useMemo(() => groupRoleEntityTypesByCategory(), []);
+  const entityGroups = useMemo(() => groupRoleEntityTypesForEditor(), []);
   const { label: entityLabel } = useStoryVocabulary();
 
   useScreenHeader({
@@ -169,6 +191,7 @@ const StoryRoleFormScreen = () => {
           justifyContent: 'center',
         },
         rowBody: { flexGrow: 1, flexShrink: 1 },
+        labelLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
         rowLabel: { fontSize: 14, color: colors.text },
         rowNote: { fontSize: 12, lineHeight: 16, marginTop: 2, color: colors.textSecondary },
       }),
@@ -260,17 +283,17 @@ const StoryRoleFormScreen = () => {
       </View>
 
       {entityGroups.map((group) => (
-        <View key={group.category} style={styles.card}>
+        <View key={group.id} style={styles.card}>
           <View style={styles.categoryHeaderRow}>
             <View style={styles.categoryIcon}>
               <Ionicons
-                name={CATEGORY_ICONS[group.category]}
+                name={CATEGORY_ICONS[group.id]}
                 size={16}
                 color={colors.onPrimaryContainer}
               />
             </View>
-            <Text style={styles.categoryHeader} testID={`story-role-category-${group.category}`}>
-              {t(`story_role_category_${group.category}`)}
+            <Text style={styles.categoryHeader} testID={`story-role-category-${group.id}`}>
+              {t(group.labelKey)}
             </Text>
           </View>
           {group.entityTypes.map((entityType, index) => {
@@ -290,7 +313,16 @@ const StoryRoleFormScreen = () => {
                   <Ionicons name={badge.icon} size={16} color={badge.color} />
                 </View>
                 <View style={styles.rowBody}>
-                  <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
+                  <View style={styles.labelLine}>
+                    <Text style={styles.rowLabel}>{labelFor(entityType)}</Text>
+                    {roleEntityTypeTagKey(entityType) && (
+                      <RowTag
+                        label={t(roleEntityTypeTagKey(entityType)!)}
+                        testID={`story-role-tag-${entityType}`}
+                        colors={colors}
+                      />
+                    )}
+                  </View>
                   {complexTypes.has(entityType) && (
                     <Text style={styles.rowNote}>{t('story_role_complex_note')}</Text>
                   )}

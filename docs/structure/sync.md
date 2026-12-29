@@ -30,8 +30,10 @@ A `Story` create with an id different from the URL's is refused. Transplanting a
 ### Custom roles (protocol 7)
 
 Since protocol 7 the owner may define per-story **custom roles**: entity-type grants
-(`none|read|write`, in `story_roles`, grouped by the categories in
-`STORY_ENTITY_CLASSIFICATION`) assigned through `story_permissions.roleId` or an invitation.
+(`none|read|write`, in `story_roles`; the editor governs only root and personal
+rows - links, parts and values derive from the rows they point at - and shows them in editorial
+groups: structure, content, flow & time, media, system, collaboration) assigned through
+`story_permissions.roleId` or an invitation.
 Only the owner edits definitions and assignments. The legacy tiers above remain the degraded
 form for surfaces that only know reader/writer (the stored tier is derived from the grants at
 assignment time); on the wire a custom role reads as `reader` to pre-7 clients, whose local

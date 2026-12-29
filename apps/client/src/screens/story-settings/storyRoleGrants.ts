@@ -2,7 +2,6 @@ import {
   classifyStoryEntity,
   getStorySyncEntityTypes,
   type OperationLogEntityType,
-  type StoryEntityCategory,
   type StoryRoleGrants,
   type StoryRoleGrant,
 } from '@keres/shared';
@@ -21,41 +20,75 @@ export const ROLE_GRANT_CHOICES: RoleGrantChoice[] = ['write', 'read', 'none'];
 /**
  * Entity names are not resolved here: the screens ask the story vocabulary (`label()`), which
  * honours per-story renames for the core nouns and the locale keys for everything else.
+ *
+ * The editor's groups below are presentation order, deliberately editorial rather than the
+ * shared classification's categories: the story's skeleton first (story, arcs, chapters, and the
+ * scenes inside them - the outline the writer actually navigates), then the world content with
+ * its rules last, then the flow of the telling (plots, branching choices and routes, calendars),
+ * then media, system and collaboration. A type missing here fails the grouping test instead of
+ * silently landing at the end of some category.
  */
-export const ROLE_GRANT_CATEGORY_ORDER: readonly StoryEntityCategory[] = [
-  'structure',
-  'narrative',
-  'world',
-  'media',
-  'system',
-  'collaboration',
-];
-
-/** The shared semantic category one entity type belongs to, for the editors' section headers. */
-export function roleEntityTypeCategory(entityType: string): StoryEntityCategory {
-  return classifyStoryEntity(entityType as OperationLogEntityType).category;
-}
-
-export interface RoleEntityTypeGroup {
-  category: StoryEntityCategory;
+export interface RoleEditorGroup {
+  id: string;
+  /** Locale key of the group header. */
+  labelKey: string;
   entityTypes: string[];
 }
 
+const ROLE_EDITOR_GROUPS: readonly RoleEditorGroup[] = [
+  {
+    id: 'structure',
+    labelKey: 'story_role_category_structure',
+    entityTypes: ['Story', 'StoryArc', 'Chapter', 'Scene'],
+  },
+  {
+    id: 'content',
+    labelKey: 'story_role_category_content',
+    entityTypes: ['Character', 'Location', 'Item', 'WorldRule'],
+  },
+  {
+    id: 'flow_time',
+    labelKey: 'story_role_category_flow_time',
+    entityTypes: ['Plot', 'Choice', 'Route', 'StoryCalendar'],
+  },
+  {
+    id: 'media',
+    labelKey: 'story_role_category_media',
+    entityTypes: ['Gallery', 'Board', 'LocationMap', 'Sketch', 'Song'],
+  },
+  {
+    id: 'system',
+    labelKey: 'story_role_category_system',
+    entityTypes: ['Tag', 'Note', 'StorySchemaField', 'Stat'],
+  },
+  {
+    id: 'collaboration',
+    labelKey: 'story_role_category_collaboration',
+    entityTypes: ['Favorite', 'Comment', 'Suggestion'],
+  },
+];
+
+/** The governable types in editor order: the groups above, restricted to what may be governed. */
+export function groupRoleEntityTypesForEditor(): RoleEditorGroup[] {
+  const governable = new Set(roleEntityTypes());
+  return ROLE_EDITOR_GROUPS.map((group) => ({
+    ...group,
+    entityTypes: group.entityTypes.filter((entityType) => governable.has(entityType)),
+  })).filter((group) => group.entityTypes.length > 0);
+}
+
 /**
- * The governable types grouped by the shared semantic classification - the grouping the role
- * editor was designed around - in display order, empty categories dropped.
+ * Row tags in the Settings manner: media rows are experimental features, and choices and routes
+ * exist only in branching stories - the tag key each type carries in the form, when it has one.
  */
-export function groupRoleEntityTypesByCategory(): RoleEntityTypeGroup[] {
-  const byCategory = new Map<StoryEntityCategory, string[]>();
-  for (const entityType of roleEntityTypes()) {
-    const category = roleEntityTypeCategory(entityType);
-    const group = byCategory.get(category);
-    if (group) group.push(entityType);
-    else byCategory.set(category, [entityType]);
+export function roleEntityTypeTagKey(entityType: string): string | undefined {
+  if (entityType === 'Choice' || entityType === 'Route') {
+    return 'story_role_tag_branching_only';
   }
-  return ROLE_GRANT_CATEGORY_ORDER.filter((category) => byCategory.has(category)).map(
-    (category) => ({ category, entityTypes: byCategory.get(category)! }),
-  );
+  if (['Gallery', 'Board', 'LocationMap', 'Sketch', 'Song'].includes(entityType)) {
+    return 'experimental';
+  }
+  return undefined;
 }
 
 /**

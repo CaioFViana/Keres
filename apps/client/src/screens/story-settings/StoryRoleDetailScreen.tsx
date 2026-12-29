@@ -24,8 +24,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStoryVocabulary } from '@/src/hooks/vocabulary/useStoryVocabulary';
 import { getEntityTypeBadge } from '@/src/utils/entity/entityTypeBadge';
 import {
-  ROLE_GRANT_CATEGORY_ORDER,
-  roleEntityTypeCategory,
+  groupRoleEntityTypesForEditor,
   summarizeRoleGrants,
   type RoleGrantSummaryKind,
 } from './storyRoleGrants';
@@ -64,6 +63,11 @@ const StoryRoleDetailScreen = () => {
   const role = roles.find((candidate) => candidate.id === roleId);
   const members = useMemo(() => membersOfRole(roleId), [membersOfRole, roleId]);
   const summary = useMemo(() => (role ? summarizeRoleGrants(role.grants) : null), [role]);
+  const lineByType = useMemo(
+    () => new Map((summary?.lines ?? []).map((line) => [line.entityType, line])),
+    [summary],
+  );
+  const editorGroups = useMemo(() => groupRoleEntityTypesForEditor(), []);
 
   useScreenHeader({
     target: 'parent',
@@ -176,15 +180,16 @@ const StoryRoleDetailScreen = () => {
         {summary.lines.length === 0 ? (
           <Text style={styles.muted}>{t('story_role_view_only')}</Text>
         ) : (
-          ROLE_GRANT_CATEGORY_ORDER.map((category) => {
-            const lines = summary.lines.filter(
-              (line) => roleEntityTypeCategory(line.entityType) === category,
-            );
+          editorGroups.map((group) => {
+            const lines = group.entityTypes.flatMap((entityType) => {
+              const line = lineByType.get(entityType);
+              return line ? [line] : [];
+            });
             if (lines.length === 0) return null;
             return (
-              <View key={category}>
-                <Text style={styles.groupHeader} testID={`story-role-category-${category}`}>
-                  {t(`story_role_category_${category}`)}
+              <View key={group.id}>
+                <Text style={styles.groupHeader} testID={`story-role-category-${group.id}`}>
+                  {t(group.labelKey)}
                 </Text>
                 {lines.map((line) => {
                   const badge = getEntityTypeBadge(line.entityType, colors.secondary);

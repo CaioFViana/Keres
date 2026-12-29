@@ -8,7 +8,8 @@ import StorySettingsRolesScreen from '@/src/screens/story-settings/StorySettings
 import {
   buildRoleGrantsPayload,
   complexGrantTypes,
-  groupRoleEntityTypesByCategory,
+  groupRoleEntityTypesForEditor,
+  roleEntityTypeTagKey,
   initialRoleGrantChoices,
   roleEntityTypes,
   summarizeRoleGrants,
@@ -443,8 +444,16 @@ describe('StoryRoleFormScreen', () => {
     mockRouteParams = {};
     const view = await render(<StoryRoleFormScreen />);
     expect(view.getByTestId('story-role-category-structure')).toBeTruthy();
-    expect(view.getByTestId('story-role-category-narrative')).toBeTruthy();
+    expect(view.getByTestId('story-role-category-content')).toBeTruthy();
+    expect(view.getByTestId('story-role-category-flow_time')).toBeTruthy();
     expect(view.getByTestId('story-role-category-media')).toBeTruthy();
+    // Choices exist only in branching stories; media rows carry the Settings EXPERIMENTAL pill.
+    expect(view.getByTestId('story-role-tag-Choice')).toBeTruthy();
+    expect(view.getByTestId('story-role-tag-Route')).toBeTruthy();
+    expect(view.getAllByText('story_role_tag_branching_only')).toHaveLength(2);
+    expect(view.getByTestId('story-role-tag-Gallery')).toBeTruthy();
+    expect(view.getAllByText('experimental')).toHaveLength(5);
+    expect(view.queryByTestId('story-role-tag-Scene')).toBeNull();
     expect(view.getByTestId('story-role-grant-legend')).toBeTruthy();
     // Each entity row wears its type's badge, like the Story Analysis count rows.
     expect(view.getByTestId('story-role-badge-Scene')).toBeTruthy();
@@ -546,18 +555,37 @@ describe('storyRoleGrants helpers', () => {
     expect(payload.Character).toBe('read');
   });
 
-  it('groups every governable type under its semantic category, none lost or duplicated', () => {
-    const groups = groupRoleEntityTypesByCategory();
+  it('groups every governable type in editorial order, none lost or duplicated', () => {
+    const groups = groupRoleEntityTypesForEditor();
     const grouped = groups.flatMap((group) => group.entityTypes);
     expect(new Set(grouped).size).toBe(grouped.length);
     expect(grouped.sort()).toEqual([...roleEntityTypes()].sort());
-    const categoryOf = (type: string) =>
-      groups.find((group) => group.entityTypes.includes(type))?.category;
-    expect(categoryOf('Chapter')).toBe('structure');
-    expect(categoryOf('Scene')).toBe('narrative');
-    expect(categoryOf('Character')).toBe('world');
-    expect(categoryOf('Board')).toBe('media');
-    expect(categoryOf('Comment')).toBe('collaboration');
+    expect(groups.map((group) => group.id)).toEqual([
+      'structure',
+      'content',
+      'flow_time',
+      'media',
+      'system',
+      'collaboration',
+    ]);
+    expect(groups[0].entityTypes).toEqual(['Story', 'StoryArc', 'Chapter', 'Scene']);
+    expect(groups[1].entityTypes).toEqual(['Character', 'Location', 'Item', 'WorldRule']);
+    expect(groups[2].entityTypes).toEqual(['Plot', 'Choice', 'Route', 'StoryCalendar']);
+    expect(groups[3].entityTypes).toEqual(['Gallery', 'Board', 'LocationMap', 'Sketch', 'Song']);
+    expect(groups[4].entityTypes).toEqual(['Tag', 'Note', 'StorySchemaField', 'Stat']);
+    expect(groups[5].entityTypes).toEqual(['Favorite', 'Comment', 'Suggestion']);
+  });
+
+  it('tags choices and routes as branching-only and media rows as experimental', () => {
+    expect(roleEntityTypeTagKey('Choice')).toBe('story_role_tag_branching_only');
+    expect(roleEntityTypeTagKey('Route')).toBe('story_role_tag_branching_only');
+    expect(roleEntityTypeTagKey('Plot')).toBeUndefined();
+    expect(roleEntityTypeTagKey('StoryCalendar')).toBeUndefined();
+    for (const type of ['Gallery', 'Board', 'LocationMap', 'Sketch', 'Song']) {
+      expect(roleEntityTypeTagKey(type)).toBe('experimental');
+    }
+    expect(roleEntityTypeTagKey('Scene')).toBeUndefined();
+    expect(roleEntityTypeTagKey('Character')).toBeUndefined();
   });
 
   it('defaults every type to view-only and keeps simple stored grants', () => {

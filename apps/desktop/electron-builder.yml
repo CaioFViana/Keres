@@ -1,4 +1,4 @@
-appId: com.keres.desktop
+appId: me.keres.desktop
 productName: Keres
 # electron-builder normally detects this from node_modules/electron/package.json relative to
 # this app, but the bun workspace hoists it to the repo root instead - apps/desktop has no

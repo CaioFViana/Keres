@@ -1,0 +1,48 @@
+use tauri::{AppHandle, Manager as _};
+
+/// Shows an OS notification for the digest the client center assembles, mirroring the Electron
+/// shell's `notify:show`: an empty title is a quiet `false`, never an error — the center decides
+/// what is worth saying before it asks. Clicking the notification focuses the running window
+/// (restored if minimized), which only the host process can do; that part is best-effort per OS
+/// (Windows toast activation needs the installed app's identity, so a portable/dev build may
+/// show the toast without the click doing anything).
+#[tauri::command]
+pub async fn notify_show(app: AppHandle, title: String, body: String) -> bool {
+    let title = title.trim().to_string();
+    let body = body.trim().to_string();
+    if title.is_empty() {
+        return false;
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut notification = notify_rust::Notification::new();
+        notification
+            .summary(&title)
+            .body(&body)
+            .app_id("com.keres.desktop")
+            .action("default", "Open Keres");
+        match notification.show() {
+            Ok(handle) => {
+                let focus_app = app.clone();
+                handle.wait_for_action(move |action| {
+                    if action == "default" {
+                        let value = focus_app.clone();
+                        let _ = focus_app.run_on_main_thread(move || {
+                            if let Some(window) = value.get_webview_window("main") {
+                                window.unminimize().ok();
+                                window.show().ok();
+                                window.set_focus().ok();
+                            }
+                        });
+                    }
+                });
+                true
+            }
+            Err(error) => {
+                eprintln!("[keres-desktop] notification failed: {error}");
+                false
+            }
+        }
+    })
+    .await
+    .unwrap_or(false)
+}

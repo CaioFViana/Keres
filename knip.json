@@ -53,6 +53,10 @@
       ],
       "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
     },
+    "apps/desktop-nymph": {
+      "entry": ["src-tauri/src/probe_start.js", "scripts/*.ts"],
+      "project": ["scripts/**/*.ts"]
+    },
     "apps/e2e": {
       "entry": ["tests/**/*.spec.ts"],
       "project": ["*.ts", "tests/**/*.ts"]

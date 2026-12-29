@@ -31,6 +31,8 @@ const projects: [name: string, path: string][] = [
   ['verification', 'apps/verification'],
   ['web', 'apps/web'],
   ['desktop', 'apps/desktop'],
+  // No coverage floor: the Tauri shell's suite is cargo test, which emits no lcov here.
+  ['desktop-nymph', 'apps/desktop-nymph'],
 ];
 
 // Each floor mirrors the workspace's own coverage configuration, so the report shows the same
@@ -50,6 +52,7 @@ const ratchets: Record<string, Record<CoverageKind, number> | undefined> = {
   verification: configuredThresholds.verification,
   web: configuredThresholds.web,
   desktop: configuredThresholds.desktop,
+  'desktop-nymph': configuredThresholds.desktopNymph,
 };
 
 interface RunResult {
@@ -80,9 +83,15 @@ function parseTests(output: string): { suites: number; tests: number } {
   const tests = [...normalized.matchAll(/^\s*Tests:?\s*(\d+)\s+passed/gim)].map((match) =>
     Number(match[1]),
   );
+  // Cargo's per-binary summaries (`test result: ok. 9 passed; ...`), for the Rust shell.
+  const cargoTests = [...normalized.matchAll(/test result: ok\. (\d+) passed/gim)].map((match) =>
+    Number(match[1]),
+  );
   return {
     suites: suites.reduce((total, value) => total + value, 0),
-    tests: tests.reduce((total, value) => total + value, 0),
+    tests:
+      tests.reduce((total, value) => total + value, 0) +
+      cargoTests.reduce((total, value) => total + value, 0),
   };
 }
 

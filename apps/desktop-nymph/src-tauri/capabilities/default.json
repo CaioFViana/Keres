@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window's baseline. App commands (media/auth/notify) are not capability-gated; core window APIs work out of the box.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

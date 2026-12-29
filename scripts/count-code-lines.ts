@@ -23,6 +23,7 @@ const applications: [name: string, path: string][] = [
   ['Client', 'apps/client'],
   ['Verification', 'apps/verification'],
   ['Desktop', 'apps/desktop'],
+  ['Desktop Nymph', 'apps/desktop-nymph'],
   ['Charon', 'packages/charon'],
 ];
 
@@ -78,7 +79,7 @@ const ignoredDirectories = new Set([
 /** Build output is named per target - `dist`, `dist-hosted`, `dist-electron`, … - so the prefix is the rule, not a list to keep extending. */
 const isIgnoredDirectory = (name: string): boolean =>
   ignoredDirectories.has(name) || name === 'dist' || name.startsWith('dist-');
-const codeExtensions = new Set(['.ts', '.tsx', '.js', '.jsx']);
+const codeExtensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.rs']);
 const fileLineLimit = 600;
 const nearLimitFileCount = 20;
 const sourceRoots = ['apps', 'packages', 'scripts'];

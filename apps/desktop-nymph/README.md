@@ -1,0 +1,66 @@
+# Keres Desktop Nymph
+
+The Tauri port of [apps/desktop](../desktop): the same client web export, served from the OS
+WebView by a small Rust binary instead of a bundled Chromium. The Electron shell stays in place
+while parity is established; screenshots for the showcase keep using it.
+
+## How it maps to the Electron shell
+
+| Electron (`apps/desktop`) | Nymph (`apps/desktop-nymph`) |
+|---|---|
+| `app://` protocol serving `../client/dist` (COOP/COEP, SPA fallback) | Tauri asset protocol over the same export, COOP/COEP via `app.security.headers`; deep-route fallback verified by the spike probe |
+| `media:*` IPC (paths confined to the media root) | Rust commands in `src/media.rs` + `src/paths.rs`, same confinement rules, atomic writes |
+| `auth:*` IPC + `safeStorage` vault file | Rust commands in `src/vault.rs` over the OS keychain (`keyring` crate); the pair is one JSON secret per server |
+| `notify:show` + click focuses window | Rust command in `src/notify.rs` (`notify-rust`); click-to-focus is best-effort per OS |
+| External links via `shell.openExternal/openPath` | Navigation guard in `src/lib.rs` + `src/open.rs` (http/https only, opened by the OS) |
+| `requestSingleInstanceLock` | `tauri-plugin-single-instance` (first plugin registered) |
+
+The client needs no Tauri awareness: an initialization script (`BRIDGE_JS` in `src/lib.rs`)
+defines the same `window.keresMedia` / `keresAuth` / `keresNotify` globals the Electron preload
+exposes, backed by `invoke()`. Token reads are already asynchronous in the client
+(`TokenVault.get`), so nothing on the client had to change.
+
+## Running
+
+From the repository root, `bun run desktop-nymph:start` runs the shell and
+`bun run desktop-nymph:package` builds the bundles; the workspace is wired into the
+root `typecheck`/`lint`/`test`/`test:report`/`version:set`/`release:check` runs like
+every other package.
+
+```sh
+bun install
+bun run --cwd apps/desktop-nymph start      # build the client export + the shell, then run it
+bun run --cwd apps/desktop-nymph build      # release bundles under src-tauri/target/release/bundle
+bun run --cwd apps/desktop-nymph test       # cargo test
+bun run --cwd apps/desktop-nymph typecheck  # cargo check
+```
+
+`KERES_MEDIA_DIR` overrides the media root (same convention as the Electron shell's tests).
+
+## Known differences in v1
+
+- **No custom CSP.** A hand-written `security.csp` breaks the client boot in this WebView:
+  Tauri appends a nonce to `style-src` (nullifying `'unsafe-inline'`, which blocks React Native
+  Web's dynamically created stylesheet), and a strict `script-src` refuses CanvasKit's
+  WebAssembly. The shipped config sets only COOP/COEP headers and no CSP — the same posture as
+  the Electron shell, whose renderer is equally local-only with locked navigation.
+- **No data migration.** The Electron profile (OPFS state, `safeStorage` vault file) and the
+  Tauri profile are separate worlds. Switching shells means logging in again; stories that only
+  exist locally on one shell do not cross over. By design for now.
+- **Dev flow embeds the export.** There is no `devUrl` and no dev server: `scripts/start.ts`
+  builds the client export and the cargo binary (which embeds it), then runs the binary — the
+  same shape as the Electron shell's `start`. (`tauri dev` without a devUrl loads a dead
+  `http://localhost:1420`: a black window. Don't.) COOP/COEP headers only exist on the built
+  app's asset responses, never on a dev server.
+- **Bundle targets differ.** Windows ships NSIS + a copied portable exe (CI stages it); Linux
+  ships AppImage + deb + Flatpak (the Flatpak unpacks the deb CI builds first — see
+  `flatpak/com.keres.desktop.yaml`). Everything is unsigned until certificates exist, same as
+  the Electron builds.
+- **Linux/macOS WebView support is spike-gated.** Windows (WebView2) is measured working —
+  see [probe/README.md](probe/README.md). macOS and especially Linux (WebKitGTK) still need
+  that probe run on real machines before those builds can be called done.
+
+## OPFS spike
+
+`probe/` + the `spike-probe` Cargo feature hold the harness that measured the WebView
+capabilities the SQLite driver needs. Rerun instructions and results: [probe/README.md](probe/README.md).

@@ -1,0 +1,37 @@
+# Flatpak manifest for the Tauri shell, following the official Tauri Flathub guide's
+# deb-extraction approach: CI builds the .deb bundle first (see the desktop-nymph-flatpak job
+# in release.yml, which copies it to flatpak/input.deb), and this manifest only unpacks it.
+# The GNOME runtime is what ships WebKitGTK for Tauri on Linux - its version pins the engine,
+# which is also the lever for the OPFS spike matrix (see ../probe/README.md).
+app-id: com.keres.desktop
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: keres-desktop-nymph
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=drizzle
+  - --socket=session-bus
+  - --filesystem=home
+modules:
+  - name: keres-desktop-nymph
+    buildsystem: simple
+    sources:
+      - type: file
+        path: input.deb
+      - type: file
+        path: com.keres.desktop.metainfo.xml
+    build-commands:
+      - ar x input.deb
+      - mkdir -p deb-extract
+      - tar -xf data.tar.*
+      - install -Dm755 usr/bin/keres-desktop-nymph /app/bin/keres-desktop-nymph
+      - sed -i 's/^Icon=.*/Icon=com.keres.desktop/' usr/share/applications/Keres.desktop
+      - install -Dm644 usr/share/applications/Keres.desktop /app/share/applications/com.keres.desktop.desktop
+      - install -Dm644 usr/share/icons/hicolor/32x32/apps/keres-desktop-nymph.png /app/share/icons/hicolor/32x32/apps/com.keres.desktop.png
+      - install -Dm644 usr/share/icons/hicolor/128x128/apps/keres-desktop-nymph.png /app/share/icons/hicolor/128x128/apps/com.keres.desktop.png
+      - install -Dm644 usr/share/icons/hicolor/256x256@2/apps/keres-desktop-nymph.png /app/share/icons/hicolor/256x256@2/apps/com.keres.desktop.png
+      - install -Dm644 com.keres.desktop.metainfo.xml /app/share/metainfo/com.keres.desktop.metainfo.xml

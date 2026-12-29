@@ -34,6 +34,8 @@
     "desktop:start": "bun run --cwd apps/desktop start",
     "desktop:package": "bun run --cwd apps/desktop package",
     "desktop:capture": "bun run --cwd apps/desktop capture:screens",
+    "desktop-nymph:start": "bun run --cwd apps/desktop-nymph start",
+    "desktop-nymph:package": "bun run --cwd apps/desktop-nymph package",
     "typecheck": "bun scripts/run-all.ts typecheck",
     "typecheck:scripts": "bunx tsc --noEmit -p scripts/tsconfig.json",
     "lint": "bun scripts/run-all.ts lint",

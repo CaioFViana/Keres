@@ -16,6 +16,7 @@ export const VERSIONED_JSON_FILES = [
   'apps/api/package.json',
   'apps/client/package.json',
   'apps/desktop/package.json',
+  'apps/desktop-nymph/package.json',
   'apps/web/package.json',
   'apps/payments/package.json',
   'apps/verification/package.json',
@@ -35,6 +36,8 @@ export const CHARON_VERSIONED_JSON_FILES = [
   'packages/charon-drizzle-sqlite/package.json',
 ];
 export const APP_JSON_FILE = 'apps/client/app.json';
+export const DESKTOP_NYMPH_CARGO_TOML_FILE = 'apps/desktop-nymph/src-tauri/Cargo.toml';
+export const DESKTOP_NYMPH_TAURI_CONF_FILE = 'apps/desktop-nymph/src-tauri/tauri.conf.json';
 export const APP_RELEASE_FILE = 'packages/shared/metadata/AppRelease.ts';
 /**
  * The compatibility numbers, which this module deliberately does **not** write.
@@ -82,6 +85,23 @@ export function setPackageVersions(version: string): void {
     writeJson(filePath, json);
     console.log(`Set version ${version} in ${relativePath}`);
   }
+
+  // The Tauri shell declares its version in Rust/config files too; stamp both so a release
+  // build never ships a stale shell version next to the stamped client.
+  const cargoTomlPath = join(repoRoot, DESKTOP_NYMPH_CARGO_TOML_FILE);
+  const cargoToml = readFileSync(cargoTomlPath, 'utf8');
+  const stampedCargoToml = cargoToml.replace(/^version\s*=\s*".*"$/m, `version = "${version}"`);
+  if (stampedCargoToml === cargoToml && !cargoToml.includes(`version = "${version}"`)) {
+    throw new Error(`Could not stamp a version into ${DESKTOP_NYMPH_CARGO_TOML_FILE}.`);
+  }
+  writeFileSync(cargoTomlPath, stampedCargoToml);
+  console.log(`Set version ${version} in ${DESKTOP_NYMPH_CARGO_TOML_FILE}`);
+
+  const tauriConfPath = join(repoRoot, DESKTOP_NYMPH_TAURI_CONF_FILE);
+  const tauriConf = JSON.parse(readFileSync(tauriConfPath, 'utf8')) as { version?: string };
+  tauriConf.version = version;
+  writeJson(tauriConfPath, tauriConf);
+  console.log(`Set version ${version} in ${DESKTOP_NYMPH_TAURI_CONF_FILE}`);
 
   const appJsonPath = join(repoRoot, APP_JSON_FILE);
   const appJson = JSON.parse(readFileSync(appJsonPath, 'utf8')) as { expo: { version: string } };

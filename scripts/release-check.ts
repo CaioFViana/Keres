@@ -5,6 +5,8 @@ import { PACKAGES, repoRoot, run } from './lib/packages';
 import {
   APP_JSON_FILE,
   APP_RELEASE_FILE,
+  DESKTOP_NYMPH_CARGO_TOML_FILE,
+  DESKTOP_NYMPH_TAURI_CONF_FILE,
   RELEASE_VERSIONS_FILE,
   assertSemver,
   readJson,
@@ -85,6 +87,16 @@ function verifyReleaseVersions(): void {
   const expoVersion = readJson<{ expo?: { version?: string } }>(APP_JSON_FILE).expo?.version;
   if (expoVersion !== rootVersion)
     mismatches.push(`${APP_JSON_FILE}: ${expoVersion ?? '<missing>'}`);
+
+  // The Tauri shell declares its version outside package.json too; `version:set` stamps both.
+  const cargoToml = readFileSync(join(repoRoot, DESKTOP_NYMPH_CARGO_TOML_FILE), 'utf8');
+  const cargoVersion = /^version\s*=\s*"([^"]+)"/m.exec(cargoToml)?.[1];
+  if (cargoVersion !== rootVersion)
+    mismatches.push(`${DESKTOP_NYMPH_CARGO_TOML_FILE}: ${cargoVersion ?? '<missing>'}`);
+
+  const tauriConfVersion = readJson<{ version?: string }>(DESKTOP_NYMPH_TAURI_CONF_FILE).version;
+  if (tauriConfVersion !== rootVersion)
+    mismatches.push(`${DESKTOP_NYMPH_TAURI_CONF_FILE}: ${tauriConfVersion ?? '<missing>'}`);
 
   const releaseVersion = readReleaseVersion();
   if (releaseVersion !== rootVersion)

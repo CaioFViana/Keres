@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.keres.desktop</id>
+  <name>Keres</name>
+  <summary>Stories, characters and worlds, together.</summary>
+  <description>
+    <p>Keres is a writing studio for stories, characters and worlds, built for people who write by hand and think in systems.</p>
+  </description>
+  <launchable type="desktop-id">com.keres.desktop.desktop</launchable>
+  <provides>
+    <binary>keres-desktop-nymph</binary>
+  </provides>
+  <developer id="com.keres">
+    <name>Keres</name>
+  </developer>
+  <project_license>MPL-2.0</project_license>
+</component>

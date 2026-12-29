@@ -32,6 +32,7 @@ export const PACKAGES: Package[] = [
   { name: 'verification', path: 'apps/verification' },
   { name: 'web', path: 'apps/web' },
   { name: 'desktop', path: 'apps/desktop' },
+  { name: 'desktop-nymph', path: 'apps/desktop-nymph' },
 ];
 
 /** The scripts a package declares - so we can skip whoever does not have what is being asked for. */

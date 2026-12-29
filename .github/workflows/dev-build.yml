@@ -68,6 +68,7 @@ jobs:
           - name: verification
           - name: web
           - name: desktop
+          - name: desktop-nymph
           - name: client
             label: client typecheck and lint
             scripts: typecheck,lint
@@ -81,6 +82,16 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun-version: ${{ env.BUN_VERSION }}
+      # The Tauri shell's slice compiles Rust against the system WebKitGTK (see ci.yml).
+      - if: matrix.name == 'desktop-nymph'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - if: matrix.name == 'desktop-nymph'
+        name: Install Tauri Linux dependencies (desktop-nymph)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev libxdo-dev
       - run: bun run release:check --ci --only ${{ matrix.name }}${{ matrix.scripts && format(' --scripts {0}', matrix.scripts) || '' }}
 
   # One name for the builds to wait on, whatever the number of slices above.

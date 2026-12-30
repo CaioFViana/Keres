@@ -1,11 +1,6 @@
 import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import type { EntityDomainHandler } from './contracts';
-import { displayField } from './displayName';
-
-const stringValue = (row: Record<string, unknown> | undefined, field: string) => {
-  const value = row?.[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
-};
+import { displayField, stringValue } from './displayName';
 
 /** Presentation metadata for a custom-attribute definition. */
 export const storySchemaFieldEntityHandler: EntityDomainHandler = {

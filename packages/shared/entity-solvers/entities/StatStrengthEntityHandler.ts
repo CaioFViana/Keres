@@ -1,12 +1,7 @@
 import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import { resolveCompactEntityLabel } from '../compactEntityName';
 import type { EntityDomainHandler } from './contracts';
-import { displayField } from './displayName';
-
-const stringValue = (row: Record<string, unknown> | undefined, field: string) => {
-  const value = row?.[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
-};
+import { displayField, stringValue } from './displayName';
 
 const numberValue = (row: Record<string, unknown> | undefined, field: string) => {
   const value = row?.[field];

@@ -1,12 +1,8 @@
+import { stringValue } from './displayName';
 import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import { resolveCompactEntityLabel } from '../compactEntityName';
 import type { EntityDomainHandler } from './contracts';
 import { getEntityDomainHandler } from './entityHandlerLookup';
-
-const stringValue = (row: Record<string, unknown> | undefined, field: string) => {
-  const value = row?.[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
-};
 
 /** Presentation metadata for a favorite marker attached to another entity. */
 export const favoriteEntityHandler: EntityDomainHandler = {

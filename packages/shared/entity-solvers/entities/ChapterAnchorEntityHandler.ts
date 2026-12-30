@@ -1,10 +1,6 @@
+import { stringValue } from './displayName';
 import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import type { EntityDomainHandler } from './contracts';
-
-const stringValue = (row: Record<string, unknown> | undefined, field: string) => {
-  const value = row?.[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
-};
 
 /** Presentation metadata for a Chapter's anchor Scene. */
 export const chapterAnchorEntityHandler: EntityDomainHandler = {

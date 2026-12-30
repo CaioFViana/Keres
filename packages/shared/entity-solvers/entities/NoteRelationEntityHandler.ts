@@ -1,12 +1,8 @@
+import { stringValue } from './displayName';
 import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import { resolveCompactEntityLabel } from '../compactEntityName';
 import { resolveEntityReference } from '../EntityReferenceResolver';
 import type { EntityDomainHandler } from './contracts';
-
-const stringValue = (row: Record<string, unknown>, field: string) => {
-  const value = row[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
-};
 
 /** Presentation metadata for a Note attributed to another entity. */
 export const noteRelationEntityHandler: EntityDomainHandler = {

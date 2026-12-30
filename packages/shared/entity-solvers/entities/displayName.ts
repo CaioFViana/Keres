@@ -4,6 +4,19 @@ export interface EntityDisplayName {
   getName: (row: Record<string, unknown>) => string | null;
 }
 
+/**
+ * A row's field as a usable string: the value itself (untrimmed) when it is a string with
+ * non-blank content, else `undefined`. The one copy of what every entity handler used to
+ * re-declare locally; handlers import it from here.
+ */
+export function stringValue(
+  row: Record<string, unknown> | null | undefined,
+  field: string,
+): string | undefined {
+  const value = row?.[field];
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
 export function nonEmptyString(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();

@@ -3,12 +3,7 @@ import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import { decodeAttributeValue } from '../../utils/attributeValueCodec';
 import { resolveEntityReference } from '../EntityReferenceResolver';
 import type { EntityDomainHandler } from './contracts';
-import { displayField } from './displayName';
-
-const stringValue = (row: Record<string, unknown> | undefined, field: string) => {
-  const value = row?.[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
-};
+import { displayField, stringValue } from './displayName';
 
 /** Presentation metadata for an entity's value in a custom-attribute field. */
 export const attributeValueEntityHandler: EntityDomainHandler = {

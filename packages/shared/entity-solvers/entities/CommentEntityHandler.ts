@@ -1,12 +1,7 @@
 import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import { resolveEntityReference } from '../EntityReferenceResolver';
 import type { EntityDomainHandler } from './contracts';
-import { nonEmptyString, truncateDisplay } from './displayName';
-
-const stringValue = (row: Record<string, unknown> | undefined, field: string) => {
-  const value = row?.[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
-};
+import { nonEmptyString, truncateDisplay, stringValue } from './displayName';
 
 /** Presentation metadata for a comment made on an entity or custom field. */
 export const commentEntityHandler: EntityDomainHandler = {

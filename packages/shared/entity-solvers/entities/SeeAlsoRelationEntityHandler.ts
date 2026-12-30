@@ -1,13 +1,9 @@
+import { stringValue } from './displayName';
 import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import { resolveCompactEntityLabel } from '../compactEntityName';
 import type { EntitySolverContext } from '../contracts';
 import { resolveEntityReference } from '../EntityReferenceResolver';
 import type { EntityDomainHandler } from './contracts';
-
-const stringValue = (row: Record<string, unknown>, field: string) => {
-  const value = row[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
-};
 
 const resolveName = async (context: EntitySolverContext, entityId: string) => {
   const row = await context.read(OperationLogEntityType.SeeAlsoRelation, entityId);

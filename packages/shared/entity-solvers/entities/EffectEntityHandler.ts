@@ -1,18 +1,13 @@
 import { OperationLogEntityType } from '../../metadata/OperationLogEntityType';
 import { resolveCompactEntityLabel } from '../compactEntityName';
 import type { EntityDomainHandler } from './contracts';
-import { displayFirst } from './displayName';
+import { displayFirst, stringValue } from './displayName';
 
 const effectTypeLabelKeys: Readonly<Record<string, string>> = {
   itemGrant: 'effect_item_grant',
   itemTake: 'effect_item_take',
   triggerSet: 'effect_trigger_set',
   triggerUnset: 'effect_trigger_unset',
-};
-
-const stringValue = (row: Record<string, unknown> | undefined, field: string) => {
-  const value = row?.[field];
-  return typeof value === 'string' && value.trim() ? value : undefined;
 };
 
 /** Presentation metadata for an effect applied by a choice. */

@@ -21,13 +21,10 @@ import {
 
 export { clampOperationTime, duplicateOf, SyncConflictError } from './SyncConflictError';
 export type {
-  SyncEntity,
   SyncEntityHandler,
   SyncEntityMutationPolicyContext,
   SyncEntityRow,
   SyncOperationPolicyContext,
-  SyncPayload,
-  SyncStoredEntity,
   SyncStoredEntityFor,
   SyncWriteContext,
 } from './SyncEntityHandlerCore';

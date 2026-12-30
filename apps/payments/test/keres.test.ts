@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import { pushEventsToKeres } from '../src/keres';
-import type { PaymentEventWire } from '../src/wire';
+import { loadConfig } from '@/config';
+import { pushEventsToKeres } from '@/keres';
+import type { PaymentEventWire } from '@/wire';
 
 const config = loadConfig({
   KERES_CONNECTOR_SECRET: 'connector-secret-0123456789abcdef',

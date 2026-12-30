@@ -1,11 +1,11 @@
-import type { PaymentsConfig } from './config';
-import { pushEventsToKeres } from './keres';
-import { logger } from './logger';
-import type { PlayConfig } from './playbilling';
-import { activeProviders } from './providers';
-import { CheckoutStore, type Provider, type ProviderContext } from './providers/types';
-import type { PaymentEventWire } from './wire';
-import { NonceCache } from './protocol/signing';
+import type { PaymentsConfig } from '@/config';
+import { pushEventsToKeres } from '@/keres';
+import { logger } from '@/logger';
+import type { PlayConfig } from '@/playbilling';
+import { activeProviders } from '@/providers';
+import { CheckoutStore, type Provider, type ProviderContext } from '@/providers/types';
+import type { PaymentEventWire } from '@/wire';
+import { NonceCache } from '@/protocol/signing';
 
 /**
  * What the routes and the checkout operations act on: the configuration, the providers, the

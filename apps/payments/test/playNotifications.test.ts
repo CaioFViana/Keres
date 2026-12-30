@@ -1,8 +1,8 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import { playNotificationEvents, verifyPlayPurchase } from '../src/playbilling';
-import { createApp, createState } from '../src/routes';
+import { loadConfig } from '@/config';
+import { playNotificationEvents, verifyPlayPurchase } from '@/playbilling';
+import { createApp, createState } from '@/routes';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const live = {

@@ -1,9 +1,9 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import { createPayPalProvider } from '../src/providers/paypal';
-import { createStripeProvider } from '../src/providers/stripe';
-import { CheckoutStore, type ProviderContext } from '../src/providers/types';
+import { loadConfig } from '@/config';
+import { createPayPalProvider } from '@/providers/paypal';
+import { createStripeProvider } from '@/providers/stripe';
+import { CheckoutStore, type ProviderContext } from '@/providers/types';
 
 /**
  * One real payment must reach Keres as one event. Keres applies each event id once, so two notices

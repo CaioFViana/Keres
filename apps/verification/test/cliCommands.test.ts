@@ -2,9 +2,9 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { runAddReviewer } from '../src/cli/addReviewer';
-import { runBackupNow } from '../src/cli/backupNow';
-import { harness, testEnv } from './helpers/harness';
+import { runAddReviewer } from '@/cli/addReviewer';
+import { runBackupNow } from '@/cli/backupNow';
+import { harness, testEnv } from '@test/helpers/harness';
 
 /**
  * The two operator commands as the shell sees them: the exit code is the contract, and a refusal

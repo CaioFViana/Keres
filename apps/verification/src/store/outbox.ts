@@ -1,6 +1,6 @@
 import { VerificationEventWireSchema, type VerificationEventWire } from '@keres/shared';
-import type { Database } from './sql';
-import { all, one } from './sql';
+import type { Database } from '@/store/sql';
+import { all, one } from '@/store/sql';
 
 /**
  * The events the service owes Keres, kept until Keres answers 2xx. An event is written in the same transaction as the

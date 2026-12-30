@@ -3,12 +3,12 @@ import {
   type VerificationEventWire,
   type VerificationRejectionReason,
 } from '@keres/shared';
-import { isAdultOn, parseCalendarDate } from './age';
-import { commitment, normalizeIdentity } from './crypto/commitment';
-import type { Services } from './services';
-import { destroySubmission } from './destroySubmission';
-import type { SubmissionRow } from './store/submissions';
-import { transaction } from './store/sql';
+import { isAdultOn, parseCalendarDate } from '@/age';
+import { commitment, normalizeIdentity } from '@/crypto/commitment';
+import type { Services } from '@/services';
+import { destroySubmission } from '@/destroySubmission';
+import type { SubmissionRow } from '@/store/submissions';
+import { transaction } from '@/store/sql';
 
 /**
  * What a reviewer does with a sending: claim it, approve it (after reading the document and the photo and typing the

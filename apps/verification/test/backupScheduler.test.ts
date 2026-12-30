@@ -2,11 +2,11 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, existsSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig, type VerificationConfig } from '../src/config';
-import { BackupError } from '../src/backup/layout';
-import { rotateBackups } from '../src/backup/rotateBackups';
-import { runBackupRound, startBackupScheduler } from '../src/backup/scheduler';
-import { testEnv, T0 } from './helpers/harness';
+import { loadConfig, type VerificationConfig } from '@/config';
+import { BackupError } from '@/backup/layout';
+import { rotateBackups } from '@/backup/rotateBackups';
+import { runBackupRound, startBackupScheduler } from '@/backup/scheduler';
+import { testEnv, T0 } from '@test/helpers/harness';
 
 /**
  * The timer runs one round at a time, after the first delay and then every interval, and stops on shutdown after a round

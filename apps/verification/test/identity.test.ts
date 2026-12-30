@@ -5,8 +5,8 @@ import {
   normalizeKind,
   normalizeName,
   normalizeNumber,
-} from '../src/crypto/commitment';
-import { COMMITMENT_KEY } from './helpers/harness';
+} from '@/crypto/commitment';
+import { COMMITMENT_KEY } from '@test/helpers/harness';
 
 const OTHER_KEY = 'another-commitment-key-0123456789abcdef';
 const CPF = { name: 'Maria da Conceição Souza', kind: 'CPF', number: '123.456.789-09' };

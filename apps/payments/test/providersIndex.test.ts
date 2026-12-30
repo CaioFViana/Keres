@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig, type PaymentsConfig } from '../src/config';
-import { createMockProvider } from '../src/providers/mock';
-import { activeProviders, connectorCapabilities, providerFor } from '../src/providers/index';
+import { loadConfig, type PaymentsConfig } from '@/config';
+import { createMockProvider } from '@/providers/mock';
+import { activeProviders, connectorCapabilities, providerFor } from '@/providers/index';
 
 const BASE = {
   KERES_CONNECTOR_SECRET: 'connector-secret-0123456789abcdef',

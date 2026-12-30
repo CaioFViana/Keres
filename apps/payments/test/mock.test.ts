@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
+import { loadConfig } from '@/config';
 import {
   createMockProvider,
   mockDecide,
@@ -8,9 +8,9 @@ import {
   mockPage,
   mockRenew,
   MOCK_METHOD_ID,
-} from '../src/providers/mock';
-import { CheckoutStore, type ProviderContext } from '../src/providers/types';
-import { createApp, createState } from '../src/routes';
+} from '@/providers/mock';
+import { CheckoutStore, type ProviderContext } from '@/providers/types';
+import { createApp, createState } from '@/routes';
 
 const CONNECTOR_SECRET = 'connector-secret-0123456789abcdef';
 const EVENTS_SECRET = 'events-secret-0123456789abcdef-00';

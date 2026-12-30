@@ -1,8 +1,8 @@
-import { ConfigError, loadConfig } from '../config';
-import { errorLabel } from '../backup/layout';
-import { expireMonthlies, keepMonthlyCopy, rotateMonthlies } from '../backup/monthly';
-import { rotateBackups } from '../backup/rotateBackups';
-import { takeBackup, type BackupResult } from '../backup/takeBackup';
+import { ConfigError, loadConfig } from '@/config';
+import { errorLabel } from '@/backup/layout';
+import { expireMonthlies, keepMonthlyCopy, rotateMonthlies } from '@/backup/monthly';
+import { rotateBackups } from '@/backup/rotateBackups';
+import { takeBackup, type BackupResult } from '@/backup/takeBackup';
 
 /**
  * `bun run backup:now` takes one backup, then the monthly time limit, then the monthly copy (only when the backup succeeded)

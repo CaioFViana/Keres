@@ -1,13 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { VerificationConfig } from '../config';
-import { AuditLog } from './audit';
-import { KeyStore } from './keyStore';
-import { DATA_PRAGMAS, DATA_SCHEMA, KEY_PRAGMAS, KEY_SCHEMA } from './schema';
-import { SubmissionStore } from './submissions';
-import { EventOutbox } from './outbox';
-import { ReviewerStore, SessionStore } from './reviewers';
-import { type Database, openDatabase } from './sql';
+import type { VerificationConfig } from '@/config';
+import { AuditLog } from '@/store/audit';
+import { KeyStore } from '@/store/keyStore';
+import { DATA_PRAGMAS, DATA_SCHEMA, KEY_PRAGMAS, KEY_SCHEMA } from '@/store/schema';
+import { SubmissionStore } from '@/store/submissions';
+import { EventOutbox } from '@/store/outbox';
+import { ReviewerStore, SessionStore } from '@/store/reviewers';
+import { type Database, openDatabase } from '@/store/sql';
 
 /** Every store the service uses, opened on the configured directories. */
 export interface Stores {

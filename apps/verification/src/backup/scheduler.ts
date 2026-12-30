@@ -1,9 +1,9 @@
-import type { VerificationConfig } from '../config';
-import { logger } from '../logger';
-import { rotateBackups } from './rotateBackups';
-import { expireMonthlies, keepMonthlyCopy, rotateMonthlies } from './monthly';
-import { takeBackup, type BackupResult } from './takeBackup';
-import { errorLabel, HOUR_MS } from './layout';
+import type { VerificationConfig } from '@/config';
+import { logger } from '@/logger';
+import { rotateBackups } from '@/backup/rotateBackups';
+import { expireMonthlies, keepMonthlyCopy, rotateMonthlies } from '@/backup/monthly';
+import { takeBackup, type BackupResult } from '@/backup/takeBackup';
+import { errorLabel, HOUR_MS } from '@/backup/layout';
 
 /**
  * The backup timer of the service, the same shape as the outbox timer: started at boot, one round at a time, stopped on

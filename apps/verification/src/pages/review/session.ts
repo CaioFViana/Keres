@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { safeEqual, sha256Hex } from '../../protocol/signing';
-import type { ServiceState } from '../../services';
-import type { ReviewerRow } from '../../store/reviewers';
+import { safeEqual, sha256Hex } from '@/protocol/signing';
+import type { ServiceState } from '@/services';
+import type { ReviewerRow } from '@/store/reviewers';
 
 /**
  * A reviewer's session. The cookie carries a random token; the store keeps only its SHA-256, so a copied database opens

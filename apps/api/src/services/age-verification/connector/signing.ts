@@ -1,4 +1,4 @@
-import { createSigning } from '../../connector/signing';
+import { createSigning } from '@/services/connector/signing';
 
 /**
  * The age-verification scheme (`KERES-AGE-V1`) bound to the shared signing core in
@@ -17,7 +17,7 @@ export {
   NonceCache,
   newNonce,
   sha256Hex,
-} from '../../connector/signing';
+} from '@/services/connector/signing';
 
 const signing = createSigning<Direction>('KERES-AGE-V1');
 

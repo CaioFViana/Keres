@@ -1,15 +1,15 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type VerificationConfig } from '../../src/config';
+import { loadConfig, type VerificationConfig } from '@/config';
 import {
   canonicalRequest,
   canonicalResponse,
   sha256Hex,
   sign,
   signatureMatches,
-} from '../../src/protocol/signing';
-import { createApp, createState, type PageRoute, type ServiceState } from '../../src/routes';
+} from '@/protocol/signing';
+import { createApp, createState, type PageRoute, type ServiceState } from '@/routes';
 
 /** Obvious fakes, each at least 32 characters, all different. */
 export const KERES_SECRET = 'test-keres-to-verifier-secret-0123456789';

@@ -1,8 +1,8 @@
 import type { Dirent } from 'node:fs';
 import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { VerificationConfig } from '../config';
-import { DAY_MS, ownedEntryTime, STALE_TEMP_MS, TEMP_PREFIX } from './layout';
+import type { VerificationConfig } from '@/config';
+import { DAY_MS, ownedEntryTime, STALE_TEMP_MS, TEMP_PREFIX } from '@/backup/layout';
 
 /**
  * Deletes the backups older than `BACKUP_RETENTION_DAYS`, and the temporary folders of runs that stopped halfway once they

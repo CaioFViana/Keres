@@ -1,9 +1,9 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { commitment } from '../../src/crypto/commitment';
-import { eventIdFor, type ReviewedIdentity } from '../../src/decisions';
-import { LOCK_MS } from '../../src/pages/review/login';
+import { commitment } from '@/crypto/commitment';
+import { eventIdFor, type ReviewedIdentity } from '@/decisions';
+import { LOCK_MS } from '@/pages/review/login';
 import {
   bytesContain,
   COMMITMENT_KEY,
@@ -11,7 +11,7 @@ import {
   type Harness,
   ORIGIN,
   T0,
-} from '../helpers/harness';
+} from '@test/helpers/harness';
 import {
   asReviewer,
   csrfIn,
@@ -26,7 +26,7 @@ import {
   type Signed,
   uploadTo,
   withoutNonce,
-} from './helpers';
+} from '@test/pages/helpers';
 
 const MINUTE = 60 * 1000;
 const UUID = '00000000-0000-4000-8000-000000000000';

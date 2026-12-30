@@ -14,7 +14,7 @@ import {
   verifyRequest,
   type Rejection,
   type Verdict,
-} from '../src/protocol/signing';
+} from '@/protocol/signing';
 
 function reasonOf(verdict: Verdict): Rejection {
   expect(verdict.ok).toBe(false);

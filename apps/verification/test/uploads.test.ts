@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openSubmissionFor, receiveUpload } from '../src/uploads';
-import { BlobRefused, readBlob } from '../src/store/blobs';
-import { harness, T0, type Harness } from './helpers/harness';
-import { startSending } from './pages/helpers';
+import { openSubmissionFor, receiveUpload } from '@/uploads';
+import { BlobRefused, readBlob } from '@/store/blobs';
+import { harness, T0, type Harness } from '@test/helpers/harness';
+import { startSending } from '@test/pages/helpers';
 
 const DAY = 24 * 60 * 60 * 1000;
 const image = (text: string) => new TextEncoder().encode(text);

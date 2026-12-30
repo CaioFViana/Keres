@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { storeBlob } from '../src/store/blobs';
-import { all } from '../src/store/sql';
-import type { PageRoute } from '../src/routes';
-import { approve, reject } from './helpers/decide';
+import { storeBlob } from '@/store/blobs';
+import { all } from '@/store/sql';
+import type { PageRoute } from '@/routes';
+import { approve, reject } from '@test/helpers/decide';
 import {
   answerIsSigned,
   bytesContain,
@@ -13,7 +13,7 @@ import {
   PUBLIC_URL,
   signedCall,
   T0,
-} from './helpers/harness';
+} from '@test/helpers/harness';
 
 const DAY = 24 * 60 * 60 * 1000;
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');

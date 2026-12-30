@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { limitsOf, RateLimiter, UPLOAD_PAGE_LIMIT } from '../../src/pages/limits';
-import { harness } from '../helpers/harness';
+import { limitsOf, RateLimiter, UPLOAD_PAGE_LIMIT } from '@/pages/limits';
+import { harness } from '@test/helpers/harness';
 
 describe('RateLimiter', () => {
   it('allows up to the max inside the window, then refuses until it slides', () => {

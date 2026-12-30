@@ -1,6 +1,6 @@
 import { JSDOM, VirtualConsole, type DOMWindow } from 'jsdom';
 import { type Mock, vi } from 'vitest';
-import { uploadPage } from '../../src/pages/upload/uploadView';
+import { uploadPage } from '@/pages/upload/uploadView';
 
 /**
  * The upload page's script, run for real. The page is rendered by `uploadPage`, the function the route answers with,

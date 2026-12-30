@@ -1,7 +1,7 @@
 import { formatMinorUnits, parseMajorUnits } from '@keres/shared';
-import type { PaymentsConfig } from '../config';
-import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '../wire';
-import type { Provider, ProviderContext } from './types';
+import type { PaymentsConfig } from '@/config';
+import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '@/wire';
+import type { Provider, ProviderContext } from '@/providers/types';
 
 const SANDBOX_BASE = 'https://api-m.sandbox.paypal.com';
 const LIVE_BASE = 'https://api-m.paypal.com';

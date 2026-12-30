@@ -1,5 +1,5 @@
-import type { Database } from './sql';
-import { all, one, run } from './sql';
+import type { Database } from '@/store/sql';
+import { all, one, run } from '@/store/sql';
 
 /**
  * One verification sending, as the service keeps it. The row holds no personal data: the ids and the subject the

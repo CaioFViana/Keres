@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { eventIdFor, expireOverdue } from '../src/decisions';
-import { deliverDueEvents, OUTBOX_BATCH, retryDelayMs, startOutbox } from '../src/outbox';
-import { NonceCache, verifyEventPush, type Verdict } from '../src/protocol/signing';
-import { storeBlob } from '../src/store/blobs';
-import { startVerification } from '../src/verifications';
-import { commitment } from '../src/crypto/commitment';
-import { approve, reject } from './helpers/decide';
-import { COMMITMENT_KEY, EVENTS_SECRET, harness, type Harness, T0 } from './helpers/harness';
+import { eventIdFor, expireOverdue } from '@/decisions';
+import { deliverDueEvents, OUTBOX_BATCH, retryDelayMs, startOutbox } from '@/outbox';
+import { NonceCache, verifyEventPush, type Verdict } from '@/protocol/signing';
+import { storeBlob } from '@/store/blobs';
+import { startVerification } from '@/verifications';
+import { commitment } from '@/crypto/commitment';
+import { approve, reject } from '@test/helpers/decide';
+import { COMMITMENT_KEY, EVENTS_SECRET, harness, type Harness, T0 } from '@test/helpers/harness';
 
 const DAY = 24 * 60 * 60 * 1000;
 const EVENTS_PATH = '/api/age-verification/events';

@@ -1,4 +1,4 @@
-import { createSigning } from '../../connector/signing';
+import { createSigning } from '@/services/connector/signing';
 
 /**
  * The payments scheme (`KERES-CONNECT-V1`) bound to the shared signing core in
@@ -15,7 +15,7 @@ export {
   NonceCache,
   newNonce,
   sha256Hex,
-} from '../../connector/signing';
+} from '@/services/connector/signing';
 
 const signing = createSigning<Direction>('KERES-CONNECT-V1');
 

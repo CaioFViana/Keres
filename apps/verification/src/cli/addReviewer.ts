@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { ConfigError, loadConfig } from '../config';
-import { hashPassword } from '../crypto/password';
-import type { Stores } from '../store/stores';
-import { openStores } from '../store/stores';
+import { ConfigError, loadConfig } from '@/config';
+import { hashPassword } from '@/crypto/password';
+import type { Stores } from '@/store/stores';
+import { openStores } from '@/store/stores';
 
 /**
  * `bun run reviewer:add <name>` creates a reviewer account. The password is `REVIEWER_PASSWORD` when set, otherwise a

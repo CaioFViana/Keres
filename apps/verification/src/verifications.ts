@@ -3,14 +3,14 @@ import type {
   VerificationEventWire,
   VerificationRequestWire,
   VerificationResultWire,
-} from './wire';
-import { newDataKey } from './crypto/seal';
-import { newUploadToken, type UploadToken } from './crypto/token';
-import { eventIdFor } from './decisions';
-import type { Services } from './services';
-import { destroySubmission } from './destroySubmission';
-import { OPEN_SUBMISSION_STATUSES, type SubmissionRow } from './store/submissions';
-import { transaction } from './store/sql';
+} from '@/wire';
+import { newDataKey } from '@/crypto/seal';
+import { newUploadToken, type UploadToken } from '@/crypto/token';
+import { eventIdFor } from '@/decisions';
+import type { Services } from '@/services';
+import { destroySubmission } from '@/destroySubmission';
+import { OPEN_SUBMISSION_STATUSES, type SubmissionRow } from '@/store/submissions';
+import { transaction } from '@/store/sql';
 
 /**
  * What the protocol asks of a sending, without the HTTP: create it (idempotent on the verification id), rotate its

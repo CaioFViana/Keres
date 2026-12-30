@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ConfigError, configWarnings, loadConfig } from '../src/config';
-import { testEnv } from './helpers/harness';
+import { ConfigError, configWarnings, loadConfig } from '@/config';
+import { testEnv } from '@test/helpers/harness';
 
 const DATA = resolve('/srv/verification/data');
 const KEYS = resolve('/srv/verification/keys');

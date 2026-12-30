@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config';
-import { createApp, createState } from '../src/routes';
+import { loadConfig } from '@/config';
+import { createApp, createState } from '@/routes';
 
 /**
  * The buy site is one page with its script inline, so the only way to know it works is to run that

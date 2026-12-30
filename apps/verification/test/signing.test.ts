@@ -13,7 +13,7 @@ import {
   verifyRequest,
   type Rejection,
   type Verdict,
-} from '../src/protocol/signing';
+} from '@/protocol/signing';
 
 const KERES = 'test-keres-to-verifier-secret-0123456789';
 const EVENTS = 'test-verifier-to-keres-events-secret-01';

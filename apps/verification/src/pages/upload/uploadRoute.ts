@@ -1,7 +1,7 @@
-import type { PageRoute, ServiceState } from '../../services';
-import { BlobRefused } from '../../store/blobs';
-import { openSubmissionFor, receiveUpload } from '../../uploads';
-import type { SubmissionRow } from '../../store/submissions';
+import type { PageRoute, ServiceState } from '@/services';
+import { BlobRefused } from '@/store/blobs';
+import { openSubmissionFor, receiveUpload } from '@/uploads';
+import type { SubmissionRow } from '@/store/submissions';
 import {
   bareResponse,
   clientAddress,
@@ -10,12 +10,12 @@ import {
   newNonce,
   sameOriginOrAbsent,
   wantsJson,
-} from '../http';
-import { pageLanguage } from '../language';
-import { limitsOf } from '../limits';
-import { UPLOAD_MESSAGES, type UploadRefusal } from '../uploadMessages';
-import { FORM_OVERHEAD_BYTES, readUpload, totalUploadBytes } from './uploadRules';
-import { donePage, invalidPage, rateLimitedPage, uploadPage } from './uploadView';
+} from '@/pages/http';
+import { pageLanguage } from '@/pages/language';
+import { limitsOf } from '@/pages/limits';
+import { UPLOAD_MESSAGES, type UploadRefusal } from '@/pages/uploadMessages';
+import { FORM_OVERHEAD_BYTES, readUpload, totalUploadBytes } from '@/pages/upload/uploadRules';
+import { donePage, invalidPage, rateLimitedPage, uploadPage } from '@/pages/upload/uploadView';
 
 /**
  * The person's side of a sending: `GET /v/<token>` shows the upload page, `POST /v/<token>/upload` takes the images.

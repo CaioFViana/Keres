@@ -1,4 +1,4 @@
-import type { Lang } from './http';
+import type { Lang } from '@/pages/http';
 
 /**
  * What the person reads on the upload page, in English and Portuguese. The page is about what is collected and who

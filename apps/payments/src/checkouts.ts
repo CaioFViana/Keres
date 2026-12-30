@@ -14,12 +14,12 @@ import {
   playNotificationEvents,
   playSucceededEvent,
   verifyPlayPurchase,
-} from './playbilling';
-import { connectorCapabilities, providerFor } from './providers';
-import { mockDecide, mockRenew, MOCK_METHOD_ID } from './providers/mock';
-import type { Provider } from './providers/types';
-import { playConfigOf, providerContext, type Services } from './services';
-import type { CheckoutRequestWire, CheckoutResultWire, PaymentEventWire } from './wire';
+} from '@/playbilling';
+import { connectorCapabilities, providerFor } from '@/providers';
+import { mockDecide, mockRenew, MOCK_METHOD_ID } from '@/providers/mock';
+import type { Provider } from '@/providers/types';
+import { playConfigOf, providerContext, type Services } from '@/services';
+import type { CheckoutRequestWire, CheckoutResultWire, PaymentEventWire } from '@/wire';
 
 type ConnectorInfo = z.infer<typeof ConnectorInfoSchema>;
 type ConnectorMethodsResponse = z.infer<typeof ConnectorMethodsResponseSchema>;

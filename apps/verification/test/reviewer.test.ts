@@ -2,15 +2,15 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hashPassword, verifyPassword } from '../src/crypto/password';
+import { hashPassword, verifyPassword } from '@/crypto/password';
 import {
   addReviewer,
   MIN_REVIEWER_PASSWORD_LENGTH,
   ReviewerError,
   runAddReviewer,
-} from '../src/cli/addReviewer';
-import { openStores, type Stores } from '../src/store/stores';
-import { testEnv } from './helpers/harness';
+} from '@/cli/addReviewer';
+import { openStores, type Stores } from '@/store/stores';
+import { testEnv } from '@test/helpers/harness';
 
 const PASSWORD = 'correct horse battery staple';
 

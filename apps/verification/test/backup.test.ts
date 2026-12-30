@@ -10,12 +10,12 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { takeBackup } from '../src/backup/takeBackup';
-import { BackupError, BLOBS_DIR, SNAPSHOT_FILE } from '../src/backup/layout';
-import { readBlob, storeBlob, BlobUnreadable } from '../src/store/blobs';
-import { openStores } from '../src/store/stores';
-import { startVerification } from '../src/verifications';
-import { reject } from './helpers/decide';
+import { takeBackup } from '@/backup/takeBackup';
+import { BackupError, BLOBS_DIR, SNAPSHOT_FILE } from '@/backup/layout';
+import { readBlob, storeBlob, BlobUnreadable } from '@/store/blobs';
+import { openStores } from '@/store/stores';
+import { startVerification } from '@/verifications';
+import { reject } from '@test/helpers/decide';
 import {
   bytesContain,
   COMMITMENT_KEY,
@@ -25,8 +25,8 @@ import {
   type Harness,
   KERES_SECRET,
   T0,
-} from './helpers/harness';
-import type { VerificationConfig } from '../src/config';
+} from '@test/helpers/harness';
+import type { VerificationConfig } from '@/config';
 
 /**
  * The backup of the data store. The tests exercise the real snapshot (`VACUUM INTO`), the real blob copy and the real

@@ -1,16 +1,12 @@
 import { createHmac, generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import {
-  cancelPlaySubscription,
-  PlayCancelUnsupported,
-  verifyPlayPurchase,
-} from '../src/playbilling';
-import { canonicalRequest, sign } from '../src/protocol/signing';
-import { createPayPalProvider } from '../src/providers/paypal';
-import { createStripeProvider } from '../src/providers/stripe';
-import { CheckoutStore, type ProviderContext } from '../src/providers/types';
-import { createApp, createState } from '../src/routes';
+import { loadConfig } from '@/config';
+import { cancelPlaySubscription, PlayCancelUnsupported, verifyPlayPurchase } from '@/playbilling';
+import { canonicalRequest, sign } from '@/protocol/signing';
+import { createPayPalProvider } from '@/providers/paypal';
+import { createStripeProvider } from '@/providers/stripe';
+import { CheckoutStore, type ProviderContext } from '@/providers/types';
+import { createApp, createState } from '@/routes';
 
 const WEBHOOK_SECRET = 'whsec_test-0123456789abcdef-test';
 const CONNECTOR_SECRET = 'connector-secret-0123456789abcdef';

@@ -1,11 +1,6 @@
 import type { VerificationRejectionReason } from '@keres/shared';
-import {
-  claimSubmission,
-  decideApprove,
-  decideReject,
-  type ReviewedIdentity,
-} from '../../src/decisions';
-import type { Harness } from './harness';
+import { claimSubmission, decideApprove, decideReject, type ReviewedIdentity } from '@/decisions';
+import type { Harness } from '@test/helpers/harness';
 
 /**
  * A reviewer decides a sending only after claiming it, which is how the service puts the reviewer's name on every

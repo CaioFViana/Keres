@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageOn, isAdultOn, isLeapYear, parseCalendarDate } from '../src/age';
+import { ageOn, isAdultOn, isLeapYear, parseCalendarDate } from '@/age';
 
 const on = (iso: string): Date => new Date(`${iso}T12:00:00Z`);
 const dob = (text: string) => {

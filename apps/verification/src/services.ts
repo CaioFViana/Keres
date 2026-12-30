@@ -1,6 +1,6 @@
-import type { VerificationConfig } from './config';
-import type { NonceCache } from './protocol/signing';
-import type { Stores } from './store/stores';
+import type { VerificationConfig } from '@/config';
+import type { NonceCache } from '@/protocol/signing';
+import type { Stores } from '@/store/stores';
 
 /**
  * What the decisions, the routes and the outbox act on: the configuration, the stores and the clock. The clock is a

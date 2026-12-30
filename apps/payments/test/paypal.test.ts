@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import { createPayPalProvider } from '../src/providers/paypal';
-import { CheckoutStore, type ProviderContext } from '../src/providers/types';
+import { loadConfig } from '@/config';
+import { createPayPalProvider } from '@/providers/paypal';
+import { CheckoutStore, type ProviderContext } from '@/providers/types';
 
 const CONNECTOR_SECRET = 'connector-secret-0123456789abcdef';
 const EVENTS_SECRET = 'events-secret-0123456789abcdef-00';

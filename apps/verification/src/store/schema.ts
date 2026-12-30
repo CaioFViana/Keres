@@ -1,5 +1,5 @@
-import { AUDIT_ACTIONS } from './audit';
-import { SUBMISSION_STATUSES } from './submissions';
+import { AUDIT_ACTIONS } from '@/store/audit';
+import { SUBMISSION_STATUSES } from '@/store/submissions';
 
 /**
  * The two databases of the service. `data.sqlite` holds everything except the data keys: submissions (metadata

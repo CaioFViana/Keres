@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config';
-import { createMockProvider } from '../src/providers/mock';
-import { createApp, createState } from '../src/routes';
+import { loadConfig } from '@/config';
+import { createMockProvider } from '@/providers/mock';
+import { createApp, createState } from '@/routes';
 
 const CONNECTOR_SECRET = 'connector-secret-0123456789abcdef';
 const EVENTS_SECRET = 'events-secret-0123456789abcdef-00';
@@ -79,7 +79,7 @@ describe('buy site', () => {
   });
 
   it('escapes every HTML-sensitive character on the result page', async () => {
-    const { storeResultPage } = await import('../src/storefront');
+    const { storeResultPage } = await import('@/storefront');
 
     const html = storeResultPage(`A & B <C> "D" 'E'`, `x < y & "z"`, 'Back & forth');
 

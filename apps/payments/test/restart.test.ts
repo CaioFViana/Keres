@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import { canonicalRequest, sign } from '../src/protocol/signing';
-import { createPayPalProvider } from '../src/providers/paypal';
-import { createStripeProvider } from '../src/providers/stripe';
-import { CheckoutStore } from '../src/providers/types';
-import { createApp, createState } from '../src/routes';
-import type { PaymentEventWire } from '../src/wire';
+import { loadConfig } from '@/config';
+import { canonicalRequest, sign } from '@/protocol/signing';
+import { createPayPalProvider } from '@/providers/paypal';
+import { createStripeProvider } from '@/providers/stripe';
+import { CheckoutStore } from '@/providers/types';
+import { createApp, createState } from '@/routes';
+import type { PaymentEventWire } from '@/wire';
 
 /**
  * This service keeps nothing on disk: what it remembers about an attempt (the map in memory) is gone when

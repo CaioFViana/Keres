@@ -1,5 +1,5 @@
-import type { Database } from './sql';
-import { all, run } from './sql';
+import type { Database } from '@/store/sql';
+import { all, run } from '@/store/sql';
 
 /**
  * The audit log: who did what to which submission, and when. It never holds content - not the document, not the

@@ -1,6 +1,6 @@
-import { addReviewer } from '../../src/cli/addReviewer';
-import { csrfFor } from '../../src/pages/review/session';
-import { PUBLIC_URL, type Harness, ORIGIN, signedCall } from '../helpers/harness';
+import { addReviewer } from '@/cli/addReviewer';
+import { csrfFor } from '@/pages/review/session';
+import { PUBLIC_URL, type Harness, ORIGIN, signedCall } from '@test/helpers/harness';
 
 /**
  * Helpers of the page tests: distinctive image bytes (so a scan of the files can tell plaintext from ciphertext), a

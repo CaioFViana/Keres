@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { Database } from './sql';
-import { one, run } from './sql';
+import type { Database } from '@/store/sql';
+import { one, run } from '@/store/sql';
 
 /**
  * Reviewer accounts and their sessions. A password is never stored: the row holds the scrypt hash

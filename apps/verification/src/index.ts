@@ -1,8 +1,8 @@
-import { startBackupScheduler } from './backup/scheduler';
-import { ConfigError, configWarnings, loadConfig } from './config';
-import { startOutbox } from './outbox';
-import { createApp, createState } from './routes';
-import { FORM_OVERHEAD_BYTES, totalUploadBytes } from './pages/upload/uploadRules';
+import { startBackupScheduler } from '@/backup/scheduler';
+import { ConfigError, configWarnings, loadConfig } from '@/config';
+import { startOutbox } from '@/outbox';
+import { createApp, createState } from '@/routes';
+import { FORM_OVERHEAD_BYTES, totalUploadBytes } from '@/pages/upload/uploadRules';
 
 /**
  * Production entrypoint: reads the environment, opens the stores, starts the outbox timer, then serves the protocol.

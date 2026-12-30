@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import { canonicalRequest, sign } from '../src/protocol/signing';
-import { createPayPalProvider } from '../src/providers/paypal';
-import { createStripeProvider } from '../src/providers/stripe';
-import { CheckoutStore, type ProviderContext } from '../src/providers/types';
-import { createApp, createState } from '../src/routes';
+import { loadConfig } from '@/config';
+import { canonicalRequest, sign } from '@/protocol/signing';
+import { createPayPalProvider } from '@/providers/paypal';
+import { createStripeProvider } from '@/providers/stripe';
+import { CheckoutStore, type ProviderContext } from '@/providers/types';
+import { createApp, createState } from '@/routes';
 
 /**
  * The safety net: Keres asks what the provider charged a subscription since a date, and gets the same events

@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { UPLOAD_MESSAGES } from '../../src/pages/uploadMessages';
-import { ACTION_URL, answer, FRAME, loadUploadPage, type LoadedPage } from './cameraHarness';
+import { UPLOAD_MESSAGES } from '@/pages/uploadMessages';
+import {
+  ACTION_URL,
+  answer,
+  FRAME,
+  loadUploadPage,
+  type LoadedPage,
+} from '@test/pages/cameraHarness';
 
 /**
  * The inline script of the upload page, on a page with a fake camera: the live preview, the snapshot, the retake, the

@@ -1,13 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig, type PaymentsConfig } from '../src/config';
-import {
-  canonicalRequest,
-  canonicalResponse,
-  sign,
-  signatureMatches,
-} from '../src/protocol/signing';
-import { createApp, createState } from '../src/routes';
-import type { Provider } from '../src/providers/types';
+import { loadConfig, type PaymentsConfig } from '@/config';
+import { canonicalRequest, canonicalResponse, sign, signatureMatches } from '@/protocol/signing';
+import { createApp, createState } from '@/routes';
+import type { Provider } from '@/providers/types';
 
 const CONNECTOR_SECRET = 'connector-secret-0123456789abcdef';
 const EVENTS_SECRET = 'events-secret-0123456789abcdef-00';

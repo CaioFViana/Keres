@@ -1,12 +1,12 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config';
+import { loadConfig } from '@/config';
 import {
   PLAY_BILLING_METHOD_ID,
   playBillingMethods,
   playSucceededEvent,
   verifyPlayPurchase,
-} from '../src/playbilling';
+} from '@/playbilling';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const serviceAccount = JSON.stringify({

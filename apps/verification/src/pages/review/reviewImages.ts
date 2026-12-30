@@ -1,10 +1,10 @@
-import type { ServiceState } from '../../services';
-import { BlobUnreadable, parseBlobs, readBlob } from '../../store/blobs';
-import type { BlobRole } from '../../store/submissions';
-import { bareResponse } from '../http';
-import { sniffImage } from '../images';
-import { claimedItem } from './itemActions';
-import type { ReviewSession } from './session';
+import type { ServiceState } from '@/services';
+import { BlobUnreadable, parseBlobs, readBlob } from '@/store/blobs';
+import type { BlobRole } from '@/store/submissions';
+import { bareResponse } from '@/pages/http';
+import { sniffImage } from '@/pages/images';
+import { claimedItem } from '@/pages/review/itemActions';
+import type { ReviewSession } from '@/pages/review/session';
 
 /**
  * The images of a sending, for the claimer's screen. Each request decrypts one image, writes one audit line (who, which

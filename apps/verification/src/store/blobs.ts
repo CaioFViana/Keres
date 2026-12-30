@@ -10,9 +10,9 @@ import {
   writeSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { openBlob, sealBlob } from '../crypto/seal';
-import type { Stores } from './stores';
-import type { BlobMeta, BlobRole, SubmissionRow } from './submissions';
+import { openBlob, sealBlob } from '@/crypto/seal';
+import type { Stores } from '@/store/stores';
+import type { BlobMeta, BlobRole, SubmissionRow } from '@/store/submissions';
 
 /**
  * The encrypted files of a submission. The bytes are sealed with the submission's data key and written to the blob

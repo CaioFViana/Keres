@@ -13,13 +13,13 @@ import {
   subscriptionEvents,
   verifyPlay,
   type OperationResult,
-} from './checkouts';
-import { safeEqual, signResponseHeaders, verifyRequest } from './protocol/signing';
-import { providerFor } from './providers';
-import { mockPage, MOCK_METHOD_ID } from './providers/mock';
-import type { Provider } from './providers/types';
-import { createServices, warn, type Services } from './services';
-import { storefrontPage, storeResultPage } from './storefront';
+} from '@/checkouts';
+import { safeEqual, signResponseHeaders, verifyRequest } from '@/protocol/signing';
+import { providerFor } from '@/providers';
+import { mockPage, MOCK_METHOD_ID } from '@/providers/mock';
+import type { Provider } from '@/providers/types';
+import { createServices, warn, type Services } from '@/services';
+import { storefrontPage, storeResultPage } from '@/storefront';
 
 export const createState = createServices;
 

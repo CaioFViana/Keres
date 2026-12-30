@@ -5,12 +5,12 @@ import {
   VerificationStatusResponseSchema,
   VerifierInfoSchema,
 } from '@keres/shared';
-import type { VerificationConfig } from './config';
-import { NonceCache, signResponseHeaders, verifyRequest } from './protocol/signing';
-import { logger } from './logger';
-import { PAGE_ROUTES } from './pages';
-import type { PageRoute, ServiceState } from './services';
-import { openStores, type Stores } from './store/stores';
+import type { VerificationConfig } from '@/config';
+import { NonceCache, signResponseHeaders, verifyRequest } from '@/protocol/signing';
+import { logger } from '@/logger';
+import { PAGE_ROUTES } from '@/pages';
+import type { PageRoute, ServiceState } from '@/services';
+import { openStores, type Stores } from '@/store/stores';
 import {
   cancelSending,
   Conflict,
@@ -18,7 +18,7 @@ import {
   resultOf,
   startVerification,
   UnknownRetry,
-} from './verifications';
+} from '@/verifications';
 
 /**
  * The `/v1` protocol of the service (`KERES-AGE-V1`, `docs/compliance/age_verification.md`): every request from Keres is verified

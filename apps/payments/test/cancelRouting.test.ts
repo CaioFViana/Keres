@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import { canonicalRequest, sign } from '../src/protocol/signing';
-import { createApp, createState } from '../src/routes';
-import type { Provider } from '../src/providers/types';
+import { loadConfig } from '@/config';
+import { canonicalRequest, sign } from '@/protocol/signing';
+import { createApp, createState } from '@/routes';
+import type { Provider } from '@/providers/types';
 
 const CONNECTOR_SECRET = 'connector-secret-0123456789abcdef';
 

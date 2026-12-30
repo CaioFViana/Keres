@@ -1,8 +1,8 @@
 import { priceToMinorUnits } from '@keres/shared';
 import { createHash, createSign } from 'node:crypto';
 import { z } from 'zod';
-import type { PaymentsConfig } from './config';
-import type { PaymentMethodOption, PaymentEventWire } from './wire';
+import type { PaymentsConfig } from '@/config';
+import type { PaymentMethodOption, PaymentEventWire } from '@/wire';
 
 /**
  * Google Play Billing, verified server-side. The Play Store policy requires digital goods in

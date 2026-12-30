@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import { hashPassword, verifyPassword } from '../../crypto/password';
-import { sha256Hex } from '../../protocol/signing';
-import type { ServiceState } from '../../services';
+import { hashPassword, verifyPassword } from '@/crypto/password';
+import { sha256Hex } from '@/protocol/signing';
+import type { ServiceState } from '@/services';
 import {
   bareResponse,
   clientAddress,
@@ -9,12 +9,17 @@ import {
   newNonce,
   seeOther,
   sameOriginOrAbsent,
-} from '../http';
-import { pageLanguage } from '../language';
-import type { Lang } from '../http';
-import { readForm, textField } from './form';
-import { loginHtml } from './reviewView';
-import { newSessionToken, REVIEW_PATH, SESSION_LIFETIME_MS, sessionCookie } from './session';
+} from '@/pages/http';
+import { pageLanguage } from '@/pages/language';
+import type { Lang } from '@/pages/http';
+import { readForm, textField } from '@/pages/review/form';
+import { loginHtml } from '@/pages/review/reviewView';
+import {
+  newSessionToken,
+  REVIEW_PATH,
+  SESSION_LIFETIME_MS,
+  sessionCookie,
+} from '@/pages/review/session';
 
 /**
  * Reviewer sign-in. The same answer for an unknown name and for a wrong password, and the same work for both (a scrypt

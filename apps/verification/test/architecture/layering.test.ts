@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countLines } from '../../../../scripts/lib/codeLines';
+import { countLines } from '@scripts/lib/codeLines';
 
 /**
  * The verification hexagon, enforced over the source as text (the API panel's pattern):
@@ -100,6 +100,10 @@ describe('verification layering', () => {
     expect(
       offenders((file, content) => /\bprocess\.env\b/.test(content) && !allowed(file)),
     ).toEqual([]);
+  });
+
+  it('imports through the @ alias, never relative paths', () => {
+    expect(importOffenders(files, (s) => s.startsWith('.'))).toEqual([]);
   });
 
   it('reaches no other app: only @keres/shared is shared', () => {

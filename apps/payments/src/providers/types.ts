@@ -1,10 +1,10 @@
-import type { PaymentsConfig } from '../config';
+import type { PaymentsConfig } from '@/config';
 import type {
   CheckoutRequestWire,
   CheckoutResultWire,
   PaymentEventWire,
   PaymentMethodOptionInput,
-} from '../wire';
+} from '@/wire';
 
 /** What a provider remembers about an attempt it started. */
 export interface CheckoutRecord {

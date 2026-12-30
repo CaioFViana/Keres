@@ -1,6 +1,6 @@
-import type { PaymentsConfig } from './config';
-import { signEventPushHeaders } from './protocol/signing';
-import type { PaymentEventWire } from './wire';
+import type { PaymentsConfig } from '@/config';
+import { signEventPushHeaders } from '@/protocol/signing';
+import type { PaymentEventWire } from '@/wire';
 
 /** The path Keres verifies the signature against - the contract's, not the proxied address. */
 const EVENTS_PATH = '/api/payments/events';

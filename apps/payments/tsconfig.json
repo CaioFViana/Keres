@@ -17,6 +17,8 @@
     "types": ["bun"],
     "paths": {
       "@/*": ["./src/*"],
+      "@test/*": ["./test/*"],
+      "@scripts/*": ["../../scripts/*"],
       "@keres/shared": ["../../packages/shared/*"]
     }
   },

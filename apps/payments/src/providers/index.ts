@@ -1,8 +1,8 @@
-import type { PaymentsConfig } from '../config';
-import { createMockProvider, mockEnabled } from './mock';
-import { createPayPalProvider } from './paypal';
-import { createStripeProvider } from './stripe';
-import type { Provider } from './types';
+import type { PaymentsConfig } from '@/config';
+import { createMockProvider, mockEnabled } from '@/providers/mock';
+import { createPayPalProvider } from '@/providers/paypal';
+import { createStripeProvider } from '@/providers/stripe';
+import type { Provider } from '@/providers/types';
 
 /**
  * The providers this service sells through: PayPal directly, Google Pay through Stripe

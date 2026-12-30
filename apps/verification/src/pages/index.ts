@@ -1,6 +1,6 @@
-import type { PageRoute } from '../services';
-import { reviewRoute } from './review/reviewRoute';
-import { uploadRoute } from './upload/uploadRoute';
+import type { PageRoute } from '@/services';
+import { reviewRoute } from '@/pages/review/reviewRoute';
+import { uploadRoute } from '@/pages/upload/uploadRoute';
 
 /**
  * The pages the service serves beside the protocol, in the order they are tried: the person's upload page first, then

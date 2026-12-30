@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readBlob } from '../../src/store/blobs';
-import { bytesContain, harness, type Harness, T0 } from '../helpers/harness';
+import { readBlob } from '@/store/blobs';
+import { bytesContain, harness, type Harness, T0 } from '@test/helpers/harness';
 import {
   bytesOf,
   fileOf,
@@ -18,7 +18,7 @@ import {
   uploadTo,
   webpOf,
   withoutNonce,
-} from './helpers';
+} from '@test/pages/helpers';
 
 const DAY = 24 * 60 * 60 * 1000;
 

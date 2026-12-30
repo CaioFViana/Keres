@@ -1,5 +1,5 @@
-import type { Database } from './sql';
-import { one, run } from './sql';
+import type { Database } from '@/store/sql';
+import { one, run } from '@/store/sql';
 
 /**
  * The data keys, one per submission, in `keys.sqlite` (its own directory, never backed up). Nothing else is in this

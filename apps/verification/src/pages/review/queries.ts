@@ -1,5 +1,5 @@
-import type { ServiceState } from '../../services';
-import type { QueueEntry } from '../../store/submissions';
+import type { ServiceState } from '@/services';
+import type { QueueEntry } from '@/store/submissions';
 
 /**
  * What the queue shows of a sending, and nothing more: how long it has waited, which attempt it is, and the username

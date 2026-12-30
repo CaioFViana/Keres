@@ -1,11 +1,11 @@
-import { REVIEWER_REJECTION_REASONS } from '../../decisions';
-import { parseBlobs } from '../../store/blobs';
-import type { SubmissionRow } from '../../store/submissions';
+import { REVIEWER_REJECTION_REASONS } from '@/decisions';
+import { parseBlobs } from '@/store/blobs';
+import type { SubmissionRow } from '@/store/submissions';
 import { escapeHtml } from '@keres/shared';
-import type { Lang } from '../http';
-import { REVIEW_MESSAGES, type ReviewFlash, type ReviewMessages } from '../reviewMessages';
-import { REVIEW_PATH } from './session';
-import type { QueueRow } from './queries';
+import type { Lang } from '@/pages/http';
+import { REVIEW_MESSAGES, type ReviewFlash, type ReviewMessages } from '@/pages/reviewMessages';
+import { REVIEW_PATH } from '@/pages/review/session';
+import type { QueueRow } from '@/pages/review/queries';
 
 /**
  * The reviewer's HTML. Every page is a plain form or a list; the one script is none. Dynamic text is escaped on the way

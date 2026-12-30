@@ -1,6 +1,6 @@
-import { assertPlayReady, configProblems, loadConfig } from './config';
-import { logger } from './logger';
-import { createApp, createState } from './routes';
+import { assertPlayReady, configProblems, loadConfig } from '@/config';
+import { logger } from '@/logger';
+import { createApp, createState } from '@/routes';
 
 /** Production entrypoint: reads the environment, then opens the HTTP port. */
 let config;

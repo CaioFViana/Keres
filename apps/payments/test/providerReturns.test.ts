@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config';
-import { createMockProvider } from '../src/providers/mock';
-import type { Provider } from '../src/providers/types';
-import { createApp, createState } from '../src/routes';
-import type { Services } from '../src/services';
+import { loadConfig } from '@/config';
+import { createMockProvider } from '@/providers/mock';
+import type { Provider } from '@/providers/types';
+import { createApp, createState } from '@/routes';
+import type { Services } from '@/services';
 
 const BASE = {
   KERES_CONNECTOR_SECRET: 'connector-secret-0123456789abcdef',

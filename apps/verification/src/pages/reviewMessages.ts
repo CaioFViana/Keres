@@ -1,4 +1,4 @@
-import type { Lang } from './http';
+import type { Lang } from '@/pages/http';
 
 /**
  * What a reviewer reads, in English and Portuguese. The checklist is the reviewer's script from

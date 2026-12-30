@@ -8,7 +8,7 @@ import {
   htmlResponse,
   newNonce,
   seeOther,
-} from '../../src/pages/http';
+} from '@/pages/http';
 
 describe('page http helpers', () => {
   it('escapes every HTML-sensitive character', () => {

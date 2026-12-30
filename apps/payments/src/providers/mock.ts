@@ -1,7 +1,7 @@
 import { escapeHtml, formatMinorUnits } from '@keres/shared';
-import { STORE_CSS } from '../storefrontStyles';
-import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '../wire';
-import type { Provider, ProviderContext } from './types';
+import { STORE_CSS } from '@/storefrontStyles';
+import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '@/wire';
+import type { Provider, ProviderContext } from '@/providers/types';
 
 /**
  * A fake provider for physical end-to-end tests: no PSP, no real money. The checkout redirects

@@ -1,8 +1,8 @@
-import { hashUploadToken, newUploadToken } from './crypto/token';
-import type { Services } from './services';
-import { storeBlob } from './store/blobs';
-import type { BlobRole, SubmissionRow } from './store/submissions';
-import { transaction } from './store/sql';
+import { hashUploadToken, newUploadToken } from '@/crypto/token';
+import type { Services } from '@/services';
+import { storeBlob } from '@/store/blobs';
+import type { BlobRole, SubmissionRow } from '@/store/submissions';
+import { transaction } from '@/store/sql';
 
 /**
  * The person's side of a sending, as the service owns it: which sending a link opens, and what

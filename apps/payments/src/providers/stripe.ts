@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { PaymentsConfig } from '../config';
-import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '../wire';
-import type { Provider, ProviderContext } from './types';
+import type { PaymentsConfig } from '@/config';
+import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '@/wire';
+import type { Provider, ProviderContext } from '@/providers/types';
 
 /**
  * Google Pay on the web, through Stripe Checkout: a Checkout Session with card payments shows

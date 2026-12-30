@@ -1,5 +1,5 @@
-import { sha256Hex } from '../../protocol/signing';
-import type { PageRoute, ServiceState } from '../../services';
+import { sha256Hex } from '@/protocol/signing';
+import type { PageRoute, ServiceState } from '@/services';
 import {
   bareResponse,
   htmlResponse,
@@ -7,22 +7,22 @@ import {
   newNonce,
   sameOriginOrAbsent,
   seeOther,
-} from '../http';
-import { pageLanguage } from '../language';
-import { REVIEW_MESSAGES } from '../reviewMessages';
-import { readForm, textField } from './form';
-import { approveAction, claimAction, itemPage, rejectAction } from './itemActions';
-import { loginPage, loginSubmit } from './login';
-import { heldBy, waitingQueue } from './queries';
-import { imageResponse } from './reviewImages';
-import { messagePage, queueHtml } from './reviewView';
+} from '@/pages/http';
+import { pageLanguage } from '@/pages/language';
+import { REVIEW_MESSAGES } from '@/pages/reviewMessages';
+import { readForm, textField } from '@/pages/review/form';
+import { approveAction, claimAction, itemPage, rejectAction } from '@/pages/review/itemActions';
+import { loginPage, loginSubmit } from '@/pages/review/login';
+import { heldBy, waitingQueue } from '@/pages/review/queries';
+import { imageResponse } from '@/pages/review/reviewImages';
+import { messagePage, queueHtml } from '@/pages/review/reviewView';
 import {
   csrfMatches,
   currentSession,
   REVIEW_PATH,
   type ReviewSession,
   sessionCookie,
-} from './session';
+} from '@/pages/review/session';
 
 /**
  * The reviewer's pages under `/review`: sign-in and out, the queue, one item, and the four actions on an item. Every

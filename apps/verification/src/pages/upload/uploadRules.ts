@@ -1,6 +1,6 @@
-import type { BlobRole } from '../../store/submissions';
-import { type ImageType, sniffImage } from '../images';
-import type { UploadRefusal } from '../uploadMessages';
+import type { BlobRole } from '@/store/submissions';
+import { type ImageType, sniffImage } from '@/pages/images';
+import type { UploadRefusal } from '@/pages/uploadMessages';
 
 /**
  * What one upload may hold and how it is read. The form has three fields: `front` (required), `back` (optional) and

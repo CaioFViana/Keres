@@ -6,8 +6,8 @@ import {
   isSameOrInside,
   loadConfig,
   samePath,
-} from '../src/config';
-import { EVENTS_SECRET, COMMITMENT_KEY, KERES_SECRET, testEnv } from './helpers/harness';
+} from '@/config';
+import { EVENTS_SECRET, COMMITMENT_KEY, KERES_SECRET, testEnv } from '@test/helpers/harness';
 
 const DATA = resolve('/srv/verification/data');
 const KEYS = resolve('/srv/verification/keys');

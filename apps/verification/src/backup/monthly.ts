@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { type Dirent, existsSync } from 'node:fs';
 import { cp, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { VerificationConfig } from '../config';
+import type { VerificationConfig } from '@/config';
 import {
   DAY_MS,
   MONTHLY_MAX_AGE_DAYS,
@@ -11,7 +11,7 @@ import {
   monthStartOf,
   stampOf,
   TEMP_PREFIX,
-} from './layout';
+} from '@/backup/layout';
 
 /**
  * The monthly copies: the first successful backup of each calendar month (UTC) is also kept as

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countLines } from '../../../../scripts/lib/codeLines';
+import { countLines } from '@scripts/lib/codeLines';
 
 /**
  * The payments hexagon, enforced over the source as text (the API panel's pattern):
@@ -93,6 +93,17 @@ describe('payments layering', () => {
           /\bfetch\(/.test(content) && file !== 'storefront.ts' && file !== 'keres.ts',
       ),
     ).toEqual([]);
+  });
+
+  it('imports through the @ alias, never relative paths', () => {
+    const relative = files
+      .flatMap((path) =>
+        specifiersOf(contentOf(path))
+          .filter((specifier) => specifier.startsWith('.'))
+          .map((specifier) => `${relativeOf(path)} -> ${specifier}`),
+      )
+      .sort();
+    expect(relative).toEqual([]);
   });
 
   it('reaches no other app: only @keres/shared is shared', () => {

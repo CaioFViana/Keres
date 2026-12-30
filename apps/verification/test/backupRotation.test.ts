@@ -2,9 +2,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync, readdirSync 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadConfig, type VerificationConfig } from '../src/config';
-import { rotateBackups } from '../src/backup/rotateBackups';
-import { testEnv, T0 } from './helpers/harness';
+import { loadConfig, type VerificationConfig } from '@/config';
+import { rotateBackups } from '@/backup/rotateBackups';
+import { testEnv, T0 } from '@test/helpers/harness';
 
 /**
  * Rotation deletes our own old backups and nothing else. The folder holds a mix of entries that look like ours and entries

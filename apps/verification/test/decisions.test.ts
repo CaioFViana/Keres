@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { commitment } from '../src/crypto/commitment';
+import { commitment } from '@/crypto/commitment';
 import {
   claimSubmission,
   decideApprove,
@@ -9,12 +9,12 @@ import {
   expireOverdue,
   type ReviewedIdentity,
   VERIFICATION_METHOD,
-} from '../src/decisions';
-import { all } from '../src/store/sql';
-import { storeBlob } from '../src/store/blobs';
-import { startVerification } from '../src/verifications';
-import { approve, reject } from './helpers/decide';
-import { bytesContain, COMMITMENT_KEY, harness, type Harness, T0 } from './helpers/harness';
+} from '@/decisions';
+import { all } from '@/store/sql';
+import { storeBlob } from '@/store/blobs';
+import { startVerification } from '@/verifications';
+import { approve, reject } from '@test/helpers/decide';
+import { bytesContain, COMMITMENT_KEY, harness, type Harness, T0 } from '@test/helpers/harness';
 
 const IMAGE = Buffer.from('pretend JPEG bytes of a document, distinctive 4242');
 const ADULT: ReviewedIdentity = {

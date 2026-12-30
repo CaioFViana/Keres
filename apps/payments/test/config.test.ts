@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertPlayReady, configProblems, loadConfig } from '../src/config';
+import { assertPlayReady, configProblems, loadConfig } from '@/config';
 
 const BASE = {
   KERES_CONNECTOR_SECRET: 'connector-secret-0123456789abcdef',

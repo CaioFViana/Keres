@@ -5,17 +5,17 @@ import {
   DecisionError,
   REVIEWER_REJECTION_REASONS,
   type ReviewedIdentity,
-} from '../../decisions';
-import type { ServiceState } from '../../services';
-import type { SubmissionRow } from '../../store/submissions';
-import { htmlResponse, type Lang, newNonce, seeOther } from '../http';
-import { pageLanguage } from '../language';
-import type { ReviewFlash } from '../reviewMessages';
-import { textField } from './form';
-import { attemptOf } from './queries';
-import type { ReviewSession } from './session';
-import { REVIEW_PATH } from './session';
-import { itemHtml } from './reviewView';
+} from '@/decisions';
+import type { ServiceState } from '@/services';
+import type { SubmissionRow } from '@/store/submissions';
+import { htmlResponse, type Lang, newNonce, seeOther } from '@/pages/http';
+import { pageLanguage } from '@/pages/language';
+import type { ReviewFlash } from '@/pages/reviewMessages';
+import { textField } from '@/pages/review/form';
+import { attemptOf } from '@/pages/review/queries';
+import type { ReviewSession } from '@/pages/review/session';
+import { REVIEW_PATH } from '@/pages/review/session';
+import { itemHtml } from '@/pages/review/reviewView';
 
 /**
  * What a reviewer does with one sending: claim it, look at it (the claimer only), approve it, refuse it. The rules are

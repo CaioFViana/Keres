@@ -1,4 +1,4 @@
-import type { Lang } from './http';
+import type { Lang } from '@/pages/http';
 
 /**
  * Which language a page is in. The upload page follows the language the Keres server stored with the sending (the

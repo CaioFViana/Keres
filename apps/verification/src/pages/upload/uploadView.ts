@@ -1,8 +1,8 @@
 import { escapeHtml } from '@keres/shared';
-import type { Lang } from '../http';
-import { UPLOAD_MESSAGES, type UploadRefusal } from '../uploadMessages';
-import { UPLOAD_SCRIPT } from './uploadScript';
-import { imageMegabytes } from './uploadRules';
+import type { Lang } from '@/pages/http';
+import { UPLOAD_MESSAGES, type UploadRefusal } from '@/pages/uploadMessages';
+import { UPLOAD_SCRIPT } from '@/pages/upload/uploadScript';
+import { imageMegabytes } from '@/pages/upload/uploadRules';
 
 /** The HTML of the upload page and of its three other answers. Everything dynamic is escaped on the way in. */
 

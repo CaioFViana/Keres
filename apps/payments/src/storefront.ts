@@ -12,7 +12,7 @@
  * Everything the page renders arrives as data and is put on the page with `textContent`,
  * never as markup.
  */
-import { STORE_CSS } from './storefrontStyles';
+import { STORE_CSS } from '@/storefrontStyles';
 
 export interface StorefrontOptions {
   keresBaseUrl: string;

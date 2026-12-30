@@ -1,7 +1,7 @@
-import { logger } from './logger';
-import { signEventPushHeaders } from './protocol/signing';
-import type { Services } from './services';
-import { expireOverdue } from './decisions';
+import { logger } from '@/logger';
+import { signEventPushHeaders } from '@/protocol/signing';
+import type { Services } from '@/services';
+import { expireOverdue } from '@/decisions';
 
 /**
  * Delivers the queued events to Keres. Each push is signed with the events key (never a Keres key), carries at most

@@ -4,8 +4,8 @@ import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promis
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
-import type { VerificationConfig } from '../config';
-import { blobJsonsOf, vacuumInto } from '../store/sql';
+import type { VerificationConfig } from '@/config';
+import { blobJsonsOf, vacuumInto } from '@/store/sql';
 import {
   backupNameFor,
   BackupError,
@@ -13,7 +13,7 @@ import {
   SNAPSHOT_FILE,
   stampOf,
   TEMP_PREFIX,
-} from './layout';
+} from '@/backup/layout';
 
 /**
  * One backup of the data store: `BACKUP_DIR/verification-<stamp>/`, holding

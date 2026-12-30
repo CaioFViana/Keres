@@ -3,15 +3,15 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { VerificationConfig } from '../src/config';
-import { BackupError, BLOBS_DIR, monthlyNameFor, SNAPSHOT_FILE } from '../src/backup/layout';
-import { expireMonthlies, keepMonthlyCopy, rotateMonthlies } from '../src/backup/monthly';
-import { rotateBackups } from '../src/backup/rotateBackups';
-import { runBackupRound } from '../src/backup/scheduler';
-import { takeBackup } from '../src/backup/takeBackup';
-import { storeBlob } from '../src/store/blobs';
-import { startVerification } from '../src/verifications';
-import { harness, type Harness, T0 } from './helpers/harness';
+import type { VerificationConfig } from '@/config';
+import { BackupError, BLOBS_DIR, monthlyNameFor, SNAPSHOT_FILE } from '@/backup/layout';
+import { expireMonthlies, keepMonthlyCopy, rotateMonthlies } from '@/backup/monthly';
+import { rotateBackups } from '@/backup/rotateBackups';
+import { runBackupRound } from '@/backup/scheduler';
+import { takeBackup } from '@/backup/takeBackup';
+import { storeBlob } from '@/store/blobs';
+import { startVerification } from '@/verifications';
+import { harness, type Harness, T0 } from '@test/helpers/harness';
 
 /**
  * The monthly copies: one per calendar month, made from the first successful daily backup of that month, kept as the

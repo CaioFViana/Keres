@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 import { useDrizzle } from '@/src/db';
 import { friendships, servers, stories } from '@/src/db/schema';
-import { showcaseApiService, type ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
-import { getServerAccessToken } from '@/src/services/api/apiClient';
+import type { ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
 import {
   NotificationCenter,
   buildDigestBody,
@@ -15,29 +14,20 @@ import {
   type DigestLine,
 } from '@/src/services/notifications/notificationCenter';
 import { getNotificationAdapter } from '@/src/services/notifications/notificationAdapters';
-import { createGuestServerService } from '@/src/services/servers/GuestServerService';
 import { createServerService } from '@/src/services/servers/ServerService';
 import {
   createStoryInvitationService,
   STORY_INVITATIONS_CHANGED,
 } from '@/src/services/social/StoryInvitationService';
 import { syncEngine } from '@/src/services/sync/appSyncEngine';
-import {
-  emptyTimelineFilter,
-  feedQueryForSource,
-  type TimelineFilterState,
-} from '@/src/screens/showcase/timelineFeedFilter';
-import {
-  reconcileTimelineFavorites,
-  timelineSourceSignedIn,
-} from '@/src/screens/showcase/timelineFavorites';
+import { createProbeDeps, probeKindCounts } from '@/src/hooks/notifications/probeKindCounts';
+import { reconcileTimelineFavorites } from '@/src/screens/showcase/timelineFavorites';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
 import { useStoryPendingStore } from '@/src/state/ui/storyPendingStore';
 import {
   isNotifyWorthyWork,
   originFavoritesOf,
   useTimelineFavoritesStore,
-  type OriginFavorites,
 } from '@/src/state/ui/timelineFavoritesStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useStoryStore } from '@/src/state/story/storyStore';
@@ -46,26 +36,12 @@ import { useUnseenMessagesStore } from '@/src/state/ui/unseenMessagesStore';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
 import { useUnseenTimelineStore } from '@/src/state/ui/unseenTimelineStore';
 import { setTitleBadge } from '@/src/utils/nav/documentTitle';
-import {
-  defaultServerUrl,
-  isDefaultServerUrl,
-  serverDisplayName,
-} from '@/src/utils/auth/defaultServer';
-import { normalizeServerUrl } from '@/src/utils/auth/serverUrl';
+import { serverDisplayName } from '@/src/utils/auth/defaultServer';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
-import { logger } from '@/src/utils/logging/logger';
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
 } from '@/src/utils/ui/notificationSettings';
-
-type ProbeKind = 'news' | 'timeline';
-
-/** The Timeline probe asks only for favourited authors' posts and posts marking favourited stories. */
-const FAVORITES_ONLY_FILTER: TimelineFilterState = {
-  ...emptyTimelineFilter(),
-  onlyFavorites: true,
-};
 
 /**
  * The stored preferences, completed with the defaults: a store that has not
@@ -76,88 +52,6 @@ function notificationSettingsOf(): NotificationSettings {
     ...DEFAULT_NOTIFICATION_SETTINGS,
     ...useUserSettingsStore.getState().notificationSettings,
   };
-}
-
-function sourceSignedIn(source: ShowcaseSource): boolean {
-  return source.kind === 'server' && Boolean(getServerAccessToken(source.server.id));
-}
-
-function sourceKeyOf(source: ShowcaseSource): string {
-  return source.kind === 'server'
-    ? `server:${source.server.id}`
-    : `guest:${normalizeServerUrl(source.origin)}`;
-}
-
-/**
- * How many posts of one kind are newer than the threshold, per readable server, plus the newest
- * post seen anywhere. The same light probe the unseen-News hook runs (config gate, login gate,
- * `limit=1`'s bigger sibling): at flush time, and only then.
- */
-async function probeKindCounts(
-  db: ReturnType<typeof useDrizzle>,
-  kind: ProbeKind,
-  threshold: string | null,
-  baselined: boolean,
-  serverName: (source: ShowcaseSource) => string,
-  favoritesByOrigin: Record<string, OriginFavorites> = {},
-): Promise<{ lines: DigestLine[]; newestAt: string | null; names: Map<string, string> }> {
-  const [registered, visited] = await Promise.all([
-    createServerService(db).getAllServers(),
-    createGuestServerService(db).getAllGuestServers(),
-  ]);
-  const sources: ShowcaseSource[] = registered.map((server) => ({ kind: 'server', server }));
-  for (const guest of visited) {
-    const known =
-      isDefaultServerUrl(guest.url) ||
-      registered.some((server) => normalizeServerUrl(server.url) === normalizeServerUrl(guest.url));
-    if (!known) sources.push({ kind: 'guest', origin: guest.url });
-  }
-  const hasDefault = sources.some((source) =>
-    isDefaultServerUrl(source.kind === 'server' ? source.server.url : source.origin),
-  );
-  if (!hasDefault) sources.unshift({ kind: 'guest', origin: defaultServerUrl() });
-
-  const shownFrom = baselined ? threshold : null;
-  const lines: DigestLine[] = [];
-  const names = new Map<string, string>();
-  let newestAt: string | null = null;
-  for (const source of sources) {
-    try {
-      const config = await showcaseApiService.getConfig(source);
-      if (!config?.newsPosts) continue;
-      if (config.newsTimelineLoginRequired && !sourceSignedIn(source)) continue;
-      let page: Awaited<ReturnType<typeof showcaseApiService.listNews>>;
-      if (kind === 'news') {
-        page = await showcaseApiService.listNews(source, { limit: 50, offset: 0 });
-      } else {
-        // Timeline only ever announces favourited authors and favourited stories (a teaser post
-        // by a favourited author counts: it is their post marking their work). Official News is
-        // the exception above — always announced.
-        const query = feedQueryForSource(source, FAVORITES_ONLY_FILTER, favoritesByOrigin);
-        // A guest with no favourites spells an empty query, which the server reads as unfiltered:
-        // this source simply has nothing to announce.
-        if (
-          !timelineSourceSignedIn(source) &&
-          !query.authors?.length &&
-          !query.stories?.length &&
-          !query.posts?.length
-        ) {
-          continue;
-        }
-        page = await showcaseApiService.listTimeline(source, { ...query, limit: 50, offset: 0 });
-      }
-      const key = sourceKeyOf(source);
-      names.set(key, serverName(source));
-      const newest = page.items[0]?.publishedAt ?? null;
-      if (newest && (newestAt === null || newest > newestAt)) newestAt = newest;
-      if (!baselined) continue;
-      const fresh = page.items.filter((item) => shownFrom === null || item.publishedAt > shownFrom);
-      if (fresh.length > 0) lines.push({ category: kind, serverId: key, count: fresh.length });
-    } catch (error) {
-      logger.debug('useNotifications: a probe source did not answer.', error);
-    }
-  }
-  return { lines, newestAt, names };
 }
 
 /**
@@ -535,7 +429,13 @@ export function useNotifications(): void {
       await store.hydrate();
       const threshold =
         [store.seenAt, center.getAnnouncedAt('news')].filter(Boolean).sort().at(-1) ?? null;
-      const result = await probeKindCounts(db, 'news', threshold, store.baselined, nameOf);
+      const result = await probeKindCounts(
+        createProbeDeps(db),
+        'news',
+        threshold,
+        store.baselined,
+        nameOf,
+      );
       void store.observe(result.newestAt);
       if (result.lines.length > 0) center.noteAnnounced('news', result.newestAt);
       probed.push(...result.lines);
@@ -548,7 +448,7 @@ export function useNotifications(): void {
       const threshold =
         [store.seenAt, center.getAnnouncedAt('timeline')].filter(Boolean).sort().at(-1) ?? null;
       const result = await probeKindCounts(
-        db,
+        createProbeDeps(db),
         'timeline',
         threshold,
         store.baselined,

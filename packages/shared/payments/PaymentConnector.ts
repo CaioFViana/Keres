@@ -65,7 +65,7 @@ export interface CheckoutRequest {
   payer: PaymentPayer;
   tier: { id: string; name: string };
   interval: BillingInterval;
-  /** In the minor unit of `currency` (cents). */
+  /** In the minor unit of `currency`: cents, or yen itself for a zero-decimal currency such as JPY. */
   amountCents: number;
   /** ISO-4217. */
   currency: string;

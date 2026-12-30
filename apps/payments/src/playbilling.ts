@@ -1,3 +1,4 @@
+import { priceToMinorUnits } from '@keres/shared';
 import { createHash, createSign } from 'node:crypto';
 import { z } from 'zod';
 import type { PaymentsConfig } from './config';
@@ -136,9 +137,10 @@ function recurringPriceOf(item: PlayLineItem): PlayVerification['recurringPrice'
   if (!price?.currencyCode || !/^[A-Z]{3}$/.test(price.currencyCode) || !Number.isFinite(units)) {
     return undefined;
   }
-  // Money in the API is whole units plus nanos (1e-9); the rest of the system speaks minor units.
+  // Money in the API is whole units plus nanos (1e-9); the rest of the system speaks minor
+  // units - and for a zero-decimal currency (JPY) the minor unit is the yen itself.
   return {
-    amountCents: Math.round(units * 100 + (price.nanos ?? 0) / 10_000_000),
+    amountCents: priceToMinorUnits(price.units ?? '0', price.nanos ?? 0, price.currencyCode),
     currency: price.currencyCode,
   };
 }

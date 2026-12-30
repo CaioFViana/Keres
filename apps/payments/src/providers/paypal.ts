@@ -1,3 +1,4 @@
+import { formatMinorUnits, parseMajorUnits } from '@keres/shared';
 import type { PaymentsConfig } from '../config';
 import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '../wire';
 import type { Provider, ProviderContext } from './types';
@@ -5,23 +6,8 @@ import type { Provider, ProviderContext } from './types';
 const SANDBOX_BASE = 'https://api-m.sandbox.paypal.com';
 const LIVE_BASE = 'https://api-m.paypal.com';
 
-/** Currencies PayPal takes with two decimals everywhere else; these have none. */
-const ZERO_DECIMAL = new Set(['JPY']);
-
 /** A short list of what this service sells through PayPal; anything else is not offered. */
 const SUPPORTED_CURRENCIES = new Set(['USD', 'EUR', 'BRL', 'GBP', 'CAD', 'AUD', 'JPY']);
-
-function money(amountCents: number, currency: string): string {
-  if (ZERO_DECIMAL.has(currency)) return String(Math.round(amountCents / 100));
-  return (amountCents / 100).toFixed(2);
-}
-
-function parseMoney(value: string | undefined, currency: string): number {
-  const parsed = Number(value ?? '0');
-  if (!Number.isFinite(parsed) || parsed < 0) return 0;
-  // Zero-decimal values already are minor units; the rest arrive with decimals.
-  return ZERO_DECIMAL.has(currency) ? Math.round(parsed) : Math.round(parsed * 100);
-}
 
 interface PayPalConfig {
   clientId: string;
@@ -132,7 +118,7 @@ async function createPlan(
     },
     body: JSON.stringify({
       product_id: productId,
-      name: `${request.tier.name} (${request.interval}, ${money(request.amountCents, request.currency)} ${request.currency})`,
+      name: `${request.tier.name} (${request.interval}, ${formatMinorUnits(request.amountCents, request.currency)} ${request.currency})`,
       billing_cycles: [
         {
           frequency: {
@@ -144,7 +130,7 @@ async function createPlan(
           total_cycles: 0,
           pricing_scheme: {
             fixed_price: {
-              value: money(request.amountCents, request.currency),
+              value: formatMinorUnits(request.amountCents, request.currency),
               currency_code: request.currency,
             },
           },
@@ -289,7 +275,7 @@ export function createPayPalProvider(): Provider {
       return succeededEvent(
         last.id,
         { checkoutId: attempt, subscriptionReference: providerReference },
-        parseMoney(last.amount_with_breakdown?.gross_amount?.value, currency),
+        parseMajorUnits(last.amount_with_breakdown?.gross_amount?.value, currency),
         currency,
         last.time ?? now,
       );
@@ -336,7 +322,7 @@ export function createPayPalProvider(): Provider {
           succeededEvent(
             transaction.id,
             { checkoutId: body.custom_id || undefined, subscriptionReference },
-            parseMoney(gross?.value, currency),
+            parseMajorUnits(gross?.value, currency),
             currency,
             transaction.time ?? new Date().toISOString(),
           ),
@@ -430,7 +416,7 @@ export function createPayPalProvider(): Provider {
             succeededEvent(
               str(resource.id),
               { checkoutId: checkoutId || undefined, subscriptionReference: subscription },
-              parseMoney(amount?.total, currency),
+              parseMajorUnits(amount?.total, currency),
               currency,
               str(resource.create_time) || new Date().toISOString(),
             ),
@@ -459,9 +445,9 @@ export function createPayPalProvider(): Provider {
           const subscription = str(saleBody.billing_agreement_id);
           if (!subscription) return [];
           const currency = saleBody.amount?.currency ?? 'USD';
-          const soldFor = parseMoney(saleBody.amount?.total, currency);
+          const soldFor = parseMajorUnits(saleBody.amount?.total, currency);
           const refund = resource.amount as { total?: string } | undefined;
-          const refunded = reversed ? soldFor : parseMoney(refund?.total, currency);
+          const refunded = reversed ? soldFor : parseMajorUnits(refund?.total, currency);
           return [
             {
               type: 'payment.refunded',

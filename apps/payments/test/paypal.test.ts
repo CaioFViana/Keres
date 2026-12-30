@@ -84,6 +84,40 @@ describe('PayPal provider', () => {
     expect(calls.filter((call) => call.includes('/v1/oauth2/token'))).toHaveLength(1);
   });
 
+  it('charges a zero-decimal currency in its own minor units (JPY is yen, not cents)', async () => {
+    let planBody: unknown;
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      const address = String(url);
+      if (address.endsWith('/v1/oauth2/token')) {
+        return jsonResponse({ access_token: 'tok', expires_in: 3600 });
+      }
+      if (address.endsWith('/v1/catalogs/products')) return jsonResponse({ id: 'PROD-1' });
+      if (address.endsWith('/v1/billing/plans')) {
+        planBody = JSON.parse(init?.body as string);
+        return jsonResponse({ id: 'PLAN-1' });
+      }
+      if (address.endsWith('/v1/billing/subscriptions')) {
+        return jsonResponse({
+          id: 'I-SUB1',
+          links: [{ rel: 'approve', href: 'https://paypal.example/approve' }],
+        });
+      }
+      throw new Error(`unexpected call ${address}`);
+    }) as typeof fetch;
+
+    const provider = createPayPalProvider();
+    await provider.createCheckout(
+      { ...checkout, amountCents: 1000, currency: 'JPY' },
+      context(fetchImpl),
+    );
+
+    expect(planBody).toMatchObject({
+      billing_cycles: [
+        { pricing_scheme: { fixed_price: { value: '1000', currency_code: 'JPY' } } },
+      ],
+    });
+  });
+
   it('reports an active subscription from its latest transaction', async () => {
     const fetchImpl = (async (url: string | URL | Request) => {
       const address = String(url);

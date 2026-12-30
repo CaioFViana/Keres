@@ -5,9 +5,9 @@ import {
   PartialCharacterRelationSchema,
   sortIdPair,
 } from '@keres/shared';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { characterRelations, characters } from '@/db/schema';
+import { characters } from '@/db/schema';
 import { BaseSyncEntityHandler, SyncConflictError, duplicateOf } from './BaseSyncEntityHandler';
 
 export class CharacterRelationSyncHandler extends BaseSyncEntityHandler<
@@ -73,14 +73,11 @@ export class CharacterRelationSyncHandler extends BaseSyncEntityHandler<
         // Sort character IDs to ensure consistent storage and uniqueness checks
         const [sortedChar1Id, sortedChar2Id] = sortIdPair(data.character1Id, data.character2Id);
         await this.validateRelatedEntities(storyId, sortedChar1Id, sortedChar2Id, database);
-        const existingRelation = await database.query.characterRelations.findFirst({
-          where: and(
-            eq(characterRelations.storyId, storyId),
-            eq(characterRelations.character1Id, sortedChar1Id),
-            eq(characterRelations.character2Id, sortedChar2Id),
-            eq(characterRelations.isDeleted, false),
-          ),
-        });
+        const existingRelation = await this.findLiveTwin(
+          storyId,
+          { id: update.id!, version: 1, character1Id: sortedChar1Id, character2Id: sortedChar2Id },
+          database,
+        );
         if (existingRelation) {
           throw duplicateOf(
             existingRelation,
@@ -119,17 +116,13 @@ export class CharacterRelationSyncHandler extends BaseSyncEntityHandler<
           [newChar1Id, newChar2Id] = sortIdPair(newChar1Id, newChar2Id);
           await this.validateRelatedEntities(storyId, newChar1Id, newChar2Id, database);
 
-          // Check for uniqueness of the new relation (if character IDs were changed)
-          const existingRelation = await database.query.characterRelations.findFirst({
-            where: and(
-              eq(characterRelations.storyId, storyId),
-              eq(characterRelations.character1Id, newChar1Id),
-              eq(characterRelations.character2Id, newChar2Id),
-              eq(characterRelations.isDeleted, false),
-              // Ensure we are not conflicting with the entity being updated itself
-              ne(characterRelations.id, update.id!),
-            ),
-          });
+          // Check for uniqueness of the new relation (if character IDs were changed);
+          // findLiveTwin already excludes the row being updated (its id rides along).
+          const existingRelation = await this.findLiveTwin(
+            storyId,
+            { id: update.id!, version: 1, character1Id: newChar1Id, character2Id: newChar2Id },
+            database,
+          );
           if (existingRelation) {
             throw duplicateOf(
               existingRelation,

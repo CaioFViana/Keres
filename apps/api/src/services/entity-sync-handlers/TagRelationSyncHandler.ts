@@ -1,7 +1,7 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
 import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateTagRelationDataSchema, PartialTagRelationSchema } from '@keres/shared';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import {
   chapters,
@@ -12,7 +12,6 @@ import {
   locations,
   notes,
   scenes,
-  tagRelations,
   tags,
   worldRules,
 } from '@/db/schema';
@@ -171,15 +170,17 @@ export class TagRelationSyncHandler extends BaseSyncEntityHandler<
         );
 
         // Check for existing tag relation with the same tagId, relationId, and relationType within the same story
-        const existingTagRelation = await database.query.tagRelations.findFirst({
-          where: and(
-            eq(tagRelations.storyId, storyId),
-            eq(tagRelations.tagId, data.tagId),
-            eq(tagRelations.relationId, data.relationId),
-            eq(tagRelations.relationType, data.relationType),
-            eq(tagRelations.isDeleted, false),
-          ),
-        });
+        const existingTagRelation = await this.findLiveTwin(
+          storyId,
+          {
+            id: update.id!,
+            version: 1,
+            tagId: data.tagId,
+            relationId: data.relationId,
+            relationType: data.relationType,
+          },
+          database,
+        );
         if (existingTagRelation) {
           throw duplicateOf(
             existingTagRelation,
@@ -220,16 +221,17 @@ export class TagRelationSyncHandler extends BaseSyncEntityHandler<
           await this.validateRelation(storyId, newTagId, newRelationId, newRelationType, database);
 
           // Check for uniqueness of the new relation (if key fields were changed)
-          const existingTagRelation = await database.query.tagRelations.findFirst({
-            where: and(
-              eq(tagRelations.storyId, storyId),
-              eq(tagRelations.tagId, newTagId),
-              eq(tagRelations.relationId, newRelationId),
-              eq(tagRelations.relationType, newRelationType),
-              eq(tagRelations.isDeleted, false),
-              ne(tagRelations.id, update.id!), // Exclude the current relation from the check
-            ),
-          });
+          const existingTagRelation = await this.findLiveTwin(
+            storyId,
+            {
+              id: update.id!,
+              version: 1,
+              tagId: newTagId,
+              relationId: newRelationId,
+              relationType: newRelationType,
+            },
+            database,
+          );
           if (existingTagRelation) {
             throw duplicateOf(
               existingTagRelation,

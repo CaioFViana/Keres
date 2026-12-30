@@ -3,7 +3,7 @@ import type { CreateStoryUpdate } from '@keres/shared';
 import { CreateAttributeValueDataSchema, PartialAttributeValueSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { attributeValues, storySchemaFields } from '@/db/schema';
+import { storySchemaFields } from '@/db/schema';
 import { BaseSyncEntityHandler, SyncConflictError, duplicateOf } from './BaseSyncEntityHandler';
 
 /**
@@ -49,14 +49,11 @@ export class AttributeValueSyncHandler extends BaseSyncEntityHandler<
         }
         await this.assertEntityInStory(data.entityType, data.entityId, storyId, database);
 
-        const existingValue = await database.query.attributeValues.findFirst({
-          where: and(
-            eq(attributeValues.storyId, storyId),
-            eq(attributeValues.entityId, data.entityId),
-            eq(attributeValues.fieldId, data.fieldId),
-            eq(attributeValues.isDeleted, false),
-          ),
-        });
+        const existingValue = await this.findLiveTwin(
+          storyId,
+          { id: update.id!, version: 1, entityId: data.entityId, fieldId: data.fieldId },
+          database,
+        );
         if (existingValue) {
           throw duplicateOf(
             existingValue,

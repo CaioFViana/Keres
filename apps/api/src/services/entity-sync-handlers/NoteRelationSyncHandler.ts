@@ -3,16 +3,7 @@ import type { CreateStoryUpdate, NoteRelationEntities, UpdateStoryUpdate } from 
 import { CreateNoteRelationDataSchema, PartialNoteRelationSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import {
-  chapters,
-  characters,
-  choices,
-  locations,
-  noteRelations,
-  notes,
-  scenes,
-  worldRules,
-} from '@/db/schema';
+import { chapters, characters, choices, locations, notes, scenes, worldRules } from '@/db/schema';
 import { BaseSyncEntityHandler, SyncConflictError, duplicateOf } from './BaseSyncEntityHandler';
 
 export class NoteRelationSyncHandler extends BaseSyncEntityHandler<
@@ -160,15 +151,17 @@ export class NoteRelationSyncHandler extends BaseSyncEntityHandler<
         );
 
         // Check for uniqueness of the NoteRelation
-        const existingRelation = await database.query.noteRelations.findFirst({
-          where: and(
-            eq(noteRelations.storyId, storyId),
-            eq(noteRelations.noteId, data.noteId),
-            eq(noteRelations.relationId, data.relationId),
-            eq(noteRelations.relationType, data.relationType),
-            eq(noteRelations.isDeleted, false),
-          ),
-        });
+        const existingRelation = await this.findLiveTwin(
+          storyId,
+          {
+            id: update.id!,
+            version: 1,
+            noteId: data.noteId,
+            relationId: data.relationId,
+            relationType: data.relationType,
+          },
+          database,
+        );
         if (existingRelation) {
           throw duplicateOf(
             existingRelation,

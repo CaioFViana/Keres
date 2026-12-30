@@ -1,7 +1,7 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
 import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateSuggestionDataSchema, PartialSuggestionSchema } from '@keres/shared';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { suggestions } from '@/db/schema';
 import { BaseSyncEntityHandler, duplicateOf } from './BaseSyncEntityHandler';
@@ -61,15 +61,11 @@ export class SuggestionSyncHandler extends BaseSyncEntityHandler<
           const newType = changes.type || currentEntity.type;
           const newValue = changes.value || currentEntity.value;
 
-          const existingSuggestion = await database.query.suggestions.findFirst({
-            where: and(
-              eq(suggestions.storyId, storyId),
-              eq(suggestions.type, newType),
-              eq(suggestions.value, newValue),
-              eq(suggestions.isDeleted, false),
-              ne(suggestions.id, update.id!), // Exclude the current suggestion from the check
-            ),
-          });
+          const existingSuggestion = await this.findLiveTwin(
+            storyId,
+            { id: update.id!, version: 1, type: newType, value: newValue },
+            database,
+          );
           if (existingSuggestion) {
             throw duplicateOf(
               existingSuggestion,

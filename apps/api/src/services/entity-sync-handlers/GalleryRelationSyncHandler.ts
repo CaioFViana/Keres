@@ -6,7 +6,6 @@ import { db, type CompatibleDb } from '@/db';
 import {
   characters,
   galleries,
-  galleryRelations,
   items,
   locations,
   notes,
@@ -153,15 +152,11 @@ export class GalleryRelationSyncHandler extends BaseSyncEntityHandler<
     ownerType: string,
     database: CompatibleDb = db,
   ) {
-    return database.query.galleryRelations.findFirst({
-      where: and(
-        eq(galleryRelations.storyId, storyId),
-        eq(galleryRelations.galleryId, galleryId),
-        eq(galleryRelations.ownerId, ownerId),
-        eq(galleryRelations.ownerType, ownerType),
-        eq(galleryRelations.isDeleted, false),
-      ),
-    });
+    return this.findLiveTwin(
+      storyId,
+      { id: '', version: 1, galleryId, ownerId, ownerType },
+      database,
+    );
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {

@@ -3,7 +3,7 @@ import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateCharacterSceneDataSchema, PartialCharacterSceneSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { characters, characterScenes, scenes } from '@/db/schema';
+import { characters, scenes } from '@/db/schema';
 import { BaseSyncEntityHandler, SyncConflictError, duplicateOf } from './BaseSyncEntityHandler';
 
 export class CharacterSceneSyncHandler extends BaseSyncEntityHandler<
@@ -60,14 +60,11 @@ export class CharacterSceneSyncHandler extends BaseSyncEntityHandler<
         await this.validateRelatedEntities(storyId, data.characterId, data.sceneId, database);
 
         // Check for uniqueness based on characterId and sceneId
-        const existingCharacterScene = await database.query.characterScenes.findFirst({
-          where: and(
-            eq(characterScenes.characterId, data.characterId),
-            eq(characterScenes.sceneId, data.sceneId),
-            eq(characterScenes.storyId, storyId),
-            eq(characterScenes.isDeleted, false),
-          ),
-        });
+        const existingCharacterScene = await this.findLiveTwin(
+          storyId,
+          { id: update.id!, version: 1, characterId: data.characterId, sceneId: data.sceneId },
+          database,
+        );
         if (existingCharacterScene) {
           throw duplicateOf(
             existingCharacterScene,

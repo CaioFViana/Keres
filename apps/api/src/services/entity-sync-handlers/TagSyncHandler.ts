@@ -1,9 +1,7 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
 import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateTagDataSchema, PartialTagSchema } from '@keres/shared';
-import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
-import { tags } from '@/db/schema';
 import { BaseSyncEntityHandler, duplicateOf } from './BaseSyncEntityHandler';
 
 export class TagSyncHandler extends BaseSyncEntityHandler<
@@ -24,13 +22,11 @@ export class TagSyncHandler extends BaseSyncEntityHandler<
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
     await this.insertCreatedRow(update, ctx, {
       validate: async (data, { storyId, database = db }) => {
-        const existing = await database.query.tags.findFirst({
-          where: and(
-            eq(tags.storyId, storyId),
-            eq(tags.name, data.name),
-            eq(tags.isDeleted, false),
-          ),
-        });
+        const existing = await this.findLiveTwin(
+          storyId,
+          { id: update.id!, version: 1, name: data.name },
+          database,
+        );
         if (existing) {
           throw duplicateOf(existing, `Conflict: Tag with name "${data.name}" already exists.`);
         }
@@ -52,14 +48,11 @@ export class TagSyncHandler extends BaseSyncEntityHandler<
       async (changes, { storyId, database = db }) => {
         // If the name is being updated, check for uniqueness within the story
         if (changes.name && changes.name !== currentEntity.name) {
-          const existingTag = await database.query.tags.findFirst({
-            where: and(
-              eq(tags.storyId, storyId),
-              eq(tags.name, changes.name),
-              eq(tags.isDeleted, false),
-              ne(tags.id, update.id!), // Exclude the current tag from the check
-            ),
-          });
+          const existingTag = await this.findLiveTwin(
+            storyId,
+            { id: update.id!, version: 1, name: changes.name },
+            database,
+          );
           if (existingTag) {
             throw duplicateOf(
               existingTag,

@@ -65,6 +65,17 @@ export class SyncService {
     return this.entityHandlers;
   }
 
+  /**
+   * The HTTP vocabulary of the scope failures: 404, not 500, for a deleted story (a settled
+   * fact the client deactivates on, not a broken server), and 403 with the access the caller
+   * was refused - read for pull, write for push.
+   */
+  private rethrowScopeError(error: unknown, accessDeniedMessage: string): never {
+    if (error instanceof ScopeNotFoundError) throw new AppError(404, 'Story not found.');
+    if (error instanceof ScopeAccessDeniedError) throw new AppError(403, accessDeniedMessage);
+    throw error;
+  }
+
   /** Delegates transactional batch application to the sync protocol write coordinator. */
   async processAndRecordUpdates(userId: string, storyId: string, updates: readonly unknown[]) {
     try {
@@ -75,13 +86,7 @@ export class SyncService {
         conflicts: result.conflicts,
       };
     } catch (error) {
-      // 404, not 500: a deleted story is a settled fact, not a broken server. The client
-      // deactivates instead of retrying forever.
-      if (error instanceof ScopeNotFoundError) throw new AppError(404, 'Story not found.');
-      if (error instanceof ScopeAccessDeniedError) {
-        throw new AppError(403, 'Unauthorized: User does not have access to this story.');
-      }
-      throw error;
+      this.rethrowScopeError(error, 'Unauthorized: User does not have access to this story.');
     }
   }
 
@@ -132,13 +137,10 @@ export class SyncService {
         favoritesFingerprint: result.extras?.favoritesFingerprint,
       };
     } catch (error) {
-      // 404, not 500: a deleted story is a settled fact, not a broken server. The client
-      // deactivates instead of retrying forever.
-      if (error instanceof ScopeNotFoundError) throw new AppError(404, 'Story not found.');
-      if (error instanceof ScopeAccessDeniedError) {
-        throw new AppError(403, 'Unauthorized: User does not have read permission for this story.');
-      }
-      throw error;
+      this.rethrowScopeError(
+        error,
+        'Unauthorized: User does not have read permission for this story.',
+      );
     }
   }
 

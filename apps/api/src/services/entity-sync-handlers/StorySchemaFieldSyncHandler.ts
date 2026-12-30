@@ -5,9 +5,7 @@ import {
   CreateStorySchemaFieldDataSchema,
   PartialStorySchemaFieldSchema,
 } from '@keres/shared';
-import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { storySchemaFields } from '@/db/schema';
 import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class StorySchemaFieldSyncHandler extends BaseSyncEntityHandler<
@@ -28,14 +26,11 @@ export class StorySchemaFieldSyncHandler extends BaseSyncEntityHandler<
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
     await this.insertCreatedRow(update, ctx, {
       validate: async (data, { storyId, database = db }) => {
-        const existing = await database.query.storySchemaFields.findFirst({
-          where: and(
-            eq(storySchemaFields.storyId, storyId),
-            eq(storySchemaFields.entityType, data.entityType),
-            eq(storySchemaFields.key, data.key),
-            eq(storySchemaFields.isDeleted, false),
-          ),
-        });
+        const existing = await this.findLiveTwin(
+          storyId,
+          { id: update.id!, version: 1, entityType: data.entityType, key: data.key },
+          database,
+        );
         if (existing) {
           throw duplicateOf(
             existing,

@@ -94,21 +94,35 @@ async function seedElements() {
   await seedLocalStory(database, { id: EXTRAS_STORY_ID, title: 'Seeded' });
   const storyId = EXTRAS_STORY_ID;
   await db.insert(schema.chapters).values([
-    { id: 'ch-1', storyId, name: 'Setup', index: 1, ...entityBase },
-    { id: 'ch-arc', storyId, name: 'Arc-bound', index: 2, arcId: 'arc-9', ...entityBase },
-    { id: 'ch-gone', storyId, name: 'Cut', index: 3, ...entityBase, isDeleted: true },
+    { id: '01ARZ3NDEKTSV4RRFFQ69G5F1W', storyId, name: 'Setup', index: 1, ...entityBase },
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F1X',
+      storyId,
+      name: 'Arc-bound',
+      index: 2,
+      arcId: '01ARZ3NDEKTSV4RRFFQ69G5F1Y',
+      ...entityBase,
+    },
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F1Z',
+      storyId,
+      name: 'Cut',
+      index: 3,
+      ...entityBase,
+      isDeleted: true,
+    },
   ]);
   await db.insert(schema.locations).values([
-    { id: 'loc-1', storyId, name: 'Keep', ...entityBase },
-    { id: 'loc-2', storyId, name: 'Harbor', ...entityBase },
-    { id: 'loc-gone', storyId, name: 'Ruins', ...entityBase, isDeleted: true },
+    { id: '01ARZ3NDEKTSV4RRFFQ69G5F20', storyId, name: 'Keep', ...entityBase },
+    { id: '01ARZ3NDEKTSV4RRFFQ69G5F21', storyId, name: 'Harbor', ...entityBase },
+    { id: '01ARZ3NDEKTSV4RRFFQ69G5F22', storyId, name: 'Ruins', ...entityBase, isDeleted: true },
   ]);
   await db.insert(schema.scenes).values([
     {
-      id: 'scene-filed',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F23',
       storyId,
-      chapterId: 'ch-1',
-      locationId: 'loc-1',
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F1W',
+      locationId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
       name: 'Arrival',
       index: 0,
       isStart: true,
@@ -116,7 +130,7 @@ async function seedElements() {
       ...entityBase,
     },
     {
-      id: 'scene-fragment',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F24',
       storyId,
       chapterId: null,
       locationId: null,
@@ -127,10 +141,10 @@ async function seedElements() {
       ...entityBase,
     },
     {
-      id: 'scene-orphan',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F25',
       storyId,
-      chapterId: 'ch-gone',
-      locationId: 'loc-gone',
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F1Z',
+      locationId: '01ARZ3NDEKTSV4RRFFQ69G5F22',
       name: 'Orphan',
       index: 2,
       isStart: false,
@@ -138,10 +152,10 @@ async function seedElements() {
       ...entityBase,
     },
     {
-      id: 'scene-unplaced',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F26',
       storyId,
-      chapterId: 'ch-1',
-      locationId: 'loc-gone',
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F1W',
+      locationId: '01ARZ3NDEKTSV4RRFFQ69G5F22',
       name: 'Wanderer',
       index: 3,
       isStart: false,
@@ -156,14 +170,18 @@ async function seedElements() {
   ]);
   await db
     .insert(schema.worldRules)
-    .values([{ id: 'rule-1', storyId, title: 'Iron costs', ...entityBase }]);
-  await db.insert(schema.notes).values([{ id: 'note-1', storyId, title: 'Hook', ...entityBase }]);
+    .values([{ id: '01ARZ3NDEKTSV4RRFFQ69G5F27', storyId, title: 'Iron costs', ...entityBase }]);
+  await db
+    .insert(schema.notes)
+    .values([{ id: '01ARZ3NDEKTSV4RRFFQ69G5F28', storyId, title: 'Hook', ...entityBase }]);
   await db
     .insert(schema.tags)
-    .values([{ id: 'tag-1', storyId, name: 'seed', color: null, ...entityBase }]);
+    .values([
+      { id: '01ARZ3NDEKTSV4RRFFQ69G5F29', storyId, name: 'seed', color: null, ...entityBase },
+    ]);
   await db.insert(schema.boards).values([
     {
-      id: 'board-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2A',
       storyId,
       name: 'Cast',
       content: {
@@ -183,7 +201,7 @@ async function seedElements() {
             x: 10,
             y: 10,
             entityType: 'Character',
-            entityId: 'ghost-9',
+            entityId: '01ARZ3NDEKTSV4RRFFQ69G5F2B',
             labelAtPin: 'Ghost',
           },
         ],
@@ -194,14 +212,14 @@ async function seedElements() {
   ]);
   await db.insert(schema.locationMaps).values([
     {
-      id: 'map-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2C',
       storyId,
       name: 'Realm',
       content: {
         images: [
           {
             id: 'AAAAAAAA',
-            galleryId: 'gallery-9',
+            galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F2D',
             x: 0,
             y: 0,
             width: 100,
@@ -212,12 +230,12 @@ async function seedElements() {
         nodes: [
           {
             id: 'BBBBBBBB',
-            locationId: 'loc-1',
+            locationId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
             x: 0,
             y: 0,
             icon: 'pin',
             color: '#ffffff',
-            destinationMapId: 'map-missing',
+            destinationMapId: '01ARZ3NDEKTSV4RRFFQ69G5F2E',
           },
         ],
         markers: [
@@ -228,17 +246,21 @@ async function seedElements() {
             title: 'Loot',
             icon: 'star',
             color: '#ffffff',
-            destinationMapId: 'map-2',
+            destinationMapId: '01ARZ3NDEKTSV4RRFFQ69G5F2F',
           },
         ],
         relationTexts: [
-          { sourceLocationId: 'loc-1', destinationLocationId: 'loc-2', text: 'ferry' },
+          {
+            sourceLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
+            destinationLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
+            text: 'ferry',
+          },
         ],
       },
       ...entityBase,
     },
     {
-      id: 'map-2',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2F',
       storyId,
       name: 'City',
       content: { images: [], nodes: [] },
@@ -246,13 +268,31 @@ async function seedElements() {
     },
   ]);
   await db.insert(schema.characterScenes).values([
-    { id: 'cs-1', storyId, characterId: CHAR_A, sceneId: 'scene-filed', ...entityBase },
-    { id: 'cs-gone', storyId, characterId: CHAR_GONE, sceneId: 'scene-filed', ...entityBase },
-    { id: 'cs-fragment', storyId, characterId: CHAR_A, sceneId: 'scene-fragment', ...entityBase },
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2G',
+      storyId,
+      characterId: CHAR_A,
+      sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
+      ...entityBase,
+    },
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2H',
+      storyId,
+      characterId: CHAR_GONE,
+      sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
+      ...entityBase,
+    },
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2J',
+      storyId,
+      characterId: CHAR_A,
+      sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F24',
+      ...entityBase,
+    },
   ]);
   await db.insert(schema.characterRelations).values([
     {
-      id: 'cr-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2K',
       storyId,
       character1Id: CHAR_A,
       character2Id: CHAR_B,
@@ -260,7 +300,7 @@ async function seedElements() {
       ...entityBase,
     },
     {
-      id: 'cr-gone',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2M',
       storyId,
       character1Id: CHAR_A,
       character2Id: CHAR_GONE,
@@ -270,43 +310,43 @@ async function seedElements() {
   ]);
   await db.insert(schema.locationRelations).values([
     {
-      id: 'lr-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2N',
       storyId,
-      locationAId: 'loc-1',
-      locationBId: 'loc-2',
+      locationAId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
+      locationBId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
       relationType: 'contains',
       ...entityBase,
     },
     {
-      id: 'lr-gone',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2P',
       storyId,
-      locationAId: 'loc-1',
-      locationBId: 'loc-gone',
+      locationAId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
+      locationBId: '01ARZ3NDEKTSV4RRFFQ69G5F22',
       relationType: 'contains',
       ...entityBase,
     },
   ]);
   await db.insert(schema.noteRelations).values([
     {
-      id: 'nr-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2Q',
       storyId,
-      noteId: 'note-1',
+      noteId: '01ARZ3NDEKTSV4RRFFQ69G5F28',
       relationId: CHAR_A,
       relationType: 'Character',
       ...entityBase,
     },
     {
-      id: 'nr-choice',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2R',
       storyId,
-      noteId: 'note-1',
-      relationId: 'choice-9',
+      noteId: '01ARZ3NDEKTSV4RRFFQ69G5F28',
+      relationId: '01ARZ3NDEKTSV4RRFFQ69G5F2S',
       relationType: 'Choice',
       ...entityBase,
     },
     {
-      id: 'nr-gone',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2T',
       storyId,
-      noteId: 'note-1',
+      noteId: '01ARZ3NDEKTSV4RRFFQ69G5F28',
       relationId: CHAR_GONE,
       relationType: 'Character',
       ...entityBase,
@@ -314,34 +354,34 @@ async function seedElements() {
   ]);
   await db.insert(schema.tagRelations).values([
     {
-      id: 'tr-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2V',
       storyId,
-      tagId: 'tag-1',
-      relationId: 'scene-filed',
+      tagId: '01ARZ3NDEKTSV4RRFFQ69G5F29',
+      relationId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
       relationType: 'Scene',
       ...entityBase,
     },
     {
-      id: 'tr-tag-gone',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2W',
       storyId,
-      tagId: 'tag-missing',
-      relationId: 'scene-filed',
+      tagId: '01ARZ3NDEKTSV4RRFFQ69G5F2X',
+      relationId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
       relationType: 'Scene',
       ...entityBase,
     },
     {
-      id: 'tr-item',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F2Y',
       storyId,
-      tagId: 'tag-1',
-      relationId: 'item-9',
+      tagId: '01ARZ3NDEKTSV4RRFFQ69G5F29',
+      relationId: '01ARZ3NDEKTSV4RRFFQ69G5F2Z',
       relationType: 'Item',
       ...entityBase,
     },
     {
-      id: 'tr-orphan',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F30',
       storyId,
-      tagId: 'tag-1',
-      relationId: 'scene-orphan',
+      tagId: '01ARZ3NDEKTSV4RRFFQ69G5F29',
+      relationId: '01ARZ3NDEKTSV4RRFFQ69G5F25',
       relationType: 'Scene',
       ...entityBase,
     },
@@ -495,15 +535,21 @@ describe('extracting extras', () => {
       extras: true,
     });
 
-    expect(content.extras.chapters.map((row) => row.id).sort()).toEqual(['ch-1', 'ch-arc']);
+    expect(content.extras.chapters.map((row) => row.id).sort()).toEqual([
+      '01ARZ3NDEKTSV4RRFFQ69G5F1W',
+      '01ARZ3NDEKTSV4RRFFQ69G5F1X',
+    ]);
     expect(content.extras.scenes.map((row) => row.id).sort()).toEqual([
-      'scene-filed',
-      'scene-fragment',
-      'scene-orphan',
-      'scene-unplaced',
+      '01ARZ3NDEKTSV4RRFFQ69G5F23',
+      '01ARZ3NDEKTSV4RRFFQ69G5F24',
+      '01ARZ3NDEKTSV4RRFFQ69G5F25',
+      '01ARZ3NDEKTSV4RRFFQ69G5F26',
     ]);
     expect(content.extras.characters.map((row) => row.id).sort()).toEqual([CHAR_A, CHAR_B]);
-    expect(content.extras.locations.map((row) => row.id).sort()).toEqual(['loc-1', 'loc-2']);
+    expect(content.extras.locations.map((row) => row.id).sort()).toEqual([
+      '01ARZ3NDEKTSV4RRFFQ69G5F20',
+      '01ARZ3NDEKTSV4RRFFQ69G5F21',
+    ]);
     expect(content.extras.worldRules).toHaveLength(1);
     expect(content.extras.notes).toHaveLength(1);
     expect(content.extras.storyBoards).toHaveLength(1);
@@ -519,11 +565,19 @@ describe('extracting extras', () => {
 
     // Unfiled scenes travel as unfiled, exactly as story export carries them.
     const byId = Object.fromEntries(content.extras.scenes.map((row) => [row.id, row]));
-    expect(byId['scene-filed']).toMatchObject({ chapterId: 'ch-1', locationId: 'loc-1' });
-    expect(byId['scene-fragment']).toMatchObject({ chapterId: null, locationId: null });
-    expect(byId['scene-orphan']).toMatchObject({ chapterId: null, locationId: null });
-    expect(byId['scene-unplaced']).toMatchObject({ chapterId: 'ch-1', locationId: null });
-    expect(content.extras.chapters.find((row) => row.id === 'ch-arc')?.arcId).toBeNull();
+    expect(byId['01ARZ3NDEKTSV4RRFFQ69G5F23']).toMatchObject({
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F1W',
+      locationId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
+    });
+    expect(byId['01ARZ3NDEKTSV4RRFFQ69G5F24']).toMatchObject({ chapterId: null, locationId: null });
+    expect(byId['01ARZ3NDEKTSV4RRFFQ69G5F25']).toMatchObject({ chapterId: null, locationId: null });
+    expect(byId['01ARZ3NDEKTSV4RRFFQ69G5F26']).toMatchObject({
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F1W',
+      locationId: null,
+    });
+    expect(
+      content.extras.chapters.find((row) => row.id === '01ARZ3NDEKTSV4RRFFQ69G5F1X')?.arcId,
+    ).toBeNull();
   });
 
   it('drops joins whose endpoints do not travel along', async () => {
@@ -537,14 +591,23 @@ describe('extracting extras', () => {
     // cs-fragment and tr-orphan join unfiled scenes, which travel - so they travel too.
     // Only joins to rows outside every carried collection go.
     expect(content.extras.characterScenes.map((row) => row.id).sort()).toEqual([
-      'cs-1',
-      'cs-fragment',
+      '01ARZ3NDEKTSV4RRFFQ69G5F2G',
+      '01ARZ3NDEKTSV4RRFFQ69G5F2J',
     ]);
-    expect(content.extras.characterRelations.map((row) => row.id)).toEqual(['cr-1']);
-    expect(content.extras.locationRelations.map((row) => row.id)).toEqual(['lr-1']);
+    expect(content.extras.characterRelations.map((row) => row.id)).toEqual([
+      '01ARZ3NDEKTSV4RRFFQ69G5F2K',
+    ]);
+    expect(content.extras.locationRelations.map((row) => row.id)).toEqual([
+      '01ARZ3NDEKTSV4RRFFQ69G5F2N',
+    ]);
     // A Choice target is not a carried element type, and the ghost character is gone.
-    expect(content.extras.noteRelations.map((row) => row.id)).toEqual(['nr-1']);
-    expect(content.extras.tagRelations.map((row) => row.id).sort()).toEqual(['tr-1', 'tr-orphan']);
+    expect(content.extras.noteRelations.map((row) => row.id)).toEqual([
+      '01ARZ3NDEKTSV4RRFFQ69G5F2Q',
+    ]);
+    expect(content.extras.tagRelations.map((row) => row.id).sort()).toEqual([
+      '01ARZ3NDEKTSV4RRFFQ69G5F2V',
+      '01ARZ3NDEKTSV4RRFFQ69G5F30',
+    ]);
   });
 
   it('drops tag relations when the tags toggle is off', async () => {
@@ -557,7 +620,9 @@ describe('extracting extras', () => {
     expect(content.tags).toEqual([]);
     expect(content.extras.tagRelations).toEqual([]);
     // Other joins are unaffected by the tags toggle.
-    expect(content.extras.noteRelations.map((row) => row.id)).toEqual(['nr-1']);
+    expect(content.extras.noteRelations.map((row) => row.id)).toEqual([
+      '01ARZ3NDEKTSV4RRFFQ69G5F2Q',
+    ]);
   });
 
   it('drops map images but keeps ghost pins and sanitizes map destinations', async () => {
@@ -572,13 +637,20 @@ describe('extracting extras', () => {
     const pins = (board?.content.nodes ?? []).flatMap((node) =>
       node.kind === 'entity' ? [node.entityId] : [],
     );
-    expect(pins.sort()).toEqual([CHAR_A, 'ghost-9']);
+    expect(pins.sort()).toEqual(['01ARZ3NDEKTSV4RRFFQ69G5F2B', CHAR_A]);
 
-    const map = content.extras.storyLocationMaps.find((row) => row.id === 'map-1');
+    const map = content.extras.storyLocationMaps.find(
+      (row) => row.id === '01ARZ3NDEKTSV4RRFFQ69G5F2C',
+    );
     expect(map?.content.images).toEqual([]);
     expect(map?.content.nodes).toHaveLength(1);
-    expect(map?.content.nodes[0]).toMatchObject({ locationId: 'loc-1', destinationMapId: null });
-    expect(map?.content.markers?.[0]).toMatchObject({ destinationMapId: 'map-2' });
+    expect(map?.content.nodes[0]).toMatchObject({
+      locationId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
+      destinationMapId: null,
+    });
+    expect(map?.content.markers?.[0]).toMatchObject({
+      destinationMapId: '01ARZ3NDEKTSV4RRFFQ69G5F2F',
+    });
     expect(map?.content.relationTexts).toHaveLength(1);
   });
 
@@ -989,7 +1061,11 @@ describe('applying packs at story creation', () => {
       (row) => row.storyId === storyId,
     );
     expect(chapters.map((row) => row.name).sort()).toEqual(['Arc-bound', 'Setup']);
-    expect(chapters.every((row) => row.id !== 'ch-1' && row.id !== 'ch-arc')).toBe(true);
+    expect(
+      chapters.every(
+        (row) => row.id !== '01ARZ3NDEKTSV4RRFFQ69G5F1W' && row.id !== '01ARZ3NDEKTSV4RRFFQ69G5F1X',
+      ),
+    ).toBe(true);
     const scenes = (await database.db.query.scenes.findMany()).filter(
       (row) => row.storyId === storyId,
     );
@@ -1118,7 +1194,7 @@ describe('applying packs at story creation', () => {
     await seedElements();
     const service = createPackService(database.db);
     const now = new Date();
-    const packId = 'pack-v1-without-extras';
+    const packId = '01ARZ3NDEKTSV4RRFFQ69G5F31';
     await database.db.insert(schema.packs).values({
       id: packId,
       name: 'Legacy',

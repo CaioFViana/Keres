@@ -46,6 +46,10 @@ const paidTier = {
   maxStorageBytesPerStory: 100 * 1024 * 1024,
   maxStorageBytesTotal: null,
   maxPublicationsPerDay: 5,
+  playMonthlyProductId: null,
+  playYearlyProductId: null,
+  webMonthlyEnabled: true,
+  webYearlyEnabled: true,
 };
 
 const freeTier = {
@@ -60,6 +64,10 @@ const freeTier = {
   maxStorageBytesPerStory: null,
   maxStorageBytesTotal: null,
   maxPublicationsPerDay: 0,
+  playMonthlyProductId: null,
+  playYearlyProductId: null,
+  webMonthlyEnabled: true,
+  webYearlyEnabled: true,
 };
 
 beforeEach(() => {
@@ -197,7 +205,7 @@ describe('landing build', () => {
     await unmount();
   });
 
-  it('states the cap on comments per story on each card: a number, unlimited, none, or no row from an older server', async () => {
+  it('states the cap on comments per story on each card: a number, unlimited, none, or an older server read as unlimited', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({
         currency: 'BRL',
@@ -217,7 +225,7 @@ describe('landing build', () => {
     const { container, unmount } = await renderLanding();
     await flush();
 
-    // The value beside the label, on one card; undefined when that card has no such row.
+    // The value beside the label, on one card.
     const commentsValue = (card: Element) =>
       [...card.querySelectorAll('.tier-limits li')]
         .find((row) => row.querySelector('span')?.textContent === siteEn.tiers.comments_per_story)
@@ -226,12 +234,12 @@ describe('landing build', () => {
     expect(commentsValue(none)).toBe(siteEn.tiers.none);
     expect(commentsValue(counted)).toBe('30');
     expect(commentsValue(open)).toBe(siteEn.tiers.unlimited);
-    expect(commentsValue(legacy)).toBeUndefined();
+    expect(commentsValue(legacy)).toBe(siteEn.tiers.unlimited);
 
     await unmount();
   });
 
-  it('states the cap on collaborators per story on each card: a number, unlimited, none, or no row from an older server', async () => {
+  it('states the cap on collaborators per story on each card: a number, unlimited, none, or an older server read as unlimited', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({
         currency: 'BRL',
@@ -261,7 +269,7 @@ describe('landing build', () => {
     expect(contributorsValue(none)).toBe(siteEn.tiers.none);
     expect(contributorsValue(counted)).toBe('5');
     expect(contributorsValue(open)).toBe(siteEn.tiers.unlimited);
-    expect(contributorsValue(legacy)).toBeUndefined();
+    expect(contributorsValue(legacy)).toBe(siteEn.tiers.unlimited);
 
     await unmount();
   });

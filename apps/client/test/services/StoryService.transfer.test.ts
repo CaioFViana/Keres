@@ -202,14 +202,20 @@ it('round-trips portable story data after a permanent local purge and clears sta
  * deleting scenes on every export.
  */
 it('carries scenes filed nowhere through an export and back', async () => {
-  await database.db
-    .insert(schema.chapters)
-    .values([{ id: 'ch-1', storyId: STORY_ID, name: 'Setup', index: 1, ...entityBase }]);
+  await database.db.insert(schema.chapters).values([
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F62',
+      storyId: STORY_ID,
+      name: 'Setup',
+      index: 1,
+      ...entityBase,
+    },
+  ]);
   await database.db.insert(schema.scenes).values([
     {
-      id: 'scene-filed',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F63',
       storyId: STORY_ID,
-      chapterId: 'ch-1',
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F62',
       locationId: null,
       name: 'Filed',
       index: 0,
@@ -218,7 +224,7 @@ it('carries scenes filed nowhere through an export and back', async () => {
       ...entityBase,
     },
     {
-      id: 'scene-loose',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F64',
       storyId: STORY_ID,
       chapterId: null,
       locationId: null,
@@ -232,7 +238,10 @@ it('carries scenes filed nowhere through an export and back', async () => {
 
   const service = createStoryService(database.db);
   const exported = await service.exportFullStory(STORY_ID);
-  expect(exported.scenes.map((scene) => scene.id).sort()).toEqual(['scene-filed', 'scene-loose']);
+  expect(exported.scenes.map((scene) => scene.id).sort()).toEqual([
+    '01ARZ3NDEKTSV4RRFFQ69G5F63',
+    '01ARZ3NDEKTSV4RRFFQ69G5F64',
+  ]);
 
   const importedStoryId = await service.importFullStory(LOCAL_USER_ID, exported, null);
   const scenes = await database.db.query.scenes.findMany({
@@ -254,15 +263,39 @@ it('carries scenes filed nowhere through an export and back', async () => {
  */
 it('keeps the order of scenes and chapters of a package that predates ranks', async () => {
   await database.db.insert(schema.chapters).values([
-    { id: 'ch-1', storyId: STORY_ID, name: 'First chapter', index: 1, ...entityBase },
-    { id: 'ch-2', storyId: STORY_ID, name: 'Second chapter', index: 2, ...entityBase },
-    { id: 'ch-3', storyId: STORY_ID, name: 'Third chapter', index: 3, ...entityBase },
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F62',
+      storyId: STORY_ID,
+      name: 'First chapter',
+      index: 1,
+      ...entityBase,
+    },
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F65',
+      storyId: STORY_ID,
+      name: 'Second chapter',
+      index: 2,
+      ...entityBase,
+    },
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F66',
+      storyId: STORY_ID,
+      name: 'Third chapter',
+      index: 3,
+      ...entityBase,
+    },
   ]);
+  const sceneIds = [
+    '01ARZ3NDEKTSV4RRFFQ69G5F70',
+    '01ARZ3NDEKTSV4RRFFQ69G5F71',
+    '01ARZ3NDEKTSV4RRFFQ69G5F72',
+    '01ARZ3NDEKTSV4RRFFQ69G5F73',
+  ];
   await database.db.insert(schema.scenes).values(
     ['One', 'Two', 'Three', 'Four'].map((name, position) => ({
-      id: `scene-${position}`,
+      id: sceneIds[position]!,
       storyId: STORY_ID,
-      chapterId: 'ch-1',
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F62',
       locationId: null,
       name,
       index: position + 1,

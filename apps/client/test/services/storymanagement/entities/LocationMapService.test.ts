@@ -23,10 +23,25 @@ const payloadOf = (operation: { payload: unknown }) =>
 
 const content = {
   images: [
-    { id: '01ABCDEF', galleryId: 'gallery-1', x: 0, y: 0, width: 320, height: 240, locked: false },
+    {
+      id: '01ABCDEF',
+      galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F60',
+      x: 0,
+      y: 0,
+      width: 320,
+      height: 240,
+      locked: false,
+    },
   ],
   nodes: [
-    { id: '02GHJKMN', locationId: 'location-1', x: 100, y: 100, icon: 'pin', color: '#8BC34A' },
+    {
+      id: '02GHJKMN',
+      locationId: '01ARZ3NDEKTSV4RRFFQ69G5F61',
+      x: 100,
+      y: 100,
+      icon: 'pin',
+      color: '#8BC34A',
+    },
   ],
 };
 

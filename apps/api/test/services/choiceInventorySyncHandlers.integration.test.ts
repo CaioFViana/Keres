@@ -288,7 +288,7 @@ describe('choice and inventory sync entity handlers', () => {
     await expect(
       groups.create(
         create('ChoiceCheckGroup', groupId, {
-          choiceId: 'missing-choice',
+          choiceId: '01ARZ3NDEKTSV4RRFFQ69G5F51',
           combinator: 'AND',
           order: 0,
         }),
@@ -298,7 +298,7 @@ describe('choice and inventory sync entity handlers', () => {
     await expect(
       checks.create(
         create('ChoiceCheck', newId(), {
-          groupId: 'missing-group',
+          groupId: '01ARZ3NDEKTSV4RRFFQ69G5F52',
           mode: 'enable',
           type: 'trigger',
           order: 0,
@@ -318,7 +318,7 @@ describe('choice and inventory sync entity handlers', () => {
           entityType: 'Scene',
           entityId: firstSceneId,
           effectType: 'itemGrant',
-          itemId: 'missing-item',
+          itemId: '01ARZ3NDEKTSV4RRFFQ69G5F53',
           triggerName: null,
         }),
         { userId, storyId },
@@ -384,7 +384,7 @@ describe('choice and inventory sync entity handlers', () => {
           type: 'update',
           entity: 'ChoiceCheck',
           id: checkId,
-          changes: { itemId: 'missing-item', version: 1 },
+          changes: { itemId: '01ARZ3NDEKTSV4RRFFQ69G5F53', version: 1 },
         } as UpdateStoryUpdate,
         await checks.findByIdOrThrow(checkId),
         { userId, storyId },
@@ -396,7 +396,7 @@ describe('choice and inventory sync entity handlers', () => {
           type: 'update',
           entity: 'Effect',
           id: effectId,
-          changes: { itemId: 'missing-item', version: 1 },
+          changes: { itemId: '01ARZ3NDEKTSV4RRFFQ69G5F53', version: 1 },
         } as UpdateStoryUpdate,
         await effects.findByIdOrThrow(effectId),
         { userId, storyId },
@@ -446,7 +446,7 @@ describe('choice and inventory sync entity handlers', () => {
           type: 'update',
           entity: 'ChoiceCheckGroup',
           id: groupId,
-          changes: { choiceId: 'missing-choice', version: groupCurrent.version },
+          changes: { choiceId: '01ARZ3NDEKTSV4RRFFQ69G5F51', version: groupCurrent.version },
         } as UpdateStoryUpdate,
         groupCurrent,
         { userId, storyId },
@@ -460,7 +460,7 @@ describe('choice and inventory sync entity handlers', () => {
           type: 'update',
           entity: 'ChoiceCheck',
           id: checkId,
-          changes: { sceneId: 'missing-scene', version: checkCurrent.version },
+          changes: { sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F54', version: checkCurrent.version },
         } as UpdateStoryUpdate,
         checkCurrent,
         { userId, storyId },

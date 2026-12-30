@@ -51,7 +51,7 @@ describe('sync value comparison', () => {
                 x: 30,
                 y: 40,
                 entityType: 'Character',
-                entityId: 'char-1',
+                entityId: '01ARZ3NDEKTSV4RRFFQ69G5F57',
                 labelAtPin: 'Keres',
               },
             ],
@@ -76,7 +76,7 @@ describe('sync value comparison', () => {
             { body: 'seguir', title: 'Pista', y: 20, x: 10, kind: 'note', id: 'AAAAAAAA' },
             {
               labelAtPin: 'Keres',
-              entityId: 'char-1',
+              entityId: '01ARZ3NDEKTSV4RRFFQ69G5F57',
               entityType: 'Character',
               y: 40,
               x: 30,

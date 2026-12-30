@@ -45,7 +45,7 @@ describe('injectHead', () => {
     });
 
     expect(out).toContain('<title>A &lt;B&gt; &amp; &quot;C&quot;</title>');
-    expect(out).toContain('content="It&apos;s &lt;fine&gt;"');
+    expect(out).toContain('content="It&#39;s &lt;fine&gt;"');
     expect(out).not.toContain('A <B>');
   });
 

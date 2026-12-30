@@ -84,14 +84,14 @@
     "branches": 97
   },
   "payments": {
-    "lines": 80.2,
-    "functions": 80.9,
-    "branches": 67.3
+    "lines": 91.4,
+    "functions": 89.6,
+    "branches": 75.4
   },
   "verification": {
-    "lines": 87.6,
-    "functions": 92.3,
-    "branches": 79.9
+    "lines": 90.7,
+    "functions": 93.4,
+    "branches": 82.1
   },
   "web": {
     "lines": 96.8,

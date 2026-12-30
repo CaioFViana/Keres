@@ -56,6 +56,37 @@ describe('rank keys', () => {
     expect(new Set(keys).size).toBe(25);
   });
 
+  it('rejects keys whose head or length cannot be read', () => {
+    // A digit head has no integer length, and a long head needs more characters than the key has.
+    expect(isValidRank('0abc')).toBe(false);
+    expect(isValidRank('z1')).toBe(false);
+    expect(isValidRank(null)).toBe(false);
+    expect(isValidRank(undefined)).toBe(false);
+    expect(isValidRank('a'.padEnd(2 * MAX_RANK_LENGTH + 1, '1'))).toBe(false);
+    expect(() => rankBetween('0abc', null)).toThrow('Invalid rank');
+  });
+
+  it('ranks below the first key by decrementing its integer part', () => {
+    const belowA0 = rankBetween(null, 'a0');
+    expect(isValidRank(belowA0)).toBe(true);
+    expect(belowA0 < 'a0').toBe(true);
+    const belowZz = rankBetween(null, 'Zz');
+    expect(belowZz < 'Zz').toBe(true);
+    // Below the smallest integer but with a fraction: grows the fraction instead.
+    const smallestFraction = rankBetween(null, `A${'0'.repeat(25)}1`);
+    expect(smallestFraction.startsWith('A')).toBe(true);
+    expect(smallestFraction < `A${'0'.repeat(25)}1`).toBe(true);
+  });
+
+  it('ranks above the last key by incrementing its integer part', () => {
+    expect(rankBetween('a0', null)).toBe('a1');
+    const pastZz = rankBetween('Zz', null);
+    expect(pastZz).toBe('a0');
+    const pastAz = rankBetween('az', null);
+    expect(pastAz > 'az').toBe(true);
+    expect(isValidRank(pastAz)).toBe(true);
+  });
+
   it('refuses what it cannot place between', () => {
     expect(() => rankBetween('a1', 'a1')).toThrow();
     expect(() => rankBetween('a2', 'a1')).toThrow();
@@ -75,6 +106,9 @@ describe('rank keys', () => {
     expect(rankAtPosition(-4)).toBe(rankAtPosition(0));
     // Stats and schema fields store a 0-based order: the same key as the 1-based wire index.
     expect(rankAtPositionOf('Stat', 0)).toBe(rankAtPositionOf('Scene', 1));
+    // An entity with no arranged layout keeps the position as given.
+    expect(rankAtPositionOf('Character', 3)).toBe(rankAtPosition(3));
+    expect(rankAtPosition(Number.NaN)).toBe(rankAtPosition(0));
   });
 });
 
@@ -158,5 +192,9 @@ describe('derivePositions', () => {
       { id: 'a', rank: 'a1', isDeleted: false },
     ]);
     expect(Object.fromEntries(stats)).toEqual({ a: 0, b: 1 });
+  });
+
+  it('says nothing for an entity with no arranged layout', () => {
+    expect(derivePositions('Character', [{ id: 'c1', rank: 'a1', isDeleted: false }]).size).toBe(0);
   });
 });

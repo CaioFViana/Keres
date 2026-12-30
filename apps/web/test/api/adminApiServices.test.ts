@@ -23,6 +23,8 @@ import { RecoveryApiService } from '@/api/RecoveryApiService';
 import { RegistrationSettingsApiService } from '@/api/RegistrationSettingsApiService';
 import { ShowcaseSettingsApiService } from '@/api/ShowcaseSettingsApiService';
 import { TierApiService } from '@/api/TierApiService';
+import { AccessRecordsApiService } from '@/api/AccessRecordsApiService';
+import { EvidenceHoldsApiService } from '@/api/EvidenceHoldsApiService';
 
 /**
  * These modules are thin on purpose, but they are the map between screen and route: a wrong verb
@@ -388,5 +390,69 @@ describe('MessagesApiService', () => {
     await expect(MessagesApiService.reply('../x', 'hi')).rejects.toThrow();
     await expect(MessagesApiService.remove('../x')).rejects.toThrow();
     expect(mocks.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('AccessRecordsApiService', () => {
+  it('lists a page with the filters as query parameters', async () => {
+    mocks.get.mockResolvedValue({ data: { items: [], nextCursor: null } });
+    const filters = { userId: 'user-1', from: '2026-01-01', limit: 50 };
+
+    const result = await AccessRecordsApiService.list(filters);
+
+    expect(mocks.get).toHaveBeenCalledWith('/admin/access-records', { params: filters });
+    expect(result).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('exports CSV as a blob and reads the truncated header', async () => {
+    const blob = new Blob(['a,b']);
+    mocks.get.mockResolvedValue({ data: blob, headers: { 'x-export-truncated': 'true' } });
+
+    const result = await AccessRecordsApiService.exportCsv({ userId: 'user-1' });
+
+    expect(mocks.get).toHaveBeenCalledWith('/admin/access-records/export', {
+      params: { userId: 'user-1' },
+      responseType: 'blob',
+    });
+    expect(result).toEqual({ blob, truncated: true });
+  });
+
+  it('reports a complete export as not truncated', async () => {
+    mocks.get.mockResolvedValue({ data: new Blob([]), headers: {} });
+
+    const result = await AccessRecordsApiService.exportCsv({});
+
+    expect(result.truncated).toBe(false);
+  });
+});
+
+describe('EvidenceHoldsApiService', () => {
+  it('maps each hold operation to its route', async () => {
+    await EvidenceHoldsApiService.list({ includeExpired: false, limit: 10 });
+    await EvidenceHoldsApiService.get('hold-1');
+    await EvidenceHoldsApiService.create({ targetKind: 'story', targetId: 'story-1', note: 'n' });
+    await EvidenceHoldsApiService.extend('hold-1', 30);
+    await EvidenceHoldsApiService.release('hold-1');
+
+    expect(mocks.get).toHaveBeenCalledWith('/admin/evidence-holds', {
+      params: { includeExpired: false, limit: 10 },
+    });
+    expect(mocks.get).toHaveBeenCalledWith('/admin/evidence-holds/hold-1');
+    expect(mocks.post).toHaveBeenCalledWith('/admin/evidence-holds', {
+      targetKind: 'story',
+      targetId: 'story-1',
+      note: 'n',
+    });
+    expect(mocks.post).toHaveBeenCalledWith('/admin/evidence-holds/hold-1/extend', { days: 30 });
+    expect(mocks.delete).toHaveBeenCalledWith('/admin/evidence-holds/hold-1');
+  });
+
+  it('refuses unsafe path segments', async () => {
+    await expect(EvidenceHoldsApiService.get('../x')).rejects.toThrow();
+    await expect(EvidenceHoldsApiService.extend('../x', 7)).rejects.toThrow();
+    await expect(EvidenceHoldsApiService.release('../x')).rejects.toThrow();
+    expect(mocks.get).not.toHaveBeenCalled();
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(mocks.delete).not.toHaveBeenCalled();
   });
 });

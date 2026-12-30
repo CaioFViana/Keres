@@ -12,6 +12,9 @@ import {
   dayNumberToParts,
   FALLBACK_UNIT_DAYS,
   formatCalendarDate,
+  formatCalendarDateCoordinate,
+  isCalendarDateCoordinateInBounds,
+  parseCalendarDateCoordinate,
   partsToDayNumber,
 } from '../../utils/storyCalendar';
 
@@ -426,6 +429,47 @@ describe('elapsed time to a day number', () => {
 
     // Starting at 23:00 means a scene two hours later belongs to the next date.
     expect(dayNumberForElapsed(definition, 100, 7_200, 82_800)).toBe(101);
+  });
+});
+
+describe('date coordinates', () => {
+  it('parses the storage notation and formats it back', () => {
+    const parts = { year: 2026, month: 3, day: 9, hour: 7, minute: 5 };
+
+    expect(formatCalendarDateCoordinate(parts)).toBe('2026-03-09T07:05');
+    expect(parseCalendarDateCoordinate('2026-03-09T07:05')).toEqual(parts);
+    expect(parseCalendarDateCoordinate(formatCalendarDateCoordinate(parts))).toEqual(parts);
+  });
+
+  it('keeps a negative year signed and padded', () => {
+    const parts = { year: -42, month: 12, day: 31, hour: 23, minute: 59 };
+
+    expect(formatCalendarDateCoordinate(parts)).toBe('-0042-12-31T23:59');
+    expect(parseCalendarDateCoordinate('-0042-12-31T23:59')).toEqual(parts);
+  });
+
+  it('refuses what is not a coordinate', () => {
+    expect(parseCalendarDateCoordinate(null)).toBeNull();
+    expect(parseCalendarDateCoordinate(undefined)).toBeNull();
+    expect(parseCalendarDateCoordinate('')).toBeNull();
+    expect(parseCalendarDateCoordinate('2026-03-09')).toBeNull();
+    expect(parseCalendarDateCoordinate('2026-3-9T07:05')).toBeNull();
+    expect(parseCalendarDateCoordinate('99999999999999999999-01-01T00:00')).toBeNull();
+  });
+
+  it('holds a coordinate to the calendar it was authored against', () => {
+    const definition = define();
+    const inside = { year: 1, month: 10, day: 30, hour: 23, minute: 59 };
+
+    expect(isCalendarDateCoordinateInBounds(definition, inside)).toBe(true);
+    expect(isCalendarDateCoordinateInBounds(definition, { ...inside, month: 0 })).toBe(false);
+    expect(isCalendarDateCoordinateInBounds(definition, { ...inside, month: 11 })).toBe(false);
+    expect(isCalendarDateCoordinateInBounds(definition, { ...inside, day: 0 })).toBe(false);
+    expect(isCalendarDateCoordinateInBounds(definition, { ...inside, day: 31 })).toBe(false);
+    expect(isCalendarDateCoordinateInBounds(definition, { ...inside, hour: -1 })).toBe(false);
+    expect(isCalendarDateCoordinateInBounds(definition, { ...inside, hour: 24 })).toBe(false);
+    expect(isCalendarDateCoordinateInBounds(definition, { ...inside, minute: -1 })).toBe(false);
+    expect(isCalendarDateCoordinateInBounds(definition, { ...inside, minute: 60 })).toBe(false);
   });
 });
 

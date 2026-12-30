@@ -102,11 +102,12 @@ One global floor per workspace cannot say "sync is held to a higher standard", s
 | API export/import | 97% |
 | Shared | 93.2% |
 | Admin | 96.8% |
-| Payments | 80.2% |
+| Payments | 91.4% |
+| Verification | 90.7% |
 | Desktop | 97% |
 | Site | 96.4% |
 
-`apps/verification` runs `test:coverage` with no floor yet; it is the one package outside the ratchet.
+`apps/verification` is inside the ratchet like the other workspaces (`scripts/coverage-thresholds.json`).
 
 The file is the source of truth; this table is a snapshot of 2026-10-20.
 

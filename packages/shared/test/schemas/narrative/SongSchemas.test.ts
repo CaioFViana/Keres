@@ -62,8 +62,8 @@ describe('Song schemas', () => {
 
   it('keeps a stored song as it is', () => {
     const row = SongSchema.parse({
-      id: 'song-1',
-      storyId: 'story-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F22',
+      storyId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
       title: 'Tavern song',
       lyrics: '[G]Night',
       createdAt: new Date(),

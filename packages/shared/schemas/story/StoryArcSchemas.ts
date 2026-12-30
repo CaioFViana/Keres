@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PAGE_FORMATS } from '../../manuscript/compile/pageFormat';
 import { ARC_MEDIUMS } from '../../metadata/ArcMedium';
 import { StoryVocabularySchema } from './StorySchemas';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const ArcMediumSchema = z.enum(ARC_MEDIUMS);
 export const PageFormatSchema = z.enum(PAGE_FORMATS);
@@ -9,8 +10,8 @@ export const PageFormatSchema = z.enum(PAGE_FORMATS);
 // Optional with a default so exports and operations written before these fields still parse
 // (the format version only moves in an official release).
 export const StoryArcSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   title: z.string().trim().min(1).max(120),
   description: z.string().nullable(),
   sortOrder: z.number().int().min(0),
@@ -20,7 +21,7 @@ export const StoryArcSchema = z.object({
   medium: ArcMediumSchema.default('generic'),
   vocabulary: StoryVocabularySchema.nullable().default(null),
   author: z.string().trim().max(120).nullable().default(null),
-  coverGalleryId: z.string().min(1).nullable().default(null),
+  coverGalleryId: UlidSchema.nullable().default(null),
   pageFormat: PageFormatSchema.nullable().default(null),
   isDefault: z.boolean(),
   createdAt: z.coerce.date(),
@@ -40,7 +41,7 @@ export const CreateStoryArcDataSchema = z.object({
   medium: ArcMediumSchema.default('generic'),
   vocabulary: StoryVocabularySchema.nullable().default(null),
   author: z.string().trim().max(120).nullable().default(null),
-  coverGalleryId: z.string().min(1).nullable().default(null),
+  coverGalleryId: UlidSchema.nullable().default(null),
   pageFormat: PageFormatSchema.nullable().default(null),
   isDefault: z.boolean().default(false),
 });

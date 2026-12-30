@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const PlotSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string(),
   details: z.string().nullable(),
   createdAt: z.coerce.date(),

@@ -8,18 +8,30 @@ import {
 } from '../../../schemas/narrative/ScenePageSchemas';
 
 const rank = rankBetween(null, null);
-const base = { sceneId: 'scene-1', rank, fit: 'contain' as const, text: null };
+const base = { sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F05', rank, fit: 'contain' as const, text: null };
 
 describe('ScenePage schemas', () => {
   it('makes a page from a sketch or from a gallery medium, never both and never neither', () => {
     expect(
-      CreateScenePageDataSchema.safeParse({ ...base, sketchId: 'sk-1', galleryId: null }).success,
+      CreateScenePageDataSchema.safeParse({
+        ...base,
+        sketchId: '01ARZ3NDEKTSV4RRFFQ69G5F25',
+        galleryId: null,
+      }).success,
     ).toBe(true);
     expect(
-      CreateScenePageDataSchema.safeParse({ ...base, sketchId: null, galleryId: 'g-1' }).success,
+      CreateScenePageDataSchema.safeParse({
+        ...base,
+        sketchId: null,
+        galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
+      }).success,
     ).toBe(true);
     expect(
-      CreateScenePageDataSchema.safeParse({ ...base, sketchId: 'sk-1', galleryId: 'g-1' }).success,
+      CreateScenePageDataSchema.safeParse({
+        ...base,
+        sketchId: '01ARZ3NDEKTSV4RRFFQ69G5F25',
+        galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
+      }).success,
     ).toBe(false);
     expect(
       CreateScenePageDataSchema.safeParse({ ...base, sketchId: null, galleryId: null }).success,
@@ -28,9 +40,9 @@ describe('ScenePage schemas', () => {
 
   it('defaults the fit to contain and the text to nothing', () => {
     const parsed = CreateScenePageDataSchema.parse({
-      sceneId: 'scene-1',
+      sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F05',
       rank,
-      sketchId: 'sk-1',
+      sketchId: '01ARZ3NDEKTSV4RRFFQ69G5F25',
       galleryId: null,
     });
 
@@ -38,7 +50,7 @@ describe('ScenePage schemas', () => {
   });
 
   it('refuses a rank it did not make, an unknown fit and a page of text too long', () => {
-    const page = { ...base, sketchId: 'sk-1', galleryId: null };
+    const page = { ...base, sketchId: '01ARZ3NDEKTSV4RRFFQ69G5F25', galleryId: null };
 
     expect(CreateScenePageDataSchema.safeParse({ ...page, rank: 'not a rank!' }).success).toBe(
       false,
@@ -54,8 +66,8 @@ describe('ScenePage schemas', () => {
 
   it('lets a stored page keep its text after its image is gone', () => {
     const row = ScenePageSchema.parse({
-      id: 'page-1',
-      storyId: 'story-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F26',
+      storyId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
       ...base,
       sketchId: null,
       galleryId: null,

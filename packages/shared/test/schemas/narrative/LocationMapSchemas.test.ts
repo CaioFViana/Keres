@@ -25,7 +25,7 @@ describe('LocationMapContentSchema', () => {
         images: [
           {
             id: imageId,
-            galleryId: 'gallery-1',
+            galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F09',
             x: 100_000,
             y: 0,
             width: 320,
@@ -50,14 +50,16 @@ describe('LocationMapContentSchema', () => {
       images: [
         {
           id: imageId,
-          galleryId: 'gallery-1',
+          galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F09',
           x: 0,
           y: 0,
           width: 320,
           height: 240,
         },
       ],
-      nodes: [{ id: nodeId, locationId: 'location-1', x: 100, y: 100, icon: 'pin' }],
+      nodes: [
+        { id: nodeId, locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10', x: 100, y: 100, icon: 'pin' },
+      ],
     });
     expect(content.images).toHaveLength(1);
     expect(content.nodes).toHaveLength(1);
@@ -66,7 +68,9 @@ describe('LocationMapContentSchema', () => {
   it('defaults a node color so older maps without it keep parsing', () => {
     const content = LocationMapContentSchema.parse({
       images: [],
-      nodes: [{ id: nodeId, locationId: 'location-1', x: 100, y: 100, icon: 'pin' }],
+      nodes: [
+        { id: nodeId, locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10', x: 100, y: 100, icon: 'pin' },
+      ],
     });
     expect(content.nodes[0].color).toBe('#8BC34A');
   });
@@ -76,7 +80,7 @@ describe('LocationMapContentSchema', () => {
       images: [
         {
           id: imageId,
-          galleryId: 'gallery-1',
+          galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F09',
           x: 0,
           y: 0,
           width: 320,
@@ -94,11 +98,11 @@ describe('LocationMapContentSchema', () => {
       nodes: [
         {
           id: nodeId,
-          locationId: 'location-1',
+          locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10',
           x: 100,
           y: 100,
           icon: 'pin',
-          destinationMapId: 'map-2',
+          destinationMapId: '01ARZ3NDEKTSV4RRFFQ69G5F11',
         },
       ],
       markers: [
@@ -116,7 +120,7 @@ describe('LocationMapContentSchema', () => {
       title: 'Hidden key',
       destinationMapId: null,
     });
-    expect(content.nodes[0].destinationMapId).toBe('map-2');
+    expect(content.nodes[0].destinationMapId).toBe('01ARZ3NDEKTSV4RRFFQ69G5F11');
   });
 
   it('accepts a marker with an empty title', () => {
@@ -134,7 +138,7 @@ describe('LocationMapContentSchema', () => {
         images: [
           {
             id: imageId,
-            galleryId: 'gallery-1',
+            galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F09',
             x: 0,
             y: 0,
             width: 320,
@@ -142,7 +146,7 @@ describe('LocationMapContentSchema', () => {
           },
           {
             id: imageId,
-            galleryId: 'gallery-2',
+            galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F12',
             x: 10,
             y: 10,
             width: 320,
@@ -159,8 +163,8 @@ describe('LocationMapContentSchema', () => {
       LocationMapContentSchema.parse({
         images: [],
         nodes: [
-          { id: nodeId, locationId: 'location-1', x: 0, y: 0, icon: 'pin' },
-          { id: nodeId, locationId: 'location-2', x: 10, y: 10, icon: 'flag' },
+          { id: nodeId, locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10', x: 0, y: 0, icon: 'pin' },
+          { id: nodeId, locationId: '01ARZ3NDEKTSV4RRFFQ69G5F13', x: 10, y: 10, icon: 'flag' },
         ],
       }),
     ).toThrow(/Duplicate node id/);
@@ -172,7 +176,7 @@ describe('LocationMapContentSchema', () => {
         images: [
           {
             id: imageId,
-            galleryId: 'gallery-1',
+            galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F09',
             x: 0,
             y: 0,
             width: 0,
@@ -187,14 +191,14 @@ describe('LocationMapContentSchema', () => {
   it('rejects duplicate locations, marker identities, relation labels, and invalid marker edges', () => {
     const base = {
       images: [],
-      nodes: [{ id: nodeId, locationId: 'location-1', x: 0, y: 0, icon: 'pin' }],
+      nodes: [{ id: nodeId, locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10', x: 0, y: 0, icon: 'pin' }],
     };
     expect(() =>
       LocationMapContentSchema.parse({
         ...base,
         nodes: [
           ...base.nodes,
-          { id: '03PQRSTV', locationId: 'location-1', x: 1, y: 1, icon: 'pin' },
+          { id: '03PQRSTV', locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10', x: 1, y: 1, icon: 'pin' },
         ],
       }),
     ).toThrow(/location can only appear/);
@@ -208,8 +212,16 @@ describe('LocationMapContentSchema', () => {
       LocationMapContentSchema.parse({
         ...base,
         relationTexts: [
-          { sourceLocationId: 'a', destinationLocationId: 'b', text: 'Road' },
-          { sourceLocationId: 'a', destinationLocationId: 'b', text: 'Other' },
+          {
+            sourceLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
+            destinationLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F04',
+            text: 'Road',
+          },
+          {
+            sourceLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
+            destinationLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F04',
+            text: 'Other',
+          },
         ],
       }),
     ).toThrow(/Duplicate relation text/);
@@ -229,7 +241,7 @@ describe('remapLocationMapContent', () => {
         images: [
           {
             id: imageId,
-            galleryId: 'gallery-1',
+            galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F09',
             x: 0,
             y: 0,
             width: 320,
@@ -240,7 +252,7 @@ describe('remapLocationMapContent', () => {
         nodes: [
           {
             id: nodeId,
-            locationId: 'location-1',
+            locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10',
             x: 100,
             y: 100,
             icon: 'pin',
@@ -253,11 +265,11 @@ describe('remapLocationMapContent', () => {
 
     expect(remapped.images[0]).toMatchObject({
       id: imageId,
-      galleryId: 'gallery-1-copy',
+      galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F09-copy',
     });
     expect(remapped.nodes[0]).toMatchObject({
       id: nodeId,
-      locationId: 'location-1-copy',
+      locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10-copy',
     });
   });
 
@@ -268,12 +280,12 @@ describe('remapLocationMapContent', () => {
         nodes: [
           {
             id: nodeId,
-            locationId: 'location-1',
+            locationId: '01ARZ3NDEKTSV4RRFFQ69G5F10',
             x: 0,
             y: 0,
             icon: 'pin',
             color: '#8BC34A',
-            destinationMapId: 'map-1',
+            destinationMapId: '01ARZ3NDEKTSV4RRFFQ69G5F16',
           },
         ],
         markers: [
@@ -284,16 +296,16 @@ describe('remapLocationMapContent', () => {
             title: 'Gate',
             icon: 'flag',
             color: '#8BC34A',
-            destinationMapId: 'map-2',
+            destinationMapId: '01ARZ3NDEKTSV4RRFFQ69G5F11',
           },
         ],
       },
       (id) => `${id}-copy`,
     );
-    expect(remapped.nodes[0].destinationMapId).toBe('map-1-copy');
+    expect(remapped.nodes[0].destinationMapId).toBe('01ARZ3NDEKTSV4RRFFQ69G5F16-copy');
     expect(remapped.markers?.[0]).toMatchObject({
       title: 'Gate',
-      destinationMapId: 'map-2-copy',
+      destinationMapId: '01ARZ3NDEKTSV4RRFFQ69G5F11-copy',
     });
   });
 
@@ -302,7 +314,13 @@ describe('remapLocationMapContent', () => {
       {
         images: [],
         nodes: [],
-        relationTexts: [{ sourceLocationId: 'a', destinationLocationId: 'b', text: 'Road' }],
+        relationTexts: [
+          {
+            sourceLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
+            destinationLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F04',
+            text: 'Road',
+          },
+        ],
         markerConnections: [
           {
             id: imageId,
@@ -317,8 +335,8 @@ describe('remapLocationMapContent', () => {
     );
     expect(remapped.relationTexts).toEqual([
       {
-        sourceLocationId: 'a-copy',
-        destinationLocationId: 'b-copy',
+        sourceLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F03-copy',
+        destinationLocationId: '01ARZ3NDEKTSV4RRFFQ69G5F04-copy',
         text: 'Road',
       },
     ]);

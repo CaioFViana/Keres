@@ -5,6 +5,7 @@ import {
   MAX_SKETCH_LAYER_DATA_LENGTH,
   MAX_SKETCH_TOTAL_DATA_LENGTH,
 } from '../../sketch/sketchTypes';
+import { UlidSchema } from '../sync/SyncSchemas';
 import {
   CanvasOverlaySchema,
   canvasOverlayBounds,
@@ -173,13 +174,13 @@ export function emptySketchContent(
 }
 
 export const SketchSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string().min(1).max(MAX_SKETCH_TITLE_LENGTH),
   description: z.string().max(MAX_SKETCH_DESCRIPTION_LENGTH).nullable(),
   content: SketchContentSchema,
   /** Gallery export of this sketch (see the canvas "save to gallery"); null while none. */
-  coverGalleryId: z.string().min(1).nullable(),
+  coverGalleryId: UlidSchema.nullable(),
   // Absent from rows and packages that predate it.
   coverSourceHash: z.string().min(1).max(64).nullable().default(null),
   createdAt: z.coerce.date(),
@@ -193,7 +194,7 @@ export const CreateSketchDataSchema = z.object({
   name: z.string().min(1).max(MAX_SKETCH_TITLE_LENGTH),
   description: z.string().max(MAX_SKETCH_DESCRIPTION_LENGTH).nullable().default(null),
   content: SketchContentSchema,
-  coverGalleryId: z.string().min(1).nullable().default(null),
+  coverGalleryId: UlidSchema.nullable().default(null),
   coverSourceHash: z.string().min(1).max(64).nullable().default(null),
 });
 

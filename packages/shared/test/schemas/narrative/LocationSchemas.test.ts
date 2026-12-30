@@ -6,8 +6,8 @@ import {
 } from '../../../schemas/narrative/LocationSchemas';
 
 const row = {
-  id: 'loc-1',
-  storyId: 'story-1',
+  id: '01ARZ3NDEKTSV4RRFFQ69G5F20',
+  storyId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
   name: 'Kitchen',
   description: null,
   climate: null,

@@ -4,12 +4,13 @@ import {
   ManuscriptInfoSchema,
   ReaderInfoSchema,
 } from '../../manuscript/compile/manuscriptContracts';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const PublicationLabelModeSchema = z.enum(['version', 'date', 'both']);
 export const ShowcaseVisibilitySchema = z.enum(['public', 'password']);
 
 export const StoryPublicationArcSnapshotSchema = z.object({
-  id: z.string(),
+  id: UlidSchema,
   title: z.string(),
   description: z.string().nullable(),
   author: z.string().nullable(),
@@ -31,11 +32,11 @@ export const StoryPublicationSnapshotSchema = z.object({
 });
 
 export const StoryPublicationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   // Null for a version of the whole universe; absent from servers that predate releases of one work.
-  arcId: z.string().nullable().default(null),
-  ownerUserId: z.string(),
+  arcId: UlidSchema.nullable().default(null),
+  ownerUserId: UlidSchema,
   label: z.string(),
   operationVersion: z.number().int(),
   formatVersion: z.number().int(),
@@ -58,7 +59,7 @@ export const CreatePublicationRequestSchema = z.object({
   /** Publish the story package (.zip). May be off only when a manuscript or the online reader is published. */
   includePackage: z.boolean().default(true),
   /** Releases this one work of the story: a manuscript and/or the online reader, never the package. */
-  arcId: z.string().optional(),
+  arcId: UlidSchema.optional(),
 });
 
 export const UpdateShowcaseVisibilityRequestSchema = z
@@ -80,7 +81,7 @@ export const ShowcaseOwnerSchema = z.object({
 });
 
 export const ShowcaseVersionSchema = z.object({
-  id: z.string(),
+  id: UlidSchema,
   arc: StoryPublicationArcSnapshotSchema.nullable().default(null),
   label: z.string(),
   byteSize: z.number().int(),
@@ -94,7 +95,7 @@ export const ShowcaseVersionSchema = z.object({
 });
 
 export const ShowcaseStoryCardSchema = z.object({
-  storyId: z.string(),
+  storyId: UlidSchema,
   snapshot: StoryPublicationSnapshotSchema,
   owner: ShowcaseOwnerSchema,
   versionCount: z.number().int(),
@@ -106,7 +107,7 @@ export const ShowcaseStoryCardSchema = z.object({
 });
 
 export const ShowcaseStoryDetailSchema = z.object({
-  storyId: z.string(),
+  storyId: UlidSchema,
   snapshot: StoryPublicationSnapshotSchema,
   owner: ShowcaseOwnerSchema,
   versions: z.array(ShowcaseVersionSchema),
@@ -116,7 +117,7 @@ export const ShowcaseStoryDetailSchema = z.object({
 });
 
 export const ShowcaseProtectedStubSchema = z.object({
-  storyId: z.string(),
+  storyId: UlidSchema,
   protected: z.literal(true),
 });
 

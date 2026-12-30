@@ -3,6 +3,7 @@ import { RANK_FIELD_MAX, RankFieldSchema } from '../narrative/RankSchemas';
 import { AttributeType } from '../../metadata/AttributeType';
 import { STORY_SCHEMA_ENTITY_TYPES } from '../../metadata/StorySchemaEntityType';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /** lowercase, snake_case, starts with a letter - see `deriveAttributeKey` in `utils/attributeKey.ts`. */
 export const AttributeKeyRegex = /^[a-z][a-z0-9_]*$/;
@@ -43,8 +44,8 @@ function validateEntityAttribute(
 }
 
 const StorySchemaFieldBaseSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   entityType: StorySchemaEntityTypeSchema,
   name: z.string().min(1, 'Display name cannot be empty'),
   key: z

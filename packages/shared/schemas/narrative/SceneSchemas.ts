@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { RANK_FIELD_MAX, RankFieldSchema } from './RankSchemas';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 // PostgreSQL `integer` is the narrowest persistence target; keeping this bound in the shared
 // contract prevents a local SQLite value from becoming impossible to synchronize later.
@@ -28,13 +29,13 @@ const CalendarDateOverrideSchema = z
 export const MAX_SCENE_BODY_LENGTH = 30000;
 
 export const SceneSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   /**
    * Which container this scene is told in. Null is a fragment: it exists, it is listed under
    * "Unchaptered", and it does not occupy a slot in any chapter's 1..N.
    */
-  chapterId: z.string().nullable(),
+  chapterId: UlidSchema.nullable(),
   /**
    * Where the scene happens, when it happens anywhere in particular.
    *
@@ -42,7 +43,7 @@ export const SceneSchema = z.object({
    * single place, and requiring one was Keres deciding something about the story on the writer's
    * behalf - see `FEATURE_LANDSCAPE.md` section 2.1.
    */
-  locationId: z.string().nullable(),
+  locationId: UlidSchema.nullable(),
   name: z.string(),
   index: z.number(),
   /**
@@ -57,7 +58,7 @@ export const SceneSchema = z.object({
   gap: SceneTimingValueSchema,
   gapType: z.string().nullable(),
   calendarDateOverride: CalendarDateOverrideSchema,
-  calendarDateOverrideCalendarId: z.string().nullable().default(null),
+  calendarDateOverrideCalendarId: UlidSchema.nullable().default(null),
   duration: SceneTimingValueSchema,
   durationType: z.string().nullable(),
   isFinish: z.boolean(),

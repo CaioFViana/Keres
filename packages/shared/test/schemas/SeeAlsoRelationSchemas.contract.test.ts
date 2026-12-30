@@ -9,25 +9,25 @@ describe('See-Also relation schemas', () => {
     expect(
       CreateSeeAlsoRelationDataSchema.safeParse({
         entityAType: 'Character',
-        entityAId: 'a',
+        entityAId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
         entityBType: 'Location',
-        entityBId: 'b',
+        entityBId: '01ARZ3NDEKTSV4RRFFQ69G5F04',
       }).success,
     ).toBe(true);
     expect(
       CreateSeeAlsoRelationDataSchema.safeParse({
         entityAType: 'Character',
-        entityAId: 'a',
+        entityAId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
         entityBType: 'Character',
-        entityBId: 'a',
+        entityBId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
       }).success,
     ).toBe(false);
     expect(
       PartialSeeAlsoRelationSchema.safeParse({
         entityAType: 'Character',
-        entityAId: 'a',
+        entityAId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
         entityBType: 'Character',
-        entityBId: 'a',
+        entityBId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
       }).success,
     ).toBe(false);
     expect(PartialSeeAlsoRelationSchema.safeParse({ entityAType: 'Character' }).success).toBe(true);

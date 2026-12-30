@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { LOCATION_INT_EXT } from '../../entities/narrative/Location';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const LocationIntExtSchema = z.enum(LOCATION_INT_EXT);
 
 export const LocationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string(),
   description: z.string().nullable(),
   climate: z.string().nullable(),

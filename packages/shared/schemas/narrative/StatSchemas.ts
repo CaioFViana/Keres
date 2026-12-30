@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { RANK_FIELD_MAX, RankFieldSchema } from './RankSchemas';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 // --- Stat ---------------------------------------------------------------------------------
 
 export const StatSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string().min(1, 'Stat name cannot be empty'),
   isPrimary: z.boolean(),
   order: z.number().int(),
@@ -35,9 +36,9 @@ export type PartialStatType = z.infer<typeof PartialStatSchema>;
 // --- StatStrength -------------------------------------------------------------------------
 
 export const StatStrengthSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  statId: z.string().nullable(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  statId: UlidSchema.nullable(),
   label: z.string().min(1, 'Tier label cannot be empty'),
   // The rung's floor. A negative value makes no sense on a ladder that always opens at zero.
   minValue: z.number().min(0, 'Tier value cannot be negative'),
@@ -49,11 +50,11 @@ export const StatStrengthSchema = z.object({
 });
 
 export const CreateStatStrengthDataSchema = StatStrengthSchema.omit(ROW_ENVELOPE_OMIT).extend({
-  statId: z.string().nullable().default(null),
+  statId: UlidSchema.nullable().default(null),
 });
 
 export const PartialStatStrengthSchema = CreateStatStrengthDataSchema.partial().extend({
-  statId: z.string().nullable().optional(),
+  statId: UlidSchema.nullable().optional(),
 });
 
 export type CreateStatStrengthDataType = z.infer<typeof CreateStatStrengthDataSchema>;
@@ -63,11 +64,11 @@ export type PartialStatStrengthType = z.infer<typeof PartialStatStrengthSchema>;
 // --- StatRelation -------------------------------------------------------------------------
 
 export const StatRelationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  characterId: z.string().min(1, 'Character ID cannot be empty'),
-  modeId: z.string().nullable(),
-  statId: z.string().min(1, 'Stat ID cannot be empty'),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  characterId: UlidSchema.min(1, 'Character ID cannot be empty'),
+  modeId: UlidSchema.nullable(),
+  statId: UlidSchema.min(1, 'Stat ID cannot be empty'),
   value: z.number(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
@@ -77,11 +78,11 @@ export const StatRelationSchema = z.object({
 });
 
 export const CreateStatRelationDataSchema = StatRelationSchema.omit(ROW_ENVELOPE_OMIT).extend({
-  modeId: z.string().nullable().default(null),
+  modeId: UlidSchema.nullable().default(null),
 });
 
 export const PartialStatRelationSchema = CreateStatRelationDataSchema.partial().extend({
-  modeId: z.string().nullable().optional(),
+  modeId: UlidSchema.nullable().optional(),
 });
 
 export type CreateStatRelationDataType = z.infer<typeof CreateStatRelationDataSchema>;

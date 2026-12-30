@@ -6,6 +6,7 @@ import {
   canvasOverlayBounds,
   MAX_CANVAS_OVERLAYS,
 } from './CanvasOverlaySchemas';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /**
  * A Location Map is a named drawing over gallery images: pins of existing locations (with a
@@ -55,7 +56,7 @@ export function generateLocationMapLocalId(existing: ReadonlySet<string>): strin
 const LocationMapImageSchema = z.object({
   id: LocationMapLocalIdSchema,
   /** The gallery medium used as the map's base drawing. */
-  galleryId: z.string().min(1),
+  galleryId: UlidSchema,
   x: z.number().finite(),
   y: z.number().finite(),
   width: z.number().finite().positive(),
@@ -69,7 +70,7 @@ const LocationMapImageSchema = z.object({
 const LocationMapNodeSchema = z.object({
   id: LocationMapLocalIdSchema,
   /** The location this point represents. A location can appear on several maps. */
-  locationId: z.string().min(1),
+  locationId: UlidSchema,
   x: z.number().finite(),
   y: z.number().finite(),
   /** An Ionicons glyph name (see `metadata/mapIcons.ts`). */
@@ -79,7 +80,7 @@ const LocationMapNodeSchema = z.object({
   /** Stacking order among location points. */
   zIndex: z.number().finite().optional(),
   /** Optional cartographic destination; this is not a LocationRelation. */
-  destinationMapId: z.string().min(1).nullable().optional(),
+  destinationMapId: UlidSchema.nullable().optional(),
   /** Snapshot used to keep a deleted Location point legible. */
   labelAtPin: z.string().max(MAX_LOCATION_MAP_TITLE_LENGTH).optional(),
 });
@@ -94,13 +95,13 @@ export const LocationMapMarkerSchema = z.object({
   icon: z.string().min(1).max(60),
   color: z.string().max(20).default(DEFAULT_LOCATION_MAP_NODE_COLOR),
   zIndex: z.number().finite().optional(),
-  destinationMapId: z.string().min(1).nullable().optional(),
+  destinationMapId: UlidSchema.nullable().optional(),
 });
 
 /** Map-local label for a relation. It never changes the story's shared Location relation itself. */
 export const LocationMapRelationTextSchema = z.object({
-  sourceLocationId: z.string().min(1),
-  destinationLocationId: z.string().min(1),
+  sourceLocationId: UlidSchema,
+  destinationLocationId: UlidSchema,
   text: z.string().min(1).max(MAX_LOCATION_MAP_ANNOTATION_LENGTH),
 });
 
@@ -253,8 +254,8 @@ export function validateLocationMapContent(content: unknown) {
 export const EMPTY_LOCATION_MAP_CONTENT = { images: [], nodes: [] } as const;
 
 export const LocationMapSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string().min(1).max(120),
   description: z.string().max(500).nullable(),
   content: LocationMapContentSchema,

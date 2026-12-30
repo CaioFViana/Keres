@@ -41,7 +41,7 @@ describe('BoardContentSchema', () => {
           x: 0,
           y: 0,
           entityType: 'Character',
-          entityId: 'character-1',
+          entityId: '01ARZ3NDEKTSV4RRFFQ69G5F06',
           labelAtPin: 'Nyx',
         },
         {
@@ -50,7 +50,7 @@ describe('BoardContentSchema', () => {
           x: 40,
           y: 10,
           entityType: 'Character',
-          entityId: 'character-1',
+          entityId: '01ARZ3NDEKTSV4RRFFQ69G5F06',
           labelAtPin: 'Nyx',
         },
       ],
@@ -110,7 +110,7 @@ describe('BoardContentSchema', () => {
             x: 1,
             y: 2,
             entityType: 'Scene',
-            entityId: 'old-scene',
+            entityId: '01ARZ3NDEKTSV4RRFFQ69G5F07',
             labelAtPin: 'The dock',
             displayMode: 'summary-and-note',
             cardNote: 'Bring the storm motif forward.',
@@ -119,11 +119,11 @@ describe('BoardContentSchema', () => {
         ],
         edges: [{ id: '03PQRSTV', from: nodeId, to: otherId, directed: true, label: 'leads to' }],
       },
-      (id) => (id === 'old-scene' ? 'new-scene' : id),
+      (id) => (id === '01ARZ3NDEKTSV4RRFFQ69G5F07' ? '01ARZ3NDEKTSV4RRFFQ69G5F08' : id),
     );
     expect(remapped.nodes[0]).toMatchObject({
       id: nodeId,
-      entityId: 'new-scene',
+      entityId: '01ARZ3NDEKTSV4RRFFQ69G5F08',
       displayMode: 'summary-and-note',
       cardNote: 'Bring the storm motif forward.',
     });

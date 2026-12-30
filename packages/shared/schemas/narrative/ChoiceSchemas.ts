@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const ChoiceSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  sceneId: z.string(),
-  nextSceneId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  sceneId: UlidSchema,
+  nextSceneId: UlidSchema,
   text: z.string(),
   notes: z.string().nullable().default(null),
   createdAt: z.coerce.date(),
@@ -16,8 +17,8 @@ export const ChoiceSchema = z.object({
 });
 
 export const CreateChoiceDataSchema = ChoiceSchema.omit(ROW_ENVELOPE_OMIT).extend({
-  sceneId: z.string().min(1, 'Scene ID cannot be empty'),
-  nextSceneId: z.string().min(1, 'Next Scene ID cannot be empty'),
+  sceneId: UlidSchema.min(1, 'Scene ID cannot be empty'),
+  nextSceneId: UlidSchema.min(1, 'Next Scene ID cannot be empty'),
   text: z.string().min(1, 'Choice text cannot be empty'),
   notes: z.string().nullable().default(null),
 });

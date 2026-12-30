@@ -1,18 +1,19 @@
 import { z } from 'zod';
 import { SharedStoryPermissionTypeEnum } from './StoryPermissionSchemas';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /** An owner inviting a friend to a story; inviting again only changes the offered role. */
 export const CreateStoryInvitationSchema = z.object({
-  storyId: z.string().ulid(),
-  targetUserId: z.string().ulid(),
+  storyId: UlidSchema,
+  targetUserId: UlidSchema,
   permissionType: SharedStoryPermissionTypeEnum,
   /** A per-story custom role offered with the invitation; accepting grants it. */
-  roleId: z.string().ulid().optional(),
+  roleId: UlidSchema.optional(),
 });
 export type CreateStoryInvitationDto = z.infer<typeof CreateStoryInvitationSchema>;
 
 export const StoryInvitationIdParam = z.object({
-  invitationId: z.string().ulid(),
+  invitationId: UlidSchema,
 });
 
 /**

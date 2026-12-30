@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PLOT_SCENE_NOTE_MAX_LENGTH } from '../../entities/narrative/PlotScene';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 const plotSceneNoteSchema = z
   .string()
@@ -13,10 +14,10 @@ const plotSceneNoteSchema = z
   .refine((value) => !/[\r\n]/.test(value), 'Plot-scene note must be a single line');
 
 export const PlotSceneSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  plotId: z.string(),
-  sceneId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  plotId: UlidSchema,
+  sceneId: UlidSchema,
   note: plotSceneNoteSchema,
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

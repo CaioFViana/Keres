@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const SharedStoryPermissionTypeEnum = z.enum(['reader', 'writer']);
 
@@ -10,29 +11,29 @@ export const EffectiveStoryRoleEnum = z.enum(['owner', 'writer', 'reader']);
 export type EffectiveStoryRole = z.infer<typeof EffectiveStoryRoleEnum>;
 
 export const CreateStoryPermissionSchema = z.object({
-  storyId: z.string().ulid(),
-  targetUserId: z.string().ulid(),
+  storyId: UlidSchema,
+  targetUserId: UlidSchema,
   permissionType: SharedStoryPermissionTypeEnum,
   /** A per-story custom role (`story_roles`); when set, its grants govern over the tier. `null` clears it back to the plain tier. */
-  roleId: z.string().ulid().nullable().optional(),
+  roleId: UlidSchema.nullable().optional(),
 });
 
 export const UpdateStoryPermissionSchema = z.object({
   permissionType: SharedStoryPermissionTypeEnum,
-  roleId: z.string().ulid().nullable().optional(),
+  roleId: UlidSchema.nullable().optional(),
 });
 
 export const StoryPermissionIdParam = z.object({
-  permissionId: z.string().ulid(),
+  permissionId: UlidSchema,
 });
 
 export const StoryIdParam = z.object({
-  storyId: z.string().ulid(),
+  storyId: UlidSchema,
 });
 
 export const StoryAndTargetUserParams = z.object({
-  storyId: z.string().ulid(),
-  targetUserId: z.string().ulid(),
+  storyId: UlidSchema,
+  targetUserId: UlidSchema,
 });
 
 export type CreateStoryPermissionDto = z.infer<typeof CreateStoryPermissionSchema>;

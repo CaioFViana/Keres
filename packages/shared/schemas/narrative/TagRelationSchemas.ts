@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const TagRelationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  tagId: z.string().min(1, 'Tag ID cannot be empty'),
-  relationId: z.string().min(1, 'Relation ID cannot be empty'),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  tagId: UlidSchema.min(1, 'Tag ID cannot be empty'),
+  relationId: UlidSchema.min(1, 'Relation ID cannot be empty'),
   relationType: z.string().min(1, 'Relation type cannot be empty'), // e.g., 'Character', 'Location', 'Scene'
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
@@ -15,8 +16,8 @@ export const TagRelationSchema = z.object({
 });
 
 export const CreateTagRelationDataSchema = TagRelationSchema.omit(ROW_ENVELOPE_OMIT).extend({
-  tagId: z.string().min(1, 'Tag ID cannot be empty'),
-  relationId: z.string().min(1, 'Relation ID cannot be empty'),
+  tagId: UlidSchema.min(1, 'Tag ID cannot be empty'),
+  relationId: UlidSchema.min(1, 'Relation ID cannot be empty'),
   relationType: z.string().min(1, 'Relation type cannot be empty'),
 });
 

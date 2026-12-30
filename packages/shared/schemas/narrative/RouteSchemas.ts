@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const RouteSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string(),
   details: z.string().nullable(),
   createdAt: z.coerce.date(),
@@ -22,12 +23,12 @@ export type CreateRouteDataType = z.infer<typeof CreateRouteDataSchema>;
 export type RouteType = z.infer<typeof RouteSchema>;
 
 export const RouteStepSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  routeId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  routeId: UlidSchema,
   position: z.number().int().positive(),
-  sceneId: z.string(),
-  selectedChoiceId: z.string().nullable(),
+  sceneId: UlidSchema,
+  selectedChoiceId: UlidSchema.nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
   version: z.number(),

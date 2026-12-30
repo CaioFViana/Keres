@@ -54,7 +54,7 @@ const StoryCreateAttributesShape = {
   statSystem: z.boolean().default(false),
   statNotation: StatNotationSchema.default('letter'),
   vocabulary: StoryVocabularySchema.nullable().default(null),
-  coverGalleryId: z.string().min(1).nullable().default(null),
+  coverGalleryId: UlidSchema.nullable().default(null),
 };
 
 // Schema for client-provided input during story creation

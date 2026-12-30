@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const EffectSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   entityType: z.enum(['Scene', 'Choice']),
-  entityId: z.string(),
+  entityId: UlidSchema,
   effectType: z.enum(['itemGrant', 'itemTake', 'triggerSet', 'triggerUnset']),
-  itemId: z.string().nullable(),
+  itemId: UlidSchema.nullable(),
   triggerName: z.string().nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
@@ -18,9 +19,9 @@ export const EffectSchema = z.object({
 
 export const CreateEffectDataSchema = EffectSchema.omit(ROW_ENVELOPE_OMIT).extend({
   entityType: z.enum(['Scene', 'Choice']),
-  entityId: z.string().min(1, 'Entity ID cannot be empty'),
+  entityId: UlidSchema.min(1, 'Entity ID cannot be empty'),
   effectType: z.enum(['itemGrant', 'itemTake', 'triggerSet', 'triggerUnset']),
-  itemId: z.string().nullable().default(null),
+  itemId: UlidSchema.nullable().default(null),
   triggerName: z.string().nullable().default(null),
 });
 

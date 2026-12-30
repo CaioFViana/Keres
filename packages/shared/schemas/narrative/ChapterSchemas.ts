@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { RANK_FIELD_MAX, RankFieldSchema } from './RankSchemas';
 import { CHAPTER_TYPES, DEFAULT_CHAPTER_TYPE } from '../../metadata/ChapterType';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const ChapterSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string(),
   index: z.number().int().min(1, 'Index must be a positive integer starting from 1'),
   /** The container's place among those of its kind (see `SceneSchema.rank`). */
@@ -22,7 +23,7 @@ export const ChapterSchema = z.object({
    * The Arc this container belongs to. Optional in the row so packages written before Arcs remain
    * importable; after migration every live chapter/event has one.
    */
-  arcId: z.string().nullable().optional(),
+  arcId: UlidSchema.nullable().optional(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
   version: z.number(),

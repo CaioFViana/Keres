@@ -5,8 +5,8 @@ describe('StoryArcSchema', () => {
   it('accepts a default arc', () => {
     expect(
       StoryArcSchema.parse({
-        id: 'arc-1',
-        storyId: 'story-1',
+        id: '01ARZ3NDEKTSV4RRFFQ69G5F27',
+        storyId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
         title: 'Book I',
         description: null,
         sortOrder: 0,
@@ -25,8 +25,8 @@ describe('StoryArcSchema', () => {
 
   it('gives a row written before medium, author and cover their defaults', () => {
     const parsed = StoryArcSchema.parse({
-      id: 'arc-1',
-      storyId: 'story-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F27',
+      storyId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
       title: 'Book I',
       description: null,
       sortOrder: 0,

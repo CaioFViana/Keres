@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TIMING_UNITS } from '../../metadata/TimingUnit';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /**
  * A calendar the story counts time in.
@@ -131,8 +132,8 @@ export const CalendarDefinitionSchema = z
   });
 
 export const StoryCalendarSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string().min(1).max(120),
   /** The one the graphs render in, and the one whose units durations are written in. */
   isPrimary: z.boolean(),

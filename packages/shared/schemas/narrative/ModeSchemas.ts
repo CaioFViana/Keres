@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const ModeSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  characterId: z.string().min(1, 'Character ID cannot be empty'),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  characterId: UlidSchema.min(1, 'Character ID cannot be empty'),
   name: z.string().min(1, 'Mode name cannot be empty'),
   modeChanges: z.string().nullable(),
   order: z.number().int(),

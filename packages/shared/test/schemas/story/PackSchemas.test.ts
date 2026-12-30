@@ -4,7 +4,7 @@ import { summarizePackContent, validatePackContent } from '../../../schemas/stor
 
 const now = new Date('2026-01-01T00:00:00.000Z');
 const row = {
-  storyId: 'story-1',
+  storyId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
   createdAt: now,
   updatedAt: now,
   version: 1,
@@ -21,7 +21,7 @@ const characterRow = (id: string) => ({
 
 const field = {
   ...row,
-  id: 'field-1',
+  id: '01ARZ3NDEKTSV4RRFFQ69G5F28',
   entityType: 'Character' as const,
   name: 'Origin',
   key: 'origin',
@@ -33,9 +33,26 @@ const field = {
   order: 0,
 };
 
-const suggestion = { ...row, id: 'suggestion-1', type: 'custom:field-1', value: 'Forest' };
-const stat = { ...row, id: 'stat-1', name: 'Courage', isPrimary: true, order: 0 };
-const tier = { ...row, id: 'tier-1', statId: 'stat-1', label: 'Brave', minValue: 10 };
+const suggestion = {
+  ...row,
+  id: '01ARZ3NDEKTSV4RRFFQ69G5F29',
+  type: 'custom:01ARZ3NDEKTSV4RRFFQ69G5F28',
+  value: 'Forest',
+};
+const stat = {
+  ...row,
+  id: '01ARZ3NDEKTSV4RRFFQ69G5F30',
+  name: 'Courage',
+  isPrimary: true,
+  order: 0,
+};
+const tier = {
+  ...row,
+  id: '01ARZ3NDEKTSV4RRFFQ69G5F31',
+  statId: '01ARZ3NDEKTSV4RRFFQ69G5F30',
+  label: 'Brave',
+  minValue: 10,
+};
 
 describe('validatePackContent', () => {
   it('accepts references owned by the same pack', () => {
@@ -47,9 +64,9 @@ describe('validatePackContent', () => {
         statStrengths: [tier],
       }),
     ).toMatchObject({
-      storySchemaFields: [expect.objectContaining({ id: 'field-1' })],
-      suggestions: [expect.objectContaining({ type: 'custom:field-1' })],
-      statStrengths: [expect.objectContaining({ statId: 'stat-1' })],
+      storySchemaFields: [expect.objectContaining({ id: '01ARZ3NDEKTSV4RRFFQ69G5F28' })],
+      suggestions: [expect.objectContaining({ type: 'custom:01ARZ3NDEKTSV4RRFFQ69G5F28' })],
+      statStrengths: [expect.objectContaining({ statId: '01ARZ3NDEKTSV4RRFFQ69G5F30' })],
     });
   });
 
@@ -68,7 +85,7 @@ describe('validatePackContent', () => {
   it('accepts extras whose joins all resolve inside the pack', () => {
     const chapter = {
       ...row,
-      id: 'ch-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F32',
       name: 'Setup',
       index: 1,
       summary: null,
@@ -77,9 +94,9 @@ describe('validatePackContent', () => {
     };
     const scene = {
       ...row,
-      id: 'scene-1',
-      chapterId: 'ch-1',
-      locationId: 'loc-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F05',
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F32',
+      locationId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
       name: 'Arrival',
       index: 0,
       summary: null,
@@ -96,7 +113,7 @@ describe('validatePackContent', () => {
     const character = characterRow('01ARZ3NDEKTSV4RRFFQ69G5FB1');
     const location = {
       ...row,
-      id: 'loc-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F20',
       name: 'Keep',
       description: null,
       climate: null,
@@ -107,7 +124,7 @@ describe('validatePackContent', () => {
     };
     const note = {
       ...row,
-      id: 'note-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F33',
       title: 'Hook',
       body: null,
       isFavorite: false,
@@ -115,7 +132,7 @@ describe('validatePackContent', () => {
     };
     const tag = {
       ...row,
-      id: 'tag-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F34',
       name: 'seed',
       color: null,
       isFavorite: false,
@@ -131,11 +148,18 @@ describe('validatePackContent', () => {
           characters: [character],
           locations: [location],
           notes: [note],
-          characterScenes: [{ ...row, id: 'cs-1', characterId: character.id, sceneId: 'scene-1' }],
+          characterScenes: [
+            {
+              ...row,
+              id: '01ARZ3NDEKTSV4RRFFQ69G5F35',
+              characterId: character.id,
+              sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F05',
+            },
+          ],
           characterRelations: [
             {
               ...row,
-              id: 'cr-1',
+              id: '01ARZ3NDEKTSV4RRFFQ69G5F36',
               character1Id: character.id,
               character2Id: character.id,
               relationType: 'self',
@@ -144,17 +168,17 @@ describe('validatePackContent', () => {
           locationRelations: [
             {
               ...row,
-              id: 'lr-1',
-              locationAId: 'loc-1',
-              locationBId: 'loc-1',
+              id: '01ARZ3NDEKTSV4RRFFQ69G5F37',
+              locationAId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
+              locationBId: '01ARZ3NDEKTSV4RRFFQ69G5F20',
               relationType: 'contains',
             },
           ],
           noteRelations: [
             {
               ...row,
-              id: 'nr-1',
-              noteId: 'note-1',
+              id: '01ARZ3NDEKTSV4RRFFQ69G5F38',
+              noteId: '01ARZ3NDEKTSV4RRFFQ69G5F33',
               relationId: character.id,
               relationType: 'Character',
             },
@@ -162,9 +186,9 @@ describe('validatePackContent', () => {
           tagRelations: [
             {
               ...row,
-              id: 'tr-1',
-              tagId: 'tag-1',
-              relationId: 'scene-1',
+              id: '01ARZ3NDEKTSV4RRFFQ69G5F39',
+              tagId: '01ARZ3NDEKTSV4RRFFQ69G5F34',
+              relationId: '01ARZ3NDEKTSV4RRFFQ69G5F05',
               relationType: 'Scene',
             },
           ],
@@ -172,7 +196,7 @@ describe('validatePackContent', () => {
       }),
     ).toMatchObject({
       extras: {
-        scenes: [expect.objectContaining({ id: 'scene-1' })],
+        scenes: [expect.objectContaining({ id: '01ARZ3NDEKTSV4RRFFQ69G5F05' })],
         characters: [expect.objectContaining({ id: character.id })],
       },
     });
@@ -181,8 +205,8 @@ describe('validatePackContent', () => {
   it('rejects extras with dangling references', () => {
     const scene = {
       ...row,
-      id: 'scene-1',
-      chapterId: 'missing-chapter',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F05',
+      chapterId: '01ARZ3NDEKTSV4RRFFQ69G5F40',
       locationId: null,
       name: 'Arrival',
       index: 0,
@@ -212,9 +236,9 @@ describe('validatePackContent', () => {
           characterRelations: [
             {
               ...row,
-              id: 'cr-1',
-              character1Id: 'ghost-1',
-              character2Id: 'ghost-2',
+              id: '01ARZ3NDEKTSV4RRFFQ69G5F36',
+              character1Id: '01ARZ3NDEKTSV4RRFFQ69G5F41',
+              character2Id: '01ARZ3NDEKTSV4RRFFQ69G5F42',
               relationType: 'siblings',
             },
           ],
@@ -227,13 +251,13 @@ describe('validatePackContent', () => {
           chapters: [
             {
               ...row,
-              id: 'ch-1',
+              id: '01ARZ3NDEKTSV4RRFFQ69G5F32',
               name: 'Setup',
               index: 1,
               summary: null,
               isFavorite: false,
               extraNotes: null,
-              arcId: 'arc-1',
+              arcId: '01ARZ3NDEKTSV4RRFFQ69G5F27',
             },
           ],
         },
@@ -244,7 +268,7 @@ describe('validatePackContent', () => {
   it('rejects joins pointing at element types packs do not carry', () => {
     const note = {
       ...row,
-      id: 'note-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F33',
       title: 'Hook',
       body: null,
       isFavorite: false,
@@ -258,9 +282,9 @@ describe('validatePackContent', () => {
           noteRelations: [
             {
               ...row,
-              id: 'nr-1',
-              noteId: 'note-1',
-              relationId: 'choice-1',
+              id: '01ARZ3NDEKTSV4RRFFQ69G5F38',
+              noteId: '01ARZ3NDEKTSV4RRFFQ69G5F33',
+              relationId: '01ARZ3NDEKTSV4RRFFQ69G5F43',
               relationType: 'Choice',
             },
           ],
@@ -284,7 +308,7 @@ describe('summarizePackContent', () => {
       tags: [
         {
           ...row,
-          id: 'tag-1',
+          id: '01ARZ3NDEKTSV4RRFFQ69G5F34',
           name: 'seed',
           color: null,
           isFavorite: false,
@@ -295,7 +319,7 @@ describe('summarizePackContent', () => {
         scenes: [
           {
             ...row,
-            id: 'scene-1',
+            id: '01ARZ3NDEKTSV4RRFFQ69G5F05',
             chapterId: null,
             locationId: null,
             name: 'Arrival',

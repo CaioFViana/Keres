@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const CharacterRelationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  character1Id: z.string(),
-  character2Id: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  character1Id: UlidSchema,
+  character2Id: UlidSchema,
   relationType: z.string().min(1, 'Relation type cannot be empty'),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
@@ -16,8 +17,8 @@ export const CharacterRelationSchema = z.object({
 
 export const CreateCharacterRelationDataSchema = CharacterRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .extend({
-    character1Id: z.string().min(1, 'Character 1 ID cannot be empty'),
-    character2Id: z.string().min(1, 'Character 2 ID cannot be empty'),
+    character1Id: UlidSchema.min(1, 'Character 1 ID cannot be empty'),
+    character2Id: UlidSchema.min(1, 'Character 2 ID cannot be empty'),
     relationType: z.string().min(1, 'Relation type cannot be empty'),
   })
   .refine((data) => data.character1Id !== data.character2Id, {

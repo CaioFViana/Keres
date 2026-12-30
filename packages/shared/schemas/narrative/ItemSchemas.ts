@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const ItemSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  characterOwnerId: z.string().nullable(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  characterOwnerId: UlidSchema.nullable(),
   name: z.string().min(1, 'Item name cannot be empty'),
   category: z.string().nullable(),
   description: z.string().nullable(),
@@ -20,7 +21,7 @@ export const ItemSchema = z.object({
 
 export const CreateItemDataSchema = ItemSchema.omit(ROW_ENVELOPE_OMIT).extend({
   name: z.string().min(1, 'Item name cannot be empty'),
-  characterOwnerId: z.string().nullable().default(null),
+  characterOwnerId: UlidSchema.nullable().default(null),
   category: z.string().nullable().default(null),
   description: z.string().nullable().default(null),
   initialState: z.string().nullable().default(null),

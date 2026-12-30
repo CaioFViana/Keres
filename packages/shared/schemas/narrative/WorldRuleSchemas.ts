@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { WORLD_PIECE_SECTIONS } from '../../entities/narrative/WorldRule';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const WorldRuleSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   title: z.string(),
   description: z.string().nullable(),
   // Defaults retain import compatibility for packages exported before World Pieces existed.

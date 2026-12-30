@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const ChoiceCheckGroupSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  choiceId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  choiceId: UlidSchema,
   combinator: z.enum(['AND', 'OR']),
   order: z.number(),
   createdAt: z.coerce.date(),
@@ -17,7 +18,7 @@ export const ChoiceCheckGroupSchema = z.object({
 export const CreateChoiceCheckGroupDataSchema = ChoiceCheckGroupSchema.omit(
   ROW_ENVELOPE_OMIT,
 ).extend({
-  choiceId: z.string().min(1, 'Choice ID cannot be empty'),
+  choiceId: UlidSchema.min(1, 'Choice ID cannot be empty'),
   combinator: z.enum(['AND', 'OR']).default('AND'),
   order: z.number().default(0),
 });

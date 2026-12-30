@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /**
  * A per-story custom role: what one collaborator may do, entity type by entity type.
@@ -14,7 +15,7 @@ export const StoryRoleGrantsSchema = z.record(z.string(), StoryRoleGrantEnum);
 export type StoryRoleGrants = z.infer<typeof StoryRoleGrantsSchema>;
 
 export const CreateStoryRoleSchema = z.object({
-  storyId: z.string().ulid(),
+  storyId: UlidSchema,
   name: z.string().trim().min(1).max(80),
   grants: StoryRoleGrantsSchema,
 });
@@ -29,13 +30,13 @@ export const UpdateStoryRoleSchema = z.object({
 export type UpdateStoryRoleDto = z.infer<typeof UpdateStoryRoleSchema>;
 
 export const StoryRoleIdParam = z.object({
-  roleId: z.string().ulid(),
+  roleId: UlidSchema,
 });
 
 /** Both route params of a role endpoint, as one schema (Elysia params take a single schema). */
 export const StoryAndRoleParams = z.object({
-  storyId: z.string().ulid(),
-  roleId: z.string().ulid(),
+  storyId: UlidSchema,
+  roleId: UlidSchema,
 });
 
 /** A custom role as the API returns it. Dates are ISO strings on the wire. */

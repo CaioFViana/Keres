@@ -1,12 +1,13 @@
 import type { NoteRelationEntities } from '../../entities/narrative/Note';
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const NoteRelationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  noteId: z.string(),
-  relationId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  noteId: UlidSchema,
+  relationId: UlidSchema,
   relationType: z.enum([
     'Character',
     'WorldRule',

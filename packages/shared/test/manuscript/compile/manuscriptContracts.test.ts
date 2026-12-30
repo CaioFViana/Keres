@@ -115,7 +115,7 @@ describe('ManuscriptInfoSchema', () => {
 
 describe('ShowcaseVersionSchema manuscript', () => {
   const version = {
-    id: 'v-1',
+    id: '01ARZ3NDEKTSV4RRFFQ69G5F44',
     label: 'v1',
     byteSize: 100,
     mediaIncluded: 0,

@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const TagSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string().min(1, 'Tag name cannot be empty'),
   color: z.string().nullable(),
   isFavorite: z.boolean(),

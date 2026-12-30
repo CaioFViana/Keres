@@ -5,6 +5,7 @@ import {
   canvasOverlayBounds,
   MAX_CANVAS_OVERLAYS,
 } from './CanvasOverlaySchemas';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /**
  * A Board is a named drawing: pins of existing entities, free notes, and arrows that are not
@@ -65,7 +66,7 @@ const BoardEntityNodeSchema = z.object({
   x: z.number().finite(),
   y: z.number().finite(),
   entityType: z.enum(BOARD_PIN_ENTITIES),
-  entityId: z.string().min(1),
+  entityId: UlidSchema,
   labelAtPin: z.string().max(MAX_BOARD_TITLE_LENGTH),
   /** Presentation belongs to this Board pin, not to the linked story entity. */
   displayMode: z.enum(BOARD_CARD_DISPLAY_MODES).default('compact'),
@@ -197,8 +198,8 @@ export function validateBoardContent(content: unknown) {
 }
 
 export const BoardSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   name: z.string().min(1).max(120),
   description: z.string().max(500).nullable(),
   content: BoardContentSchema,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /**
  * Entities that can have media attached.
@@ -345,8 +346,8 @@ export const MediaHashSchema = z
  * `sizeBytes`, `mimeType`) and the binary goes up and down through the `/media` routes.
  */
 export const GallerySchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   mediaType: z.enum(MEDIA_TYPES),
   mimeType: z.string().min(1),
   /** The file's original name, preserved for display only. */
@@ -388,10 +389,10 @@ export type PartialGalleryType = z.infer<typeof PartialGallerySchema>;
  * synchronizes through the same path as any other entity.
  */
 export const GalleryRelationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  galleryId: z.string().min(1, 'Gallery ID cannot be empty'),
-  ownerId: z.string().min(1, 'Owner ID cannot be empty'),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  galleryId: UlidSchema.min(1, 'Gallery ID cannot be empty'),
+  ownerId: UlidSchema.min(1, 'Owner ID cannot be empty'),
   ownerType: z.enum(GALLERY_OWNER_ENTITIES),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

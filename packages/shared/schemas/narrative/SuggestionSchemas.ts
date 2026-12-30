@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const SuggestionSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   type: z.string().min(1, 'Suggestion type cannot be empty'),
   value: z.string().min(1, 'Suggestion value cannot be empty'),
   createdAt: z.coerce.date(),

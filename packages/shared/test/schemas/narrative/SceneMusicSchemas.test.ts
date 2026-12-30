@@ -9,18 +9,36 @@ import {
 } from '../../../schemas/narrative/SceneMusicSchemas';
 
 const rank = rankBetween(null, null);
-const base = { sceneId: 'scene-1', rank, role: 'score' as const, cue: null, sections: null };
+const base = {
+  sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F05',
+  rank,
+  role: 'score' as const,
+  cue: null,
+  sections: null,
+};
 
 describe('SceneMusic schemas', () => {
   it('links a scene to a song or to a gallery medium, never both and never neither', () => {
     expect(
-      CreateSceneMusicDataSchema.safeParse({ ...base, songId: 'song-1', galleryId: null }).success,
+      CreateSceneMusicDataSchema.safeParse({
+        ...base,
+        songId: '01ARZ3NDEKTSV4RRFFQ69G5F22',
+        galleryId: null,
+      }).success,
     ).toBe(true);
     expect(
-      CreateSceneMusicDataSchema.safeParse({ ...base, songId: null, galleryId: 'g-1' }).success,
+      CreateSceneMusicDataSchema.safeParse({
+        ...base,
+        songId: null,
+        galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
+      }).success,
     ).toBe(true);
     expect(
-      CreateSceneMusicDataSchema.safeParse({ ...base, songId: 'song-1', galleryId: 'g-1' }).success,
+      CreateSceneMusicDataSchema.safeParse({
+        ...base,
+        songId: '01ARZ3NDEKTSV4RRFFQ69G5F22',
+        galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
+      }).success,
     ).toBe(false);
     expect(
       CreateSceneMusicDataSchema.safeParse({ ...base, songId: null, galleryId: null }).success,
@@ -29,24 +47,24 @@ describe('SceneMusic schemas', () => {
 
   it('defaults the role to score, and the cue and the sections to nothing', () => {
     const parsed = CreateSceneMusicDataSchema.parse({
-      sceneId: 'scene-1',
+      sceneId: '01ARZ3NDEKTSV4RRFFQ69G5F05',
       rank,
       songId: null,
-      galleryId: 'g-1',
+      galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F23',
     });
 
     expect(parsed).toMatchObject({ role: 'score', cue: null, sections: null });
   });
 
   it('knows the two roles and no other', () => {
-    const link = { ...base, songId: null, galleryId: 'g-1' };
+    const link = { ...base, songId: null, galleryId: '01ARZ3NDEKTSV4RRFFQ69G5F23' };
 
     expect(CreateSceneMusicDataSchema.safeParse({ ...link, role: 'in-world' }).success).toBe(true);
     expect(CreateSceneMusicDataSchema.safeParse({ ...link, role: 'ambient' }).success).toBe(false);
   });
 
   it('refuses a rank it did not make, a cue too long and sections that are empty or too many', () => {
-    const link = { ...base, songId: 'song-1', galleryId: null };
+    const link = { ...base, songId: '01ARZ3NDEKTSV4RRFFQ69G5F22', galleryId: null };
 
     expect(CreateSceneMusicDataSchema.safeParse({ ...link, rank: 'not a rank!' }).success).toBe(
       false,
@@ -71,8 +89,8 @@ describe('SceneMusic schemas', () => {
 
   it('lets a stored link keep its note after its target is gone', () => {
     const row = SceneMusicSchema.parse({
-      id: 'music-1',
-      storyId: 'story-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F24',
+      storyId: '01ARZ3NDEKTSV4RRFFQ69G5F21',
       ...base,
       songId: null,
       galleryId: null,

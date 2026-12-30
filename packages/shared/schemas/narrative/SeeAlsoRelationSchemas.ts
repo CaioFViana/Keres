@@ -1,16 +1,17 @@
 import { z } from 'zod';
 import { SEE_ALSO_ENTITY_TYPES } from '../../metadata/SeeAlsoEntityType';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const SeeAlsoEntityTypeSchema = z.enum(SEE_ALSO_ENTITY_TYPES);
 
 export const SeeAlsoRelationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   entityAType: SeeAlsoEntityTypeSchema,
-  entityAId: z.string(),
+  entityAId: UlidSchema,
   entityBType: SeeAlsoEntityTypeSchema,
-  entityBId: z.string(),
+  entityBId: UlidSchema,
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
   version: z.number(),
@@ -20,8 +21,8 @@ export const SeeAlsoRelationSchema = z.object({
 
 export const CreateSeeAlsoRelationDataSchema = SeeAlsoRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .extend({
-    entityAId: z.string().min(1, 'Entity A ID cannot be empty'),
-    entityBId: z.string().min(1, 'Entity B ID cannot be empty'),
+    entityAId: UlidSchema.min(1, 'Entity A ID cannot be empty'),
+    entityBId: UlidSchema.min(1, 'Entity B ID cannot be empty'),
   })
   .refine((data) => !(data.entityAType === data.entityBType && data.entityAId === data.entityBId), {
     message: 'An entity cannot be See-Also-linked to itself.',

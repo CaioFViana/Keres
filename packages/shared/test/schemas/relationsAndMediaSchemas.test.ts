@@ -20,24 +20,31 @@ describe('relation and media contracts', () => {
   it('rejects self-referential character and location relations while permitting partial patches', () => {
     expect(() =>
       CreateCharacterRelationDataSchema.parse({
-        character1Id: 'same',
-        character2Id: 'same',
+        character1Id: '01ARZ3NDEKTSV4RRFFQ69G5F01',
+        character2Id: '01ARZ3NDEKTSV4RRFFQ69G5F01',
         relationType: 'siblings',
       }),
     ).toThrow(/identical/i);
     expect(() =>
       CreateLocationRelationDataSchema.parse({
-        locationAId: 'same',
-        locationBId: 'same',
+        locationAId: '01ARZ3NDEKTSV4RRFFQ69G5F01',
+        locationBId: '01ARZ3NDEKTSV4RRFFQ69G5F01',
         relationType: 'contains',
       }),
     ).toThrow(/identical/i);
-    expect(PartialCharacterRelationSchema.parse({ character1Id: 'only-one' })).toEqual({
-      character1Id: 'only-one',
+    expect(
+      PartialCharacterRelationSchema.parse({ character1Id: '01ARZ3NDEKTSV4RRFFQ69G5F02' }),
+    ).toEqual({
+      character1Id: '01ARZ3NDEKTSV4RRFFQ69G5F02',
     });
-    expect(PartialLocationRelationSchema.parse({ locationAId: 'a', locationBId: 'b' })).toEqual({
-      locationAId: 'a',
-      locationBId: 'b',
+    expect(
+      PartialLocationRelationSchema.parse({
+        locationAId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
+        locationBId: '01ARZ3NDEKTSV4RRFFQ69G5F04',
+      }),
+    ).toEqual({
+      locationAId: '01ARZ3NDEKTSV4RRFFQ69G5F03',
+      locationBId: '01ARZ3NDEKTSV4RRFFQ69G5F04',
     });
   });
 
@@ -54,12 +61,12 @@ describe('relation and media contracts', () => {
     expect(
       CreateEffectDataSchema.parse({
         entityType: 'Scene',
-        entityId: 'scene-1',
+        entityId: '01ARZ3NDEKTSV4RRFFQ69G5F05',
         effectType: 'triggerSet',
       }),
     ).toEqual({
       entityType: 'Scene',
-      entityId: 'scene-1',
+      entityId: '01ARZ3NDEKTSV4RRFFQ69G5F05',
       effectType: 'triggerSet',
       itemId: null,
       triggerName: null,

@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { LOCATION_RELATION_TYPES } from '../../metadata/LocationRelationType';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const LocationRelationSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  locationAId: z.string(),
-  locationBId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  locationAId: UlidSchema,
+  locationBId: UlidSchema,
   relationType: z.enum(LOCATION_RELATION_TYPES),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
@@ -17,8 +18,8 @@ export const LocationRelationSchema = z.object({
 
 export const CreateLocationRelationDataSchema = LocationRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .extend({
-    locationAId: z.string().min(1, 'Location A ID cannot be empty'),
-    locationBId: z.string().min(1, 'Location B ID cannot be empty'),
+    locationAId: UlidSchema.min(1, 'Location A ID cannot be empty'),
+    locationBId: UlidSchema.min(1, 'Location B ID cannot be empty'),
   })
   .refine((data) => data.locationAId !== data.locationBId, {
     message: 'Location A ID and Location B ID cannot be identical.',

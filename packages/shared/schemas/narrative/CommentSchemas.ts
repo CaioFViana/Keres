@@ -1,20 +1,21 @@
 import { z } from 'zod';
 import { COMMENT_ENTITY_TYPES } from '../../metadata/CommentEntityType';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const CommentEntityTypeSchema = z.enum(COMMENT_ENTITY_TYPES);
 export const CommentCriticalitySchema = z.number().int().min(1).max(5);
 
 export const CommentSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   entityType: CommentEntityTypeSchema,
-  entityId: z.string().min(1),
-  fieldId: z.string().nullable(),
+  entityId: UlidSchema,
+  fieldId: UlidSchema.nullable(),
   fieldKey: z.string().nullable(),
   contentSnapshot: z.string().nullable(),
   excerptText: z.string().nullable(),
-  authorUserId: z.string(),
+  authorUserId: UlidSchema,
   commentText: z.string().min(1, 'Comment text cannot be empty'),
   criticality: CommentCriticalitySchema,
   createdAt: z.coerce.date(),

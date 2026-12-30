@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SCENE_POSITIONS } from '../../metadata/ScenePosition';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /**
  * When a container happens, said against the story's own timeline.
@@ -32,7 +33,7 @@ import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 /** One end of a stretch: a scene, a place inside it, and how far from there. */
 export const ChapterAnchorPointSchema = z.object({
-  sceneId: z.string().min(1),
+  sceneId: UlidSchema,
   position: z.enum(SCENE_POSITIONS),
   /** How far from that point. Negative is before it. Absent is exactly there. */
   offset: z.number().int().nullable(),
@@ -41,19 +42,19 @@ export const ChapterAnchorPointSchema = z.object({
 });
 
 export const ChapterAnchorSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   /** The container being placed - usually an event, but a chapter may be placed too. */
-  chapterId: z.string(),
+  chapterId: UlidSchema,
   /** Which stretch this is, for a container that pauses and resumes. */
   order: z.number().int().min(1),
 
-  startSceneId: z.string(),
+  startSceneId: UlidSchema,
   startPosition: z.enum(SCENE_POSITIONS),
   startOffset: z.number().int().nullable(),
   startOffsetUnit: z.string().nullable(),
 
-  endSceneId: z.string().nullable(),
+  endSceneId: UlidSchema.nullable(),
   endPosition: z.enum(SCENE_POSITIONS).nullable(),
   endOffset: z.number().int().nullable(),
   endOffsetUnit: z.string().nullable(),
@@ -68,7 +69,7 @@ export const ChapterAnchorSchema = z.object({
 export const CreateChapterAnchorDataSchema = ChapterAnchorSchema.omit(ROW_ENVELOPE_OMIT).extend({
   order: z.number().int().min(1).default(1),
   startPosition: z.enum(SCENE_POSITIONS).default('start'),
-  endSceneId: z.string().nullable().default(null),
+  endSceneId: UlidSchema.nullable().default(null),
   endPosition: z.enum(SCENE_POSITIONS).nullable().default(null),
   startOffset: z.number().int().nullable().default(null),
   startOffsetUnit: z.string().nullable().default(null),

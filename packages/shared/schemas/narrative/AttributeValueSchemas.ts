@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { StorySchemaEntityTypeSchema } from '../story/StorySchemaFieldSchemas';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const AttributeValueSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
   entityType: StorySchemaEntityTypeSchema,
-  entityId: z.string(),
-  fieldId: z.string(),
+  entityId: UlidSchema,
+  fieldId: UlidSchema,
   value: z.string().nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

@@ -385,7 +385,7 @@ export function summarizePackContent(content: PackContentType): PackContentSumma
  * the author would credit it with work it may not have done.
  */
 export const ShowcasePackCardSchema = z.object({
-  id: z.string(),
+  id: UlidSchema,
   name: z.string(),
   description: z.string().nullable(),
   language: z.string().nullable(),

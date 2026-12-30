@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { SCENE_PAGE_FITS } from '../../entities/narrative/ScenePage';
 import { isValidRank } from '../../rules/rank';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const ScenePageFitSchema = z.enum(SCENE_PAGE_FITS);
 
@@ -13,12 +14,12 @@ export const MAX_SCENE_PAGE_TEXT_LENGTH = 10_000;
  * its text and waits for another image (see `ScenePage`).
  */
 export const ScenePageSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  sceneId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  sceneId: UlidSchema,
   rank: z.string().refine(isValidRank, 'Not a valid rank.'),
-  sketchId: z.string().min(1).nullable(),
-  galleryId: z.string().min(1).nullable(),
+  sketchId: UlidSchema.nullable(),
+  galleryId: UlidSchema.nullable(),
   fit: ScenePageFitSchema.default('contain'),
   spread: z.boolean().default(false),
   text: z.string().max(MAX_SCENE_PAGE_TEXT_LENGTH).nullable().default(null),

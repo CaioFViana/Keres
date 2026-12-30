@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { SCENE_MUSIC_ROLES } from '../../entities/narrative/SceneMusic';
 import { isValidRank } from '../../rules/rank';
 import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 export const SceneMusicRoleSchema = z.enum(SCENE_MUSIC_ROLES);
 
@@ -22,12 +23,12 @@ const SectionsSchema = z
  * note and waits for another target (see `SceneMusic`).
  */
 export const SceneMusicSchema = z.object({
-  id: z.string(),
-  storyId: z.string(),
-  sceneId: z.string(),
+  id: UlidSchema,
+  storyId: UlidSchema,
+  sceneId: UlidSchema,
   rank: z.string().refine(isValidRank, 'Not a valid rank.'),
-  songId: z.string().min(1).nullable(),
-  galleryId: z.string().min(1).nullable(),
+  songId: UlidSchema.nullable(),
+  galleryId: UlidSchema.nullable(),
   role: SceneMusicRoleSchema.default('score'),
   cue: z.string().max(MAX_SCENE_MUSIC_CUE_LENGTH).nullable().default(null),
   sections: SectionsSchema.default(null),

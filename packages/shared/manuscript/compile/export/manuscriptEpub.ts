@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { slugify } from '../../../utils/slugify';
 import {
   sceneHeadingLabel,
   manuscriptTocEntries,
@@ -69,17 +70,6 @@ p.choice, p.choice-detail, p.subtitle { text-indent: 0; }
 nav ol { list-style: none; padding-left: 0; }
 nav ol ol { padding-left: 1.5em; }
 `;
-
-/** A URN-safe slug of the title, so the default identifier is stable for the same book. */
-function slugOf(text: string): string {
-  const slug = text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return slug || 'manuscript';
-}
 
 /** `dcterms:modified` wants whole seconds in UTC: `2026-09-27T12:00:00Z`. */
 function modifiedStamp(date: Date): string {
@@ -252,7 +242,8 @@ export function buildManuscriptEpubEntries(
   metadata: ManuscriptEpubMetadata = {},
 ): [path: string, content: string][] {
   const language = metadata.language ?? 'en';
-  const identifier = metadata.identifier ?? `urn:keres:${slugOf(manuscript.title)}`;
+  // A URN-safe slug of the title, so the default identifier is stable for the same book.
+  const identifier = metadata.identifier ?? `urn:keres:${slugify(manuscript.title, 'manuscript')}`;
   const files = contentFiles(manuscript);
   const fileOf = new Map<string, string>();
   for (const file of files) {

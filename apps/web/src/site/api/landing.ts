@@ -3,6 +3,11 @@ import {
   POST_REACTION_SYMBOLS,
   type PostReaction,
 } from '@keres/shared/metadata/NewsPosts';
+import {
+  PublicTiersResponseSchema,
+  type PublicTier,
+  type PublicTiersResponse,
+} from '@keres/shared/schemas/accounts/TierSchemas';
 import { z } from 'zod';
 
 /**
@@ -11,9 +16,9 @@ import { z } from 'zod';
  *
  * Every answer is validated here against a Zod schema, never cast: what an older or broken
  * server sends becomes a `LandingApiError` (or, where the page can simply do without the answer,
- * the same fallback it already had), not garbage flowing into the components. The schemas mirror
- * `PublicTiersResponseSchema` / `ContactCreateSchema` in `@keres/shared` (this package has no
- * dependency on it); the API integration tests assert the payloads parse against those schemas.
+ * the same fallback it already had), not garbage flowing into the components. The tiers answer
+ * parses against the shared `PublicTiersResponseSchema` itself; the news posts below mirror the
+ * shared contracts, and the API integration tests assert the payloads parse against these schemas.
  */
 
 export class LandingApiError extends Error {
@@ -50,43 +55,15 @@ function parseAnswer<T>(schema: z.ZodType<T>, body: unknown, status: number): T 
   return parsed.data;
 }
 
-const nullableNumber = z.number().nullable();
-
-const LandingTierSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  isDefault: z.boolean(),
-  priceMonthlyCents: nullableNumber,
-  priceYearlyCents: nullableNumber,
-  maxStories: nullableNumber,
-  maxEntitiesPerStory: nullableNumber,
-  maxEntitiesTotal: nullableNumber,
-  maxStorageBytesPerStory: nullableNumber,
-  maxStorageBytesTotal: nullableNumber,
-  maxPublicationsPerDay: nullableNumber,
-  /** Absent from servers that predate it; null is unlimited. */
-  maxPublishedArcs: nullableNumber.optional(),
-  /** Absent from servers that predate it; null is unlimited, zero allows no comment. */
-  maxCommentsPerStory: nullableNumber.optional(),
-  /** Absent from servers that predate it; null is unlimited, zero allows no collaborator. */
-  maxContributorsPerStory: nullableNumber.optional(),
-});
-export type LandingTier = z.infer<typeof LandingTierSchema>;
-
-const LandingTiersResponseSchema = z.object({
-  currency: z.string(),
-  /** `info`: the plans are listed with their limits only, nothing is for sale. Absent from an older server, which sells. */
-  display: z.enum(['sale', 'info']).optional(),
-  tiers: z.array(LandingTierSchema),
-});
-export type LandingTiersResponse = z.infer<typeof LandingTiersResponseSchema>;
+export type LandingTier = PublicTier;
+export type LandingTiersResponse = PublicTiersResponse;
 
 export async function fetchLandingTiers(): Promise<LandingTiersResponse> {
   const response = await fetch('/api/public/tiers', { headers: { accept: 'application/json' } });
   if (!response.ok) {
     throw new LandingApiError(response.status, await readError(response));
   }
-  return parseAnswer(LandingTiersResponseSchema, await response.json(), response.status);
+  return parseAnswer(PublicTiersResponseSchema, await response.json(), response.status);
 }
 
 export interface LegalDocumentSection {

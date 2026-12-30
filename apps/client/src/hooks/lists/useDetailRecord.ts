@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { EntityEventName } from '@/src/state/events/entityEvents';
 import { logger } from '@/src/utils/logging/logger';
 import { useEntityEventSubscriptions, useEntityInitialLoad } from './useEntityRefreshLifecycle';
+import { useReadGeneration } from './useReadGeneration';
 
 const NO_EVENTS: readonly EntityEventName[] = [];
 
@@ -40,22 +41,17 @@ export function useDetailRecord<T extends { isDeleted?: boolean | null }>({
   const [record, setRecord] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<DetailRecordFailure | null>(null);
-  const request = useRef(0);
+  const { beginRead, isCurrent, invalidate } = useReadGeneration();
 
-  useEffect(
-    () => () => {
-      request.current += 1;
-    },
-    [],
-  );
+  useEffect(() => () => invalidate(), [invalidate]);
 
   const fetchRecord = useCallback(
     async (silent: boolean) => {
-      const current = ++request.current;
+      const stamp = beginRead();
       if (!silent) setLoading(true);
       try {
         const fetched = await load(id);
-        if (current !== request.current) return;
+        if (!isCurrent(stamp)) return;
         if (fetched && !fetched.isDeleted) {
           setRecord(fetched);
           setFailure(null);
@@ -65,14 +61,14 @@ export function useDetailRecord<T extends { isDeleted?: boolean | null }>({
           setFailure('notFound');
         }
       } catch (error) {
-        if (current !== request.current) return;
+        if (!isCurrent(stamp)) return;
         logger.error(`Failed to fetch ${label}:`, error);
         if (!silent) setFailure('failed');
       } finally {
-        if (current === request.current) setLoading(false);
+        if (isCurrent(stamp)) setLoading(false);
       }
     },
-    [id, load, label, onGone],
+    [id, load, label, onGone, beginRead, isCurrent],
   );
 
   const loadRecord = useCallback(() => fetchRecord(false), [fetchRecord]);
@@ -95,12 +91,15 @@ export function useDetailRecord<T extends { isDeleted?: boolean | null }>({
   );
 
   /** Puts the row a save just returned on screen, and drops any read still on its way with older data. */
-  const replace = useCallback((next: T) => {
-    request.current += 1;
-    setRecord(next);
-    setFailure(null);
-    setLoading(false);
-  }, []);
+  const replace = useCallback(
+    (next: T) => {
+      invalidate();
+      setRecord(next);
+      setFailure(null);
+      setLoading(false);
+    },
+    [invalidate],
+  );
 
   return { record, loading, failure, replace };
 }

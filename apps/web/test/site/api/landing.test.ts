@@ -24,7 +24,11 @@ describe('fetchLandingTiers', () => {
   it('returns what the server answers', async () => {
     respond({ ok: true, status: 200, json: async () => ({ currency: 'BRL', tiers: [] }) });
 
-    await expect(fetchLandingTiers()).resolves.toEqual({ currency: 'BRL', tiers: [] });
+    await expect(fetchLandingTiers()).resolves.toEqual({
+      currency: 'BRL',
+      display: 'sale',
+      tiers: [],
+    });
   });
 
   it('refuses with the server message when it gives one', async () => {

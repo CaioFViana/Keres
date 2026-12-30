@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { EntityEventName } from '@/src/state/events/entityEvents';
 import { logger } from '@/src/utils/logging/logger';
 import { useEntityEventSubscriptions, useEntityInitialLoad } from './useEntityRefreshLifecycle';
+import { useReadGeneration } from './useReadGeneration';
 
 const NO_EVENTS: readonly EntityEventName[] = [];
 
@@ -60,18 +61,17 @@ export function useLoadedResource<T>({
     failed: boolean;
     error: unknown;
   } | null>(null);
-  const generation = useRef(0);
+  const { beginRead, isCurrent, invalidate } = useReadGeneration();
 
   const reload = useCallback(async () => {
     if (!load) return;
-    const current = ++generation.current;
+    const stamp = beginRead();
     try {
       const data = await load(refreshKey);
-      if (current === generation.current)
-        setSettled({ load, resetKey, data, failed: false, error: null });
+      if (isCurrent(stamp)) setSettled({ load, resetKey, data, failed: false, error: null });
     } catch (error) {
       (quiet ? logger.debug : logger.error)(`Failed to fetch ${label}:`, error);
-      if (current === generation.current) {
+      if (isCurrent(stamp)) {
         setSettled((previous) =>
           previous?.load === load && previous.resetKey === resetKey
             ? previous
@@ -79,16 +79,11 @@ export function useLoadedResource<T>({
         );
       }
     }
-  }, [load, refreshKey, resetKey, initial, label, quiet]);
+  }, [load, refreshKey, resetKey, initial, label, quiet, beginRead, isCurrent]);
 
   useEntityInitialLoad(reload);
   // Whatever is still in flight when the resource changes or the screen leaves no longer counts.
-  useEffect(
-    () => () => {
-      generation.current += 1;
-    },
-    [reload],
-  );
+  useEffect(() => () => invalidate(), [reload, invalidate]);
 
   /** Forgets what was read and reads again, back to "loading": the retry of a failed read. */
   const retry = useCallback(() => {

@@ -246,13 +246,18 @@ export const createCharacterRelationService = (
               currentUserId,
             );
 
-            // Record exists, proceed with update
+            // Record exists, proceed with update. The pair is stored sorted, as on insert
+            // and as the server stores it: one relation, one way of writing it.
+            const [sortedCharacter1Id, sortedCharacter2Id] = sortIdPair(
+              relation.character1Id,
+              relation.character2Id,
+            );
             const updatedRelation = await runLocalWrite(db, oldRelation.storyId, () => {
               const updated = db
                 .update(characterRelations)
                 .set({
-                  character1Id: relation.character1Id,
-                  character2Id: relation.character2Id,
+                  character1Id: sortedCharacter1Id,
+                  character2Id: sortedCharacter2Id,
                   relationType: relation.relationType,
                   updatedAt: new Date(),
                   version: sql`${characterRelations.version} + 1`,

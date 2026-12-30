@@ -142,6 +142,47 @@ describe('relation sync entity handlers', () => {
     expect(await handler.findByIdOrThrow(id)).toMatchObject({ isDeleted: true, version: 3 });
   });
 
+  it('stores the sorted pair on an update that retargets one end, in either order', async () => {
+    const characters = new CharacterSyncHandler();
+    const characterC = newId();
+    await characters.create(create('Character', characterC, { name: 'Hades' }), {
+      userId,
+      storyId,
+    });
+
+    const handler = new CharacterRelationSyncHandler();
+    const id = newId();
+    await handler.create(
+      create('CharacterRelation', id, {
+        character1Id: characterA,
+        character2Id: characterB,
+        relationType: 'siblings',
+      }),
+      { userId, storyId },
+    );
+    const created = await handler.findByIdOrThrow(id);
+    const [low, high] = [created.character1Id, created.character2Id] as [string, string];
+
+    // Retarget the second end to a character that sorts before the first: the merged pair
+    // arrives unsorted, but storage stays canonical, exactly as on create.
+    const [expected1, expected2] = [low, characterC].sort() as [string, string];
+    await handler.update(
+      {
+        type: 'update',
+        entity: 'CharacterRelation',
+        id,
+        changes: { character2Id: characterC, version: 1 },
+      } as UpdateStoryUpdate,
+      created,
+      { userId, storyId },
+    );
+    expect(await handler.findByIdOrThrow(id)).toMatchObject({
+      character1Id: expected1,
+      character2Id: expected2,
+    });
+    expect(high).not.toBe(characterC);
+  });
+
   it.each([
     [
       'TagRelation',

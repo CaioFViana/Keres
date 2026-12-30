@@ -103,17 +103,30 @@ export class CharacterRelationSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
+    // The pair is stored sorted, as on create: one relation, one way of writing it. Sorting
+    // the effective pair here (both fields, when either changes) makes the stored row
+    // canonical, so the validation below queries the pair exactly as it will be read back.
+    const rawChanges = update.changes as { character1Id?: string; character2Id?: string };
+    let effectiveUpdate = update;
+    if (rawChanges.character1Id !== undefined || rawChanges.character2Id !== undefined) {
+      const [character1Id, character2Id] = sortIdPair(
+        rawChanges.character1Id ?? currentEntity.character1Id,
+        rawChanges.character2Id ?? currentEntity.character2Id,
+      );
+      effectiveUpdate = {
+        ...update,
+        changes: { ...update.changes, character1Id, character2Id },
+      };
+    }
+
     await this.updateWithReferenceCheck(
-      update,
+      effectiveUpdate,
       currentEntity,
       ctx,
       async (changes, { storyId, database = db }) => {
-        let newChar1Id = changes.character1Id || currentEntity.character1Id;
-        let newChar2Id = changes.character2Id || currentEntity.character2Id;
-
-        // If character IDs are being updated, sort them and re-validate
         if (changes.character1Id || changes.character2Id) {
-          [newChar1Id, newChar2Id] = sortIdPair(newChar1Id, newChar2Id);
+          const newChar1Id = changes.character1Id ?? currentEntity.character1Id;
+          const newChar2Id = changes.character2Id ?? currentEntity.character2Id;
           await this.validateRelatedEntities(storyId, newChar1Id, newChar2Id, database);
 
           // Check for uniqueness of the new relation (if character IDs were changed);

@@ -78,6 +78,11 @@ mod tests {
         assert!(!is_external_browser_url("https:example.com"));
         assert!(!is_external_browser_url(""));
         assert!(!is_external_browser_url("not a url"));
+        // Scheme casing is not a loophole in either direction, and a host that is only
+        // slashes or spaces is no host at all.
+        assert!(is_external_browser_url("HTTPS://example.com/story"));
+        assert!(!is_external_browser_url("https://"));
+        assert!(!is_external_browser_url("https:// example.com"));
     }
 
     #[test]

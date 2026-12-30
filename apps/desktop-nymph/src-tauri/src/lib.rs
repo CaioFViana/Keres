@@ -35,14 +35,21 @@ const BRIDGE_JS: &str = r#"
 })();
 "#;
 
-/// Navigation policy, ported from the Electron shell's `isInAppNavigation`: only the app's own
-/// asset origin may navigate in-window. Anything else is refused, and http(s) addresses leave
-/// for the system browser instead of stranding the person in a window with no address bar.
+/// Whether `url` is the app's own asset origin, ported from the Electron shell's
+/// `isInAppNavigation` (`isTrustedRendererUrl` there): only that origin may navigate
+/// in-window. The origin itself is the platform's own (`app://app` on Electron, the
+/// `tauri:` asset scheme here) - the contract between the shells is the policy, not the
+/// scheme. Behaviour is pinned by the unit tests below and mirrored in the Electron
+/// shell's `security.test.ts`.
+fn is_in_app_navigation(url: &tauri::Url) -> bool {
+    url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") || url.scheme() == "about"
+}
+
+/// Navigation policy: app-origin navigations proceed; http(s) addresses leave for the
+/// system browser instead of stranding the person in a window with no address bar;
+/// everything else is refused.
 fn navigation_policy(url: &tauri::Url) -> bool {
-    let is_app_origin = url.scheme() == "tauri"
-        || url.host_str() == Some("tauri.localhost")
-        || url.scheme() == "about";
-    if is_app_origin {
+    if is_in_app_navigation(url) {
         return true;
     }
     if open::is_external_browser_url(url.as_str()) {
@@ -51,6 +58,28 @@ fn navigation_policy(url: &tauri::Url) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::is_in_app_navigation;
+
+    fn stays_in_app(raw: &str) -> bool {
+        is_in_app_navigation(&raw.parse().expect("a URL"))
+    }
+
+    /// The Electron shell's `security.test.ts`, adapted to this platform's asset origin:
+    /// only the app's own origin navigates in-window, everything else leaves or is refused.
+    #[test]
+    fn only_the_app_origin_stays_in_window() {
+        assert!(stays_in_app("tauri://localhost/index.html"));
+        assert!(stays_in_app("https://tauri.localhost/index.html"));
+        assert!(stays_in_app("about:blank"));
+        assert!(!stays_in_app("https://example.com/story"));
+        assert!(!stays_in_app("http://localhost:3000/"));
+        assert!(!stays_in_app("file:///etc/passwd"));
+        assert!(!stays_in_app("data:text/html,hi"));
+    }
 }
 
 fn focus_running_instance(app: &AppHandle) {

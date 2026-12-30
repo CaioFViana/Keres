@@ -1,8 +1,6 @@
-import type { CreateBoardDataType, CreateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate } from '@keres/shared';
 import { CreateBoardDataSchema, PartialBoardSchema } from '@keres/shared';
-import { db } from '@/db';
-import { boards } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
 
 /**
  * Boards arriving from a client.
@@ -25,23 +23,8 @@ export class BoardSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateBoardDataType = this.createSchema.parse(update.data);
-
-    const existing = await this.findById(update.id!, database);
-    if (existing) {
-      throw duplicateOf(existing, `Conflict: Board with ID ${update.id} already exists.`);
-    }
-
-    await database.insert(boards).values({
-      id: update.id!,
-      storyId,
-      ...validatedData,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 }

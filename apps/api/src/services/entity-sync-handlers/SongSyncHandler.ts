@@ -1,8 +1,6 @@
-import type { CreateSongDataType, CreateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate } from '@keres/shared';
 import { CreateSongDataSchema, PartialSongSchema } from '@keres/shared';
-import { db } from '@/db';
-import { songs } from '@/db/schema';
-import { BaseSyncEntityHandler, duplicateOf, type SyncWriteContext } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
 
 /**
  * Songs arriving from a client. The text fields are validated against the limits real songs fit in;
@@ -23,23 +21,8 @@ export class SongSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const data: CreateSongDataType = this.createSchema.parse(update.data);
-
-    const existing = await this.findById(update.id!, database);
-    if (existing) {
-      throw duplicateOf(existing, `Conflict: Song with ID ${update.id} already exists.`);
-    }
-
-    await database.insert(songs).values({
-      id: update.id!,
-      storyId,
-      ...data,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 }

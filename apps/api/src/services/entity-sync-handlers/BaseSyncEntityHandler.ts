@@ -18,7 +18,7 @@ import type { z } from 'zod';
 import { db, type CompatibleDb } from '@/db';
 import { createSyncAdapter } from '@/db/chooseDB';
 import { getApiEntityTable } from '@/services/entity-sync-handlers/ApiEntityTableRegistry';
-import { clampOperationTime, SyncConflictError } from './SyncConflictError';
+import { clampOperationTime, duplicateOf, SyncConflictError } from './SyncConflictError';
 import {
   assertNoImmutableFieldWrites as assertNoImmutableFieldWritesTo,
   createPayloadMatches as createPayloadMatchesWith,
@@ -373,6 +373,61 @@ export abstract class BaseSyncEntityHandler<
   }
 
   abstract create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void>;
+
+  /**
+   * The create skeleton every handler shares: parse the data with the create schema, run the
+   * handler's own checks (`validate`: related entities, natural-key twins, ceilings), refuse a
+   * second row with the same id, then insert the row `values` builds plus the stamps and
+   * tombstone fields every synced table carries. Handlers whose create does not fit (the Story
+   * itself, whose stamps and owner the server sets) keep their own.
+   *
+   * `duplicateIdCheck` is off only where a handler never had it (its insert relies on the
+   * primary key); `duplicateFirst` keeps the older handlers' order, id check before `validate`.
+   * `stampFromOperationTime` stamps the row with the client's operation time instead of the
+   * server's clock (Comment/Favorite, whose rows are accepted as the client timed them).
+   */
+  protected async insertCreatedRow(
+    update: CreateStoryUpdate,
+    ctx: SyncWriteContext,
+    options: {
+      validate?: (data: z.infer<CreateType>, ctx: SyncWriteContext) => Promise<void>;
+      values: (
+        data: z.infer<CreateType>,
+      ) => Record<string, unknown> | Promise<Record<string, unknown>>;
+      duplicateIdCheck?: boolean;
+      duplicateFirst?: boolean;
+      stampFromOperationTime?: boolean;
+    },
+  ): Promise<void> {
+    const { database = db } = ctx;
+    const data = this.createSchema.parse(update.data);
+    const checkDuplicateId = async () => {
+      if (options.duplicateIdCheck === false) return;
+      const existing = await this.findById(update.id!, database);
+      if (existing) {
+        throw duplicateOf(
+          existing,
+          `Conflict: ${this.entityName} with ID ${update.id} already exists.`,
+        );
+      }
+    };
+    if (options.duplicateFirst) await checkDuplicateId();
+    await options.validate?.(data, ctx);
+    if (!options.duplicateFirst) await checkDuplicateId();
+
+    const stamp = options.stampFromOperationTime
+      ? this.parseOperationTime(update.operationTime)
+      : new Date();
+    await database.insert(this.table).values({
+      [this.idColumnName]: update.id!,
+      ...(await options.values(data)),
+      [this.versionColumnName]: 1,
+      createdAt: stamp,
+      updatedAt: stamp,
+      ...(this.isDeletedColumnName ? { [this.isDeletedColumnName]: false } : {}),
+      ...(this.deletedAtColumnName ? { [this.deletedAtColumnName]: null } : {}),
+    } as never);
+  }
 
   async update(
     update: UpdateStoryUpdate,

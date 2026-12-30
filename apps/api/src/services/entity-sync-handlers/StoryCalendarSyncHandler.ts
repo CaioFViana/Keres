@@ -1,8 +1,6 @@
-import type { CreateStoryCalendarDataType, CreateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate } from '@keres/shared';
 import { CreateStoryCalendarDataSchema, PartialStoryCalendarSchema } from '@keres/shared';
-import { db } from '@/db';
-import { storyCalendars } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
 
 /**
  * A story's calendars.
@@ -27,23 +25,8 @@ export class StoryCalendarSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateStoryCalendarDataType = this.createSchema.parse(update.data);
-
-    const existing = await this.findById(update.id!, database);
-    if (existing) {
-      throw duplicateOf(existing, `Conflict: StoryCalendar with ID ${update.id} already exists.`);
-    }
-
-    await database.insert(storyCalendars).values({
-      id: update.id!,
-      storyId,
-      ...validatedData,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 }

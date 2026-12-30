@@ -1,8 +1,6 @@
-import type { CreateStoryUpdate, CreateWorldRuleDataType } from '@keres/shared';
+import type { CreateStoryUpdate } from '@keres/shared';
 import { CreateWorldRuleDataSchema, PartialWorldRuleSchema } from '@keres/shared';
-import { db } from '@/db';
-import { worldRules } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
 
 export class WorldRuleSyncHandler extends BaseSyncEntityHandler<
   typeof CreateWorldRuleDataSchema,
@@ -18,34 +16,9 @@ export class WorldRuleSyncHandler extends BaseSyncEntityHandler<
     });
   }
 
-  private async validateRelatedEntities(): Promise<void> {
-    // WorldRule has no direct related entities to validate
-  }
-
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    // Validate incoming data against the create schema
-    const validatedData: CreateWorldRuleDataType = this.createSchema.parse(update.data);
-
-    const currentWorldRule = await this.findById(update.id!, database);
-    if (currentWorldRule) {
-      throw duplicateOf(
-        currentWorldRule,
-        `Conflict: WorldRule with ID ${update.id} already exists.`,
-      );
-    }
-
-    await this.validateRelatedEntities();
-
-    await database.insert(worldRules).values({
-      id: update.id!,
-      storyId: storyId,
-      ...validatedData,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 

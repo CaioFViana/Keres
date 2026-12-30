@@ -1,8 +1,6 @@
-import type { CreateNoteDataType, CreateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate } from '@keres/shared';
 import { CreateNoteDataSchema, PartialNoteSchema } from '@keres/shared';
-import { db } from '@/db';
-import { notes } from '@/db/schema';
-import { BaseSyncEntityHandler, type SyncWriteContext, duplicateOf } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, type SyncWriteContext } from './BaseSyncEntityHandler';
 
 export class NoteSyncHandler extends BaseSyncEntityHandler<
   typeof CreateNoteDataSchema,
@@ -18,31 +16,9 @@ export class NoteSyncHandler extends BaseSyncEntityHandler<
     });
   }
 
-  private async validateRelatedEntities(): Promise<void> {
-    // Currently no related entities to validate for Note
-  }
-
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    // Validate incoming data against the create schema
-    const validatedData: CreateNoteDataType = this.createSchema.parse(update.data);
-
-    const currentNote = await this.findById(update.id!, database);
-    if (currentNote) {
-      throw duplicateOf(currentNote, `Conflict: Note with ID ${update.id} already exists.`);
-    }
-
-    await this.validateRelatedEntities();
-
-    await database.insert(notes).values({
-      id: update.id!,
-      storyId: storyId,
-      ...validatedData,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 

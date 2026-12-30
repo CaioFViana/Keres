@@ -12,6 +12,7 @@ import { createKeresAxiosInstance, createPlainAxiosInstance } from '@/src/servic
 const mockClient = {
   get: jest.fn(),
   post: jest.fn(),
+  put: jest.fn(),
   setTokenProvider: jest.fn(),
   setActiveServer: jest.fn(),
 };
@@ -416,5 +417,81 @@ describe('downloadManuscript', () => {
       'https://other.example/api/public/stories/S1/publications/P1/manuscript/download?access=abc',
       expect.objectContaining({ responseType: 'arraybuffer' }),
     );
+  });
+});
+
+describe('news and timeline listing', () => {
+  it('lists the server news with blanks dropped and the total read from the header', async () => {
+    mockClient.get.mockResolvedValue({
+      data: [{ id: 'n1' }],
+      headers: { 'x-total-count': '7' },
+    });
+
+    const page = await service.listNews(registered, { limit: 20, offset: undefined });
+
+    expect(mockClient.get).toHaveBeenCalledWith('/public/news', { params: { limit: 20 } });
+    expect(page).toEqual({ items: [{ id: 'n1' }], total: 7 });
+  });
+
+  it('lists the timeline with the feed filters comma-joined and favourites as true', async () => {
+    mockClient.get.mockResolvedValue({ data: [], headers: {} });
+
+    const page = await service.listTimeline(registered, {
+      authors: ['ana', 'bob'],
+      stories: [],
+      posts: ['p1'],
+      favoritesOnly: true,
+      limit: 10,
+    });
+
+    expect(mockClient.get).toHaveBeenCalledWith('/public/timeline', {
+      params: { limit: 10, authors: 'ana,bob', posts: 'p1', favoritesOnly: 'true' },
+    });
+    expect(page.total).toBeNull();
+  });
+
+  it('omits every filter that was not asked for', async () => {
+    mockClient.get.mockResolvedValue({ data: [], headers: { 'x-total-count': '0' } });
+
+    await service.listTimeline(registered, { favoritesOnly: false });
+
+    expect(mockClient.get).toHaveBeenCalledWith('/public/timeline', { params: {} });
+  });
+});
+
+describe('timeline favourites on the wire', () => {
+  it('reads the account favourites from the server', async () => {
+    const favorites = { authors: [], stories: [], posts: [] };
+    mockClient.get.mockResolvedValue({ data: favorites });
+
+    await expect(service.listTimelineFavorites(registered)).resolves.toEqual(favorites);
+    expect(mockClient.get).toHaveBeenCalledWith('/public/timeline-favorites');
+  });
+
+  it('sets author, story and post favourites absolutely by put', async () => {
+    mockClient.put.mockResolvedValue({ data: { favorited: true } });
+
+    await expect(service.setTimelineFavoriteAuthor(registered, 'ana', true)).resolves.toEqual({
+      favorited: true,
+    });
+    await expect(service.setTimelineFavoriteStory(registered, 's1', false)).resolves.toEqual({
+      favorited: true,
+    });
+    await expect(service.setTimelineFavoritePost(registered, 'p1', true)).resolves.toEqual({
+      favorited: true,
+    });
+
+    expect(mockClient.put).toHaveBeenCalledWith('/public/timeline-favorites/author', {
+      username: 'ana',
+      favorite: true,
+    });
+    expect(mockClient.put).toHaveBeenCalledWith('/public/timeline-favorites/story', {
+      storyId: 's1',
+      favorite: false,
+    });
+    expect(mockClient.put).toHaveBeenCalledWith('/public/timeline-favorites/post', {
+      postId: 'p1',
+      favorite: true,
+    });
   });
 });

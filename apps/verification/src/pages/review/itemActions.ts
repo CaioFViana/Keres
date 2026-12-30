@@ -6,7 +6,7 @@ import {
   REVIEWER_REJECTION_REASONS,
   type ReviewedIdentity,
 } from '../../decisions';
-import type { ServiceState } from '../../routes';
+import type { ServiceState } from '../../services';
 import type { SubmissionRow } from '../../store/submissions';
 import { htmlResponse, type Lang, newNonce, seeOther } from '../http';
 import { pageLanguage } from '../language';

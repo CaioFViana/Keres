@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import { overwriteAndDelete, parseBlobs } from '../store/blobs';
-import type { Stores } from '../store/stores';
+import { overwriteAndDelete, parseBlobs } from './store/blobs';
+import type { Stores } from './store/stores';
 
 /**
  * Destroys everything a submission holds that is worth something: the data key, then the encrypted files, then the

@@ -1,4 +1,3 @@
-import { Database } from 'bun:sqlite';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -6,6 +5,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import type { VerificationConfig } from '../config';
+import { blobJsonsOf, vacuumInto } from '../store/sql';
 import {
   backupNameFor,
   BackupError,
@@ -99,14 +99,8 @@ export async function takeBackup(
  */
 async function snapshotDataStore(liveFile: string, temporary: string): Promise<string[]> {
   const plain = join(temporary, 'data.sqlite');
-  const live = new Database(liveFile);
-  try {
-    live.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
-    // The live database is in WAL mode, so this reads the last committed state and does not stop the service writing.
-    live.prepare('VACUUM INTO ?').run(plain);
-  } finally {
-    live.close();
-  }
+  // The live database is in WAL mode, so this reads the last committed state and does not stop the service writing.
+  vacuumInto(liveFile, plain, BUSY_TIMEOUT_MS);
   const blobNames = blobNamesOf(plain);
   // Read and compressed in memory, not streamed: the snapshot holds metadata only, and on Windows under Bun a stream
   // left the plain file open, so its removal failed with EBUSY.
@@ -118,32 +112,16 @@ async function snapshotDataStore(liveFile: string, temporary: string): Promise<s
 
 /** The blob files the snapshot names. The names come from the database, so they are checked before any path is built. */
 function blobNamesOf(snapshot: string): string[] {
-  const db = new Database(snapshot);
-  try {
-    // A rollback journal, so no `-wal` or `-shm` side file is left beside the snapshot once it is closed.
-    db.exec('PRAGMA journal_mode = DELETE');
-    const statement = db.prepare('SELECT blobs_json FROM submissions WHERE blobs_json IS NOT NULL');
-    let rows: { blobs_json: string }[];
-    try {
-      rows = statement.all() as { blobs_json: string }[];
-    } finally {
-      // Bun keeps the file open until the statement is finalized, and Windows then refuses to delete the snapshot (EBUSY).
-      // Node's statements have no finalize and do not hold the file, so the call is made only where it exists.
-      (statement as { finalize?: () => void }).finalize?.();
-    }
-    const names = new Set<string>();
-    for (const row of rows) {
-      for (const blob of JSON.parse(row.blobs_json) as { fileName?: unknown }[]) {
-        if (typeof blob.fileName !== 'string' || !BLOB_NAME_PATTERN.test(blob.fileName)) {
-          throw new BackupError('The data store names an image file the service would not write.');
-        }
-        names.add(blob.fileName);
+  const names = new Set<string>();
+  for (const blobsJson of blobJsonsOf(snapshot)) {
+    for (const blob of JSON.parse(blobsJson) as { fileName?: unknown }[]) {
+      if (typeof blob.fileName !== 'string' || !BLOB_NAME_PATTERN.test(blob.fileName)) {
+        throw new BackupError('The data store names an image file the service would not write.');
       }
+      names.add(blob.fileName);
     }
-    return [...names];
-  } finally {
-    db.close();
   }
+  return [...names];
 }
 
 async function copyBlobs(

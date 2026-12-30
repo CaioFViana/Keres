@@ -8,7 +8,7 @@ import { newDataKey } from './crypto/seal';
 import { newUploadToken, type UploadToken } from './crypto/token';
 import { eventIdFor } from './decisions';
 import type { Services } from './services';
-import { destroySubmission } from './crypto/destroy';
+import { destroySubmission } from './destroySubmission';
 import { OPEN_SUBMISSION_STATUSES, type SubmissionRow } from './store/submissions';
 import { transaction } from './store/sql';
 

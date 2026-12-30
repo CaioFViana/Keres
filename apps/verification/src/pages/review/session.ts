@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { safeEqual, sha256Hex } from '../../protocol/signing';
-import type { ServiceState } from '../../routes';
+import type { ServiceState } from '../../services';
 import type { ReviewerRow } from '../../store/reviewers';
 
 /**

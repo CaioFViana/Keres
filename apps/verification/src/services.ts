@@ -1,4 +1,5 @@
 import type { VerificationConfig } from './config';
+import type { NonceCache } from './protocol/signing';
 import type { Stores } from './store/stores';
 
 /**
@@ -10,4 +11,20 @@ export interface Services {
   stores: Stores;
   /** Milliseconds since the epoch. */
   clock: () => number;
+}
+
+/**
+ * A page the service serves beside the protocol. Returns `undefined` when the request is not
+ * its. The type lives here, with the port the pages act on, so `pages/` never imports the
+ * protocol adapter (`routes.ts`) that tries the pages in order.
+ */
+export type PageRoute = (
+  request: Request,
+  url: URL,
+  state: ServiceState,
+) => Promise<Response | undefined> | Response | undefined;
+
+export interface ServiceState extends Services {
+  nonces: NonceCache;
+  pages: readonly PageRoute[];
 }

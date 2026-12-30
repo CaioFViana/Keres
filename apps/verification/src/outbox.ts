@@ -1,3 +1,4 @@
+import { logger } from './logger';
 import { signEventPushHeaders } from './protocol/signing';
 import type { Services } from './services';
 import { expireOverdue } from './decisions';
@@ -68,7 +69,7 @@ export async function deliverDueEvents(
     return rows.length;
   }
   services.stores.outbox.markFailed(rows, now, retryDelayMs);
-  console.warn(
+  logger.warn(
     `Keres did not take ${rows.length} event(s) (${status === 0 ? 'no answer' : `status ${status}`}); retrying later.`,
   );
   return 0;
@@ -93,10 +94,10 @@ export function startOutbox(
       inFlight = (async () => {
         try {
           const ended = expireOverdue(services);
-          if (ended > 0) console.log(`Ended ${ended} overdue verification(s).`);
+          if (ended > 0) logger.info(`Ended ${ended} overdue verification(s).`);
           await deliverDueEvents(services, options.fetchImpl);
         } catch (error) {
-          console.error(`Outbox round failed: ${error instanceof Error ? error.name : 'unknown'}`);
+          logger.error(`Outbox round failed: ${error instanceof Error ? error.name : 'unknown'}`);
         } finally {
           inFlight = undefined;
         }

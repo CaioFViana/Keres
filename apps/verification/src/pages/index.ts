@@ -1,4 +1,4 @@
-import type { PageRoute } from '../routes';
+import type { PageRoute } from '../services';
 import { reviewRoute } from './review/reviewRoute';
 import { uploadRoute } from './upload/uploadRoute';
 

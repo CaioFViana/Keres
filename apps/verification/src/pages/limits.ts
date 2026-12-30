@@ -1,4 +1,4 @@
-import type { ServiceState } from '../routes';
+import type { ServiceState } from '../services';
 
 /**
  * In-memory limits of the pages, per service instance. They do not survive a restart and do not span several

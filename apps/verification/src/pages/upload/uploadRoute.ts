@@ -1,4 +1,4 @@
-import type { PageRoute, ServiceState } from '../../routes';
+import type { PageRoute, ServiceState } from '../../services';
 import { BlobRefused } from '../../store/blobs';
 import { openSubmissionFor, receiveUpload } from '../../uploads';
 import type { SubmissionRow } from '../../store/submissions';

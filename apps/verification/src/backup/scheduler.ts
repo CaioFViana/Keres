@@ -1,4 +1,5 @@
 import type { VerificationConfig } from '../config';
+import { logger } from '../logger';
 import { rotateBackups } from './rotateBackups';
 import { expireMonthlies, keepMonthlyCopy, rotateMonthlies } from './monthly';
 import { takeBackup, type BackupResult } from './takeBackup';
@@ -43,49 +44,49 @@ export async function runBackupRound(
   let backup: BackupResult | undefined;
   try {
     backup = await deps.takeBackup(config, now);
-    console.log(
+    logger.info(
       `Backup written: ${backup.name} (${backup.blobsCopied} image file(s), ${backup.blobsGone} gone meanwhile).`,
     );
   } catch (error) {
-    console.error(`Backup failed: ${errorLabel(error)}. The older backups are kept.`);
+    logger.error(`Backup failed: ${errorLabel(error)}. The older backups are kept.`);
   }
   // The time limit on monthly copies applies after every round, failed or not: an outage must not keep one past it.
   try {
     const expired = await deps.expireMonthlies(config, now);
     if (expired.length > 0) {
-      console.log(`Removed ${expired.length} monthly copy(ies) older than the limit.`);
+      logger.info(`Removed ${expired.length} monthly copy(ies) older than the limit.`);
     }
   } catch (error) {
-    console.error(`Monthly expiry failed: ${errorLabel(error)}.`);
+    logger.error(`Monthly expiry failed: ${errorLabel(error)}.`);
   }
   // Creating a monthly copy, and the count rule, follow a successful daily only.
   if (backup !== undefined) {
     try {
       const monthly = await deps.keepMonthlyCopy(config, now, backup.folder);
-      if (monthly !== undefined) console.log(`Monthly copy kept: ${monthly}.`);
+      if (monthly !== undefined) logger.info(`Monthly copy kept: ${monthly}.`);
     } catch (error) {
-      console.error(`Monthly copy failed: ${errorLabel(error)}. The daily backup is kept.`);
+      logger.error(`Monthly copy failed: ${errorLabel(error)}. The daily backup is kept.`);
     }
     try {
       const removed = await deps.rotateMonthlies(config);
       if (removed.length > 0) {
-        console.log(
+        logger.info(
           `Rotated out ${removed.length} monthly copy(ies), keeping the newest ${config.backupMonthlyKeep}.`,
         );
       }
     } catch (error) {
-      console.error(`Monthly rotation failed: ${errorLabel(error)}.`);
+      logger.error(`Monthly rotation failed: ${errorLabel(error)}.`);
     }
   }
   try {
     const removed = await deps.rotateBackups(config, now);
     if (removed.length > 0) {
-      console.log(
+      logger.info(
         `Rotated out ${removed.length} backup entr${removed.length === 1 ? 'y' : 'ies'} older than ${config.backupRetentionDays} day(s).`,
       );
     }
   } catch (error) {
-    console.error(`Backup rotation failed: ${errorLabel(error)}.`);
+    logger.error(`Backup rotation failed: ${errorLabel(error)}.`);
   }
 }
 
@@ -124,7 +125,7 @@ export function startBackupScheduler(
           await round(clock());
         } catch (error) {
           // A round is not expected to throw; if a replacement does, the timer still goes on.
-          console.error(`Backup round failed: ${errorLabel(error)}.`);
+          logger.error(`Backup round failed: ${errorLabel(error)}.`);
         } finally {
           inFlight = undefined;
         }

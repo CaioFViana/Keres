@@ -1,4 +1,4 @@
-import type { ServiceState } from '../../routes';
+import type { ServiceState } from '../../services';
 import { BlobUnreadable, parseBlobs, readBlob } from '../../store/blobs';
 import type { BlobRole } from '../../store/submissions';
 import { bareResponse } from '../http';

@@ -6,7 +6,7 @@ import {
 import { isAdultOn, parseCalendarDate } from './age';
 import { commitment, normalizeIdentity } from './crypto/commitment';
 import type { Services } from './services';
-import { destroySubmission } from './crypto/destroy';
+import { destroySubmission } from './destroySubmission';
 import type { SubmissionRow } from './store/submissions';
 import { transaction } from './store/sql';
 

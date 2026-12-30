@@ -97,6 +97,30 @@ const COLUMNS = `id, verification_id, provider_reference, subject_user_id, subje
   upload_token_hash, status, created_at, uploaded_at, expires_at, decided_at, reviewer_id, decided_by_reviewer,
   blobs_json`;
 
+/** What the reviewer queue shows of a sending, and nothing more (see `pages/review/queries.ts`). */
+export interface QueueEntry {
+  id: string;
+  username: string;
+  uploadedAt: number | null;
+  retryOf: string | null;
+}
+
+interface RawQueue {
+  id: string;
+  subject_username: string;
+  uploaded_at: number | null;
+  retry_of: string | null;
+}
+
+function toQueueEntry(raw: RawQueue): QueueEntry {
+  return {
+    id: raw.id,
+    username: raw.subject_username,
+    uploadedAt: raw.uploaded_at,
+    retryOf: raw.retry_of,
+  };
+}
+
 function toRow(raw: RawRow): SubmissionRow {
   return {
     id: raw.id,
@@ -171,6 +195,29 @@ export class SubmissionStore {
       uploadTokenHash,
     );
     return raw && toRow(raw);
+  }
+
+  /** Sendings waiting for a claim, oldest first. Expired ones are left out: no decision could be made on them. */
+  waitingQueue(now: number): QueueEntry[] {
+    return all<RawQueue>(
+      this.db,
+      `SELECT id, subject_username, uploaded_at, retry_of FROM submissions
+       WHERE status = 'uploaded' AND expires_at > ?
+       ORDER BY uploaded_at ASC, id ASC LIMIT 200`,
+      now,
+    ).map(toQueueEntry);
+  }
+
+  /** The sendings this reviewer holds and has not decided yet, oldest first. */
+  heldQueue(reviewerId: string, now: number): QueueEntry[] {
+    return all<RawQueue>(
+      this.db,
+      `SELECT id, subject_username, uploaded_at, retry_of FROM submissions
+       WHERE status = 'claimed' AND reviewer_id = ? AND expires_at > ?
+       ORDER BY uploaded_at ASC, id ASC LIMIT 200`,
+      reviewerId,
+      now,
+    ).map(toQueueEntry);
   }
 
   /** Open submissions whose offer has run out, oldest first. */

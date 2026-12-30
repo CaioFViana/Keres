@@ -7,8 +7,9 @@ import {
 } from '@keres/shared';
 import type { VerificationConfig } from './config';
 import { NonceCache, signResponseHeaders, verifyRequest } from './protocol/signing';
+import { logger } from './logger';
 import { PAGE_ROUTES } from './pages';
-import type { Services } from './services';
+import type { PageRoute, ServiceState } from './services';
 import { openStores, type Stores } from './store/stores';
 import {
   cancelSending,
@@ -29,17 +30,9 @@ import {
  * does not know what they serve.
  */
 
-/** A page the service serves beside the protocol. Returns `undefined` when the request is not its. */
-export type PageRoute = (
-  request: Request,
-  url: URL,
-  state: ServiceState,
-) => Promise<Response | undefined> | Response | undefined;
-
-export interface ServiceState extends Services {
-  nonces: NonceCache;
-  pages: readonly PageRoute[];
-}
+// The page and state types live in `services.ts` (the port the pages act on); re-exported here
+// because the routes are what creates them and existing callers import them from this module.
+export type { PageRoute, ServiceState };
 
 export interface StateOptions {
   stores?: Stores;
@@ -106,7 +99,7 @@ async function verified(
   });
   if (!verdict.ok) {
     // The reason goes to the log, never to the caller: an attacker learns nothing from which check failed.
-    console.warn(`Refused a request: ${verdict.reason}`);
+    logger.warn(`Refused a request: ${verdict.reason}`);
     return Response.json({ message: 'Refused.' }, { status: 401 });
   }
   return { nonce: headers['x-keres-nonce'] as string, bodyText };
@@ -200,7 +193,7 @@ export function createApp(state: ServiceState): { fetch: (request: Request) => P
         if (error instanceof Conflict || error instanceof UnknownRetry) {
           return failure(state, nonce, error instanceof Conflict ? 409 : 400, error.message);
         }
-        console.error(
+        logger.error(
           `A verification call failed: ${error instanceof Error ? error.name : 'unknown'}`,
         );
         return failure(state, nonce, 500, 'The service failed.');

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { hashPassword, verifyPassword } from '../../crypto/password';
 import { sha256Hex } from '../../protocol/signing';
-import type { ServiceState } from '../../routes';
+import type { ServiceState } from '../../services';
 import {
   bareResponse,
   clientAddress,

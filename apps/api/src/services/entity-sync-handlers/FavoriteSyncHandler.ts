@@ -43,42 +43,42 @@ export class FavoriteSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { userId, storyId, database = db } = ctx;
-    const data = this.createSchema.parse(update.data);
-    if (data.userId !== userId) {
-      throw new SyncConflictError('unauthorized', 'A user can only create their own favorites.');
-    }
-    // Readers may write favorites and the target is not required to exist yet (an older client
-    // pushes an initial favorite before its entity's create), so a ceiling is what keeps a reader
-    // from filling the table - and every collaborator's public-favorites snapshot - with rows.
-    const [{ live }] = await database
-      .select({ live: count() })
-      .from(favorites)
-      .where(
-        and(
-          eq(favorites.storyId, storyId),
-          eq(favorites.userId, userId),
-          eq(favorites.isDeleted, false),
-        ),
-      );
-    if (live >= MAX_FAVORITES_PER_USER_PER_STORY) {
-      throw new SyncConflictError(
-        'limit_exceeded',
-        `A user can keep at most ${MAX_FAVORITES_PER_USER_PER_STORY} favorites in a story.`,
-      );
-    }
-    const now = this.parseOperationTime(update.operationTime);
-    await database.insert(favorites).values({
-      id: update.id!,
-      storyId,
-      entityId: data.entityId,
-      entityType: data.entityType,
-      userId,
-      createdAt: now,
-      updatedAt: now,
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        if (data.userId !== ctx.userId) {
+          throw new SyncConflictError(
+            'unauthorized',
+            'A user can only create their own favorites.',
+          );
+        }
+        // Readers may write favorites and the target is not required to exist yet (an older client
+        // pushes an initial favorite before its entity's create), so a ceiling is what keeps a reader
+        // from filling the table - and every collaborator's public-favorites snapshot - with rows.
+        const [{ live }] = await database
+          .select({ live: count() })
+          .from(favorites)
+          .where(
+            and(
+              eq(favorites.storyId, storyId),
+              eq(favorites.userId, ctx.userId),
+              eq(favorites.isDeleted, false),
+            ),
+          );
+        if (live >= MAX_FAVORITES_PER_USER_PER_STORY) {
+          throw new SyncConflictError(
+            'limit_exceeded',
+            `A user can keep at most ${MAX_FAVORITES_PER_USER_PER_STORY} favorites in a story.`,
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      stampFromOperationTime: true,
+      values: (data) => ({
+        storyId: ctx.storyId,
+        entityId: data.entityId,
+        entityType: data.entityType,
+        userId: ctx.userId,
+      }),
     });
   }
 

@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateSeeAlsoRelationDataType,
-  CreateStoryUpdate,
-  SeeAlsoEntityType,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, SeeAlsoEntityType, UpdateStoryUpdate } from '@keres/shared';
 import {
   CreateSeeAlsoRelationDataSchema,
   isSameEntity,
@@ -173,40 +168,44 @@ export class SeeAlsoRelationSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateSeeAlsoRelationDataType = this.createSchema.parse(update.data);
-
-    const refA: EntityRef = { type: validatedData.entityAType, id: validatedData.entityAId };
-    const refB: EntityRef = { type: validatedData.entityBType, id: validatedData.entityBId };
-
-    if (isSameEntity(refA, refB)) {
-      throw new SyncConflictError('validation', SELF_LINK_ERROR);
-    }
-
-    const [entityA, entityB] = sortEntityRefs(refA, refB);
-    await this.validateRelatedEntity(storyId, entityA, database);
-    await this.validateRelatedEntity(storyId, entityB, database);
-
-    const existing = await this.findExistingPair(storyId, entityA, entityB, undefined, database);
-    if (existing) {
-      throw duplicateOf(
-        existing,
-        `Conflict: SeeAlsoRelation between ${entityA.type}:${entityA.id} and ${entityB.type}:${entityB.id} already exists and is not deleted.`,
-      );
-    }
-
-    await database.insert(seeAlsoRelations).values({
-      id: update.id!,
-      storyId,
-      entityAType: entityA.type,
-      entityAId: entityA.id,
-      entityBType: entityB.type,
-      entityBId: entityB.id,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        const refA: EntityRef = { type: data.entityAType, id: data.entityAId };
+        const refB: EntityRef = { type: data.entityBType, id: data.entityBId };
+        if (isSameEntity(refA, refB)) {
+          throw new SyncConflictError('validation', SELF_LINK_ERROR);
+        }
+        const [entityA, entityB] = sortEntityRefs(refA, refB);
+        await this.validateRelatedEntity(storyId, entityA, database);
+        await this.validateRelatedEntity(storyId, entityB, database);
+        const existing = await this.findExistingPair(
+          storyId,
+          entityA,
+          entityB,
+          undefined,
+          database,
+        );
+        if (existing) {
+          throw duplicateOf(
+            existing,
+            `Conflict: SeeAlsoRelation between ${entityA.type}:${entityA.id} and ${entityB.type}:${entityB.id} already exists and is not deleted.`,
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => {
+        const [entityA, entityB] = sortEntityRefs(
+          { type: data.entityAType, id: data.entityAId },
+          { type: data.entityBType, id: data.entityBId },
+        );
+        return {
+          storyId: ctx.storyId,
+          entityAType: entityA.type,
+          entityAId: entityA.id,
+          entityBType: entityB.type,
+          entityBId: entityB.id,
+        };
+      },
     });
   }
 

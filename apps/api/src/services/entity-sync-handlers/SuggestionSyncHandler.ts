@@ -1,5 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateStoryUpdate, CreateSuggestionDataType, UpdateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateSuggestionDataSchema, PartialSuggestionSchema } from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
@@ -22,36 +22,24 @@ export class SuggestionSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateSuggestionDataType = this.createSchema.parse(update.data);
-
-    // Check for existing suggestion with the same type and value within the same story
-    const existingSuggestion = await database.query.suggestions.findFirst({
-      where: and(
-        eq(suggestions.storyId, storyId),
-        eq(suggestions.type, validatedData.type),
-        eq(suggestions.value, validatedData.value),
-        eq(suggestions.isDeleted, false),
-      ),
-    });
-
-    if (existingSuggestion) {
-      throw duplicateOf(
-        existingSuggestion,
-        `Conflict: Suggestion with type "${validatedData.type}" and value "${validatedData.value}" already exists in story ${storyId}.`,
-      );
-    }
-
-    await database.insert(suggestions).values({
-      id: update.id!,
-      storyId: storyId,
-      type: validatedData.type,
-      value: validatedData.value,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        const existing = await database.query.suggestions.findFirst({
+          where: and(
+            eq(suggestions.storyId, storyId),
+            eq(suggestions.value, data.value),
+            eq(suggestions.isDeleted, false),
+          ),
+        });
+        if (existing) {
+          throw duplicateOf(
+            existing,
+            `Conflict: Suggestion with value "${data.value}" already exists.`,
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 

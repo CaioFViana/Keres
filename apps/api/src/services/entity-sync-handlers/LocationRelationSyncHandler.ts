@@ -189,60 +189,58 @@ export class LocationRelationSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateLocationRelationDataType = this.createSchema.parse(update.data);
-
-    let locationAId = validatedData.locationAId;
-    let locationBId = validatedData.locationBId;
-
-    if (validatedData.relationType === 'connected_to') {
-      [locationAId, locationBId] = this.sortLocationIds(locationAId, locationBId);
-      await this.validateRelatedEntities(storyId, locationAId, locationBId, database);
-
-      const existingConnection = await this.findExistingConnection(
-        storyId,
-        locationAId,
-        locationBId,
-        undefined,
-        database,
-      );
-      if (existingConnection) {
-        throw duplicateOf(
-          existingConnection,
-          `Conflict: LocationRelation (connected_to) between ${locationAId} and ${locationBId} already exists and is not deleted.`,
-        );
-      }
-    } else {
-      // 'contains': locationAId is the parent, locationBId is the child - order matters, do not sort.
-      await this.validateRelatedEntities(storyId, locationAId, locationBId, database);
-
-      const existingParentEdge = await this.findExistingParentEdge(
-        storyId,
-        locationBId,
-        undefined,
-        database,
-      );
-      if (existingParentEdge) {
-        throw duplicateOf(
-          existingParentEdge,
-          `Conflict: Location ${locationBId} already has a parent Location.`,
-        );
-      }
-
-      await this.validateNoCycle(storyId, locationBId, locationAId, database);
-    }
-
-    await database.insert(locationRelations).values({
-      id: update.id!,
-      storyId,
-      locationAId,
-      locationBId,
-      relationType: validatedData.relationType,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        if (data.relationType === 'connected_to') {
+          const [locationAId, locationBId] = this.sortLocationIds(
+            data.locationAId,
+            data.locationBId,
+          );
+          await this.validateRelatedEntities(storyId, locationAId, locationBId, database);
+          const existingConnection = await this.findExistingConnection(
+            storyId,
+            locationAId,
+            locationBId,
+            undefined,
+            database,
+          );
+          if (existingConnection) {
+            throw duplicateOf(
+              existingConnection,
+              `Conflict: LocationRelation (connected_to) between ${locationAId} and ${locationBId} already exists and is not deleted.`,
+            );
+          }
+        } else {
+          // 'contains': locationAId is the parent, locationBId is the child - order matters, do not sort.
+          await this.validateRelatedEntities(storyId, data.locationAId, data.locationBId, database);
+          const existingParentEdge = await this.findExistingParentEdge(
+            storyId,
+            data.locationBId,
+            undefined,
+            database,
+          );
+          if (existingParentEdge) {
+            throw duplicateOf(
+              existingParentEdge,
+              `Conflict: Location ${data.locationBId} already has a parent Location.`,
+            );
+          }
+          await this.validateNoCycle(storyId, data.locationBId, data.locationAId, database);
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => {
+        const [locationAId, locationBId] =
+          data.relationType === 'connected_to'
+            ? this.sortLocationIds(data.locationAId, data.locationBId)
+            : [data.locationAId, data.locationBId];
+        return {
+          storyId: ctx.storyId,
+          locationAId,
+          locationBId,
+          relationType: data.relationType,
+        };
+      },
     });
   }
 

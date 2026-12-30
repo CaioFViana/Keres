@@ -1,8 +1,7 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateCommentDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateCommentDataSchema, PartialCommentSchema } from '@keres/shared';
 import { db } from '@/db';
-import { comments } from '@/db/schema';
 import {
   BaseSyncEntityHandler,
   SyncConflictError,
@@ -80,34 +79,31 @@ export class CommentSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { userId, storyId, database = db } = ctx;
-    const data: CreateCommentDataType = this.createSchema.parse(update.data);
-    if (data.authorUserId !== userId) {
-      throw new SyncConflictError(
-        'unauthorized',
-        'A user can only create comments under their own identity.',
-      );
-    }
-    // Polymorphic, so no foreign key holds it to this story.
-    await this.assertEntityInStory(data.entityType, data.entityId, storyId, database);
-    const now = this.parseOperationTime(update.operationTime);
-    await database.insert(comments).values({
-      id: update.id!,
-      storyId,
-      entityType: data.entityType,
-      entityId: data.entityId,
-      fieldId: data.fieldId,
-      fieldKey: data.fieldKey,
-      contentSnapshot: data.contentSnapshot,
-      excerptText: data.excerptText,
-      authorUserId: userId,
-      commentText: data.commentText,
-      criticality: data.criticality,
-      createdAt: now,
-      updatedAt: now,
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        if (data.authorUserId !== ctx.userId) {
+          throw new SyncConflictError(
+            'unauthorized',
+            'A user can only create comments under their own identity.',
+          );
+        }
+        // Polymorphic, so no foreign key holds it to this story.
+        await this.assertEntityInStory(data.entityType, data.entityId, storyId, database);
+      },
+      duplicateIdCheck: false,
+      stampFromOperationTime: true,
+      values: (data) => ({
+        storyId: ctx.storyId,
+        entityType: data.entityType,
+        entityId: data.entityId,
+        fieldId: data.fieldId,
+        fieldKey: data.fieldKey,
+        contentSnapshot: data.contentSnapshot,
+        excerptText: data.excerptText,
+        authorUserId: ctx.userId,
+        commentText: data.commentText,
+        criticality: data.criticality,
+      }),
     });
   }
 

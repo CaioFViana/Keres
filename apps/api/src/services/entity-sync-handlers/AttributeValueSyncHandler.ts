@@ -1,9 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateAttributeValueDataType,
-  CreateStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateAttributeValueDataSchema, PartialAttributeValueSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
@@ -36,56 +32,46 @@ export class AttributeValueSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateAttributeValueDataType = this.createSchema.parse(update.data);
-    const field = await database.query.storySchemaFields.findFirst({
-      where: and(
-        eq(storySchemaFields.id, validatedData.fieldId),
-        eq(storySchemaFields.storyId, storyId),
-      ),
-      columns: { entityType: true },
-    });
-    if (!field || field.entityType !== validatedData.entityType) {
-      throw new SyncConflictError(
-        'referenced_entity_deleted',
-        `Field ${validatedData.fieldId} is not a ${validatedData.entityType} field of story ${storyId}.`,
-      );
-    }
-    await this.assertEntityInStory(
-      validatedData.entityType,
-      validatedData.entityId,
-      storyId,
-      database,
-    );
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        const field = await database.query.storySchemaFields.findFirst({
+          where: and(
+            eq(storySchemaFields.id, data.fieldId),
+            eq(storySchemaFields.storyId, storyId),
+          ),
+          columns: { entityType: true },
+        });
+        if (!field || field.entityType !== data.entityType) {
+          throw new SyncConflictError(
+            'referenced_entity_deleted',
+            `Field ${data.fieldId} is not a ${data.entityType} field of story ${storyId}.`,
+          );
+        }
+        await this.assertEntityInStory(data.entityType, data.entityId, storyId, database);
 
-    const existingValue = await database.query.attributeValues.findFirst({
-      where: and(
-        eq(attributeValues.storyId, storyId),
-        eq(attributeValues.entityId, validatedData.entityId),
-        eq(attributeValues.fieldId, validatedData.fieldId),
-        eq(attributeValues.isDeleted, false),
-      ),
-    });
-
-    if (existingValue) {
-      throw duplicateOf(
-        existingValue,
-        `Conflict: An attribute value already exists for entity ${validatedData.entityId} / field ${validatedData.fieldId}.`,
-      );
-    }
-
-    await database.insert(attributeValues).values({
-      id: update.id!,
-      storyId,
-      entityType: validatedData.entityType,
-      entityId: validatedData.entityId,
-      fieldId: validatedData.fieldId,
-      value: validatedData.value,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+        const existingValue = await database.query.attributeValues.findFirst({
+          where: and(
+            eq(attributeValues.storyId, storyId),
+            eq(attributeValues.entityId, data.entityId),
+            eq(attributeValues.fieldId, data.fieldId),
+            eq(attributeValues.isDeleted, false),
+          ),
+        });
+        if (existingValue) {
+          throw duplicateOf(
+            existingValue,
+            `Conflict: An attribute value already exists for entity ${data.entityId} / field ${data.fieldId}.`,
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => ({
+        storyId: ctx.storyId,
+        entityType: data.entityType,
+        entityId: data.entityId,
+        fieldId: data.fieldId,
+        value: data.value,
+      }),
     });
   }
 

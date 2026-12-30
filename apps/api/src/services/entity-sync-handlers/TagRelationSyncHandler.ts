@@ -1,9 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateStoryUpdate,
-  CreateTagRelationDataType,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateTagRelationDataSchema, PartialTagRelationSchema } from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -164,46 +160,40 @@ export class TagRelationSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateTagRelationDataType = this.createSchema.parse(update.data);
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelation(
+          storyId,
+          data.tagId,
+          data.relationId,
+          data.relationType,
+          database,
+        );
 
-    await this.validateRelation(
-      storyId,
-      validatedData.tagId,
-      validatedData.relationId,
-      validatedData.relationType,
-      database,
-    );
-
-    // Check for existing tag relation with the same tagId, relationId, and relationType within the same story
-    const existingTagRelation = await database.query.tagRelations.findFirst({
-      where: and(
-        eq(tagRelations.storyId, storyId),
-        eq(tagRelations.tagId, validatedData.tagId),
-        eq(tagRelations.relationId, validatedData.relationId),
-        eq(tagRelations.relationType, validatedData.relationType),
-        eq(tagRelations.isDeleted, false),
-      ),
-    });
-
-    if (existingTagRelation) {
-      throw duplicateOf(
-        existingTagRelation,
-        `Conflict: TagRelation for Tag ID ${validatedData.tagId}, Relation ID ${validatedData.relationId} (Type: ${validatedData.relationType}) already exists in story ${storyId}.`,
-      );
-    }
-
-    await database.insert(tagRelations).values({
-      id: update.id!,
-      storyId: storyId,
-      tagId: validatedData.tagId,
-      relationId: validatedData.relationId,
-      relationType: validatedData.relationType,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+        // Check for existing tag relation with the same tagId, relationId, and relationType within the same story
+        const existingTagRelation = await database.query.tagRelations.findFirst({
+          where: and(
+            eq(tagRelations.storyId, storyId),
+            eq(tagRelations.tagId, data.tagId),
+            eq(tagRelations.relationId, data.relationId),
+            eq(tagRelations.relationType, data.relationType),
+            eq(tagRelations.isDeleted, false),
+          ),
+        });
+        if (existingTagRelation) {
+          throw duplicateOf(
+            existingTagRelation,
+            `Conflict: TagRelation for Tag ID ${data.tagId}, Relation ID ${data.relationId} (Type: ${data.relationType}) already exists in story ${storyId}.`,
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => ({
+        storyId: ctx.storyId,
+        tagId: data.tagId,
+        relationId: data.relationId,
+        relationType: data.relationType,
+      }),
     });
   }
 

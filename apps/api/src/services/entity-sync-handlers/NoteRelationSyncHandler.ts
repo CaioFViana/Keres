@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateNoteRelationDataType,
-  CreateStoryUpdate,
-  NoteRelationEntities,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, NoteRelationEntities, UpdateStoryUpdate } from '@keres/shared';
 import { CreateNoteRelationDataSchema, PartialNoteRelationSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -154,47 +149,40 @@ export class NoteRelationSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateNoteRelationDataType = this.createSchema.parse(update.data);
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelatedEntities(
+          storyId,
+          data.noteId,
+          data.relationId,
+          data.relationType,
+          database,
+        );
 
-    // Validate related entities
-    await this.validateRelatedEntities(
-      storyId,
-      validatedData.noteId,
-      validatedData.relationId,
-      validatedData.relationType,
-      database,
-    );
-
-    // Check for uniqueness of the NoteRelation
-    const existingRelation = await database.query.noteRelations.findFirst({
-      where: and(
-        eq(noteRelations.storyId, storyId),
-        eq(noteRelations.noteId, validatedData.noteId),
-        eq(noteRelations.relationId, validatedData.relationId),
-        eq(noteRelations.relationType, validatedData.relationType),
-        eq(noteRelations.isDeleted, false),
-      ),
-    });
-
-    if (existingRelation) {
-      throw duplicateOf(
-        existingRelation,
-        `Conflict: NoteRelation for note ${validatedData.noteId} and entity ${validatedData.relationId} (${validatedData.relationType}) already exists and is not deleted.`,
-      );
-    }
-
-    await database.insert(noteRelations).values({
-      id: update.id!,
-      storyId: storyId,
-      noteId: validatedData.noteId,
-      relationId: validatedData.relationId,
-      relationType: validatedData.relationType,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+        // Check for uniqueness of the NoteRelation
+        const existingRelation = await database.query.noteRelations.findFirst({
+          where: and(
+            eq(noteRelations.storyId, storyId),
+            eq(noteRelations.noteId, data.noteId),
+            eq(noteRelations.relationId, data.relationId),
+            eq(noteRelations.relationType, data.relationType),
+            eq(noteRelations.isDeleted, false),
+          ),
+        });
+        if (existingRelation) {
+          throw duplicateOf(
+            existingRelation,
+            `Conflict: NoteRelation for note ${data.noteId} and entity ${data.relationId} (${data.relationType}) already exists and is not deleted.`,
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => ({
+        storyId: ctx.storyId,
+        noteId: data.noteId,
+        relationId: data.relationId,
+        relationType: data.relationType,
+      }),
     });
   }
 

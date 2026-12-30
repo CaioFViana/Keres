@@ -1,9 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateCharacterRelationDataType,
-  CreateStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import {
   CreateCharacterRelationDataSchema,
   PartialCharacterRelationSchema,
@@ -72,46 +68,36 @@ export class CharacterRelationSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateCharacterRelationDataType = this.createSchema.parse(update.data);
-
-    // Sort character IDs to ensure consistent storage and uniqueness checks
-    const [sortedChar1Id, sortedChar2Id] = sortIdPair(
-      validatedData.character1Id,
-      validatedData.character2Id,
-    );
-
-    // Validate related entities
-    await this.validateRelatedEntities(storyId, sortedChar1Id, sortedChar2Id, database);
-
-    // Check for uniqueness of the relation (considering sorted IDs)
-    const existingRelation = await database.query.characterRelations.findFirst({
-      where: and(
-        eq(characterRelations.storyId, storyId),
-        eq(characterRelations.character1Id, sortedChar1Id),
-        eq(characterRelations.character2Id, sortedChar2Id),
-        eq(characterRelations.isDeleted, false),
-      ),
-    });
-
-    if (existingRelation) {
-      throw duplicateOf(
-        existingRelation,
-        `Conflict: CharacterRelation between ${sortedChar1Id} and ${sortedChar2Id} already exists and is not deleted.`,
-      );
-    }
-
-    await database.insert(characterRelations).values({
-      id: update.id!,
-      storyId: storyId,
-      character1Id: sortedChar1Id,
-      character2Id: sortedChar2Id,
-      relationType: validatedData.relationType,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        // Sort character IDs to ensure consistent storage and uniqueness checks
+        const [sortedChar1Id, sortedChar2Id] = sortIdPair(data.character1Id, data.character2Id);
+        await this.validateRelatedEntities(storyId, sortedChar1Id, sortedChar2Id, database);
+        const existingRelation = await database.query.characterRelations.findFirst({
+          where: and(
+            eq(characterRelations.storyId, storyId),
+            eq(characterRelations.character1Id, sortedChar1Id),
+            eq(characterRelations.character2Id, sortedChar2Id),
+            eq(characterRelations.isDeleted, false),
+          ),
+        });
+        if (existingRelation) {
+          throw duplicateOf(
+            existingRelation,
+            `Conflict: CharacterRelation between ${sortedChar1Id} and ${sortedChar2Id} already exists and is not deleted.`,
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => {
+        const [character1Id, character2Id] = sortIdPair(data.character1Id, data.character2Id);
+        return {
+          storyId: ctx.storyId,
+          character1Id,
+          character2Id,
+          relationType: data.relationType,
+        };
+      },
     });
   }
 

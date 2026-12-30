@@ -1,9 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateCharacterSceneDataType,
-  CreateStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateCharacterSceneDataSchema, PartialCharacterSceneSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -59,44 +55,32 @@ export class CharacterSceneSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateCharacterSceneDataType = this.createSchema.parse(update.data);
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelatedEntities(storyId, data.characterId, data.sceneId, database);
 
-    // Validate related entities
-    await this.validateRelatedEntities(
-      storyId,
-      validatedData.characterId,
-      validatedData.sceneId,
-      database,
-    );
-
-    // Check for uniqueness based on characterId and sceneId
-    const existingCharacterScene = await database.query.characterScenes.findFirst({
-      where: and(
-        eq(characterScenes.characterId, validatedData.characterId),
-        eq(characterScenes.sceneId, validatedData.sceneId),
-        eq(characterScenes.storyId, storyId),
-        eq(characterScenes.isDeleted, false),
-      ),
-    });
-
-    if (existingCharacterScene) {
-      throw duplicateOf(
-        existingCharacterScene,
-        `Conflict: CharacterScene for Character ID ${validatedData.characterId} and Scene ID ${validatedData.sceneId} already exists and is not deleted.`,
-      );
-    }
-
-    await database.insert(characterScenes).values({
-      id: update.id!,
-      characterId: validatedData.characterId,
-      sceneId: validatedData.sceneId,
-      storyId: storyId,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+        // Check for uniqueness based on characterId and sceneId
+        const existingCharacterScene = await database.query.characterScenes.findFirst({
+          where: and(
+            eq(characterScenes.characterId, data.characterId),
+            eq(characterScenes.sceneId, data.sceneId),
+            eq(characterScenes.storyId, storyId),
+            eq(characterScenes.isDeleted, false),
+          ),
+        });
+        if (existingCharacterScene) {
+          throw duplicateOf(
+            existingCharacterScene,
+            `Conflict: CharacterScene for Character ID ${data.characterId} and Scene ID ${data.sceneId} already exists and is not deleted.`,
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => ({
+        characterId: data.characterId,
+        sceneId: data.sceneId,
+        storyId: ctx.storyId,
+      }),
     });
   }
 

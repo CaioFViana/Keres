@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateGalleryRelationDataType,
-  CreateStoryUpdate,
-  GalleryOwnerEntity,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, GalleryOwnerEntity, UpdateStoryUpdate } from '@keres/shared';
 import { CreateGalleryRelationDataSchema, PartialGalleryRelationSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -170,47 +165,37 @@ export class GalleryRelationSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateGalleryRelationDataType = this.createSchema.parse(update.data);
+    await this.insertCreatedRow(update, ctx, {
+      duplicateFirst: true,
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelation(
+          storyId,
+          data.galleryId,
+          data.ownerId,
+          data.ownerType,
+          database,
+        );
 
-    const current = await this.findById(update.id!, database);
-    if (current) {
-      throw duplicateOf(current, `Conflict: GalleryRelation with ID ${update.id} already exists.`);
-    }
-
-    await this.validateRelation(
-      storyId,
-      validatedData.galleryId,
-      validatedData.ownerId,
-      validatedData.ownerType,
-      database,
-    );
-
-    const duplicate = await this.findActiveDuplicate(
-      storyId,
-      validatedData.galleryId,
-      validatedData.ownerId,
-      validatedData.ownerType,
-      database,
-    );
-    if (duplicate) {
-      throw duplicateOf(
-        duplicate,
-        `Conflict: Gallery ${validatedData.galleryId} is already linked to ${validatedData.ownerType} ${validatedData.ownerId} in story ${storyId}.`,
-      );
-    }
-
-    await database.insert(galleryRelations).values({
-      id: update.id!,
-      storyId: storyId,
-      galleryId: validatedData.galleryId,
-      ownerId: validatedData.ownerId,
-      ownerType: validatedData.ownerType,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+        const duplicate = await this.findActiveDuplicate(
+          storyId,
+          data.galleryId,
+          data.ownerId,
+          data.ownerType,
+          database,
+        );
+        if (duplicate) {
+          throw duplicateOf(
+            duplicate,
+            `Conflict: Gallery ${data.galleryId} is already linked to ${data.ownerType} ${data.ownerId} in story ${storyId}.`,
+          );
+        }
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        galleryId: data.galleryId,
+        ownerId: data.ownerId,
+        ownerType: data.ownerType,
+      }),
     });
   }
 

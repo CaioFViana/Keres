@@ -1,9 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateStorySchemaFieldDataType,
-  CreateStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import {
   AttributeType,
   CreateStorySchemaFieldDataSchema,
@@ -30,48 +26,44 @@ export class StorySchemaFieldSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateStorySchemaFieldDataType = this.createSchema.parse(update.data);
-
-    const existingField = await database.query.storySchemaFields.findFirst({
-      where: and(
-        eq(storySchemaFields.storyId, storyId),
-        eq(storySchemaFields.entityType, validatedData.entityType),
-        eq(storySchemaFields.key, validatedData.key),
-        eq(storySchemaFields.isDeleted, false),
-      ),
-    });
-
-    if (existingField) {
-      throw duplicateOf(
-        existingField,
-        `Conflict: Attribute with key "${validatedData.key}" already exists for ${validatedData.entityType} in story ${storyId}.`,
-      );
-    }
-
-    if (validatedData.type === AttributeType.ENTITY && !validatedData.targetEntityType) {
-      throw new SyncConflictError('validation', 'Entity attributes require a target entity type.');
-    }
-
-    await database.insert(storySchemaFields).values({
-      id: update.id!,
-      storyId,
-      entityType: validatedData.entityType,
-      name: validatedData.name,
-      key: validatedData.key,
-      description: validatedData.description,
-      type: validatedData.type,
-      targetEntityType: validatedData.targetEntityType,
-      isRequired: validatedData.isRequired,
-      defaultValue: validatedData.defaultValue,
-      order: validatedData.order,
-      // Always set by the push (normalizeArrangedUpdate); empty would take its order's legacy rank.
-      rank: validatedData.rank ?? '',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        const existing = await database.query.storySchemaFields.findFirst({
+          where: and(
+            eq(storySchemaFields.storyId, storyId),
+            eq(storySchemaFields.entityType, data.entityType),
+            eq(storySchemaFields.key, data.key),
+            eq(storySchemaFields.isDeleted, false),
+          ),
+        });
+        if (existing) {
+          throw duplicateOf(
+            existing,
+            `Conflict: Attribute with key "${data.key}" already exists for ${data.entityType} in story ${storyId}.`,
+          );
+        }
+        if (data.type === AttributeType.ENTITY && !data.targetEntityType) {
+          throw new SyncConflictError(
+            'validation',
+            'Entity attributes require a target entity type.',
+          );
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => ({
+        storyId: ctx.storyId,
+        entityType: data.entityType,
+        name: data.name,
+        key: data.key,
+        description: data.description,
+        type: data.type,
+        targetEntityType: data.targetEntityType,
+        isRequired: data.isRequired,
+        defaultValue: data.defaultValue,
+        order: data.order,
+        // Always set by the push (normalizeArrangedUpdate); empty would take its order's legacy rank.
+        rank: data.rank ?? '',
+      }),
     });
   }
 

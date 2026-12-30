@@ -1,5 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateStoryUpdate, CreateTagDataType, UpdateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateTagDataSchema, PartialTagSchema } from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
@@ -22,37 +22,21 @@ export class TagSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateTagDataType = this.createSchema.parse(update.data);
-
-    // Check for existing tag with the same name within the same story
-    const existingTag = await database.query.tags.findFirst({
-      where: and(
-        eq(tags.storyId, storyId),
-        eq(tags.name, validatedData.name),
-        eq(tags.isDeleted, false),
-      ),
-    });
-
-    if (existingTag) {
-      throw duplicateOf(
-        existingTag,
-        `Conflict: Tag with name "${validatedData.name}" already exists in story ${storyId}.`,
-      );
-    }
-
-    await database.insert(tags).values({
-      id: update.id!,
-      storyId: storyId,
-      name: validatedData.name,
-      color: validatedData.color,
-      isFavorite: validatedData.isFavorite,
-      extraNotes: validatedData.extraNotes,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        const existing = await database.query.tags.findFirst({
+          where: and(
+            eq(tags.storyId, storyId),
+            eq(tags.name, data.name),
+            eq(tags.isDeleted, false),
+          ),
+        });
+        if (existing) {
+          throw duplicateOf(existing, `Conflict: Tag with name "${data.name}" already exists.`);
+        }
+      },
+      duplicateIdCheck: false,
+      values: (data) => ({ storyId: ctx.storyId, name: data.name }),
     });
   }
 

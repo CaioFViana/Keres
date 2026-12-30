@@ -1,9 +1,9 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateItemDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateItemDataSchema, PartialItemSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { characters, items } from '@/db/schema';
+import { characters } from '@/db/schema';
 import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class ItemSyncHandler extends BaseSyncEntityHandler<
@@ -43,31 +43,21 @@ export class ItemSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateItemDataType = this.createSchema.parse(update.data);
-
-    // Validate characterOwnerId if present
-    await this.validateCharacterOwner(storyId, validatedData.characterOwnerId, database);
-
-    // No uniqueness by name: two items are two things, whatever they are called. Two devices can
-    // name one alike offline, and refusing the second (or folding it into the first, with the
-    // journeys, effects and checks that point at it) would lose one of them.
-
-    await database.insert(items).values({
-      id: update.id!,
-      storyId: storyId,
-      characterOwnerId: validatedData.characterOwnerId,
-      name: validatedData.name,
-      category: validatedData.category,
-      description: validatedData.description,
-      initialState: validatedData.initialState,
-      isFavorite: validatedData.isFavorite,
-      extraNotes: validatedData.extraNotes,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateCharacterOwner(storyId, data.characterOwnerId, database);
+      },
+      duplicateIdCheck: false,
+      values: (data) => ({
+        storyId: ctx.storyId,
+        characterOwnerId: data.characterOwnerId,
+        name: data.name,
+        category: data.category,
+        description: data.description,
+        initialState: data.initialState,
+        isFavorite: data.isFavorite,
+        extraNotes: data.extraNotes,
+      }),
     });
   }
 

@@ -3,6 +3,7 @@ import { CURRENT_STORY_FORMAT_VERSION } from '../../../schemas/story/StoryExport
 import {
   migrateStoryExport,
   StoryExportVersionError,
+  ulidFromSeed,
 } from '../../../schemas/story/storyExportMigrations';
 
 /** The collections the V4 -> V5 migration materialises as empty. */
@@ -20,7 +21,7 @@ const V12_STORY = { isNsfw: false, coverGalleryId: null };
 const EMPTY_V12_COLLECTIONS = { songs: [], storySketches: [], scenePages: [], sceneMusic: [] };
 const defaultArc = (storyId: string) => [
   {
-    id: `arc:${storyId}:default`,
+    id: ulidFromSeed(`arc:${storyId}:default`),
     storyId,
     title: 'Arc',
     description: null,
@@ -255,8 +256,8 @@ describe('migrateStoryExport', () => {
         },
       ],
       chapters: [
-        { id: 'chapter-9', arcId: 'arc:story-9:default' },
-        { id: 'event-9', arcId: 'arc:story-9:default' },
+        { id: 'chapter-9', arcId: ulidFromSeed('arc:story-9:default') },
+        { id: 'event-9', arcId: ulidFromSeed('arc:story-9:default') },
       ],
     });
     expect(v9Export.chapters).toEqual([

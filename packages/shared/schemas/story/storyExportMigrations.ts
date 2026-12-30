@@ -152,6 +152,32 @@ const migrateV8ToV9: StoryExportMigration = {
  * is deterministic and collision-free within the package, so re-reading the same backup produces
  * the same Arc graph before the client imports it.
  */
+const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/**
+ * A deterministic ULID-shaped id derived from a seed: the same seed always mints the same id,
+ * so re-migrating the same legacy package lands the same row. Format only - the timestamp
+ * prefix a real ULID carries is meaningless here, because the id names a migration artifact,
+ * not a moment in time. The id schemas require the ULID format, so a migration that invents
+ * a row must mint one in it.
+ */
+export function ulidFromSeed(seed: string): string {
+  let state = 5381;
+  for (const char of seed) {
+    state = ((state * 33) ^ (char.codePointAt(0) ?? 0)) >>> 0;
+  }
+  if (state === 0) state = 0x9e3779b9;
+  let id = '';
+  for (let index = 0; index < 26; index += 1) {
+    state ^= state << 13;
+    state ^= state >> 17;
+    state ^= state << 5;
+    state >>>= 0;
+    id += CROCKFORD_ALPHABET[state % 32];
+  }
+  return id;
+}
+
 const migrateV9ToV10: StoryExportMigration = {
   fromVersion: 9,
   migrate: (data) => {
@@ -169,9 +195,9 @@ const migrateV9ToV10: StoryExportMigration = {
 
     const defaultArcId = () => {
       const base = `arc:${storyId}:default`;
-      let candidate = base;
+      let candidate = ulidFromSeed(base);
       let suffix = 1;
-      while (occupiedIds.has(candidate)) candidate = `${base}:${suffix++}`;
+      while (occupiedIds.has(candidate)) candidate = ulidFromSeed(`${base}:${suffix++}`);
       return candidate;
     };
 

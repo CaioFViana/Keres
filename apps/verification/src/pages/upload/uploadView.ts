@@ -1,4 +1,5 @@
-import { escapeHtml, type Lang } from '../http';
+import { escapeHtml } from '@keres/shared';
+import type { Lang } from '../http';
 import { UPLOAD_MESSAGES, type UploadRefusal } from '../uploadMessages';
 import { UPLOAD_SCRIPT } from './uploadScript';
 import { imageMegabytes } from './uploadRules';

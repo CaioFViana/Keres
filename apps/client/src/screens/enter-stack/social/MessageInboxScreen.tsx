@@ -1,3 +1,4 @@
+import { formatDateTime } from '@keres/shared';
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 import { ScreenLoading } from '@/src/components/common/feedback/ScreenState/ScreenState';
@@ -83,8 +84,7 @@ const MessageInboxScreen = () => {
     [contacts, open],
   );
 
-  const when = (iso: string) =>
-    new Date(iso).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' });
+  const when = (iso: string) => formatDateTime(iso, i18n.language, 'short');
 
   const renderEntry = ({ item }: { item: InboxEntry }) => {
     const text = item.lastMessage.mine

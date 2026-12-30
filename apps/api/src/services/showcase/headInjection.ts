@@ -1,3 +1,5 @@
+import { escapeHtml } from '@keres/shared';
+
 /**
  * The per-page head tags of a public page (see docs/structure/seo.md, decision 3): the SPA
  * shell keeps its static tags as fallback, and a public route replaces them with its own
@@ -17,18 +19,6 @@ export interface HeadInjection {
   canonicalUrl?: string;
   /** Delivery-cache discriminator: the same shell with a different head is a different page. */
   cacheToken: string;
-}
-
-const ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&apos;',
-};
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
 }
 
 function metaAttr(name: string, content: string, attribute: 'name' | 'property'): string {

@@ -3,7 +3,7 @@ import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { formatDateTime } from '@/src/utils/format/formatDateTime';
+import { formatDateTime } from '@keres/shared';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import Button from '@/src/components/common/controls/Button/Button';
 import DefaultServerCard from '@/src/components/features/servers/DefaultServerCard';

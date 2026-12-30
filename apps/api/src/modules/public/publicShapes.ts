@@ -1,19 +1,7 @@
 import { FORMAT_META } from '@keres/shared';
 import { t } from 'elysia';
 
-/** The shapes and small helpers the public routes share; the routes themselves stay in `public.route.ts`. */
-
-export function slugify(title: string): string {
-  return (
-    title
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 60) || 'story'
-  );
-}
+/** The shapes the public routes share; the routes themselves stay in `public.route.ts`. */
 
 export const OwnerSchema = t.Object({
   username: t.String(),

@@ -1,8 +1,2 @@
-/** Escapes text for HTML and XHTML alike (the EPUB renderer shares it). */
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+/** The one HTML escaper, kept at this path for the EPUB renderer's existing imports. */
+export { escapeHtml } from '../../../utils/escapeHtml';

@@ -30,7 +30,6 @@ import {
   useAccountVerificationNotice,
 } from '@/src/screens/enter-stack/servers/useAccountVerificationNotice';
 import { useAgeVerificationInfo } from '@/src/screens/enter-stack/servers/useAgeVerificationInfo';
-import { formatDateTime } from '@/src/utils/format/formatDateTime';
 import { usePaymentOverview } from '@/src/screens/enter-stack/servers/usePaymentOverview';
 import { useServerDeletion } from '@/src/screens/enter-stack/servers/useServerDeletion';
 import { useLiveServerLegalTexts } from '@/src/screens/enter-stack/servers/useLiveLegalText';
@@ -38,7 +37,7 @@ import { useServerStatuses } from '@/src/screens/enter-stack/servers/useServerSt
 import { useStableServer } from '@/src/screens/enter-stack/servers/useStableServer';
 import { useServerTagEditor } from '@/src/screens/enter-stack/servers/useServerTagEditor';
 import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
-import { ACCOUNT_DELETION_GRACE_DAYS } from '@keres/shared';
+import { ACCOUNT_DELETION_GRACE_DAYS, formatDateTime } from '@keres/shared';
 import { exportAccountData } from '@/src/services/account/AccountDataExportService';
 import {
   acceptLegal,

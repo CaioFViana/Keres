@@ -1,7 +1,7 @@
 import type { ShowcaseSearchQuery, ShowcaseStoryCard } from '@keres/shared';
 import { describe, expect, it } from 'vitest';
 import type { CatalogEntry } from '@/services/showcase/showcaseCatalog';
-import { authorsOf, facetsOf, foldText, searchCatalog } from '@/services/showcase/showcaseSearch';
+import { authorsOf, facetsOf, searchCatalog } from '@/services/showcase/showcaseSearch';
 
 function entry(
   title: string,
@@ -38,13 +38,6 @@ const ask = (over: Partial<ShowcaseSearchQuery> = {}): ShowcaseSearchQuery => ({
   sort: 'recent',
   offset: 0,
   ...over,
-});
-
-describe('foldText', () => {
-  it('lowers case, drops accents and squeezes spaces', () => {
-    expect(foldText('  Ação   DRAMÁTICA ')).toBe('acao dramatica');
-    expect(foldText(null)).toBe('');
-  });
 });
 
 describe('searchCatalog', () => {

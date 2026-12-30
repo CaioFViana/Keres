@@ -1,3 +1,4 @@
+import { escapeHtml } from '../utils/escapeHtml';
 import {
   normalizeManuscriptDocument,
   normalizeManuscriptSpans,
@@ -97,10 +98,6 @@ function decodeEntities(text: string): string {
     }
     return NAMED_ENTITIES[body] ?? entity;
   });
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 const NEWLINE_STANDIN = '\u0000';

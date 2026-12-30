@@ -1,3 +1,4 @@
+import { formatDateTime } from '@keres/shared';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -24,9 +25,6 @@ const EntityMetadata: React.FC<EntityMetadataProps> = ({ version, createdAt, upd
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
 
-  const formatDateTime = (date: Date) =>
-    date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-
   return (
     <CollapsibleCard title={t('metadata_title')} initialExpanded={false}>
       <View style={styles.row}>
@@ -35,11 +33,11 @@ const EntityMetadata: React.FC<EntityMetadataProps> = ({ version, createdAt, upd
       </View>
       <View style={styles.row}>
         <Text style={styles.label}>{t('created_at')}</Text>
-        <Text style={styles.value}>{formatDateTime(createdAt)}</Text>
+        <Text style={styles.value}>{formatDateTime(createdAt, 'en-US')}</Text>
       </View>
       <View style={styles.row}>
         <Text style={styles.label}>{t('updated_at')}</Text>
-        <Text style={styles.value}>{formatDateTime(updatedAt)}</Text>
+        <Text style={styles.value}>{formatDateTime(updatedAt, 'en-US')}</Text>
       </View>
     </CollapsibleCard>
   );

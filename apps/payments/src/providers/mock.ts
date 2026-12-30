@@ -1,3 +1,4 @@
+import { escapeHtml, formatMinorUnits } from '@keres/shared';
 import { STORE_CSS } from '../storefrontStyles';
 import type { CheckoutRequestWire, PaymentEventWire, PaymentMethodOption } from '../wire';
 import type { Provider, ProviderContext } from './types';
@@ -54,7 +55,7 @@ export function mockPage(checkout: {
   amountCents: number;
   currency: string;
 }): string {
-  const amount = (checkout.amountCents / 100).toFixed(2);
+  const amount = formatMinorUnits(checkout.amountCents, checkout.currency);
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -80,23 +81,6 @@ export function mockPage(checkout: {
     '<button type="submit" name="verdict" value="rejected">Fail payment</button>' +
     '</div></form></div></main></body></html>'
   );
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => {
-    switch (char) {
-      case '&':
-        return '&amp;';
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '"':
-        return '&quot;';
-      default:
-        return '&#39;';
-    }
-  });
 }
 
 export function createMockProvider(): Provider {

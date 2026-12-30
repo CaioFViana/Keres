@@ -1,4 +1,4 @@
-import { APP_RELEASE, ShowcaseSearchQuerySchema } from '@keres/shared';
+import { APP_RELEASE, ShowcaseSearchQuerySchema, slugify } from '@keres/shared';
 import { Elysia, t } from 'elysia';
 import { jwtShowcase } from '@/config/jwt';
 import type { JWTPayload } from '@/index';
@@ -14,13 +14,7 @@ import { createAttemptLimiter } from '@/utils/rateLimiter';
 import { publicDirectoryRoutes } from './publicDirectory.route';
 import { publicReaderRoutes } from './publicReader.route';
 import { publicDocumentRoutes } from './publicDocument.route';
-import {
-  manuscriptMetaOf,
-  OwnerSchema,
-  SnapshotSchema,
-  slugify,
-  VersionSchema,
-} from './publicShapes';
+import { manuscriptMetaOf, OwnerSchema, SnapshotSchema, VersionSchema } from './publicShapes';
 import {
   DOWNLOAD_URL_TTL_SECONDS,
   signedPublicationUrl,

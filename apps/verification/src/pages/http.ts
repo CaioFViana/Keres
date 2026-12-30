@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 
 /**
  * Shared HTTP plumbing of the pages: the security headers every HTML answer carries, the nonce its one inline script
- * and style use, escaping, and the client address the rate limits count by. Nothing here knows what a page says.
+ * and style use, and the client address the rate limits count by. Nothing here knows what a page says (escaping
+ * is the shared `escapeHtml`).
  */
 
 export type Lang = 'en' | 'pt';
@@ -77,23 +78,6 @@ export function seeOther(location: string, cookies: string[] = []): Response {
   });
   for (const cookie of cookies) headers.append('set-cookie', cookie);
   return new Response(null, { status: 303, headers });
-}
-
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => {
-    switch (char) {
-      case '&':
-        return '&amp;';
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '"':
-        return '&quot;';
-      default:
-        return '&#39;';
-    }
-  });
 }
 
 /**

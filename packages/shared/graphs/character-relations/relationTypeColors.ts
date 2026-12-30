@@ -5,6 +5,7 @@
  *
  * Pure on purpose: the screen and the exported image agree on which colour a kind has.
  */
+import { foldText } from '../../utils/foldText';
 
 /** Distinct to the eye, including for the common kinds of colour blindness (after Okabe and Ito). */
 export const RELATION_TYPE_PALETTE = {
@@ -14,12 +15,7 @@ export const RELATION_TYPE_PALETTE = {
 
 /** The same kind written differently - case, accents, blanks around - is one kind. */
 export function foldRelationType(type: string): string {
-  return type
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
+  return foldText(type);
 }
 
 function hashOf(text: string): number {

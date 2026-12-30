@@ -6,6 +6,7 @@ import {
   FullStoryExportSchema,
   migrateStoryExport,
   reviveDates,
+  slugify,
   stripUtf8Bom,
   StoryExportVersionError,
 } from '@keres/shared';
@@ -36,30 +37,6 @@ import {
  * media into a `.zip` (which needs to know about bytes, hash, mimeType) lives in
  * `storyMediaBundle.ts`; this file only writes/reads the resulting file.
  */
-
-/**
- * Combining marks that `normalize('NFD')` separates from the letters.
- *
- * Assembled with escapes rather than written straight into the literal so the source file does not carry
- * invisible characters that any future edit could break without anybody noticing.
- */
-const COMBINING_MARKS = new RegExp(
-  '[' + String.fromCharCode(0x0300) + '-' + String.fromCharCode(0x036f) + ']',
-  'g',
-);
-
-/** The title reduced to something any file system accepts. */
-function slugify(storyTitle: string): string {
-  const slug = storyTitle
-    .normalize('NFD')
-    .replace(COMBINING_MARKS, '')
-    .replace(/[^a-zA-Z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase()
-    .slice(0, 60);
-
-  return slug || 'story';
-}
 
 /**
  * A file name derived from the title, safe for any file system.

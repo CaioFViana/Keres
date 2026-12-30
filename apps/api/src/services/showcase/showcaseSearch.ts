@@ -1,4 +1,5 @@
 import {
+  foldText,
   genreList,
   type ShowcaseAuthorCard,
   type ShowcaseAuthorQuery,
@@ -12,12 +13,6 @@ import type { CatalogEntry } from './showcaseCatalog';
  * How the public site finds things. Pure functions over the catalog the viewer may already see, so a
  * filter can never reach what the catalog left out, and so the rules are tested without a database.
  */
-
-/** Lower case, no accents, single spaces: how two spellings of a word are compared. */
-export function foldText(value: string | null | undefined): string {
-  if (!value) return '';
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-}
 
 const termsOf = (query: string | undefined): string[] => foldText(query).split(' ').filter(Boolean);
 

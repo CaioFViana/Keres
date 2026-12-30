@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ChatMessage } from '@keres/shared';
+import { formatDateTime, type ChatMessage } from '@keres/shared';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,10 +20,7 @@ const FriendConversationCard: React.FC<FriendConversationCardProps> = ({
 }) => {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
-  const when = new Date(message.createdAt).toLocaleString(i18n.language, {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  });
+  const when = formatDateTime(message.createdAt, i18n.language, 'short');
 
   return (
     <View testID="friend-conversation">

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
+  formatDateTime,
   getEntityAppearance,
   getWorldPieceSectionAppearance,
   OperationLogEntityType,
@@ -115,10 +116,7 @@ const OperationLogListItem: React.FC<OperationLogListItemProps> = ({
 
   const styles = useThemedStyles(createStyles);
 
-  const formattedDate = log.createdAt.toLocaleString('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  const formattedDate = formatDateTime(log.createdAt, 'en-US');
 
   return (
     <TouchableOpacity

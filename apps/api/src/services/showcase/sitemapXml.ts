@@ -1,19 +1,9 @@
+import { escapeHtml } from '@keres/shared';
+
 /** One URL of the sitemap: a canonical public path and its last-modified instant, when known. */
 export interface SitemapEntry {
   path: string;
   lastmod?: string;
-}
-
-const XML_ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&apos;',
-};
-
-function escapeXml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => XML_ESCAPES[char] ?? char);
 }
 
 /** The date-only form crawlers expect; an unparseable instant is omitted, never invented. */
@@ -31,7 +21,7 @@ export function buildSitemapXml(entries: readonly SitemapEntry[], origin: string
   const urls = entries
     .map((entry) => {
       const lastmod = lastmodDate(entry.lastmod);
-      const lines = [`    <loc>${escapeXml(`${origin}${entry.path}`)}</loc>`];
+      const lines = [`    <loc>${escapeHtml(`${origin}${entry.path}`)}</loc>`];
       if (lastmod) lines.push(`    <lastmod>${lastmod}</lastmod>`);
       return `  <url>\n${lines.join('\n')}\n  </url>`;
     })

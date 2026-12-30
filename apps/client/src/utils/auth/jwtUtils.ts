@@ -1,5 +1,5 @@
+import { decodeJwtPayload } from '@keres/shared';
 import { logger } from '@/src/utils/logging/logger';
-// apps/client/src/utils/jwtUtils.ts
 
 interface DecodedJwt {
   exp: number; // Expiration time as Unix timestamp (seconds since epoch)
@@ -7,23 +7,23 @@ interface DecodedJwt {
 }
 
 /**
- * Decodes a JWT and returns its payload.
+ * Decodes a JWT and returns its payload (claims only - the signature is the issuer's to
+ * check, never verified here). The decoding itself is the shared base64url-safe one; the
+ * logging stays with the client, which is where a malformed stored token is its problem.
  * @param token The JWT string.
  * @returns The decoded payload, or null if decoding fails.
  */
 export const decodeJwt = (token: string): DecodedJwt | null => {
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) {
+  const payload = decodeJwtPayload(token);
+  if (payload === null) {
+    if (token.split('.').length !== 3) {
       logger.warn('Invalid JWT format: token must have 3 parts.');
-      return null;
+    } else {
+      logger.error('Error decoding JWT: malformed payload.');
     }
-    const payload = JSON.parse(atob(parts[1]));
-    return payload;
-  } catch (error) {
-    logger.error('Error decoding JWT:', error);
     return null;
   }
+  return payload as DecodedJwt;
 };
 
 /**

@@ -1,9 +1,9 @@
+import { escapeHtml } from '@keres/shared';
 import { describe, expect, it } from 'vitest';
 import {
   bareResponse,
   clientAddress,
   contentSecurityPolicy,
-  escapeHtml,
   htmlHeaders,
   htmlResponse,
   newNonce,

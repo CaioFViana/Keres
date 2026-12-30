@@ -4,6 +4,7 @@ import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  formatDateTime,
   ISO_DATE_PATTERN,
   OperationLogEntityType,
   resolveEntityReferenceFieldType,
@@ -145,10 +146,7 @@ const OperationLogDetailScreen: React.FC = () => {
     return <Text style={styles.errorText}>{t('operation_log_not_found')}</Text>;
   }
 
-  const formattedDate = operationLog.createdAt.toLocaleString('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  const formattedDate = formatDateTime(operationLog.createdAt, 'en-US');
   const payload = operationLog.payload ? JSON.parse(operationLog.payload) : null;
 
   return (
@@ -235,12 +233,7 @@ const OperationLogDetailScreen: React.FC = () => {
                           style={styles.changeValue}
                         />
                       ) : typeof value === 'string' && ISO_DATE_PATTERN.test(value) ? (
-                        <Text style={styles.changeValue}>
-                          {new Date(value).toLocaleString('en-US', {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                          })}
-                        </Text>
+                        <Text style={styles.changeValue}>{formatDateTime(value, 'en-US')}</Text>
                       ) : typeof value === 'object' ? (
                         <Text style={styles.jsonValue}>{JSON.stringify(value, null, 2)}</Text>
                       ) : (

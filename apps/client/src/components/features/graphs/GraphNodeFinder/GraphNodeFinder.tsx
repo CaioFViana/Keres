@@ -1,3 +1,4 @@
+import { foldText } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -22,13 +23,9 @@ interface GraphNodeFinderProps {
 /** How many matches the list shows: enough to choose from, few enough to stay on the canvas. */
 export const MAX_FINDER_RESULTS = 6;
 
-/** Lower case, accents off: "joao" finds "João". */
+/** Lower case, accents off: "joao" finds "João". The shared fold, under this surface's name. */
 export function foldForSearch(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
+  return foldText(text);
 }
 
 /** The options whose label contains the query, those that start with it first. */

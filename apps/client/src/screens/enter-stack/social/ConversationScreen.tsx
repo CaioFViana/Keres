@@ -1,5 +1,6 @@
 import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import { ScreenLoading } from '@/src/components/common/feedback/ScreenState/ScreenState';
+import { formatDateTime } from '@keres/shared';
 import { MESSAGE_BODY_MAX_LENGTH } from '@keres/shared/metadata/MessageLimits';
 import type { RouteProp } from '@react-navigation/native';
 import { useRoute } from '@react-navigation/native';
@@ -85,8 +86,7 @@ const ConversationScreen = () => {
   });
 
   const when = useCallback(
-    (iso: string) =>
-      new Date(iso).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' }),
+    (iso: string) => formatDateTime(iso, i18n.language, 'short'),
     [i18n.language],
   );
 

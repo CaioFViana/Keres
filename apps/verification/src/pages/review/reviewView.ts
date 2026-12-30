@@ -1,7 +1,8 @@
 import { REVIEWER_REJECTION_REASONS } from '../../decisions';
 import { parseBlobs } from '../../store/blobs';
 import type { SubmissionRow } from '../../store/submissions';
-import { escapeHtml, type Lang } from '../http';
+import { escapeHtml } from '@keres/shared';
+import type { Lang } from '../http';
 import { REVIEW_MESSAGES, type ReviewFlash, type ReviewMessages } from '../reviewMessages';
 import { REVIEW_PATH } from './session';
 import type { QueueRow } from './queries';

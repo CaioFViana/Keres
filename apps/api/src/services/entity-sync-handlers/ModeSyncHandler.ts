@@ -61,13 +61,15 @@ export class ModeSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    if (validatedChanges.characterId !== undefined) {
-      await this.assertCharacterExists(storyId, validatedChanges.characterId, database);
-    }
-
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        if (changes.characterId !== undefined) {
+          await this.assertCharacterExists(storyId, changes.characterId, database);
+        }
+      },
+    );
   }
 }

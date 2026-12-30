@@ -76,16 +76,20 @@ export class RouteStepSyncHandler extends BaseSyncEntityHandler<
     update: UpdateStoryUpdate,
     current: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
-  ) {
-    const { storyId, database = db } = ctx;
-    const changes = this.updateSchema.parse(update.changes);
-    await this.validate(
-      storyId,
-      changes.routeId ?? current.routeId,
-      changes.sceneId ?? current.sceneId,
-      changes.selectedChoiceId ?? current.selectedChoiceId,
-      database,
+  ): Promise<void> {
+    await this.updateWithReferenceCheck(
+      update,
+      current,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        await this.validate(
+          storyId,
+          changes.routeId ?? current.routeId,
+          changes.sceneId ?? current.sceneId,
+          changes.selectedChoiceId ?? current.selectedChoiceId,
+          database,
+        );
+      },
     );
-    await super.update(update, current, ctx);
   }
 }

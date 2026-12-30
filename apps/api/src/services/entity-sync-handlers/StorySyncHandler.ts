@@ -1,5 +1,5 @@
-import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateStoryUpdate, DeleteStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import type { SyncWriteContext } from './BaseSyncEntityHandler';
+import type { CreateStoryUpdate, DeleteStoryUpdate } from '@keres/shared';
 import { CreateStoryDataSchema, PartialStorySchema } from '@keres/shared';
 import { ownerOnlyFieldsIn } from '@keres/shared';
 import type { z } from 'zod';
@@ -107,14 +107,5 @@ export class StorySyncHandler extends BaseSyncEntityHandler<
       deletedAt: null,
       ...validatedData,
     });
-  }
-
-  async update(
-    update: UpdateStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    this.updateSchema.parse(update.changes);
-    await super.update(update, currentEntity, ctx);
   }
 }

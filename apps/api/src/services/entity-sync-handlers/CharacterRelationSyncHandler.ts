@@ -106,41 +106,38 @@ export class CharacterRelationSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        let newChar1Id = changes.character1Id || currentEntity.character1Id;
+        let newChar2Id = changes.character2Id || currentEntity.character2Id;
 
-    let newChar1Id = validatedChanges.character1Id || currentEntity.character1Id;
-    let newChar2Id = validatedChanges.character2Id || currentEntity.character2Id;
+        // If character IDs are being updated, sort them and re-validate
+        if (changes.character1Id || changes.character2Id) {
+          [newChar1Id, newChar2Id] = sortIdPair(newChar1Id, newChar2Id);
+          await this.validateRelatedEntities(storyId, newChar1Id, newChar2Id, database);
 
-    // If character IDs are being updated, sort them and re-validate
-    if (validatedChanges.character1Id || validatedChanges.character2Id) {
-      [newChar1Id, newChar2Id] = sortIdPair(newChar1Id, newChar2Id);
-      await this.validateRelatedEntities(storyId, newChar1Id, newChar2Id, database);
-
-      // After sorting, update the validatedChanges to reflect the sorted IDs
-      validatedChanges.character1Id = newChar1Id;
-      validatedChanges.character2Id = newChar2Id;
-
-      // Check for uniqueness of the new relation (if character IDs were changed)
-      const existingRelation = await database.query.characterRelations.findFirst({
-        where: and(
-          eq(characterRelations.storyId, storyId),
-          eq(characterRelations.character1Id, newChar1Id),
-          eq(characterRelations.character2Id, newChar2Id),
-          eq(characterRelations.isDeleted, false),
-          // Ensure we are not conflicting with the entity being updated itself
-          ne(characterRelations.id, update.id!),
-        ),
-      });
-
-      if (existingRelation) {
-        throw duplicateOf(
-          existingRelation,
-          `Conflict: CharacterRelation between ${newChar1Id} and ${newChar2Id} already exists and is not deleted.`,
-        );
-      }
-    }
-
-    await super.update(update, currentEntity, ctx);
+          // Check for uniqueness of the new relation (if character IDs were changed)
+          const existingRelation = await database.query.characterRelations.findFirst({
+            where: and(
+              eq(characterRelations.storyId, storyId),
+              eq(characterRelations.character1Id, newChar1Id),
+              eq(characterRelations.character2Id, newChar2Id),
+              eq(characterRelations.isDeleted, false),
+              // Ensure we are not conflicting with the entity being updated itself
+              ne(characterRelations.id, update.id!),
+            ),
+          });
+          if (existingRelation) {
+            throw duplicateOf(
+              existingRelation,
+              `Conflict: CharacterRelation between ${newChar1Id} and ${newChar2Id} already exists and is not deleted.`,
+            );
+          }
+        }
+      },
+    );
   }
 }

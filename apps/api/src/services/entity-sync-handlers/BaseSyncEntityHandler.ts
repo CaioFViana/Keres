@@ -434,6 +434,32 @@ export abstract class BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<CreateType>,
     ctx: SyncWriteContext,
   ): Promise<void> {
+    await this.applyUpdate(update, currentEntity, ctx);
+  }
+
+  /**
+   * The update skeleton most handlers share: parse the changes, run the handler's reference
+   * checks on them (`validate`, with the stored row in reach for fallbacks), then apply. The
+   * parse happens here and again inside `applyUpdate`, exactly as the overrides did by hand;
+   * handlers that rewrite the changes themselves (immutable keys, ownership strips) keep
+   * their own `update` and call `super.update`.
+   */
+  protected async updateWithReferenceCheck(
+    update: UpdateStoryUpdate,
+    currentEntity: SyncStoredEntityFor<CreateType>,
+    ctx: SyncWriteContext,
+    validate: (changes: z.infer<UpdateType>, ctx: SyncWriteContext) => Promise<void>,
+  ): Promise<void> {
+    const changes = this.updateSchema.parse(update.changes);
+    await validate(changes, ctx);
+    await this.applyUpdate(update, currentEntity, ctx);
+  }
+
+  protected async applyUpdate(
+    update: UpdateStoryUpdate,
+    currentEntity: SyncStoredEntityFor<CreateType>,
+    ctx: SyncWriteContext,
+  ): Promise<void> {
     const { database = db } = ctx;
     // `isDeleted`/`deletedAt` are handled outside validation because they are not an ordinary field edit:
     // they are the *restoration* of a deleted entity. Extracting them before validating avoids depending on
@@ -509,6 +535,25 @@ export abstract class BaseSyncEntityHandler<
   }
 
   async delete(
+    update: DeleteStoryUpdate,
+    currentEntity: SyncStoredEntityFor<CreateType>,
+    ctx: SyncWriteContext,
+  ): Promise<void> {
+    await this.applyDelete(update, currentEntity, ctx);
+  }
+
+  /** Runs `check`, then tombstones: the delete skeleton for handlers whose delete is gated. */
+  protected async deleteWithReferenceCheck(
+    update: DeleteStoryUpdate,
+    currentEntity: SyncStoredEntityFor<CreateType>,
+    ctx: SyncWriteContext,
+    check: (ctx: SyncWriteContext) => Promise<void>,
+  ): Promise<void> {
+    await check(ctx);
+    await this.applyDelete(update, currentEntity, ctx);
+  }
+
+  protected async applyDelete(
     update: DeleteStoryUpdate,
     currentEntity: SyncStoredEntityFor<CreateType>,
     ctx: SyncWriteContext,

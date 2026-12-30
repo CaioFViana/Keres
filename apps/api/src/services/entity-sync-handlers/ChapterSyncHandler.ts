@@ -36,13 +36,18 @@ export class ChapterSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    // Moving a chapter to another arc is held to the same check as creating it in one.
-    const arcId = update.changes?.arcId;
-    if (typeof arcId === 'string' && arcId.length > 0) {
-      await this.assertArcInStory(arcId, storyId, database);
-    }
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        // Moving a chapter to another arc is held to the same check as creating it in one.
+        const arcId = changes.arcId;
+        if (typeof arcId === 'string' && arcId.length > 0) {
+          await this.assertArcInStory(arcId, storyId, database);
+        }
+      },
+    );
   }
 
   private async assertArcInStory(

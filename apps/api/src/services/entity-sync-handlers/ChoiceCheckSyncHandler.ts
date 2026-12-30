@@ -94,23 +94,23 @@ export class ChoiceCheckSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        const newGroupId = changes.groupId ?? currentEntity.groupId;
+        const newSceneId = changes.sceneId !== undefined ? changes.sceneId : currentEntity.sceneId;
+        const newItemId = changes.itemId !== undefined ? changes.itemId : currentEntity.itemId;
 
-    const newGroupId = validatedChanges.groupId ?? currentEntity.groupId;
-    const newSceneId =
-      validatedChanges.sceneId !== undefined ? validatedChanges.sceneId : currentEntity.sceneId;
-    const newItemId =
-      validatedChanges.itemId !== undefined ? validatedChanges.itemId : currentEntity.itemId;
-
-    if (
-      validatedChanges.groupId !== undefined ||
-      validatedChanges.sceneId !== undefined ||
-      validatedChanges.itemId !== undefined
-    ) {
-      await this.validateRelatedEntities(storyId, newGroupId, newSceneId, newItemId, database);
-    }
-
-    await super.update(update, currentEntity, ctx);
+        if (
+          changes.groupId !== undefined ||
+          changes.sceneId !== undefined ||
+          changes.itemId !== undefined
+        ) {
+          await this.validateRelatedEntities(storyId, newGroupId, newSceneId, newItemId, database);
+        }
+      },
+    );
   }
 }

@@ -46,9 +46,14 @@ export class RouteSyncHandler extends BaseSyncEntityHandler<
     update: DeleteStoryUpdate,
     current: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
-  ) {
-    const { storyId, database = db } = ctx;
-    await this.assertBranching(storyId, database);
-    await super.delete(update, current, ctx);
+  ): Promise<void> {
+    await this.deleteWithReferenceCheck(
+      update,
+      current,
+      ctx,
+      async ({ storyId, database = db }) => {
+        await this.assertBranching(storyId, database);
+      },
+    );
   }
 }

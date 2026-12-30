@@ -31,22 +31,29 @@ export class SceneMusicSyncHandler extends BaseSyncEntityHandler<
     update: UpdateStoryUpdate,
     current: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
-  ) {
-    const { storyId, database = db } = ctx;
-    const changes = update.changes as Record<string, unknown>;
-    const next = {
-      sceneId: 'sceneId' in changes ? changes.sceneId : current.sceneId,
-      songId: 'songId' in changes ? changes.songId : current.songId,
-      galleryId: 'galleryId' in changes ? changes.galleryId : current.galleryId,
-    };
-    if ('sceneId' in changes) {
-      await this.assertSceneAlive(storyId, String(next.sceneId), database, 'music');
-    }
-    // Pointing the link at something else sets one target and clears the other in the same change;
-    // both at once is ambiguous. Neither is fine: that is a link whose target is gone.
-    if (next.songId && next.galleryId) {
-      throw new SyncConflictError('validation', 'Music is a song or a gallery medium, not both.');
-    }
-    await super.update(update, current, ctx);
+  ): Promise<void> {
+    await this.updateWithReferenceCheck(
+      update,
+      current,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        const next = {
+          sceneId: 'sceneId' in changes ? changes.sceneId : current.sceneId,
+          songId: 'songId' in changes ? changes.songId : current.songId,
+          galleryId: 'galleryId' in changes ? changes.galleryId : current.galleryId,
+        };
+        if ('sceneId' in changes) {
+          await this.assertSceneAlive(storyId, String(next.sceneId), database, 'music');
+        }
+        // Pointing the link at something else sets one target and clears the other in the same change;
+        // both at once is ambiguous. Neither is fine: that is a link whose target is gone.
+        if (next.songId && next.galleryId) {
+          throw new SyncConflictError(
+            'validation',
+            'Music is a song or a gallery medium, not both.',
+          );
+        }
+      },
+    );
   }
 }

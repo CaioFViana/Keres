@@ -95,25 +95,21 @@ export class GallerySyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    if (validatedChanges.mimeType !== undefined || validatedChanges.mediaType !== undefined) {
-      this.assertSupportedMedia(
-        validatedChanges.mimeType ?? currentEntity.mimeType,
-        validatedChanges.mediaType ?? currentEntity.mediaType,
-      );
-    }
-
-    if (validatedChanges.hash && validatedChanges.hash !== currentEntity.hash) {
-      await this.assertHashBindableToStory(storyId, validatedChanges.hash, database);
-    }
-
-    // Delegated to the base class instead of a raw version-matched UPDATE reimplemented here:
-    // that reimplementation had no `checkVersionConflict`, no `deleted_on_server` check, and
-    // used server time instead of the client's `operationTime` - a concurrent edit landed here
-    // with no error and no conflict reported, just silently dropped (same bug already found
-    // and fixed in NoteSyncHandler/WorldRuleSyncHandler, just never cleaned up in this sibling).
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        if (changes.mimeType !== undefined || changes.mediaType !== undefined) {
+          this.assertSupportedMedia(
+            changes.mimeType ?? currentEntity.mimeType,
+            changes.mediaType ?? currentEntity.mediaType,
+          );
+        }
+        if (changes.hash && changes.hash !== currentEntity.hash) {
+          await this.assertHashBindableToStory(storyId, changes.hash, database);
+        }
+      },
+    );
   }
 }

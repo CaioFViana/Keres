@@ -89,16 +89,18 @@ export class CharacterSceneSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    // If characterId or sceneId are being updated, validate them
-    if (validatedChanges.characterId || validatedChanges.sceneId) {
-      const newCharacterId = validatedChanges.characterId || currentEntity.characterId;
-      const newSceneId = validatedChanges.sceneId || currentEntity.sceneId;
-      await this.validateRelatedEntities(storyId, newCharacterId, newSceneId, database);
-    }
-
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        // If characterId or sceneId are being updated, validate them
+        if (changes.characterId || changes.sceneId) {
+          const newCharacterId = changes.characterId || currentEntity.characterId;
+          const newSceneId = changes.sceneId || currentEntity.sceneId;
+          await this.validateRelatedEntities(storyId, newCharacterId, newSceneId, database);
+        }
+      },
+    );
   }
 }

@@ -80,19 +80,21 @@ export class ChapterAnchorSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const changes = this.updateSchema.parse(update.changes);
-
-    await this.assertExists(storyId, 'Container', changes.chapterId, 'chapter', database);
-    await this.assertExists(storyId, 'Start scene', changes.startSceneId, 'scene', database);
-    await this.assertExists(
-      storyId,
-      'End scene',
-      changes.endSceneId ?? undefined,
-      'scene',
-      database,
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        await this.assertExists(storyId, 'Container', changes.chapterId, 'chapter', database);
+        await this.assertExists(storyId, 'Start scene', changes.startSceneId, 'scene', database);
+        await this.assertExists(
+          storyId,
+          'End scene',
+          changes.endSceneId ?? undefined,
+          'scene',
+          database,
+        );
+      },
     );
-
-    await super.update(update, currentEntity, ctx);
   }
 }

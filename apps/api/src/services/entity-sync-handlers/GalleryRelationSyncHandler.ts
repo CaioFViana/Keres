@@ -204,36 +204,38 @@ export class GalleryRelationSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        const retargeted =
+          changes.galleryId !== undefined ||
+          changes.ownerId !== undefined ||
+          changes.ownerType !== undefined;
 
-    const retargeted =
-      validatedChanges.galleryId !== undefined ||
-      validatedChanges.ownerId !== undefined ||
-      validatedChanges.ownerType !== undefined;
+        if (retargeted) {
+          const newGalleryId = changes.galleryId ?? currentEntity.galleryId;
+          const newOwnerId = changes.ownerId ?? currentEntity.ownerId;
+          const newOwnerType = changes.ownerType ?? currentEntity.ownerType;
 
-    if (retargeted) {
-      const newGalleryId = validatedChanges.galleryId ?? currentEntity.galleryId;
-      const newOwnerId = validatedChanges.ownerId ?? currentEntity.ownerId;
-      const newOwnerType = validatedChanges.ownerType ?? currentEntity.ownerType;
+          await this.validateRelation(storyId, newGalleryId, newOwnerId, newOwnerType, database);
 
-      await this.validateRelation(storyId, newGalleryId, newOwnerId, newOwnerType, database);
-
-      const duplicate = await this.findActiveDuplicate(
-        storyId,
-        newGalleryId,
-        newOwnerId,
-        newOwnerType,
-        database,
-      );
-      if (duplicate && duplicate.id !== update.id) {
-        throw duplicateOf(
-          duplicate,
-          `Conflict: Gallery ${newGalleryId} is already linked to ${newOwnerType} ${newOwnerId} in story ${storyId}.`,
-        );
-      }
-    }
-
-    await super.update(update, currentEntity, ctx);
+          const duplicate = await this.findActiveDuplicate(
+            storyId,
+            newGalleryId,
+            newOwnerId,
+            newOwnerType,
+            database,
+          );
+          if (duplicate && duplicate.id !== update.id) {
+            throw duplicateOf(
+              duplicate,
+              `Conflict: Gallery ${newGalleryId} is already linked to ${newOwnerType} ${newOwnerId} in story ${storyId}.`,
+            );
+          }
+        }
+      },
+    );
   }
 }

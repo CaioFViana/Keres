@@ -134,23 +134,32 @@ export class StatRelationSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-    const touchesKey =
-      validatedChanges.characterId !== undefined ||
-      validatedChanges.modeId !== undefined ||
-      validatedChanges.statId !== undefined;
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        const touchesKey =
+          changes.characterId !== undefined ||
+          changes.modeId !== undefined ||
+          changes.statId !== undefined;
 
-    if (touchesKey) {
-      const characterId = validatedChanges.characterId ?? currentEntity.characterId;
-      const modeId =
-        validatedChanges.modeId !== undefined ? validatedChanges.modeId : currentEntity.modeId;
-      const statId = validatedChanges.statId ?? currentEntity.statId;
+        if (touchesKey) {
+          const characterId = changes.characterId ?? currentEntity.characterId;
+          const modeId = changes.modeId !== undefined ? changes.modeId : currentEntity.modeId;
+          const statId = changes.statId ?? currentEntity.statId;
 
-      await this.validateReferences(storyId, characterId, modeId, statId, database);
-      await this.assertNoDuplicateValue(storyId, characterId, modeId, statId, update.id!, database);
-    }
-
-    await super.update(update, currentEntity, ctx);
+          await this.validateReferences(storyId, characterId, modeId, statId, database);
+          await this.assertNoDuplicateValue(
+            storyId,
+            characterId,
+            modeId,
+            statId,
+            update.id!,
+            database,
+          );
+        }
+      },
+    );
   }
 }

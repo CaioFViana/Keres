@@ -48,35 +48,36 @@ export class SuggestionSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        // If type or value are being updated, check for uniqueness within the story
+        if (
+          (changes.type && changes.type !== currentEntity.type) ||
+          (changes.value && changes.value !== currentEntity.value)
+        ) {
+          const newType = changes.type || currentEntity.type;
+          const newValue = changes.value || currentEntity.value;
 
-    // If type or value are being updated, check for uniqueness within the story
-    if (
-      (validatedChanges.type && validatedChanges.type !== currentEntity.type) ||
-      (validatedChanges.value && validatedChanges.value !== currentEntity.value)
-    ) {
-      const newType = validatedChanges.type || currentEntity.type;
-      const newValue = validatedChanges.value || currentEntity.value;
-
-      const existingSuggestion = await database.query.suggestions.findFirst({
-        where: and(
-          eq(suggestions.storyId, storyId),
-          eq(suggestions.type, newType),
-          eq(suggestions.value, newValue),
-          eq(suggestions.isDeleted, false),
-          ne(suggestions.id, update.id!), // Exclude the current suggestion from the check
-        ),
-      });
-
-      if (existingSuggestion) {
-        throw duplicateOf(
-          existingSuggestion,
-          `Conflict: Suggestion with type "${newType}" and value "${newValue}" already exists in story ${storyId}.`,
-        );
-      }
-    }
-
-    await super.update(update, currentEntity, ctx);
+          const existingSuggestion = await database.query.suggestions.findFirst({
+            where: and(
+              eq(suggestions.storyId, storyId),
+              eq(suggestions.type, newType),
+              eq(suggestions.value, newValue),
+              eq(suggestions.isDeleted, false),
+              ne(suggestions.id, update.id!), // Exclude the current suggestion from the check
+            ),
+          });
+          if (existingSuggestion) {
+            throw duplicateOf(
+              existingSuggestion,
+              `Conflict: Suggestion with type "${newType}" and value "${newValue}" already exists in story ${storyId}.`,
+            );
+          }
+        }
+      },
+    );
   }
 }

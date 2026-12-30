@@ -93,23 +93,32 @@ export class PlotSceneSyncHandler extends BaseSyncEntityHandler<
     current: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const changes = this.updateSchema.parse(update.changes);
-    await this.validate(
-      storyId,
-      changes.plotId ?? current.plotId,
-      changes.sceneId ?? current.sceneId,
-      database,
+    await this.updateWithReferenceCheck(
+      update,
+      current,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        await this.validate(
+          storyId,
+          changes.plotId ?? current.plotId,
+          changes.sceneId ?? current.sceneId,
+          database,
+        );
+      },
     );
-    await super.update(update, current, ctx);
   }
   async delete(
     update: DeleteStoryUpdate,
     current: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    await this.validate(storyId, current.plotId, current.sceneId, database);
-    await super.delete(update, current, ctx);
+    await this.deleteWithReferenceCheck(
+      update,
+      current,
+      ctx,
+      async ({ storyId, database = db }) => {
+        await this.validate(storyId, current.plotId, current.sceneId, database);
+      },
+    );
   }
 }

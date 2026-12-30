@@ -91,29 +91,31 @@ export class ItemJourneySyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        const newItemId = changes.itemId ?? currentEntity.itemId;
+        const newSceneId = changes.sceneId ?? currentEntity.sceneId;
+        const newCharacterOwnerId =
+          changes.newCharacterOwnerId ?? currentEntity.newCharacterOwnerId;
 
-    const newItemId = validatedChanges.itemId ?? currentEntity.itemId;
-    const newSceneId = validatedChanges.sceneId ?? currentEntity.sceneId;
-    const newCharacterOwnerId =
-      validatedChanges.newCharacterOwnerId ?? currentEntity.newCharacterOwnerId;
-
-    // Validate related entities if any foreign key is being updated
-    if (
-      validatedChanges.itemId !== undefined ||
-      validatedChanges.sceneId !== undefined ||
-      validatedChanges.newCharacterOwnerId !== undefined
-    ) {
-      await this.validateRelatedEntities(
-        storyId,
-        newItemId,
-        newSceneId,
-        newCharacterOwnerId,
-        database,
-      );
-    }
-
-    await super.update(update, currentEntity, ctx);
+        // Validate related entities if any foreign key is being updated
+        if (
+          changes.itemId !== undefined ||
+          changes.sceneId !== undefined ||
+          changes.newCharacterOwnerId !== undefined
+        ) {
+          await this.validateRelatedEntities(
+            storyId,
+            newItemId,
+            newSceneId,
+            newCharacterOwnerId,
+            database,
+          );
+        }
+      },
+    );
   }
 }

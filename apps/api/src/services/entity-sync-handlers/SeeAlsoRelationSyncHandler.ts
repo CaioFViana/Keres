@@ -214,22 +214,15 @@ export class SeeAlsoRelationSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    // A "See also" link either exists or it does not - there is no partial edit that makes sense beyond
-    // restoring from a tombstone (handled by the base class).
-    if (
-      validatedChanges.entityAType ||
-      validatedChanges.entityAId ||
-      validatedChanges.entityBType ||
-      validatedChanges.entityBId
-    ) {
-      throw new SyncConflictError(
-        'validation',
-        'Validation Error: Cannot change the linked entities of an existing SeeAlsoRelation.',
-      );
-    }
-
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(update, currentEntity, ctx, async (changes) => {
+      // A "See also" link either exists or it does not - there is no partial edit that makes sense beyond
+      // restoring from a tombstone (handled by the base class).
+      if (changes.entityAType || changes.entityAId || changes.entityBType || changes.entityBId) {
+        throw new SyncConflictError(
+          'validation',
+          'Validation Error: Cannot change the linked entities of an existing SeeAlsoRelation.',
+        );
+      }
+    });
   }
 }

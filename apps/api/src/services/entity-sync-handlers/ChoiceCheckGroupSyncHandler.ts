@@ -59,15 +59,17 @@ export class ChoiceCheckGroupSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    if (validatedChanges.choiceId !== undefined) {
-      const newChoiceId: ChoiceCheckGroupType['choiceId'] =
-        validatedChanges.choiceId ?? currentEntity.choiceId;
-      await this.validateRelatedEntities(storyId, newChoiceId, database);
-    }
-
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        if (changes.choiceId !== undefined) {
+          const newChoiceId: ChoiceCheckGroupType['choiceId'] =
+            changes.choiceId ?? currentEntity.choiceId;
+          await this.validateRelatedEntities(storyId, newChoiceId, database);
+        }
+      },
+    );
   }
 }

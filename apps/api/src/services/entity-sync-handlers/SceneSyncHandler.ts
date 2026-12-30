@@ -107,32 +107,27 @@ export class SceneSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    if (validatedChanges.chapterId !== undefined || validatedChanges.locationId !== undefined) {
-      // `??` not `||`: clearing chapter or place sends `null`, which `||` would replace with the
-      // previous value and skip the validation this branch exists for.
-      const newChapterId =
-        validatedChanges.chapterId !== undefined
-          ? validatedChanges.chapterId
-          : currentEntity.chapterId;
-      const newLocationId = validatedChanges.locationId ?? currentEntity.locationId;
-      await this.validateRelatedEntities(storyId, newChapterId, newLocationId, database);
-    }
-    if (validatedChanges.calendarDateOverrideCalendarId !== undefined) {
-      await this.validateOverrideCalendar(
-        storyId,
-        validatedChanges.calendarDateOverrideCalendarId,
-        database,
-      );
-    }
-
-    // Delegated to the base class instead of a raw version-matched UPDATE reimplemented here:
-    // that reimplementation had no `checkVersionConflict`, no `deleted_on_server` check, and
-    // used server time instead of the client's `operationTime` - a concurrent edit landed here
-    // with no error and no conflict reported, just silently dropped (same bug already found
-    // and fixed in NoteSyncHandler/WorldRuleSyncHandler, just never cleaned up in this sibling).
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        if (changes.chapterId !== undefined || changes.locationId !== undefined) {
+          // `??` not `||`: clearing chapter or place sends `null`, which `||` would replace with the
+          // previous value and skip the validation this branch exists for.
+          const newChapterId =
+            changes.chapterId !== undefined ? changes.chapterId : currentEntity.chapterId;
+          const newLocationId = changes.locationId ?? currentEntity.locationId;
+          await this.validateRelatedEntities(storyId, newChapterId, newLocationId, database);
+        }
+        if (changes.calendarDateOverrideCalendarId !== undefined) {
+          await this.validateOverrideCalendar(
+            storyId,
+            changes.calendarDateOverrideCalendarId,
+            database,
+          );
+        }
+      },
+    );
   }
 }

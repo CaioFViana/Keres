@@ -1,5 +1,5 @@
-import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import type { SyncWriteContext } from './BaseSyncEntityHandler';
+import type { CreateStoryUpdate } from '@keres/shared';
 import { CreateAttributeValueDataSchema, PartialAttributeValueSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
@@ -73,13 +73,5 @@ export class AttributeValueSyncHandler extends BaseSyncEntityHandler<
         value: data.value,
       }),
     });
-  }
-
-  async update(
-    update: UpdateStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.update(update, currentEntity, ctx);
   }
 }

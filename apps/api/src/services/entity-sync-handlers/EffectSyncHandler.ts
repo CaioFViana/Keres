@@ -51,13 +51,15 @@ export class EffectSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    if (validatedChanges.itemId !== undefined) {
-      await this.validateRelatedEntities(storyId, validatedChanges.itemId, database);
-    }
-
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        if (changes.itemId !== undefined) {
+          await this.validateRelatedEntities(storyId, changes.itemId, database);
+        }
+      },
+    );
   }
 }

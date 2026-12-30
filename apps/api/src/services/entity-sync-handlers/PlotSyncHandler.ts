@@ -50,8 +50,13 @@ export class PlotSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    await this.assertLinear(storyId, database);
-    await super.delete(update, currentEntity, ctx);
+    await this.deleteWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async ({ storyId, database = db }) => {
+        await this.assertLinear(storyId, database);
+      },
+    );
   }
 }

@@ -91,18 +91,26 @@ export class StatStrengthSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-    const nextStatId =
-      validatedChanges.statId !== undefined ? validatedChanges.statId : currentEntity.statId;
-    const nextMinValue =
-      validatedChanges.minValue !== undefined ? validatedChanges.minValue : currentEntity.minValue;
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        const nextStatId = changes.statId !== undefined ? changes.statId : currentEntity.statId;
+        const nextMinValue =
+          changes.minValue !== undefined ? changes.minValue : currentEntity.minValue;
 
-    if (validatedChanges.statId !== undefined || validatedChanges.minValue !== undefined) {
-      await this.assertStatExists(storyId, nextStatId, database);
-      await this.assertNoDuplicateFloor(storyId, nextStatId, nextMinValue, update.id!, database);
-    }
-
-    await super.update(update, currentEntity, ctx);
+        if (changes.statId !== undefined || changes.minValue !== undefined) {
+          await this.assertStatExists(storyId, nextStatId, database);
+          await this.assertNoDuplicateFloor(
+            storyId,
+            nextStatId,
+            nextMinValue,
+            update.id!,
+            database,
+          );
+        }
+      },
+    );
   }
 }

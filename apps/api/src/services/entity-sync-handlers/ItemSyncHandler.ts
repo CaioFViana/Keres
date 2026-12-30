@@ -66,14 +66,16 @@ export class ItemSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    // Validate characterOwnerId if it's being updated
-    if (validatedChanges.characterOwnerId !== undefined) {
-      await this.validateCharacterOwner(storyId, validatedChanges.characterOwnerId, database);
-    }
-
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        // Validate characterOwnerId if it's being updated
+        if (changes.characterOwnerId !== undefined) {
+          await this.validateCharacterOwner(storyId, changes.characterOwnerId, database);
+        }
+      },
+    );
   }
 }

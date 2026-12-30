@@ -202,41 +202,42 @@ export class TagRelationSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        const newTagId = changes.tagId || currentEntity.tagId;
+        const newRelationId = changes.relationId || currentEntity.relationId;
+        const newRelationType = changes.relationType || currentEntity.relationType;
 
-    const newTagId = validatedChanges.tagId || currentEntity.tagId;
-    const newRelationId = validatedChanges.relationId || currentEntity.relationId;
-    const newRelationType = validatedChanges.relationType || currentEntity.relationType;
+        // Validate related entities if any key fields are being updated
+        if (
+          changes.tagId !== undefined ||
+          changes.relationId !== undefined ||
+          changes.relationType !== undefined
+        ) {
+          await this.validateRelation(storyId, newTagId, newRelationId, newRelationType, database);
 
-    // Validate related entities if any key fields are being updated
-    if (
-      validatedChanges.tagId !== undefined ||
-      validatedChanges.relationId !== undefined ||
-      validatedChanges.relationType !== undefined
-    ) {
-      await this.validateRelation(storyId, newTagId, newRelationId, newRelationType, database);
-
-      // Check for uniqueness of the new relation (if key fields were changed)
-      const existingTagRelation = await database.query.tagRelations.findFirst({
-        where: and(
-          eq(tagRelations.storyId, storyId),
-          eq(tagRelations.tagId, newTagId),
-          eq(tagRelations.relationId, newRelationId),
-          eq(tagRelations.relationType, newRelationType),
-          eq(tagRelations.isDeleted, false),
-          ne(tagRelations.id, update.id!), // Exclude the current relation from the check
-        ),
-      });
-
-      if (existingTagRelation) {
-        throw duplicateOf(
-          existingTagRelation,
-          `Conflict: TagRelation for Tag ID ${newTagId}, Relation ID ${newRelationId} (Type: ${newRelationType}) already exists in story ${storyId}.`,
-        );
-      }
-    }
-
-    await super.update(update, currentEntity, ctx);
+          // Check for uniqueness of the new relation (if key fields were changed)
+          const existingTagRelation = await database.query.tagRelations.findFirst({
+            where: and(
+              eq(tagRelations.storyId, storyId),
+              eq(tagRelations.tagId, newTagId),
+              eq(tagRelations.relationId, newRelationId),
+              eq(tagRelations.relationType, newRelationType),
+              eq(tagRelations.isDeleted, false),
+              ne(tagRelations.id, update.id!), // Exclude the current relation from the check
+            ),
+          });
+          if (existingTagRelation) {
+            throw duplicateOf(
+              existingTagRelation,
+              `Conflict: TagRelation for Tag ID ${newTagId}, Relation ID ${newRelationId} (Type: ${newRelationType}) already exists in story ${storyId}.`,
+            );
+          }
+        }
+      },
+    );
   }
 }

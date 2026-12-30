@@ -104,10 +104,10 @@ export class FavoriteSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { userId } = ctx;
-    if (currentEntity.userId !== userId) {
-      throw new SyncConflictError('unauthorized', 'A user can only remove their own favorites.');
-    }
-    await super.delete(update, currentEntity, ctx);
+    await this.deleteWithReferenceCheck(update, currentEntity, ctx, async () => {
+      if (currentEntity.userId !== ctx.userId) {
+        throw new SyncConflictError('unauthorized', 'A user can only remove their own favorites.');
+      }
+    });
   }
 }

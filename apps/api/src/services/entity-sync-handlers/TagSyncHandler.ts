@@ -45,29 +45,29 @@ export class TagSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    // If the name is being updated, check for uniqueness within the story
-    if (validatedChanges.name && validatedChanges.name !== currentEntity.name) {
-      const existingTag = await database.query.tags.findFirst({
-        where: and(
-          eq(tags.storyId, storyId),
-          eq(tags.name, validatedChanges.name),
-          eq(tags.isDeleted, false),
-          ne(tags.id, update.id!), // Exclude the current tag from the check
-        ),
-      });
-
-      if (existingTag) {
-        throw duplicateOf(
-          existingTag,
-          `Conflict: Tag with name "${validatedChanges.name}" already exists in story ${storyId}.`,
-        );
-      }
-    }
-
-    // If color, isFavorite, or extraNotes are changed, ensure they are passed to the super.update
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(
+      update,
+      currentEntity,
+      ctx,
+      async (changes, { storyId, database = db }) => {
+        // If the name is being updated, check for uniqueness within the story
+        if (changes.name && changes.name !== currentEntity.name) {
+          const existingTag = await database.query.tags.findFirst({
+            where: and(
+              eq(tags.storyId, storyId),
+              eq(tags.name, changes.name),
+              eq(tags.isDeleted, false),
+              ne(tags.id, update.id!), // Exclude the current tag from the check
+            ),
+          });
+          if (existingTag) {
+            throw duplicateOf(
+              existingTag,
+              `Conflict: Tag with name "${changes.name}" already exists in story ${storyId}.`,
+            );
+          }
+        }
+      },
+    );
   }
 }

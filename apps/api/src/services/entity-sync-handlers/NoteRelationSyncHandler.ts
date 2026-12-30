@@ -191,35 +191,29 @@ export class NoteRelationSyncHandler extends BaseSyncEntityHandler<
     currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
     ctx: SyncWriteContext,
   ): Promise<void> {
-    const validatedChanges = this.updateSchema.parse(update.changes);
-
-    // Prevent changing core identifiers of the relation
-    if (validatedChanges.noteId && validatedChanges.noteId !== currentEntity.noteId) {
-      throw new SyncConflictError(
-        'validation',
-        "Validation Error: Cannot change 'noteId' of an existing NoteRelation.",
-      );
-    }
-    if (validatedChanges.relationId && validatedChanges.relationId !== currentEntity.relationId) {
-      throw new SyncConflictError(
-        'validation',
-        "Validation Error: Cannot change 'relationId' of an existing NoteRelation.",
-      );
-    }
-    if (
-      validatedChanges.relationType &&
-      validatedChanges.relationType !== currentEntity.relationType
-    ) {
-      throw new SyncConflictError(
-        'validation',
-        "Validation Error: Cannot change 'relationType' of an existing NoteRelation.",
-      );
-    }
-
-    // No other fields are directly updatable in NoteRelation,
-    // so if only these were provided in changes, the base update will handle it (e.g., isDeleted)
-    // If there were other fields to update, add specific logic here.
-
-    await super.update(update, currentEntity, ctx);
+    await this.updateWithReferenceCheck(update, currentEntity, ctx, async (changes) => {
+      // Prevent changing core identifiers of the relation
+      if (changes.noteId && changes.noteId !== currentEntity.noteId) {
+        throw new SyncConflictError(
+          'validation',
+          "Validation Error: Cannot change 'noteId' of an existing NoteRelation.",
+        );
+      }
+      if (changes.relationId && changes.relationId !== currentEntity.relationId) {
+        throw new SyncConflictError(
+          'validation',
+          "Validation Error: Cannot change 'relationId' of an existing NoteRelation.",
+        );
+      }
+      if (changes.relationType && changes.relationType !== currentEntity.relationType) {
+        throw new SyncConflictError(
+          'validation',
+          "Validation Error: Cannot change 'relationType' of an existing NoteRelation.",
+        );
+      }
+      // No other fields are directly updatable in NoteRelation,
+      // so if only these were provided in changes, the base update will handle it (e.g., isDeleted)
+      // If there were other fields to update, add specific logic here.
+    });
   }
 }

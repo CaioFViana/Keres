@@ -13,11 +13,11 @@ export const StatSchema = z.object({
   order: z.number().int(),
   /** The stat's place in the story's list (see `SceneSchema.rank`); `order` is derived from it. */
   rank: z.string().max(RANK_FIELD_MAX).default(''),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const CreateStatDataSchema = StatSchema.omit(ROW_ENVELOPE_OMIT).extend({
@@ -42,11 +42,11 @@ export const StatStrengthSchema = z.object({
   label: z.string().min(1, 'Tier label cannot be empty'),
   // The rung's floor. A negative value makes no sense on a ladder that always opens at zero.
   minValue: z.number().min(0, 'Tier value cannot be negative'),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const CreateStatStrengthDataSchema = StatStrengthSchema.omit(ROW_ENVELOPE_OMIT).extend({
@@ -70,11 +70,11 @@ export const StatRelationSchema = z.object({
   modeId: UlidSchema.nullable(),
   statId: UlidSchema.min(1, 'Stat ID cannot be empty'),
   value: z.number(),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const CreateStatRelationDataSchema = StatRelationSchema.omit(ROW_ENVELOPE_OMIT).extend({

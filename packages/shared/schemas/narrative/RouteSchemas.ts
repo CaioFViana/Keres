@@ -7,11 +7,11 @@ export const RouteSchema = z.object({
   storyId: UlidSchema,
   name: z.string(),
   details: z.string().nullable(),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const CreateRouteDataSchema = RouteSchema.omit(ROW_ENVELOPE_OMIT).extend({
@@ -29,11 +29,11 @@ export const RouteStepSchema = z.object({
   position: z.number().int().positive(),
   sceneId: UlidSchema,
   selectedChoiceId: UlidSchema.nullable(),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const CreateRouteStepDataSchema = RouteStepSchema.omit(ROW_ENVELOPE_OMIT);

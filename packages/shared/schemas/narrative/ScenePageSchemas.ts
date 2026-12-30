@@ -23,11 +23,11 @@ export const ScenePageSchema = z.object({
   fit: ScenePageFitSchema.default('contain'),
   spread: z.boolean().default(false),
   text: z.string().max(MAX_SCENE_PAGE_TEXT_LENGTH).nullable().default(null),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 const ScenePageBaseData = ScenePageSchema.omit(ROW_ENVELOPE_OMIT);

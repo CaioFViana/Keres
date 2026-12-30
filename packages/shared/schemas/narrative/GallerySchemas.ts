@@ -362,11 +362,11 @@ export const GallerySchema = z.object({
   title: z.string().nullable(),
   isFavorite: z.boolean(),
   extraNotes: z.string().nullable(),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const CreateGalleryDataSchema = GallerySchema.omit(ROW_ENVELOPE_OMIT).extend({
@@ -394,11 +394,11 @@ export const GalleryRelationSchema = z.object({
   galleryId: UlidSchema.min(1, 'Gallery ID cannot be empty'),
   ownerId: UlidSchema.min(1, 'Owner ID cannot be empty'),
   ownerType: z.enum(GALLERY_OWNER_ENTITIES),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const CreateGalleryRelationDataSchema = GalleryRelationSchema.omit(ROW_ENVELOPE_OMIT);

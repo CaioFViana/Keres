@@ -9,11 +9,11 @@ export const ModeSchema = z.object({
   name: z.string().min(1, 'Mode name cannot be empty'),
   modeChanges: z.string().nullable(),
   order: z.number().int(),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-  version: z.number(),
-  isDeleted: z.boolean(),
-  deletedAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date().default(() => new Date()),
+  updatedAt: z.coerce.date().default(() => new Date()),
+  version: z.number().int().min(1).default(1),
+  isDeleted: z.boolean().default(false),
+  deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const CreateModeDataSchema = ModeSchema.omit(ROW_ENVELOPE_OMIT).extend({

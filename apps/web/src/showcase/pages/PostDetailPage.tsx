@@ -120,7 +120,9 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
                 <FavoriteStar
                   favorited={favorites.isPostFavorite(post.id)}
                   label={t(
-                    favorites.isPostFavorite(post.id) ? 'post.unfavorite_post' : 'post.favorite_post',
+                    favorites.isPostFavorite(post.id)
+                      ? 'post.unfavorite_post'
+                      : 'post.favorite_post',
                     { title: post.title },
                   )}
                   onToggle={async () => {

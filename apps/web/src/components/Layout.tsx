@@ -111,7 +111,10 @@ export function Layout() {
             <NavLink to="/messages" className={({ isActive }) => (isActive ? 'active' : '')}>
               {t('nav.messages')}
               {unread > 0 && (
-                <span className="nav-badge" aria-label={t('nav.unread_messages', { count: unread })}>
+                <span
+                  className="nav-badge"
+                  aria-label={t('nav.unread_messages', { count: unread })}
+                >
                   {unread}
                 </span>
               )}

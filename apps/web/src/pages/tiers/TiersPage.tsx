@@ -416,7 +416,10 @@ export function TiersPage() {
                   {fact(t('tiers.max_stories'), tier.maxStories ?? '∞')}
                   {fact(t('tiers.column_max_entities_per_story'), tier.maxEntitiesPerStory ?? '∞')}
                   {fact(t('tiers.max_entities_total'), tier.maxEntitiesTotal ?? '∞')}
-                  {fact(t('tiers.column_max_publications_per_day'), tier.maxPublicationsPerDay ?? '∞')}
+                  {fact(
+                    t('tiers.column_max_publications_per_day'),
+                    tier.maxPublicationsPerDay ?? '∞',
+                  )}
                   {fact(t('tiers.column_max_published_arcs'), tier.maxPublishedArcs ?? '∞')}
                   {fact(t('tiers.column_max_comments_per_story'), tier.maxCommentsPerStory ?? '∞')}
                   {fact(
@@ -435,7 +438,10 @@ export function TiersPage() {
                     t('tiers.column_max_storage_per_story'),
                     formatStorage(tier.maxStorageBytesPerStory),
                   )}
-                  {fact(t('tiers.column_max_storage_total'), formatStorage(tier.maxStorageBytesTotal))}
+                  {fact(
+                    t('tiers.column_max_storage_total'),
+                    formatStorage(tier.maxStorageBytesTotal),
+                  )}
                   {fact(
                     t('tiers.max_news_media_bytes_per_post'),
                     formatStorage(tier.maxNewsMediaBytesPerPost ?? null),

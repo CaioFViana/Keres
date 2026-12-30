@@ -276,7 +276,9 @@ export function UserEditModal({
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
                 // The tag the account will start with: the username read as a slug (see deriveUserTag).
-                placeholder={isNew ? slugifyUserTag(username) || t('user_form.tag_placeholder') : ''}
+                placeholder={
+                  isNew ? slugifyUserTag(username) || t('user_form.tag_placeholder') : ''
+                }
               />
             </label>
             {!isNew && (

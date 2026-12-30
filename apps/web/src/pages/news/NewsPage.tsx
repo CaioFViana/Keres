@@ -518,7 +518,9 @@ export function NewsPage() {
           )}
           <p className="news-body">{inspecting.body}</p>
           {inspecting.attachments.length > 0 && (
-            <p className="hint">{t('news.image_count', { count: inspecting.attachments.length })}</p>
+            <p className="hint">
+              {t('news.image_count', { count: inspecting.attachments.length })}
+            </p>
           )}
         </Modal>
       )}

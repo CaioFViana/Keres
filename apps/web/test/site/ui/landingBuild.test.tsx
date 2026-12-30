@@ -253,7 +253,9 @@ describe('landing build', () => {
 
     const contributorsValue = (card: Element) =>
       [...card.querySelectorAll('.tier-limits li')]
-        .find((row) => row.querySelector('span')?.textContent === siteEn.tiers.contributors_per_story)
+        .find(
+          (row) => row.querySelector('span')?.textContent === siteEn.tiers.contributors_per_story,
+        )
         ?.querySelector('strong')?.textContent;
     const [none, counted, open, legacy] = [...container.querySelectorAll('#tiers .tier-card')];
     expect(contributorsValue(none)).toBe(siteEn.tiers.none);

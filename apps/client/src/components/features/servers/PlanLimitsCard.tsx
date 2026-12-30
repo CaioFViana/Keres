@@ -7,7 +7,7 @@ import { type ThemeColors, useTheme } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { planLimitRows } from '@/src/utils/billing/planLimitLines';
 import { planUsageLevel } from '@/src/utils/billing/planUsage';
-import { formatBytes } from '@/src/utils/format/formatBytes';
+import { formatBytes } from '@keres/shared';
 import { serverCardStyleDefs } from './serverCardStyleDefs';
 
 export interface PlanLimitsCardProps {

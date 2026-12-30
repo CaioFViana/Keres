@@ -2,10 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import type { ShowcaseVersion } from '@keres/shared';
-import { FORMAT_META } from '@keres/shared';
+import { FORMAT_META, formatBytes } from '@keres/shared';
 import Button from '@/src/components/common/controls/Button/Button';
 import { useTheme } from '@/src/theme';
-import { formatBytes } from '@/src/utils/format/formatBytes';
 import { formatDateTime } from '@/src/utils/format/formatDateTime';
 
 interface ShowcaseVersionRowProps {

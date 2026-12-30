@@ -22,7 +22,7 @@ import { createServerService } from '@/src/services/servers/ServerService';
 import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { commonScreenStyleDefs } from '@/src/theme/commonStyles';
-import { formatBytes } from '@/src/utils/format/formatBytes';
+import { formatBytes } from '@keres/shared';
 import { isOfflineError } from '@/src/services/api/apiClient';
 import { logger } from '@/src/utils/logging/logger';
 

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import { formatBytes } from '@/src/utils/format/formatBytes';
+import { formatBytes } from '@keres/shared';
 import type { NewsPostPlanLimits } from './newsPostPlanLimits';
 
 /**

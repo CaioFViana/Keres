@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { formatBytes } from '@/src/utils/format/formatBytes';
+import { formatBytes } from '@keres/shared';
 
 /** The ceilings of a plan, as the server states them: a ceiling it does not have is `null`. */
 export interface PlanLimits {

@@ -1,44 +1,19 @@
-/**
- * Pricing display for the landing build's tiers section.
- *
- * `yearlyDiscountPercent` mirrors `tierPricing.ts` in `@keres/shared` (used by the admin
- * panel): this package ships without that dependency, so the six lines live here too. Keep the
- * two in sync - both are tested.
- */
+import { currencyExponent } from '@keres/shared/utils/money';
 
-/** Whole percent the yearly price saves over twelve months, or null when there is none. */
-export function yearlyDiscountPercent(
-  priceMonthlyCents: number | null | undefined,
-  priceYearlyCents: number | null | undefined,
-): number | null {
-  if (
-    typeof priceMonthlyCents !== 'number' ||
-    typeof priceYearlyCents !== 'number' ||
-    priceMonthlyCents <= 0 ||
-    priceYearlyCents < 0
-  ) {
-    return null;
-  }
-  const fullYear = priceMonthlyCents * 12;
-  if (priceYearlyCents >= fullYear) {
-    return null;
-  }
-  return Math.round((1 - priceYearlyCents / fullYear) * 100);
-}
+/**
+ * Pricing display for the landing build's tiers section. The discount percent and the byte
+ * formatting come from `@keres/shared` (imported by the tiers section); what stays here is
+ * only the locale-aware price rendering.
+ */
 
 /** Minor units (1990) in `currency` for `locale`, with a plain fallback. */
 export function formatPrice(cents: number, currency: string, locale: string): string {
+  // Intl formats major units, so divide by the currency's own exponent: ¥1000 of minor
+  // units is ¥1,000, not ¥10 every time a zero-decimal currency is priced.
+  const divisor = 10 ** currencyExponent(currency);
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / divisor);
   } catch {
-    return `${(cents / 100).toFixed(2)} ${currency}`;
+    return `${(cents / divisor).toFixed(currencyExponent(currency))} ${currency}`;
   }
-}
-
-export function formatBytes(bytes: number): string {
-  if (bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-  const value = bytes / 1024 ** index;
-  return `${value >= 100 ? Math.round(value) : Math.round(value * 10) / 10} ${units[index]}`;
 }

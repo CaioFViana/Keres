@@ -1,3 +1,8 @@
+import {
+  POST_REACTIONS,
+  POST_REACTION_SYMBOLS,
+  type PostReaction,
+} from '@keres/shared/metadata/NewsPosts';
 import { z } from 'zod';
 
 /**
@@ -174,21 +179,15 @@ export async function fetchNewsTimelineLoginRequired(): Promise<boolean> {
 }
 
 /**
- * The landing blog's posts: the server's official News, newest first. These types mirror the
- * shared post contracts (this package has no dependency on it), and `counts` is keyed by the
- * shared reaction values, drawn here with the standard symbols.
+ * The landing blog's posts: the server's official News, newest first. The post types below
+ * mirror the shared contracts (the API integration tests assert the payloads parse against
+ * those schemas); the reaction values and symbols are the shared ones, imported - a second
+ * copy here would silently stop counting a reaction the server adds.
  */
-export const LANDING_REACTIONS = ['like', 'love', 'fire', 'applause', 'wow', 'joy'] as const;
-export type LandingReaction = (typeof LANDING_REACTIONS)[number];
+export const LANDING_REACTIONS = POST_REACTIONS;
+export type LandingReaction = PostReaction;
 
-export const LANDING_REACTION_SYMBOLS: Record<LandingReaction, string> = {
-  like: '\u{1F44D}',
-  love: '\u2764\uFE0F',
-  fire: '\u{1F525}',
-  applause: '\u{1F44F}',
-  wow: '\u{1F92F}',
-  joy: '\u{1F602}',
-};
+export const LANDING_REACTION_SYMBOLS: Record<LandingReaction, string> = POST_REACTION_SYMBOLS;
 
 const LandingNewsAttachmentSchema = z.object({
   hash: z.string(),

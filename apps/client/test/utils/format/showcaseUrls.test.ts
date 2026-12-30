@@ -6,7 +6,7 @@ import {
   buildStoryPublicUrl,
   buildStoryReaderUrl,
 } from '@/src/utils/format/showcaseUrls';
-import { formatBytes } from '@/src/utils/format/formatBytes';
+import { formatBytes } from '@keres/shared';
 import { groupShowcaseVersions } from '@/src/utils/format/showcaseVersions';
 
 describe('showcase addresses', () => {

@@ -208,6 +208,7 @@ export * from './utils/attributeDateValue';
 export * from './utils/colorUtils';
 export * from './utils/tierPricing';
 export * from './utils/money';
+export * from './utils/formatBytes';
 export * from './metadata/TimingUnit';
 export * from './utils/storyCalendar';
 export * from './utils/stripUtf8Bom';

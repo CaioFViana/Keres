@@ -26,6 +26,8 @@ export interface PaymentsConfig {
   /** What we sign our event pushes with (never the same key as keresSecrets). */
   eventsSecret: string;
   publicBaseUrl: string;
+  /** Whether the fake mock provider may register (still loopback-gated where it is used). */
+  mockMethods: boolean;
   paypal: { clientId: string; secret: string; sandbox: boolean; webhookId: string } | null;
   stripe: { secretKey: string; webhookSecret: string } | null;
   play: {
@@ -44,6 +46,8 @@ export interface PaymentsConfig {
      * for homologation it has to be on, and then those purchases grant plans for nothing.
      */
     acceptTestPurchases: boolean;
+    /** The service-account key JSON for live verification; empty in mock mode. */
+    serviceAccountJson: string;
   } | null;
 }
 
@@ -103,6 +107,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): PaymentsConfig
     keresBaseUrl: pub('KERES_BASE_URL'),
     eventsSecret,
     publicBaseUrl: pub('PUBLIC_BASE_URL'),
+    mockMethods: get('MOCK_METHODS') === 'true',
     paypal:
       paypalClientId && paypalSecret
         ? {
@@ -125,6 +130,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): PaymentsConfig
             : null,
           packageName: get('PLAY_PACKAGE_NAME') || null,
           acceptTestPurchases: get('PLAY_ACCEPT_TEST_PURCHASES') === 'true',
+          serviceAccountJson: get('PLAY_SERVICE_ACCOUNT_JSON') ?? '',
         }
       : null,
   };
@@ -134,11 +140,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): PaymentsConfig
  * Fail-fast for live Play Billing: verifying for real needs the service-account key, and starting
  * without it would refuse every purchase at runtime. Mock mode needs no key.
  */
-export function assertPlayReady(
-  config: PaymentsConfig,
-  env: NodeJS.ProcessEnv = process.env,
-): void {
-  if (config.play && !config.play.mock && !env['PLAY_SERVICE_ACCOUNT_JSON']) {
+export function assertPlayReady(config: PaymentsConfig): void {
+  if (config.play && !config.play.mock && !config.play.serviceAccountJson) {
     throw new Error(
       'PLAY_SERVICE_ACCOUNT_JSON is required for live Play verification (or set PLAY_MOCK=true for homologation).',
     );

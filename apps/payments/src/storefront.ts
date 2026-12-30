@@ -26,7 +26,7 @@ function pageShell(title: string, banner: string, body: string): string {
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' +
-    title +
+    escapeAttr(title) +
     '</title><style>' +
     STORE_CSS +
     '</style></head><body>' +

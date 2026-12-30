@@ -1,5 +1,6 @@
 import type { PaymentsConfig } from './config';
 import { pushEventsToKeres } from './keres';
+import { logger } from './logger';
 import type { PlayConfig } from './playbilling';
 import { activeProviders } from './providers';
 import { CheckoutStore, type Provider, type ProviderContext } from './providers/types';
@@ -34,7 +35,7 @@ function withTimeout(inner: typeof fetch): typeof fetch {
 }
 
 export function warn(what: string, error: unknown): void {
-  console.warn(`${what}: ${error instanceof Error ? error.message : 'failed'}`);
+  logger.warn(`${what}: ${error instanceof Error ? error.message : 'failed'}`);
 }
 
 export function createServices(
@@ -67,7 +68,7 @@ export function providerContext(services: Services): ProviderContext {
 export function playConfigOf(services: Services): PlayConfig {
   const play = services.config.play;
   return {
-    serviceAccountJson: process.env.PLAY_SERVICE_ACCOUNT_JSON ?? '',
+    serviceAccountJson: play?.serviceAccountJson ?? '',
     mock: play?.mock ?? false,
     packageName: play?.packageName ?? null,
     acceptTestPurchases: play?.acceptTestPurchases ?? false,

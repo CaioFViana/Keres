@@ -1,4 +1,5 @@
 import { assertPlayReady, configProblems, loadConfig } from './config';
+import { logger } from './logger';
 import { createApp, createState } from './routes';
 
 /** Production entrypoint: reads the environment, then opens the HTTP port. */
@@ -7,36 +8,36 @@ try {
   config = loadConfig();
   assertPlayReady(config);
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  logger.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 }
 
 // Half a pair of variables turns a provider off or half on without failing: say so now, and refuse to sell what
 // cannot work (a live PayPal that would never hear a renewal).
 const problems = configProblems(config);
-for (const warning of problems.warnings) console.warn(`WARNING: ${warning}`);
+for (const warning of problems.warnings) logger.warn(`WARNING: ${warning}`);
 if (problems.fatal.length > 0) {
-  for (const message of problems.fatal) console.error(`ERROR: ${message}`);
+  for (const message of problems.fatal) logger.error(`ERROR: ${message}`);
   process.exit(1);
 }
 
 const state = createState(config);
 const methods = state.providers.flatMap((provider) => provider.methodIds);
 if (methods.length === 0) {
-  console.warn(
+  logger.warn(
     'No payment provider is configured: no method will be listed. ' +
       'Set PAYPAL_CLIENT_ID/PAYPAL_SECRET and/or STRIPE_SECRET_KEY/STRIPE_WEBHOOK_SECRET.',
   );
 } else {
-  console.log(`Payment methods: ${methods.join(', ')}`);
+  logger.info(`Payment methods: ${methods.join(', ')}`);
 }
 if (config.play) {
-  console.log(
+  logger.info(
     `Play Billing verification: ${config.play.mock ? 'MOCK (no real charge is checked)' : 'live'}.`,
   );
 }
 if (methods.includes('mock')) {
-  console.warn(
+  logger.warn(
     'MOCK provider enabled: anyone opening the mock page can grant themselves a plan. ' +
       'Development only - never with a public PUBLIC_BASE_URL.',
   );
@@ -57,4 +58,4 @@ export default {
   maxRequestBodySize: 256 * 1024,
 };
 
-console.log(`Keres payments listening on ${hostname}:${config.port}`);
+logger.info(`Keres payments listening on ${hostname}:${config.port}`);

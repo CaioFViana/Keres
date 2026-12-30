@@ -13,7 +13,7 @@ export function activeProviders(config: PaymentsConfig): Provider[] {
   const providers: Provider[] = [];
   if (config.paypal) providers.push(createPayPalProvider());
   if (config.stripe) providers.push(createStripeProvider());
-  if (mockEnabled(config.publicBaseUrl)) providers.push(createMockProvider());
+  if (mockEnabled(config.publicBaseUrl, config.mockMethods)) providers.push(createMockProvider());
   return providers;
 }
 

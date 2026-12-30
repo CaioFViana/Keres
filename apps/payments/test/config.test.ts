@@ -34,6 +34,7 @@ describe('payments config', () => {
       notificationSecret: null,
       packageName: null,
       acceptTestPurchases: false,
+      serviceAccountJson: '',
     });
   });
 
@@ -76,17 +77,43 @@ describe('payments config', () => {
 
   it('refuses live Play without the service-account key', () => {
     const live = loadConfig({ ...BASE, PLAY_ENDPOINT_SECRET: 'play-secret-0123456789abcdef-0000' });
-    expect(() => assertPlayReady(live, { ...BASE })).toThrow('PLAY_SERVICE_ACCOUNT_JSON');
+    expect(() => assertPlayReady(live)).toThrow('PLAY_SERVICE_ACCOUNT_JSON');
     expect(() =>
-      assertPlayReady(live, { ...BASE, PLAY_SERVICE_ACCOUNT_JSON: '{"key":"x"}' }),
+      assertPlayReady(
+        loadConfig({
+          ...BASE,
+          PLAY_ENDPOINT_SECRET: 'play-secret-0123456789abcdef-0000',
+          PLAY_SERVICE_ACCOUNT_JSON: '{"key":"x"}',
+        }),
+      ),
     ).not.toThrow();
     const mock = loadConfig({
       ...BASE,
       PLAY_ENDPOINT_SECRET: 'play-secret-0123456789abcdef-0000',
       PLAY_MOCK: 'true',
     });
-    expect(() => assertPlayReady(mock, { ...BASE })).not.toThrow();
-    expect(() => assertPlayReady(loadConfig({ ...BASE }), { ...BASE })).not.toThrow();
+    expect(() => assertPlayReady(mock)).not.toThrow();
+    expect(() => assertPlayReady(loadConfig({ ...BASE }))).not.toThrow();
+  });
+
+  it('accepts the previous connector secret while rotating keys', () => {
+    const config = loadConfig({
+      ...BASE,
+      KERES_CONNECTOR_SECRET_PREVIOUS: 'previous-secret-0123456789abcdef',
+    });
+    expect(config.keresSecrets).toEqual([
+      'connector-secret-0123456789abcdef',
+      'previous-secret-0123456789abcdef',
+    ]);
+  });
+
+  it('refuses a public address that is not a URL', () => {
+    expect(() => loadConfig({ ...BASE, KERES_BASE_URL: '::not a url::' })).toThrow(
+      'KERES_BASE_URL is not a URL.',
+    );
+    expect(() => loadConfig({ ...BASE, KERES_BASE_URL: '' })).toThrow(
+      'Missing required environment variable KERES_BASE_URL.',
+    );
   });
 
   it('refuses plain http outside loopback', () => {

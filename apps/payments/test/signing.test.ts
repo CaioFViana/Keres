@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canonicalEventPush,
   canonicalRequest,
   canonicalResponse,
+  HEADER_NONCE,
+  HEADER_SIGNATURE,
+  HEADER_TIMESTAMP,
   NonceCache,
   sha256Hex,
   sign,
+  signEventPushHeaders,
   signatureMatches,
   verifyRequest,
   type Rejection,
@@ -218,5 +223,51 @@ describe('connector signing', () => {
     expect(nonces.replayed('abcdefghijklmnopqrstuvwx', now)).toBe(false);
     expect(nonces.replayed('abcdefghijklmnopqrstuvwx', now + 1000)).toBe(true);
     expect(nonces.replayed('abcdefghijklmnopqrstuvwx', now + 1000 * 60 * 60)).toBe(false);
+  });
+
+  it('evicts the oldest nonce when the cache is full', () => {
+    const nonces = new NonceCache(60_000, 2);
+    expect(nonces.replayed('nonce-one-00000001', 1000)).toBe(false);
+    expect(nonces.replayed('nonce-two-00000002', 1000)).toBe(false);
+    expect(nonces.replayed('nonce-three-0000003', 1000)).toBe(false);
+    // The oldest was evicted to make room, so it is accepted as new again.
+    expect(nonces.replayed('nonce-one-00000001', 1000)).toBe(false);
+    expect(nonces.replayed('nonce-three-0000003', 1000)).toBe(true);
+  });
+
+  it('signs an event push the verifier of the other direction accepts', () => {
+    const secret = 'events-secret-0123456789abcdef-00';
+    const headers = signEventPushHeaders(
+      secret,
+      { method: 'POST', path: '/api/payments/events', body: '{"events":[]}' },
+      1700000000 * 1000,
+    );
+
+    expect(headers[HEADER_TIMESTAMP]).toBe('1700000000');
+    expect(headers[HEADER_NONCE]).toMatch(/^[A-Za-z0-9_-]{16,128}$/);
+    const expected = sign(
+      secret,
+      canonicalEventPush(
+        'POST',
+        '/api/payments/events',
+        1700000000,
+        headers[HEADER_NONCE],
+        '{"events":[]}',
+      ),
+    );
+    expect(headers[HEADER_SIGNATURE]).toBe(expected);
+    expect(
+      signatureMatches(
+        [secret],
+        canonicalEventPush(
+          'POST',
+          '/api/payments/events',
+          1700000000,
+          headers[HEADER_NONCE],
+          '{"events":[]}',
+        ),
+        headers[HEADER_SIGNATURE],
+      ),
+    ).toBe(true);
   });
 });

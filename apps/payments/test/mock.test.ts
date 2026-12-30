@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config';
 import {
   createMockProvider,
+  mockDecide,
   mockEnabled,
   mockOutcome,
+  mockPage,
+  mockRenew,
   MOCK_METHOD_ID,
 } from '../src/providers/mock';
 import { CheckoutStore, type ProviderContext } from '../src/providers/types';
@@ -38,14 +41,10 @@ const checkout = {
 
 describe('mock provider', () => {
   it('is gated on the flag and on loopback', () => {
-    expect(mockEnabled('http://127.0.0.1:3101')).toBe(false);
-    process.env.MOCK_METHODS = 'true';
-    try {
-      expect(mockEnabled('http://127.0.0.1:3101')).toBe(true);
-      expect(mockEnabled('https://buy.keres.me')).toBe(false);
-    } finally {
-      delete process.env.MOCK_METHODS;
-    }
+    expect(mockEnabled('http://127.0.0.1:3101', false)).toBe(false);
+    expect(mockEnabled('http://127.0.0.1:3101', true)).toBe(true);
+    expect(mockEnabled('https://buy.keres.me', true)).toBe(false);
+    expect(mockEnabled('not a url', true)).toBe(false);
   });
 
   it('creates a checkout pointing at the local approval page', async () => {
@@ -114,5 +113,60 @@ describe('mock provider', () => {
       amountCents: 2500,
       currency: 'BRL',
     });
+  });
+
+  it('reports a rejection from the page as a failed payment', async () => {
+    const provider = createMockProvider();
+    const ctx = context();
+    await provider.createCheckout(checkout, ctx);
+    mockDecide('checkout-mock-1', 'rejected');
+
+    expect(
+      await provider.getStatus?.('checkout-mock-1', 'mock-checkout-mock-1', ctx),
+    ).toMatchObject({
+      type: 'payment.failed',
+      reason: 'rejected in the mock page',
+    });
+    // A reference that is not this checkout's says nothing.
+    expect(await provider.getStatus?.('checkout-mock-1', 'other-reference', ctx)).toBeNull();
+    expect(await provider.getStatus?.('unknown', 'mock-unknown', ctx)).toBeNull();
+  });
+
+  it('lists confirmed renewals Keres was never told about', async () => {
+    const provider = createMockProvider();
+    const ctx = context();
+    await provider.createCheckout(checkout, ctx);
+    mockDecide('checkout-mock-1', 'confirmed');
+    const renewalId = mockRenew('mock-checkout-mock-1');
+
+    const events = await provider.listSubscriptionEvents?.(
+      'mock-checkout-mock-1',
+      new Date('2026-01-01T00:00:00Z'),
+      ctx,
+    );
+
+    expect(events?.map((event) => event.eventId)).toEqual(['mock-checkout-mock-1-paid', renewalId]);
+    expect(provider.ownsSubscription?.('mock-checkout-mock-1')).toBe(true);
+    expect(provider.ownsSubscription?.('paypal-sub-1')).toBe(false);
+    expect(provider.ownsCheckoutReference?.('mock-checkout-mock-1')).toBe(true);
+    expect(provider.ownsCheckoutReference?.('cs_expect')).toBe(false);
+    await provider.cancelSubscription?.('mock-checkout-mock-1', ctx);
+  });
+
+  it('offers no method for a malformed currency and escapes the page', () => {
+    const provider = createMockProvider();
+    expect(provider.methods('brl')).toEqual([]);
+    expect(provider.methods('US1')).toEqual([]);
+
+    const page = mockPage({
+      checkoutId: 'c&1',
+      tierName: '<script>"x"</script> \'y\'',
+      amountCents: 990,
+      currency: 'BRL',
+    });
+
+    expect(page).toContain('&lt;script&gt;&quot;x&quot;&lt;/script&gt; &#39;y&#39;');
+    expect(page).toContain('value="c&amp;1"');
+    expect(page).not.toContain('<script>"x"</script>');
   });
 });

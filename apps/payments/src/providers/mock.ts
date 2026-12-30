@@ -16,8 +16,8 @@ export const MOCK_METHOD_ID = 'mock';
 
 const outcomes = new Map<string, 'confirmed' | 'rejected'>();
 
-export function mockEnabled(publicBaseUrl: string): boolean {
-  if (process.env.MOCK_METHODS !== 'true') return false;
+export function mockEnabled(publicBaseUrl: string, mockMethods: boolean): boolean {
+  if (!mockMethods) return false;
   try {
     const host = new URL(publicBaseUrl).hostname.toLowerCase();
     return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';

@@ -287,6 +287,7 @@ describe('Play Billing store method', () => {
     notificationSecret: null,
     packageName: null,
     acceptTestPurchases: false,
+    serviceAccountJson: '',
   };
 
   it('lists the native Play method while Play verification is configured', () => {

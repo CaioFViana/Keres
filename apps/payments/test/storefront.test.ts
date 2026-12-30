@@ -77,4 +77,15 @@ describe('buy site', () => {
     expect(text).toContain('subscription.paidUntil');
     expect(text).toContain('subscription.canCancelHere');
   });
+
+  it('escapes every HTML-sensitive character on the result page', async () => {
+    const { storeResultPage } = await import('../src/storefront');
+
+    const html = storeResultPage(`A & B <C> "D" 'E'`, `x < y & "z"`, 'Back & forth');
+
+    expect(html).toContain('A &amp; B &lt;C&gt; &quot;D&quot; &#39;E&#39;');
+    expect(html).toContain('x &lt; y &amp; &quot;z&quot;');
+    expect(html).toContain('Back &amp; forth');
+    expect(html).not.toContain('<C>');
+  });
 });

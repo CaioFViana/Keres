@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useStoryEntities } from '@/src/hooks/lists/useStoryEntities';
+import { useStoryLists } from '@/src/hooks/lists/useStoryEntities';
 import { useRelatedEntityGroups } from '@/src/hooks/relations/useRelatedEntityGroups';
 import type { NoteDetailServices } from './useNoteDetailServices';
 
@@ -23,18 +23,18 @@ export function useNoteDetailRelations(
     () => (id: string) => noteRelationService.getRelationsForNote(id, noteId),
     [noteRelationService, noteId],
   );
-  const tags = useStoryEntities({
-    storyId,
-    entityId: noteId,
-    load: loadTags,
-    events: TAG_RELATION_EVENTS,
-    label: 'tags for note',
-  });
-  const relations = useStoryEntities({
-    storyId,
-    load: loadRelations,
-    events: NOTE_RELATION_EVENTS,
-    label: 'note relations',
+  const { tags, relations } = useStoryLists(storyId, {
+    tags: {
+      load: loadTags,
+      events: TAG_RELATION_EVENTS,
+      label: 'tags for note',
+      entityId: noteId,
+    },
+    relations: {
+      load: loadRelations,
+      events: NOTE_RELATION_EVENTS,
+      label: 'note relations',
+    },
   });
 
   return { tags, groupedEntities: useRelatedEntityGroups(storyId, relations) };

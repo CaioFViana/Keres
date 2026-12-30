@@ -57,3 +57,32 @@ export function useStoryList<T>({
 export function useStoryEntities<T>(options: StoryEntitiesOptions<T>): T[] {
   return useStoryList(options).items;
 }
+
+/** One list for `useStoryLists`: its loader, its events, and its place in the screen. */
+export interface StoryListSpec<T> {
+  load: (storyId: string) => Promise<T[]>;
+  events: readonly EntityEventName[];
+  label: string;
+  entityId?: string;
+  enabled?: boolean;
+}
+
+/**
+ * Several of `useStoryList` at once, keyed by name: what a detail screen shows around its
+ * record. Each entry keeps its own loader, events and scoping; the entries are read in the
+ * order given, so a screen's spec object must keep the same keys on every render (it does -
+ * it is written once, inline, in the screen's own aggregator hook).
+ */
+export function useStoryLists<S extends Record<string, StoryListSpec<unknown>>>(
+  storyId: string | undefined,
+  specs: S,
+): { [K in keyof S]: S[K] extends StoryListSpec<infer T> ? T[] : never } {
+  const keys = Object.keys(specs) as (keyof S)[];
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- one list per spec, in the order given; a call site's spec object never changes shape between renders, so the hook order is as stable as if each list were written out.
+  const lists = keys.map((key) => useStoryList({ storyId, ...specs[key] }));
+  const out = {} as { [K in keyof S]: S[K] extends StoryListSpec<infer T> ? T[] : never };
+  keys.forEach((key, index) => {
+    out[key] = lists[index].items as never;
+  });
+  return out;
+}

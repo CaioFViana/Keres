@@ -448,7 +448,7 @@ describe('LocationDetailsScreen', () => {
     expect(view.getByTestId('commentable-field_climate').props.children).toBe(
       'field_climate:common_na',
     );
-    expect(view.getByTestId('detail-field_intExt').props.children).toBe('field_intExt:common_na');
+    expect(view.getByTestId('detail-field_int_ext').props.children).toBe('field_int_ext:common_na');
     expect(view.getByTestId('custom-attrs').props.children).toBe('loc-1');
     expect(view.getByTestId('gallery-marker').props.children).toBe('Location:loc-1');
     expect(jsonOf(view, 'relation-manager')).toEqual({

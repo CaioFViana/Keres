@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useStoryEntities } from '@/src/hooks/lists/useStoryEntities';
+import { useStoryLists } from '@/src/hooks/lists/useStoryEntities';
 import type { SceneDetailServices } from './useSceneDetailServices';
 
 const CHAPTER_EVENTS = ['chapter_changed'] as const;
@@ -95,77 +95,80 @@ export function useSceneDetailLists(
     [effectService, sceneId],
   );
 
-  const [chapter] = useStoryEntities({
-    storyId,
-    enabled: enabled && !!chapterId,
-    load: loadChapter,
-    events: CHAPTER_EVENTS,
-    label: 'chapter details',
-  });
-  const [location] = useStoryEntities({
-    storyId,
-    enabled: enabled && !!locationId,
-    load: loadLocation,
-    events: LOCATION_EVENTS,
-    label: 'location details',
-  });
-  const [neighbours] = useStoryEntities({
-    storyId,
-    enabled: enabled && isLinear && !!chapterId,
-    load: loadNeighbours,
-    events: SCENE_EVENTS,
-    label: 'previous and next scenes',
-  });
-  const choicesForScene = useStoryEntities({
-    storyId,
-    enabled: enabled && isBranching,
-    load: loadChoices,
-    events: CHOICE_EVENTS,
-    label: 'choices for scene',
-  });
-  const incomingChoicesForScene = useStoryEntities({
-    storyId,
-    enabled: enabled && isBranching,
-    load: loadIncomingChoices,
-    events: CHOICE_EVENTS,
-    label: 'incoming choices for scene',
-  });
-  const scenes = useStoryEntities({
-    storyId,
-    enabled: enabled && isBranching,
-    load: sceneService.getAllByStoryId,
-    events: SCENE_EVENTS,
-    label: 'scene name lookups',
-  });
-  const characterSceneRelations = useStoryEntities({
-    storyId,
-    entityId: sceneId,
-    enabled,
-    load: loadCharacterScenes,
-    events: CHARACTER_SCENE_EVENTS,
-    label: 'character-scene relations',
-  });
-  const allItems = useStoryEntities({
-    storyId,
-    enabled,
-    load: itemService.getItemsByStoryId,
-    events: ITEM_EVENTS,
-    label: 'all items',
-  });
-  const itemJourneys = useStoryEntities({
-    storyId,
-    enabled,
-    load: loadItemJourneys,
-    events: ITEM_JOURNEY_EVENTS,
-    label: 'item journeys for scene',
-  });
-  const sceneEffects = useStoryEntities({
-    storyId,
-    entityId: sceneId,
-    enabled: enabled && isBranching,
-    load: loadEffects,
-    events: EFFECT_EVENTS,
-    label: 'scene effects',
+  const {
+    chapter,
+    location,
+    neighbours,
+    choicesForScene,
+    incomingChoicesForScene,
+    scenes,
+    characterSceneRelations,
+    allItems,
+    itemJourneys,
+    sceneEffects,
+  } = useStoryLists(storyId, {
+    chapter: {
+      load: loadChapter,
+      events: CHAPTER_EVENTS,
+      label: 'chapter details',
+      enabled: enabled && !!chapterId,
+    },
+    location: {
+      load: loadLocation,
+      events: LOCATION_EVENTS,
+      label: 'location details',
+      enabled: enabled && !!locationId,
+    },
+    neighbours: {
+      load: loadNeighbours,
+      events: SCENE_EVENTS,
+      label: 'previous and next scenes',
+      enabled: enabled && isLinear && !!chapterId,
+    },
+    choicesForScene: {
+      load: loadChoices,
+      events: CHOICE_EVENTS,
+      label: 'choices for scene',
+      enabled: enabled && isBranching,
+    },
+    incomingChoicesForScene: {
+      load: loadIncomingChoices,
+      events: CHOICE_EVENTS,
+      label: 'incoming choices for scene',
+      enabled: enabled && isBranching,
+    },
+    scenes: {
+      load: sceneService.getAllByStoryId,
+      events: SCENE_EVENTS,
+      label: 'scene name lookups',
+      enabled: enabled && isBranching,
+    },
+    characterSceneRelations: {
+      load: loadCharacterScenes,
+      events: CHARACTER_SCENE_EVENTS,
+      label: 'character-scene relations',
+      entityId: sceneId,
+      enabled,
+    },
+    allItems: {
+      load: itemService.getItemsByStoryId,
+      events: ITEM_EVENTS,
+      label: 'all items',
+      enabled,
+    },
+    itemJourneys: {
+      load: loadItemJourneys,
+      events: ITEM_JOURNEY_EVENTS,
+      label: 'item journeys for scene',
+      enabled,
+    },
+    sceneEffects: {
+      load: loadEffects,
+      events: EFFECT_EVENTS,
+      label: 'scene effects',
+      entityId: sceneId,
+      enabled: enabled && isBranching,
+    },
   });
 
   const sceneNamesById = useMemo(
@@ -174,10 +177,10 @@ export function useSceneDetailLists(
   );
 
   return {
-    chapter: chapter ?? null,
-    location: location ?? null,
-    previousScene: neighbours?.previousScene,
-    nextScene: neighbours?.nextScene,
+    chapter: chapter?.[0] ?? null,
+    location: location?.[0] ?? null,
+    previousScene: neighbours?.[0]?.previousScene,
+    nextScene: neighbours?.[0]?.nextScene,
     choicesForScene,
     incomingChoicesForScene,
     sceneNamesById,

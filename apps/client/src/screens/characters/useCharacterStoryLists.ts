@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useDrizzle } from '@/src/db';
-import { useStoryEntities } from '@/src/hooks/lists/useStoryEntities';
+import { useStoryLists } from '@/src/hooks/lists/useStoryEntities';
 import { createItemJourneyService } from '@/src/services/storymanagement/entities/ItemJourneyService';
 import { createItemService } from '@/src/services/storymanagement/entities/ItemService';
 import { createLocationService } from '@/src/services/storymanagement/entities/LocationService';
@@ -51,50 +51,27 @@ export function useCharacterStoryLists(
     [characterSceneService, characterId],
   );
 
-  const characters = useStoryEntities({
-    storyId,
-    load: loadCharacters,
-    events: CHARACTER_EVENTS,
-    label: 'all characters',
+  return useStoryLists(storyId, {
+    characters: { load: loadCharacters, events: CHARACTER_EVENTS, label: 'all characters' },
+    relations: {
+      load: loadRelations,
+      events: CHARACTER_RELATION_EVENTS,
+      label: 'character relations',
+      entityId: characterId,
+    },
+    characterScenes: {
+      load: loadCharacterScenes,
+      events: CHARACTER_SCENE_EVENTS,
+      label: 'character scene relations',
+      entityId: characterId,
+    },
+    scenes: { load: storyLoaders.scenes, events: SCENE_EVENTS, label: 'all scenes' },
+    items: { load: storyLoaders.items, events: ITEM_EVENTS, label: 'all items' },
+    itemJourneys: {
+      load: storyLoaders.itemJourneys,
+      events: ITEM_JOURNEY_EVENTS,
+      label: 'all item journeys',
+    },
+    locations: { load: storyLoaders.locations, events: LOCATION_EVENTS, label: 'all locations' },
   });
-  const relations = useStoryEntities({
-    storyId,
-    entityId: characterId,
-    load: loadRelations,
-    events: CHARACTER_RELATION_EVENTS,
-    label: 'character relations',
-  });
-  const characterScenes = useStoryEntities({
-    storyId,
-    entityId: characterId,
-    load: loadCharacterScenes,
-    events: CHARACTER_SCENE_EVENTS,
-    label: 'character scene relations',
-  });
-  const scenes = useStoryEntities({
-    storyId,
-    load: storyLoaders.scenes,
-    events: SCENE_EVENTS,
-    label: 'all scenes',
-  });
-  const items = useStoryEntities({
-    storyId,
-    load: storyLoaders.items,
-    events: ITEM_EVENTS,
-    label: 'all items',
-  });
-  const itemJourneys = useStoryEntities({
-    storyId,
-    load: storyLoaders.itemJourneys,
-    events: ITEM_JOURNEY_EVENTS,
-    label: 'all item journeys',
-  });
-  const locations = useStoryEntities({
-    storyId,
-    load: storyLoaders.locations,
-    events: LOCATION_EVENTS,
-    label: 'all locations',
-  });
-
-  return { characters, relations, characterScenes, scenes, items, itemJourneys, locations };
 }

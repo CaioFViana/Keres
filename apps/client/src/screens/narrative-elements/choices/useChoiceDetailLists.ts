@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useStoryEntities } from '@/src/hooks/lists/useStoryEntities';
+import { useStoryLists } from '@/src/hooks/lists/useStoryEntities';
 import type { ChoiceDetailServices } from './useChoiceDetailServices';
 
 const CHECK_GROUP_EVENTS = ['choice_check_group_changed'] as const;
@@ -43,40 +43,27 @@ export function useChoiceDetailLists(
     [effectService, choiceId],
   );
 
-  const checkGroups = useStoryEntities({
-    storyId,
-    enabled,
-    load: loadCheckGroups,
-    events: CHECK_GROUP_EVENTS,
-    label: 'choice check groups',
-  });
-  const checks = useStoryEntities({
-    storyId,
-    enabled,
-    load: loadChecks,
-    events: CHECK_EVENTS,
-    label: 'choice checks',
-  });
-  const effects = useStoryEntities({
-    storyId,
-    enabled,
-    load: loadEffects,
-    events: EFFECT_EVENTS,
-    label: 'choice effects',
-  });
-  const scenes = useStoryEntities({
-    storyId,
-    enabled,
-    load: sceneService.getAllByStoryId,
-    events: SCENE_EVENTS,
-    label: 'scene names',
-  });
-  const items = useStoryEntities({
-    storyId,
-    enabled,
-    load: itemService.getItemsByStoryId,
-    events: ITEM_EVENTS,
-    label: 'item names',
+  const { checkGroups, checks, effects, scenes, items } = useStoryLists(storyId, {
+    checkGroups: {
+      load: loadCheckGroups,
+      events: CHECK_GROUP_EVENTS,
+      label: 'choice check groups',
+      enabled,
+    },
+    checks: { load: loadChecks, events: CHECK_EVENTS, label: 'choice checks', enabled },
+    effects: { load: loadEffects, events: EFFECT_EVENTS, label: 'choice effects', enabled },
+    scenes: {
+      load: sceneService.getAllByStoryId,
+      events: SCENE_EVENTS,
+      label: 'scene names',
+      enabled,
+    },
+    items: {
+      load: itemService.getItemsByStoryId,
+      events: ITEM_EVENTS,
+      label: 'item names',
+      enabled,
+    },
   });
 
   const sceneNamesById = useMemo(

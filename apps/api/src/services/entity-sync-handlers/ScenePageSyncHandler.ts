@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateScenePageDataType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateScenePageDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateScenePageDataSchema, PartialScenePageSchema } from '@keres/shared';
 import { db } from '@/db';
 import { scenePages } from '@/db/schema';
@@ -67,13 +62,5 @@ export class ScenePageSyncHandler extends BaseSyncEntityHandler<
       );
     }
     await super.update(update, current, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    current: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ) {
-    await super.delete(update, current, ctx);
   }
 }

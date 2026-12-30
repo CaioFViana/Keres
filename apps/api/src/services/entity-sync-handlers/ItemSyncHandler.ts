@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateItemDataType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateItemDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateItemDataSchema, PartialItemSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -90,13 +85,5 @@ export class ItemSyncHandler extends BaseSyncEntityHandler<
     }
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

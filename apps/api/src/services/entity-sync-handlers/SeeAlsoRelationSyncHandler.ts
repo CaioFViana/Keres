@@ -2,7 +2,6 @@ import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHand
 import type {
   CreateSeeAlsoRelationDataType,
   CreateStoryUpdate,
-  DeleteStoryUpdate,
   SeeAlsoEntityType,
   UpdateStoryUpdate,
 } from '@keres/shared';
@@ -233,13 +232,5 @@ export class SeeAlsoRelationSyncHandler extends BaseSyncEntityHandler<
     }
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

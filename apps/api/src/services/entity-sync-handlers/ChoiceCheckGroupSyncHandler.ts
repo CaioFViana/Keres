@@ -1,11 +1,6 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
 import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
-import type {
-  ChoiceCheckGroupType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { ChoiceCheckGroupType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateChoiceCheckGroupDataSchema, PartialChoiceCheckGroupSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -88,13 +83,5 @@ export class ChoiceCheckGroupSyncHandler extends BaseSyncEntityHandler<
     }
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

@@ -2,7 +2,6 @@ import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHand
 import type {
   CreateNoteRelationDataType,
   CreateStoryUpdate,
-  DeleteStoryUpdate,
   NoteRelationEntities,
   UpdateStoryUpdate,
 } from '@keres/shared';
@@ -234,14 +233,5 @@ export class NoteRelationSyncHandler extends BaseSyncEntityHandler<
     // If there were other fields to update, add specific logic here.
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    // The base handler's delete should work correctly with the 'id' column
-    await super.delete(update, currentEntity, ctx);
   }
 }

@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateStoryUpdate,
-  CreateSuggestionDataType,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, CreateSuggestionDataType, UpdateStoryUpdate } from '@keres/shared';
 import { CreateSuggestionDataSchema, PartialSuggestionSchema } from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
@@ -95,13 +90,5 @@ export class SuggestionSyncHandler extends BaseSyncEntityHandler<
     }
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

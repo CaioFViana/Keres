@@ -1,6 +1,6 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
 import { duplicateOf, BaseSyncEntityHandler } from './BaseSyncEntityHandler';
-import type { CreateStoryUpdate, DeleteStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateEffectDataSchema, PartialEffectSchema } from '@keres/shared';
 import { db, type CompatibleDb } from '@/db';
 import { effects } from '@/db/schema';
@@ -76,13 +76,5 @@ export class EffectSyncHandler extends BaseSyncEntityHandler<
     }
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

@@ -2,7 +2,6 @@ import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHand
 import type {
   CreateCharacterRelationDataType,
   CreateStoryUpdate,
-  DeleteStoryUpdate,
   UpdateStoryUpdate,
 } from '@keres/shared';
 import {
@@ -157,14 +156,5 @@ export class CharacterRelationSyncHandler extends BaseSyncEntityHandler<
     }
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    // The base handler's delete should work correctly with the 'id' column
-    await super.delete(update, currentEntity, ctx);
   }
 }

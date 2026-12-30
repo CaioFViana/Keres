@@ -1,11 +1,6 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
 import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
-import type {
-  CreateSceneDataType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateSceneDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateSceneDataSchema, PartialSceneSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -161,15 +156,5 @@ export class SceneSyncHandler extends BaseSyncEntityHandler<
     // with no error and no conflict reported, just silently dropped (same bug already found
     // and fixed in NoteSyncHandler/WorldRuleSyncHandler, just never cleaned up in this sibling).
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    // The client is now responsible for creating operations to re-index other scenes.
-    // The API's role is simply to mark this specific scene as deleted.
-    await super.delete(update, currentEntity, ctx);
   }
 }

@@ -2,7 +2,6 @@ import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHand
 import type {
   CreateCharacterSceneDataType,
   CreateStoryUpdate,
-  DeleteStoryUpdate,
   UpdateStoryUpdate,
 } from '@keres/shared';
 import { CreateCharacterSceneDataSchema, PartialCharacterSceneSchema } from '@keres/shared';
@@ -117,13 +116,5 @@ export class CharacterSceneSyncHandler extends BaseSyncEntityHandler<
     }
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

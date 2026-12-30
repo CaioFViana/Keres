@@ -2,7 +2,6 @@ import type { SyncEntityRow, SyncStoredEntityFor, SyncWriteContext } from './Bas
 import type {
   CreateLocationRelationDataType,
   CreateStoryUpdate,
-  DeleteStoryUpdate,
   UpdateStoryUpdate,
 } from '@keres/shared';
 import { CreateLocationRelationDataSchema, PartialLocationRelationSchema } from '@keres/shared';
@@ -313,13 +312,5 @@ export class LocationRelationSyncHandler extends BaseSyncEntityHandler<
       currentEntity,
       ctx,
     );
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

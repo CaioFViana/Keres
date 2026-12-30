@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateGalleryDataType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateGalleryDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import {
   CreateGalleryDataSchema,
   isSupportedMediaMimeType,
@@ -134,16 +129,5 @@ export class GallerySyncHandler extends BaseSyncEntityHandler<
     // with no error and no conflict reported, just silently dropped (same bug already found
     // and fixed in NoteSyncHandler/WorldRuleSyncHandler, just never cleaned up in this sibling).
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
-    // No blob collection here: it runs in the push coordinator after the commit (see
-    // `collectPushMediaGarbage`). Inside this transaction the check would read stale state - and
-    // bytes deleted first would stay deleted if the transaction then rolled back.
   }
 }

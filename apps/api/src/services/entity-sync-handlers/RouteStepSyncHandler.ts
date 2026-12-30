@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateRouteStepDataType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateRouteStepDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateRouteStepDataSchema, PartialRouteStepSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -101,12 +96,5 @@ export class RouteStepSyncHandler extends BaseSyncEntityHandler<
       database,
     );
     await super.update(update, current, ctx);
-  }
-  async delete(
-    update: DeleteStoryUpdate,
-    current: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ) {
-    await super.delete(update, current, ctx);
   }
 }

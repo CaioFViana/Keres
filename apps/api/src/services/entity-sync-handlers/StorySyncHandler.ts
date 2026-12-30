@@ -117,15 +117,4 @@ export class StorySyncHandler extends BaseSyncEntityHandler<
     this.updateSchema.parse(update.changes);
     await super.update(update, currentEntity, ctx);
   }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
-    // No blob sweep here: it runs in the push coordinator after the commit (see
-    // `collectPushMediaGarbage`). Inside this transaction the check would read stale state - and
-    // bytes deleted first would stay deleted if the transaction then rolled back.
-  }
 }

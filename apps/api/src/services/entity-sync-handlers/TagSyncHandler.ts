@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateStoryUpdate,
-  CreateTagDataType,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, CreateTagDataType, UpdateStoryUpdate } from '@keres/shared';
 import { CreateTagDataSchema, PartialTagSchema } from '@keres/shared';
 import { and, eq, ne } from 'drizzle-orm';
 import { db } from '@/db';
@@ -90,13 +85,5 @@ export class TagSyncHandler extends BaseSyncEntityHandler<
 
     // If color, isFavorite, or extraNotes are changed, ensure they are passed to the super.update
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

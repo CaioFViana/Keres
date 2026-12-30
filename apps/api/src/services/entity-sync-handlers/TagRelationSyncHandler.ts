@@ -2,7 +2,6 @@ import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHand
 import type {
   CreateStoryUpdate,
   CreateTagRelationDataType,
-  DeleteStoryUpdate,
   UpdateStoryUpdate,
 } from '@keres/shared';
 import { CreateTagRelationDataSchema, PartialTagRelationSchema } from '@keres/shared';
@@ -249,13 +248,5 @@ export class TagRelationSyncHandler extends BaseSyncEntityHandler<
     }
 
     await super.update(update, currentEntity, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    currentEntity: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ): Promise<void> {
-    await super.delete(update, currentEntity, ctx);
   }
 }

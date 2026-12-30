@@ -1,10 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateSceneMusicDataType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateSceneMusicDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateSceneMusicDataSchema, PartialSceneMusicSchema } from '@keres/shared';
 import { db } from '@/db';
 import { sceneMusic } from '@/db/schema';
@@ -64,13 +59,5 @@ export class SceneMusicSyncHandler extends BaseSyncEntityHandler<
       throw new SyncConflictError('validation', 'Music is a song or a gallery medium, not both.');
     }
     await super.update(update, current, ctx);
-  }
-
-  async delete(
-    update: DeleteStoryUpdate,
-    current: SyncStoredEntityFor<typeof this.createSchema>,
-    ctx: SyncWriteContext,
-  ) {
-    await super.delete(update, current, ctx);
   }
 }

@@ -86,7 +86,7 @@ export function AuthButton({ onSignIn }: { onSignIn: () => void }) {
   if (status === 'loading') {
     return null;
   }
-  if (status === 'anonymous') {
+  if (status === 'anonymous' || status === 'unavailable') {
     return (
       <button type="button" className="button-secondary" onClick={onSignIn}>
         {t('auth.signIn')}

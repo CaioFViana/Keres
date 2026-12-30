@@ -9,7 +9,12 @@ import {
   type ShowcaseViewer,
 } from '@/showcase/api/showcaseAuth';
 
-export type ShowcaseAuthStatus = 'loading' | 'anonymous' | 'signed-in';
+/**
+ * `unavailable` is neither signed in nor signed out: a token is kept, but the server could not
+ * be asked whether it still holds (unreachable, 5xx). Gates fail closed on it, exactly as on
+ * anonymous, but the session itself survives for the next check.
+ */
+export type ShowcaseAuthStatus = 'loading' | 'anonymous' | 'signed-in' | 'unavailable';
 
 interface ShowcaseAuth {
   status: ShowcaseAuthStatus;
@@ -41,7 +46,17 @@ export function ShowcaseAuthProvider({ children }: { children: ReactNode }) {
       setStatus('anonymous');
       return;
     }
-    const current = await fetchViewer(token).catch(() => null);
+    let current: ShowcaseViewer | null;
+    try {
+      current = await fetchViewer(token);
+    } catch {
+      // The server could not answer whether the kept token still holds. That is not a
+      // sign-out: the token stays where it is, and the next check (a reload, a refresh)
+      // asks again instead of the tab having forgotten the session on a bad minute.
+      setViewer(null);
+      setStatus('unavailable');
+      return;
+    }
     if (!current) {
       setViewer(null);
       setStatus('anonymous');

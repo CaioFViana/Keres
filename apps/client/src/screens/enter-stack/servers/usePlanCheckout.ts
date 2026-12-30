@@ -168,9 +168,22 @@ export function usePlanCheckout(server: ServerSelect | undefined) {
       // A purchase the server already confirmed but the store never heard is finished would
       // otherwise block this buy (the store refuses an already-owned subscription): pick it up
       // first and treat it as paid instead of charging again.
-      const confirmed = await playDriver
-        .reconcileUnfinished((ticket) => confirmTicket(server, request, ticket))
-        .catch(() => []);
+      let confirmed: Awaited<ReturnType<typeof playDriver.reconcileUnfinished>>;
+      try {
+        confirmed = await playDriver.reconcileUnfinished((ticket) =>
+          confirmTicket(server, request, ticket),
+        );
+      } catch (failure) {
+        // Not knowing whether an unfinished purchase is already paid must never become a
+        // second charge: stop here and let the person try again once the store answers.
+        if (mine !== attempt.current) return;
+        logger.warn('Could not reconcile unfinished Play purchases; not buying again.', failure);
+        setPhase('idle');
+        setError(
+          isOfflineError(failure) ? t('payment_error_offline') : t('payment_error_play_failed'),
+        );
+        return;
+      }
       if (mine !== attempt.current) return;
       if (confirmed.some((ticket) => ticket.productId === request.productId)) {
         setPaidPlanName(request.planName);

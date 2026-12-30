@@ -10,6 +10,7 @@ import type {
 } from '@keres/shared';
 import type { ServerSelect } from '@/src/db/schema';
 import { paymentApi } from '@/src/services/api/PaymentApiService';
+import { logger } from '@/src/utils/logging/logger';
 
 export { PAYMENTS_CHANGED } from '@/src/utils/billing/paymentEvents';
 
@@ -33,7 +34,13 @@ export async function loadPaymentOverview(server: ServerSelect): Promise<Payment
     throw error;
   }
   if (!info.enabled) return null;
-  const plans = await paymentApi.getPlans(server).catch(() => null);
+  // The plans list failing must not take the subscription info down with it - but it is logged:
+  // a server that sells plans and answers without them should not look exactly like one that
+  // sells none.
+  const plans = await paymentApi.getPlans(server).catch((error) => {
+    logger.error('Failed to load payment plans:', error);
+    return null;
+  });
   return { info, plans };
 }
 

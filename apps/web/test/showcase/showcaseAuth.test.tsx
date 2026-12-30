@@ -267,4 +267,38 @@ describe('showcase header sign-in', () => {
     expect(buttonNamed(header(offline.container), 'Sign in')).toBeDefined();
     await offline.unmount();
   });
+
+  it('keeps the kept token when the server cannot answer whether it still holds', async () => {
+    sessionStorage.setItem('keres_showcase_session', 'abc');
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    const view = await renderHeader();
+    await flush();
+
+    // Unavailable is not signed out: the sign-in offer shows, but the token survives
+    // for the next check instead of the tab having forgotten the session.
+    expect(buttonNamed(header(view.container), 'Sign in')).toBeDefined();
+    expect(readSessionToken()).toBe('abc');
+    await view.unmount();
+  });
+
+  it('throws from fetchViewer on a server error, and keeps the tokens when renewal cannot answer', async () => {
+    fetchMock.mockResolvedValueOnce(json({}, 500));
+    await expect(fetchViewer('abc')).rejects.toThrow('Request failed (500).');
+
+    sessionStorage.setItem('keres_showcase_session', 'abc');
+    sessionStorage.setItem('keres_showcase_refresh', 'refresh-1');
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    await expect(refreshSessionToken()).resolves.toBeNull();
+    expect(readSessionToken()).toBe('abc');
+    expect(readRefreshToken()).toBe('refresh-1');
+
+    fetchMock.mockResolvedValueOnce(json({}, 500));
+    await expect(refreshSessionToken()).resolves.toBeNull();
+    expect(readSessionToken()).toBe('abc');
+
+    fetchMock.mockResolvedValueOnce(json({}, 401));
+    await expect(refreshSessionToken()).resolves.toBeNull();
+    expect(readSessionToken()).toBeNull();
+    expect(readRefreshToken()).toBeNull();
+  });
 });

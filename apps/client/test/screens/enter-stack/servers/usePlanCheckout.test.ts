@@ -284,6 +284,21 @@ describe('usePlanCheckout natively (the store sheet)', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('does not buy again when unfinished purchases cannot be reconciled', async () => {
+    mockReconcile.mockRejectedValueOnce(new Error('store unreachable'));
+    const { result } = await renderHook(() => usePlanCheckout(server));
+
+    await act(async () => {
+      await result.current.startNative(native);
+    });
+
+    // Not knowing whether an unfinished purchase is already paid must not become a second
+    // charge: the flow stops before buying, with the failure named.
+    expect(mockBuy).not.toHaveBeenCalled();
+    expect(result.current.phase).toBe('idle');
+    expect(result.current.error).toBe('payment_error_play_failed');
+  });
+
   it('goes quietly back to choosing when the person backs out of the sheet', async () => {
     mockBuy.mockRejectedValueOnce(new PlayPurchaseError('cancelled'));
     const { result } = await renderHook(() => usePlanCheckout(server));

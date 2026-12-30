@@ -19,7 +19,10 @@ export function RequirePostsLogin({ children }: { children: ReactNode }) {
   if (status === 'loading') {
     return <p className="muted">{t('post.loading')}</p>;
   }
-  if (config?.newsTimelineLoginRequired === true && status === 'anonymous') {
+  if (
+    config?.newsTimelineLoginRequired === true &&
+    (status === 'anonymous' || status === 'unavailable')
+  ) {
     return (
       <section className="post-detail-page">
         {loginOpen && <LoginDialog onClose={() => setLoginOpen(false)} />}

@@ -46,8 +46,9 @@ function storeSessionTokens(accessToken: string, refreshToken?: string | null): 
 /**
  * Renews this tab's session: the server's login returns a refresh token even in token mode (only
  * the cookies are suppressed, because one cookie pair per origin belongs to the hosted client),
- * and `/auth/refresh` takes it in the body. Returns the new access token, or null - with both
- * tokens forgotten - when there is nothing to renew with or the renewal is refused.
+ * and `/auth/refresh` takes it in the body. Returns the new access token, or null when there
+ * is nothing to renew with or the renewal does not answer with one. Only a refusal (401/403)
+ * forgets both tokens; a server that cannot be reached keeps them for the next attempt.
  */
 export async function refreshSessionToken(): Promise<string | null> {
   const refreshToken = readRefreshToken();
@@ -61,18 +62,20 @@ export async function refreshSessionToken(): Promise<string | null> {
       body: JSON.stringify({ refreshToken }),
     });
     if (!response.ok) {
-      clearSessionToken();
+      // A refusal (401/403) ends the session for good; anything else (a 5xx while the server
+      // is having a bad minute) keeps the tokens, so the next attempt can still renew instead
+      // of the tab having forgotten a session that was never actually refused.
+      if (response.status === 401 || response.status === 403) clearSessionToken();
       return null;
     }
     const tokens = (await response.json()) as { accessToken?: string; refreshToken?: string };
     if (!tokens.accessToken) {
-      clearSessionToken();
       return null;
     }
     storeSessionTokens(tokens.accessToken, tokens.refreshToken);
     return tokens.accessToken;
   } catch {
-    clearSessionToken();
+    // Unreachable is not refused: keep the tokens for the next attempt.
     return null;
   }
 }
@@ -97,8 +100,12 @@ async function fetchViewerWith(token: string): Promise<ShowcaseViewer | null> {
   const response = await fetch('/api/auth/me', {
     headers: { Authorization: `Bearer ${token}` },
   });
+  // 401 is the stale-token signal the renewal below exists for. Anything else that is not ok
+  // (a 5xx, a proxy error page) is the server failing to answer, not the token being dead:
+  // throw, so the caller can say "unavailable" instead of signing the person out.
+  if (response.status === 401) return null;
   if (!response.ok) {
-    return null;
+    throw new Error(`Request failed (${response.status}).`);
   }
   return response.json();
 }
@@ -106,7 +113,9 @@ async function fetchViewerWith(token: string): Promise<ShowcaseViewer | null> {
 /**
  * The signed-in viewer behind a token, or null when the token is missing or stale. A stale
  * access token (the server's lives one hour) is renewed once through the stored refresh token
- * and asked again, so a tab left open does not silently lose its sign-in.
+ * and asked again, so a tab left open does not silently lose its sign-in. A server that cannot
+ * answer at all (network, 5xx) throws instead of returning null: null means "not signed in",
+ * and conflating the two signed people out on every bad minute.
  */
 export async function fetchViewer(token: string): Promise<ShowcaseViewer | null> {
   const viewer = await fetchViewerWith(token);

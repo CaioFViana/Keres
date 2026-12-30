@@ -1,15 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreateRouteDataType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, DeleteStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateRouteDataSchema, PartialRouteSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { routes, stories } from '@/db/schema';
-import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
+import { stories } from '@/db/schema';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class RouteSyncHandler extends BaseSyncEntityHandler<
   typeof CreateRouteDataSchema,
@@ -30,22 +25,12 @@ export class RouteSyncHandler extends BaseSyncEntityHandler<
     if (!story || story.type !== 'branching')
       throw new SyncConflictError('validation', 'Routes are only available for branching stories.');
   }
-  async create(update: CreateStoryUpdate, { storyId, database = db }: SyncWriteContext) {
-    const data: CreateRouteDataType = this.createSchema.parse(update.data);
-    await this.assertBranching(storyId, database);
-    const existing = await this.findById(update.id!, database);
-    if (existing)
-      throw duplicateOf(existing, `Conflict: Route with ID ${update.id} already exists.`);
-    await database.insert(routes).values({
-      id: update.id!,
-      storyId,
-      name: data.name,
-      details: data.details,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+  async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (_data, { storyId, database = db }) => {
+        await this.assertBranching(storyId, database);
+      },
+      values: (data) => ({ storyId: ctx.storyId, name: data.name, details: data.details }),
     });
   }
   async update(

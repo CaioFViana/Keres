@@ -1,10 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateChoiceCheckDataSchema, PartialChoiceCheckSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { choiceCheckGroups, choiceChecks, scenes } from '@/db/schema';
+import { choiceCheckGroups, scenes } from '@/db/schema';
 
 export class ChoiceCheckSyncHandler extends BaseSyncEntityHandler<
   typeof CreateChoiceCheckDataSchema,
@@ -63,40 +63,29 @@ export class ChoiceCheckSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData = this.createSchema.parse(update.data);
-
-    await this.validateRelatedEntities(
-      storyId,
-      validatedData.groupId,
-      validatedData.sceneId,
-      validatedData.itemId,
-      database,
-    );
-
-    const currentCheck = await this.findById(update.id!, database);
-    if (currentCheck) {
-      throw duplicateOf(currentCheck, `Conflict: ChoiceCheck with ID ${update.id} already exists.`);
-    }
-
-    await database.insert(choiceChecks).values({
-      id: update.id!,
-      storyId: storyId,
-      groupId: validatedData.groupId,
-      mode: validatedData.mode,
-      type: validatedData.type,
-      order: validatedData.order,
-      sceneId: validatedData.sceneId,
-      minVisits: validatedData.minVisits,
-      itemId: validatedData.itemId,
-      itemPresence: validatedData.itemPresence,
-      triggerName: validatedData.triggerName,
-      triggerState: validatedData.triggerState,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelatedEntities(
+          storyId,
+          data.groupId,
+          data.sceneId,
+          data.itemId,
+          database,
+        );
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        groupId: data.groupId,
+        mode: data.mode,
+        type: data.type,
+        order: data.order,
+        sceneId: data.sceneId,
+        minVisits: data.minVisits,
+        itemId: data.itemId,
+        itemPresence: data.itemPresence,
+        triggerName: data.triggerName,
+        triggerState: data.triggerState,
+      }),
     });
   }
 

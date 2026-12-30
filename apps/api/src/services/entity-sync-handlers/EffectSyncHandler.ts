@@ -1,9 +1,8 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler } from './BaseSyncEntityHandler';
 import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateEffectDataSchema, PartialEffectSchema } from '@keres/shared';
 import { db, type CompatibleDb } from '@/db';
-import { effects } from '@/db/schema';
 
 export class EffectSyncHandler extends BaseSyncEntityHandler<
   typeof CreateEffectDataSchema,
@@ -30,36 +29,20 @@ export class EffectSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData = this.createSchema.parse(update.data);
-
-    await this.validateRelatedEntities(storyId, validatedData.itemId, database);
-    // Polymorphic (Scene or Choice), so no foreign key holds it to this story.
-    await this.assertEntityInStory(
-      validatedData.entityType,
-      validatedData.entityId,
-      storyId,
-      database,
-    );
-
-    const currentEffect = await this.findById(update.id!, database);
-    if (currentEffect) {
-      throw duplicateOf(currentEffect, `Conflict: Effect with ID ${update.id} already exists.`);
-    }
-
-    await database.insert(effects).values({
-      id: update.id!,
-      storyId: storyId,
-      entityType: validatedData.entityType,
-      entityId: validatedData.entityId,
-      effectType: validatedData.effectType,
-      itemId: validatedData.itemId,
-      triggerName: validatedData.triggerName,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelatedEntities(storyId, data.itemId, database);
+        // Polymorphic (Scene or Choice), so no foreign key holds it to this story.
+        await this.assertEntityInStory(data.entityType, data.entityId, storyId, database);
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        entityType: data.entityType,
+        entityId: data.entityId,
+        effectType: data.effectType,
+        itemId: data.itemId,
+        triggerName: data.triggerName,
+      }),
     });
   }
 

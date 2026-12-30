@@ -1,10 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
-import type { CreateSceneDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateSceneDataSchema, PartialSceneSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { chapters, locations, scenes, storyCalendars } from '@/db/schema';
+import { chapters, locations, storyCalendars } from '@/db/schema';
 
 export class SceneSyncHandler extends BaseSyncEntityHandler<
   typeof CreateSceneDataSchema,
@@ -92,35 +92,13 @@ export class SceneSyncHandler extends BaseSyncEntityHandler<
   // operation changes has to be logged, or no other device ever learns of it.
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateSceneDataType = this.createSchema.parse(update.data);
-
-    const currentScene = await this.findById(update.id!, database);
-    if (currentScene) {
-      throw duplicateOf(currentScene, `Conflict: Scene with ID ${update.id} already exists.`);
-    }
-
-    await this.validateRelatedEntities(
-      storyId,
-      validatedData.chapterId,
-      validatedData.locationId,
-      database,
-    );
-    await this.validateOverrideCalendar(
-      storyId,
-      validatedData.calendarDateOverrideCalendarId,
-      database,
-    );
-
-    await database.insert(scenes).values({
-      id: update.id!,
-      storyId: storyId,
-      ...validatedData,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      duplicateFirst: true,
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelatedEntities(storyId, data.chapterId, data.locationId, database);
+        await this.validateOverrideCalendar(storyId, data.calendarDateOverrideCalendarId, database);
+      },
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 

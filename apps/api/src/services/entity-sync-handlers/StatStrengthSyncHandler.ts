@@ -1,10 +1,6 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
-import type {
-  CreateStatStrengthDataType,
-  CreateStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateStatStrengthDataSchema, PartialStatStrengthSchema } from '@keres/shared';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -75,34 +71,18 @@ export class StatStrengthSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateStatStrengthDataType = this.createSchema.parse(update.data);
-
-    const existing = await this.findById(update.id!, database);
-    if (existing) {
-      throw duplicateOf(existing, `Conflict: StatStrength with ID ${update.id} already exists.`);
-    }
-
-    await this.assertStatExists(storyId, validatedData.statId, database);
-    await this.assertNoDuplicateFloor(
-      storyId,
-      validatedData.statId,
-      validatedData.minValue,
-      undefined,
-      database,
-    );
-
-    await database.insert(statStrengths).values({
-      id: update.id!,
-      storyId,
-      statId: validatedData.statId,
-      label: validatedData.label,
-      minValue: validatedData.minValue,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      duplicateFirst: true,
+      validate: async (data, { storyId, database = db }) => {
+        await this.assertStatExists(storyId, data.statId, database);
+        await this.assertNoDuplicateFloor(storyId, data.statId, data.minValue, undefined, database);
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        statId: data.statId,
+        label: data.label,
+        minValue: data.minValue,
+      }),
     });
   }
 

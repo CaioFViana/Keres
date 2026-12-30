@@ -1,10 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
-import type { CreateModeDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateModeDataSchema, PartialModeSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { characters, modes } from '@/db/schema';
+import { characters } from '@/db/schema';
 
 export class ModeSyncHandler extends BaseSyncEntityHandler<
   typeof CreateModeDataSchema,
@@ -41,28 +41,18 @@ export class ModeSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateModeDataType = this.createSchema.parse(update.data);
-
-    const existing = await this.findById(update.id!, database);
-    if (existing) {
-      throw duplicateOf(existing, `Conflict: Mode with ID ${update.id} already exists.`);
-    }
-
-    await this.assertCharacterExists(storyId, validatedData.characterId, database);
-
-    await database.insert(modes).values({
-      id: update.id!,
-      storyId,
-      characterId: validatedData.characterId,
-      name: validatedData.name,
-      modeChanges: validatedData.modeChanges,
-      order: validatedData.order,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      duplicateFirst: true,
+      validate: async (data, { storyId, database = db }) => {
+        await this.assertCharacterExists(storyId, data.characterId, database);
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        characterId: data.characterId,
+        name: data.name,
+        modeChanges: data.modeChanges,
+        order: data.order,
+      }),
     });
   }
 

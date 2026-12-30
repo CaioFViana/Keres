@@ -1,9 +1,8 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateSceneMusicDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateSceneMusicDataSchema, PartialSceneMusicSchema } from '@keres/shared';
 import { db } from '@/db';
-import { sceneMusic } from '@/db/schema';
-import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class SceneMusicSyncHandler extends BaseSyncEntityHandler<
   typeof CreateSceneMusicDataSchema,
@@ -19,22 +18,12 @@ export class SceneMusicSyncHandler extends BaseSyncEntityHandler<
     });
   }
 
-  async create(update: CreateStoryUpdate, { storyId, database = db }: SyncWriteContext) {
-    const data: CreateSceneMusicDataType = this.createSchema.parse(update.data);
-    await this.assertSceneAlive(storyId, data.sceneId, database, 'music');
-    const existing = await this.findById(update.id!, database);
-    if (existing) {
-      throw duplicateOf(existing, `Conflict: SceneMusic with ID ${update.id} already exists.`);
-    }
-    await database.insert(sceneMusic).values({
-      id: update.id!,
-      storyId,
-      ...data,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+  async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.assertSceneAlive(storyId, data.sceneId, database, 'music');
+      },
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 

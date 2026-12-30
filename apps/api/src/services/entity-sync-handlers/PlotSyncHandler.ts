@@ -1,15 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type {
-  CreatePlotDataType,
-  CreateStoryUpdate,
-  DeleteStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import type { CreateStoryUpdate, DeleteStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreatePlotDataSchema, PartialPlotSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { plots, stories } from '@/db/schema';
-import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
+import { stories } from '@/db/schema';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class PlotSyncHandler extends BaseSyncEntityHandler<
   typeof CreatePlotDataSchema,
@@ -33,25 +28,12 @@ export class PlotSyncHandler extends BaseSyncEntityHandler<
       throw new SyncConflictError('validation', 'Plots are only available for linear stories.');
     }
   }
-  async create(
-    update: CreateStoryUpdate,
-    { storyId, database = db }: SyncWriteContext,
-  ): Promise<void> {
-    const data: CreatePlotDataType = this.createSchema.parse(update.data);
-    await this.assertLinear(storyId, database);
-    const existing = await this.findById(update.id!, database);
-    if (existing)
-      throw duplicateOf(existing, `Conflict: Plot with ID ${update.id} already exists.`);
-    await database.insert(plots).values({
-      id: update.id!,
-      storyId,
-      name: data.name,
-      details: data.details,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+  async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (_data, { storyId, database = db }) => {
+        await this.assertLinear(storyId, database);
+      },
+      values: (data) => ({ storyId: ctx.storyId, name: data.name, details: data.details }),
     });
   }
   async update(

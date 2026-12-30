@@ -1,10 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type { ChoiceCheckGroupType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateChoiceCheckGroupDataSchema, PartialChoiceCheckGroupSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { choiceCheckGroups, choices } from '@/db/schema';
+import { choices } from '@/db/schema';
 
 export class ChoiceCheckGroupSyncHandler extends BaseSyncEntityHandler<
   typeof CreateChoiceCheckGroupDataSchema,
@@ -41,30 +41,16 @@ export class ChoiceCheckGroupSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData = this.createSchema.parse(update.data);
-
-    await this.validateRelatedEntities(storyId, validatedData.choiceId, database);
-
-    const currentGroup = await this.findById(update.id!, database);
-    if (currentGroup) {
-      throw duplicateOf(
-        currentGroup,
-        `Conflict: ChoiceCheckGroup with ID ${update.id} already exists.`,
-      );
-    }
-
-    await database.insert(choiceCheckGroups).values({
-      id: update.id!,
-      storyId: storyId,
-      choiceId: validatedData.choiceId,
-      combinator: validatedData.combinator,
-      order: validatedData.order,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelatedEntities(storyId, data.choiceId, database);
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        choiceId: data.choiceId,
+        combinator: data.combinator,
+        order: data.order,
+      }),
     });
   }
 

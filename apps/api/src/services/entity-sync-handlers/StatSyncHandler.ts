@@ -1,6 +1,6 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
-import type { CreateStatDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateStatDataSchema, MAX_PRIMARY_STATS, PartialStatSchema } from '@keres/shared';
 import { and, count, eq, ne } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -51,28 +51,19 @@ export class StatSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateStatDataType = this.createSchema.parse(update.data);
-
-    const existing = await this.findById(update.id!, database);
-    if (existing) {
-      throw duplicateOf(existing, `Conflict: Stat with ID ${update.id} already exists.`);
-    }
-    if (validatedData.isPrimary) await this.assertPrimaryLimit(storyId, undefined, database);
-
-    await database.insert(stats).values({
-      id: update.id!,
-      storyId,
-      name: validatedData.name,
-      isPrimary: validatedData.isPrimary,
-      order: validatedData.order,
-      // Always set by the push (normalizeArrangedUpdate); empty would take its order's legacy rank.
-      rank: validatedData.rank ?? '',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      duplicateFirst: true,
+      validate: async (data, { storyId, database = db }) => {
+        if (data.isPrimary) await this.assertPrimaryLimit(storyId, undefined, database);
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        name: data.name,
+        isPrimary: data.isPrimary,
+        order: data.order,
+        // Always set by the push (normalizeArrangedUpdate); empty would take its order's legacy rank.
+        rank: data.rank ?? '',
+      }),
     });
   }
 

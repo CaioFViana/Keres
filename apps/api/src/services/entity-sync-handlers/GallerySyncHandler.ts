@@ -1,5 +1,5 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateGalleryDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import {
   CreateGalleryDataSchema,
   isSupportedMediaMimeType,
@@ -10,7 +10,7 @@ import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
 import { galleries } from '@/db/schema';
 import { mediaStorageService } from '@/services/media-storage/MediaStorageService';
-import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 /**
  * Synchronizes a media file's *metadata*. The bytes do not go through here: they are uploaded and
@@ -80,27 +80,13 @@ export class GallerySyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    // Validate incoming data against the create schema
-    const validatedData: CreateGalleryDataType = this.createSchema.parse(update.data);
-
-    const currentGallery = await this.findById(update.id!, database);
-    if (currentGallery) {
-      throw duplicateOf(currentGallery, `Conflict: Gallery with ID ${update.id} already exists.`);
-    }
-
-    this.assertSupportedMedia(validatedData.mimeType, validatedData.mediaType);
-    await this.assertHashBindableToStory(storyId, validatedData.hash, database);
-
-    await database.insert(galleries).values({
-      id: update.id!,
-      storyId: storyId,
-      ...validatedData,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      duplicateFirst: true,
+      validate: async (data, { storyId, database = db }) => {
+        this.assertSupportedMedia(data.mimeType, data.mediaType);
+        await this.assertHashBindableToStory(storyId, data.hash, database);
+      },
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 

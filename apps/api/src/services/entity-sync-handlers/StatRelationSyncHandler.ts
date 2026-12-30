@@ -1,10 +1,6 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
-import type {
-  CreateStatRelationDataType,
-  CreateStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateStatRelationDataSchema, PartialStatRelationSchema } from '@keres/shared';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
@@ -104,42 +100,32 @@ export class StatRelationSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateStatRelationDataType = this.createSchema.parse(update.data);
-
-    const existing = await this.findById(update.id!, database);
-    if (existing) {
-      throw duplicateOf(existing, `Conflict: StatRelation with ID ${update.id} already exists.`);
-    }
-
-    await this.validateReferences(
-      storyId,
-      validatedData.characterId,
-      validatedData.modeId,
-      validatedData.statId,
-      database,
-    );
-    await this.assertNoDuplicateValue(
-      storyId,
-      validatedData.characterId,
-      validatedData.modeId,
-      validatedData.statId,
-      undefined,
-      database,
-    );
-
-    await database.insert(statRelations).values({
-      id: update.id!,
-      storyId,
-      characterId: validatedData.characterId,
-      modeId: validatedData.modeId,
-      statId: validatedData.statId,
-      value: validatedData.value,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      version: 1,
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      duplicateFirst: true,
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateReferences(
+          storyId,
+          data.characterId,
+          data.modeId,
+          data.statId,
+          database,
+        );
+        await this.assertNoDuplicateValue(
+          storyId,
+          data.characterId,
+          data.modeId,
+          data.statId,
+          undefined,
+          database,
+        );
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        characterId: data.characterId,
+        modeId: data.modeId,
+        statId: data.statId,
+        value: data.value,
+      }),
     });
   }
 

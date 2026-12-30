@@ -1,11 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
-import type { CreateChapterDataType } from '@keres/shared/';
 import { CreateChapterDataSchema, PartialChapterSchema } from '@keres/shared/';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { chapters, storyArcs } from '@/db/schema';
+import { storyArcs } from '@/db/schema';
 
 export class ChapterSyncHandler extends BaseSyncEntityHandler<
   typeof CreateChapterDataSchema,
@@ -22,27 +21,13 @@ export class ChapterSyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    // Validate incoming data against the create schema
-    const validatedData: CreateChapterDataType = this.createSchema.parse(update.data);
-    if (validatedData.arcId) {
-      await this.assertArcInStory(validatedData.arcId, storyId, database);
-    }
-
-    const currentChapter = await this.findById(update.id!, database);
-    if (currentChapter) {
-      throw duplicateOf(currentChapter, `Conflict: Chapter with ID ${update.id} already exists.`);
-    }
-
-    await database.insert(chapters).values({
-      id: update.id!,
-      storyId: storyId,
-      ...validatedData,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        if (data.arcId) {
+          await this.assertArcInStory(data.arcId, storyId, database);
+        }
+      },
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
 

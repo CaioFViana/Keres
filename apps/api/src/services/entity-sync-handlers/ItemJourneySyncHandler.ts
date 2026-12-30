@@ -1,14 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import { duplicateOf, BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
-import type {
-  CreateItemJourneyDataType,
-  CreateStoryUpdate,
-  UpdateStoryUpdate,
-} from '@keres/shared';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateItemJourneyDataSchema, PartialItemJourneySchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { characters, itemJourneys, items, scenes } from '@/db/schema';
+import { characters, items, scenes } from '@/db/schema';
 
 export class ItemJourneySyncHandler extends BaseSyncEntityHandler<
   typeof CreateItemJourneyDataSchema,
@@ -69,38 +65,24 @@ export class ItemJourneySyncHandler extends BaseSyncEntityHandler<
   }
 
   async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
-    const { storyId, database = db } = ctx;
-    const validatedData: CreateItemJourneyDataType = this.createSchema.parse(update.data);
-
-    await this.validateRelatedEntities(
-      storyId,
-      validatedData.itemId,
-      validatedData.sceneId,
-      validatedData.newCharacterOwnerId,
-      database,
-    );
-
-    const currentItemJourney = await this.findById(update.id!, database);
-    if (currentItemJourney) {
-      throw duplicateOf(
-        currentItemJourney,
-        `Conflict: ItemJourney with ID ${update.id} already exists.`,
-      );
-    }
-
-    await database.insert(itemJourneys).values({
-      id: update.id!,
-      storyId: storyId,
-      itemId: validatedData.itemId,
-      sceneId: validatedData.sceneId,
-      newCharacterOwnerId: validatedData.newCharacterOwnerId,
-      newState: validatedData.newState,
-      extraNotes: validatedData.extraNotes,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validateRelatedEntities(
+          storyId,
+          data.itemId,
+          data.sceneId,
+          data.newCharacterOwnerId,
+          database,
+        );
+      },
+      values: (data) => ({
+        storyId: ctx.storyId,
+        itemId: data.itemId,
+        sceneId: data.sceneId,
+        newCharacterOwnerId: data.newCharacterOwnerId,
+        newState: data.newState,
+        extraNotes: data.extraNotes,
+      }),
     });
   }
 

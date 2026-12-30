@@ -1,10 +1,10 @@
 import type { SyncStoredEntityFor, SyncWriteContext } from './BaseSyncEntityHandler';
-import type { CreateRouteStepDataType, CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
+import type { CreateStoryUpdate, UpdateStoryUpdate } from '@keres/shared';
 import { CreateRouteStepDataSchema, PartialRouteStepSchema } from '@keres/shared';
 import { and, eq } from 'drizzle-orm';
 import { db, type CompatibleDb } from '@/db';
-import { choices, routeSteps, routes, scenes } from '@/db/schema';
-import { BaseSyncEntityHandler, duplicateOf, SyncConflictError } from './BaseSyncEntityHandler';
+import { choices, routes, scenes } from '@/db/schema';
+import { BaseSyncEntityHandler, SyncConflictError } from './BaseSyncEntityHandler';
 
 export class RouteStepSyncHandler extends BaseSyncEntityHandler<
   typeof CreateRouteStepDataSchema,
@@ -64,21 +64,12 @@ export class RouteStepSyncHandler extends BaseSyncEntityHandler<
     if (choice && choice.sceneId !== sceneId)
       throw new SyncConflictError('validation', 'A RouteStep choice must leave the step scene.');
   }
-  async create(update: CreateStoryUpdate, { storyId, database = db }: SyncWriteContext) {
-    const data: CreateRouteStepDataType = this.createSchema.parse(update.data);
-    await this.validate(storyId, data.routeId, data.sceneId, data.selectedChoiceId, database);
-    const existing = await this.findById(update.id!, database);
-    if (existing)
-      throw duplicateOf(existing, `Conflict: RouteStep with ID ${update.id} already exists.`);
-    await database.insert(routeSteps).values({
-      id: update.id!,
-      storyId,
-      ...data,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      isDeleted: false,
-      deletedAt: null,
+  async create(update: CreateStoryUpdate, ctx: SyncWriteContext): Promise<void> {
+    await this.insertCreatedRow(update, ctx, {
+      validate: async (data, { storyId, database = db }) => {
+        await this.validate(storyId, data.routeId, data.sceneId, data.selectedChoiceId, database);
+      },
+      values: (data) => ({ storyId: ctx.storyId, ...data }),
     });
   }
   async update(

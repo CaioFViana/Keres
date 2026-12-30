@@ -101,10 +101,10 @@ export function NewsPage() {
 
       <section className="band">
         <div className="section-inner news-list">
-          {loginRequired === true && <p className="muted">{t('news.loginRequired')}</p>}
+          {loginRequired === true && <p className="muted">{t('news.login_required')}</p>}
           {failed && loginRequired !== true && (
             <div className="news-state">
-              <p>{t('news.loadFailed')}</p>
+              <p>{t('news.load_failed')}</p>
               <button
                 type="button"
                 className="button button-ghost"
@@ -136,14 +136,14 @@ export function NewsPage() {
                 <span>
                   {post.author.username}#{post.author.tag}
                 </span>
-                <span className="badge-admin">{t('news.adminBadge')}</span>
+                <span className="badge-admin">{t('news.admin_badge')}</span>
                 {post.isEdited && <span className="muted">{t('news.edited')}</span>}
                 <NewsReactionCounts post={post} />
                 {post.favoritesCount !== undefined && (
                   <span
                     className="news-favorites-count"
-                    aria-label={t('news.favoritesCount', { count: post.favoritesCount })}
-                    title={t('news.favoritesCount', { count: post.favoritesCount })}
+                    aria-label={t('news.favorites_count', { count: post.favoritesCount })}
+                    title={t('news.favorites_count', { count: post.favoritesCount })}
                   >
                     ★ {post.favoritesCount}
                   </span>
@@ -154,7 +154,7 @@ export function NewsPage() {
           {posts !== null && posts.length < total && (
             <div className="news-more">
               <button type="button" className="button button-ghost" onClick={showMore}>
-                {t('news.showMore')}
+                {t('news.show_more')}
               </button>
             </div>
           )}

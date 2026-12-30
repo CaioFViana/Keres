@@ -37,7 +37,7 @@ export function StoryCard({ story }: { story: ShowcaseStoryCard }) {
 
         <div className="entry-badges">
           <span className={`badge badge-${snapshot.type}`}>{t(`story.${snapshot.type}`)}</span>
-          {story.isNsfw && <span className="badge badge-adult">{t('story.adultsOnly')}</span>}
+          {story.isNsfw && <span className="badge badge-adult">{t('story.adults_only')}</span>}
         </div>
 
         {/*
@@ -54,14 +54,14 @@ export function StoryCard({ story }: { story: ShowcaseStoryCard }) {
               <>
                 {snapshot.author}
                 <span className="owner-tag">
-                  {t('story.publishedBy', { username: owner.username, tag: owner.tag })}
+                  {t('story.published_by', { username: owner.username, tag: owner.tag })}
                 </span>
               </>
             ) : (
               <>
                 {owner.username}
                 <span className="owner-tag">
-                  #{owner.tag} · {t('story.publishedThis')}
+                  #{owner.tag} · {t('story.published_this')}
                 </span>
               </>
             )}
@@ -95,7 +95,7 @@ export function StoryCard({ story }: { story: ShowcaseStoryCard }) {
               <span className="dot">·</span>
               <FavoriteCount
                 count={story.favoritesCount}
-                label={t('post.favoritesCount', { count: story.favoritesCount })}
+                label={t('post.favorites_count', { count: story.favoritesCount })}
               />
             </>
           )}

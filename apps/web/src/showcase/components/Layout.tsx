@@ -216,9 +216,9 @@ export function Layout({ children }: { children: ReactNode }) {
               <span className="brand-name">Keres</span>
             </div>
             <p className="disclaimer">
-              {t('footer.disclaimerCompanion')}{' '}
-              {!officialHost && `${t('footer.disclaimerNoAffiliation')} `}
-              {t('footer.disclaimerOwnership')}
+              {t('footer.disclaimer_companion')}{' '}
+              {!officialHost && `${t('footer.disclaimer_no_affiliation')} `}
+              {t('footer.disclaimer_ownership')}
             </p>
           </div>
         </footer>

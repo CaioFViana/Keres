@@ -150,7 +150,7 @@ export function ReaderPage() {
         <iframe
           ref={frame}
           className="reader-frame"
-          title={title ? t('reader.frameTitle', { title }) : t('reader.frameTitleBare')}
+          title={title ? t('reader.frame_title', { title }) : t('reader.frame_title_bare')}
           src={source}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"

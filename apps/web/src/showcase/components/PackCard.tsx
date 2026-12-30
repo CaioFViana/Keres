@@ -39,14 +39,14 @@ export function PackCard({ pack }: { pack: ShowcasePackCard }) {
               <>
                 {pack.authorName}
                 <span className="owner-tag">
-                  {t('pack.sharedBy', { username: pack.owner.username, tag: pack.owner.tag })}
+                  {t('pack.shared_by', { username: pack.owner.username, tag: pack.owner.tag })}
                 </span>
               </>
             ) : (
               <>
                 {pack.owner.username}
                 <span className="owner-tag">
-                  #{pack.owner.tag} · {t('pack.sharedThisShort')}
+                  #{pack.owner.tag} · {t('pack.shared_this_short')}
                 </span>
               </>
             )}

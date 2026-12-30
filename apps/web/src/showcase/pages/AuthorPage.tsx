@@ -68,7 +68,7 @@ export function AuthorPage() {
       .then((loaded) => alive && setPage(loaded))
       .catch(
         (caught) =>
-          alive && setError(caught instanceof Error ? caught.message : t('author.loadFailed')),
+          alive && setError(caught instanceof Error ? caught.message : t('author.load_failed')),
       );
     return () => {
       alive = false;
@@ -78,7 +78,7 @@ export function AuthorPage() {
   if (error) {
     return (
       <section className="author-page">
-        <p className="error-text">{t('author.notFound')}</p>
+        <p className="error-text">{t('author.not_found')}</p>
         <Link to="/authors" className="back-link">
           {t('author.back')}
         </Link>
@@ -125,8 +125,8 @@ export function AuthorPage() {
                 favorited={favorites.isAuthorFavorite(owner.username)}
                 label={t(
                   favorites.isAuthorFavorite(owner.username)
-                    ? 'post.unfavoriteAuthor'
-                    : 'post.favoriteAuthor',
+                    ? 'post.unfavorite_author'
+                    : 'post.favorite_author',
                   { name: owner.username },
                 )}
                 onToggle={async () => {
@@ -148,7 +148,7 @@ export function AuthorPage() {
           <FavoriteCount
             large
             count={page.favoritesCount}
-            label={t('post.favoritesCount', { count: page.favoritesCount ?? 0 })}
+            label={t('post.favorites_count', { count: page.favoritesCount ?? 0 })}
           />
         </div>
         {biography && <p className="author-biography">{biography}</p>}
@@ -157,7 +157,7 @@ export function AuthorPage() {
       {links.length > 0 && (
         <ThreadFork count={1}>
           <section className="card author-links-block" data-thread-branch>
-            <h2 data-thread-title>{t('author.linksTitle')}</h2>
+            <h2 data-thread-title>{t('author.links_title')}</h2>
             <ul className="author-links">
               {links.map((link) => {
                 const platform =
@@ -169,7 +169,7 @@ export function AuthorPage() {
                       href={link.url}
                       target="_blank"
                       rel="noopener noreferrer nofollow ugc"
-                      title={t('author.linkOpens')}
+                      title={t('author.link_opens')}
                     >
                       {platform && (
                         <span
@@ -198,9 +198,9 @@ export function AuthorPage() {
 
       <section className="author-stories thread-col">
         <h2 data-thread-knot data-thread-tint={vars?.['--story-primary']}>
-          {t('author.storiesTitle')}
+          {t('author.stories_title')}
         </h2>
-        {stories.length === 0 && <p className="empty">{t('author.storiesEmpty')}</p>}
+        {stories.length === 0 && <p className="empty">{t('author.stories_empty')}</p>}
         {stories.length > 0 && (
           <div className="entry-list">
             {stories.map((story) => (
@@ -212,12 +212,12 @@ export function AuthorPage() {
 
       <section className="author-stories thread-col">
         <h2 data-thread-knot data-thread-tint={vars?.['--story-primary']}>
-          {t('author.postsTitle')}
+          {t('author.posts_title')}
         </h2>
-        {postsGated && <p className="muted">{t('post.loginRequired')}</p>}
+        {postsGated && <p className="muted">{t('post.login_required')}</p>}
         {!posts && !postsError && !postsGated && <p className="muted">{t('post.loading')}</p>}
         {postsError && !postsGated && <p className="error-text">{postsError}</p>}
-        {posts && posts.length === 0 && <p className="empty">{t('author.postsEmpty')}</p>}
+        {posts && posts.length === 0 && <p className="empty">{t('author.posts_empty')}</p>}
         {posts && posts.length > 0 && (
           <div className="entry-list">
             {posts.map((post) => (
@@ -239,7 +239,7 @@ export function AuthorPage() {
         {postsHasMore && (
           <div className="show-more">
             <button type="button" className="button-secondary" onClick={showMorePosts}>
-              {t('post.showMore')}
+              {t('post.show_more')}
             </button>
           </div>
         )}

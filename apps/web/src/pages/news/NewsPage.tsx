@@ -134,7 +134,7 @@ export function NewsPage() {
     const picked: File[] = Array.from(files);
     const rejected = picked.filter((file) => !IMAGE_TYPES.has(file.type));
     if (rejected.length > 0) {
-      setError(t('news.imagesOnly'));
+      setError(t('news.images_only'));
       return;
     }
     const added: DraftImage[] = [];
@@ -181,7 +181,7 @@ export function NewsPage() {
       cancel();
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.saveFailed'));
+      setError(err instanceof Error ? err.message : t('common.save_failed'));
     } finally {
       setSaving(false);
     }
@@ -192,7 +192,7 @@ export function NewsPage() {
       await NewsPostsApiService.publish(post.id);
       load();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.saveFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.save_failed'));
     }
   };
 
@@ -201,17 +201,17 @@ export function NewsPage() {
       await NewsPostsApiService.setHidden(post.id, !post.isHidden);
       load();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.saveFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.save_failed'));
     }
   };
 
   const remove = async (post: AdminNewsPost) => {
-    if (!confirm(t('news.confirmDelete', { title: post.title || t('news.untitled') }))) return;
+    if (!confirm(t('news.confirm_delete', { title: post.title || t('news.untitled') }))) return;
     try {
       await NewsPostsApiService.remove(post.id);
       load();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.deleteFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.delete_failed'));
     }
   };
 
@@ -220,7 +220,7 @@ export function NewsPage() {
       <div className="page-header">
         <h1>{t('news.title')}</h1>
         <button type="button" onClick={startNew}>
-          {t('news.newPost')}
+          {t('news.new_post')}
         </button>
       </div>
 
@@ -243,9 +243,9 @@ export function NewsPage() {
               setPage(1);
             }}
           >
-            <option value="">{t('news.allKinds')}</option>
-            <option value="official">{t('news.kindOfficial')}</option>
-            <option value="user">{t('news.kindUser')}</option>
+            <option value="">{t('news.all_kinds')}</option>
+            <option value="official">{t('news.kind_official')}</option>
+            <option value="user">{t('news.kind_user')}</option>
           </select>
         </label>
         <label>
@@ -257,9 +257,9 @@ export function NewsPage() {
               setPage(1);
             }}
           >
-            <option value="">{t('news.allStatuses')}</option>
-            <option value="draft">{t('news.statusDraft')}</option>
-            <option value="published">{t('news.statusPublished')}</option>
+            <option value="">{t('news.all_statuses')}</option>
+            <option value="draft">{t('news.status_draft')}</option>
+            <option value="published">{t('news.status_published')}</option>
           </select>
         </label>
         <label className="news-search">
@@ -279,7 +279,7 @@ export function NewsPage() {
             setPage(1);
           }}
         >
-          {t('news.includeDeleted')}
+          {t('news.include_deleted')}
         </Checkbox>
         <button type="submit">{t('news.apply')}</button>
       </form>
@@ -297,12 +297,12 @@ export function NewsPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>{t('news.columnTitle')}</th>
-                  <th>{t('news.columnAuthor')}</th>
-                  <th>{t('news.columnKind')}</th>
-                  <th>{t('news.columnStatus')}</th>
-                  <th>{t('news.columnPublished')}</th>
-                  <th>{t('news.columnActions')}</th>
+                  <th>{t('news.column_title')}</th>
+                  <th>{t('news.column_author')}</th>
+                  <th>{t('news.column_kind')}</th>
+                  <th>{t('news.column_status')}</th>
+                  <th>{t('news.column_published')}</th>
+                  <th>{t('news.column_actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -324,7 +324,7 @@ export function NewsPage() {
                     </td>
                     <td>@{post.author.username}</td>
                     <td>
-                      {post.kind === 'official' ? t('news.kindOfficial') : t('news.kindUser')}
+                      {post.kind === 'official' ? t('news.kind_official') : t('news.kind_user')}
                     </td>
                     <td>
                       <span
@@ -333,8 +333,8 @@ export function NewsPage() {
                         }
                       >
                         {post.status === 'published'
-                          ? t('news.statusPublished')
-                          : t('news.statusDraft')}
+                          ? t('news.status_published')
+                          : t('news.status_draft')}
                       </span>
                       {(post.isHidden || post.isDeleted) && (
                         <span className="news-badges">
@@ -397,12 +397,12 @@ export function NewsPage() {
 
       {editingId && (
         <Modal
-          title={editingId === 'new' ? t('news.newPost') : t('news.editPost')}
+          title={editingId === 'new' ? t('news.new_post') : t('news.edit_post')}
           onClose={cancel}
         >
           <form className="form-card" onSubmit={(event) => void save(event)}>
             <label>
-              {t('news.fieldTitle')}
+              {t('news.field_title')}
               <input
                 value={form.title}
                 maxLength={200}
@@ -412,7 +412,7 @@ export function NewsPage() {
               />
             </label>
             <label>
-              {t('news.fieldBody')}
+              {t('news.field_body')}
               <textarea
                 rows={8}
                 value={form.body}
@@ -422,7 +422,7 @@ export function NewsPage() {
               />
             </label>
             <label>
-              {t('news.fieldStory')} <span className="hint">{t('news.fieldStoryHint')}</span>
+              {t('news.field_story')} <span className="hint">{t('news.field_story_hint')}</span>
               <StorySearchSelect
                 value={form.referencedStoryId ?? null}
                 initialLabel={referencedLabel}
@@ -436,14 +436,14 @@ export function NewsPage() {
               checked={form.isNsfw}
               onChange={(checked) => setForm((current) => ({ ...current, isNsfw: checked }))}
             >
-              {t('news.fieldNsfw')}
+              {t('news.field_nsfw')}
             </Checkbox>
-            <p className="hint">{t('news.fieldNsfwHint')}</p>
+            <p className="hint">{t('news.field_nsfw_hint')}</p>
 
             <fieldset className="news-images">
               <legend>{t('news.images')}</legend>
               <label className="file-picker">
-                <span className="file-picker-button">{t('news.addImages')}</span>
+                <span className="file-picker-button">{t('news.add_images')}</span>
                 <input
                   type="file"
                   accept={IMAGE_ACCEPT}
@@ -485,7 +485,7 @@ export function NewsPage() {
                           }))
                         }
                       >
-                        {t('news.removeImage')}
+                        {t('news.remove_image')}
                       </button>
                     </li>
                   ))}
@@ -509,16 +509,16 @@ export function NewsPage() {
         <Modal title={inspecting.title || t('news.untitled')} onClose={() => setInspecting(null)}>
           <p className="hint news-inspect-meta">
             @{inspecting.author.username} ·{' '}
-            {inspecting.kind === 'official' ? t('news.kindOfficial') : t('news.kindUser')}
+            {inspecting.kind === 'official' ? t('news.kind_official') : t('news.kind_user')}
           </p>
           {inspecting.referencedStoryTitle && (
             <p className="hint news-inspect-meta">
-              {t('news.referencedStory')}: {inspecting.referencedStoryTitle}
+              {t('news.referenced_story')}: {inspecting.referencedStoryTitle}
             </p>
           )}
           <p className="news-body">{inspecting.body}</p>
           {inspecting.attachments.length > 0 && (
-            <p className="hint">{t('news.imageCount', { count: inspecting.attachments.length })}</p>
+            <p className="hint">{t('news.image_count', { count: inspecting.attachments.length })}</p>
           )}
         </Modal>
       )}

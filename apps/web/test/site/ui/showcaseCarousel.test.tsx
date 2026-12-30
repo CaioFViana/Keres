@@ -61,7 +61,7 @@ describe('showcase carousel', () => {
 
     expect(container.querySelectorAll('.carousel-slide')).toHaveLength(SHOWCASE_SCREENS.length);
     expect(container.querySelectorAll('.carousel-slide.is-active')).toHaveLength(1);
-    expect(captionTitle(container)).toBe(titleOf('narrative-elements'));
+    expect(captionTitle(container)).toBe(titleOf('narrative_elements'));
     expect(container.querySelector('.carousel-counter')?.textContent).toBe(
       `1 of ${SHOWCASE_SCREENS.length}`,
     );

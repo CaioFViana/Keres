@@ -509,7 +509,7 @@ describe('buildConflictSummaries - diff field labels and id resolution', () => {
       t,
     );
 
-    expect(summary.diffFields[0].label).toBe('field_isFavorite');
+    expect(summary.diffFields[0].label).toBe('field_is_favorite');
   });
 
   /**

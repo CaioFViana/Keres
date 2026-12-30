@@ -49,7 +49,7 @@ export function StoryPage() {
       setLocked(false);
       setDetail(result);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('story.loadFailed'));
+      setError(caught instanceof Error ? caught.message : t('story.load_failed'));
     }
   }, [storyId, t]);
 
@@ -72,7 +72,7 @@ export function StoryPage() {
       // to be worth keeping on the page.
       window.location.href = await fetchDownloadUrl(storyId, publicationId);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('story.downloadFailed'));
+      setError(caught instanceof Error ? caught.message : t('story.download_failed'));
     } finally {
       setDownloading(null);
     }
@@ -84,7 +84,7 @@ export function StoryPage() {
     try {
       window.location.href = await fetchManuscriptDownloadUrl(storyId, publicationId);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('story.downloadFailed'));
+      setError(caught instanceof Error ? caught.message : t('story.download_failed'));
     } finally {
       setDownloadingManuscript(null);
     }
@@ -99,9 +99,9 @@ export function StoryPage() {
             not signed in as a verified adult gets the sign-in offer, not the distinction. */}
         {!seesNsfw && (
           <p className="muted">
-            {t(viewer?.isAdultVerified ? 'story.gatedOptInHint' : 'story.gatedHint')}{' '}
+            {t(viewer?.isAdultVerified ? 'story.gated_opt_in_hint' : 'story.gated_hint')}{' '}
             <button type="button" className="button-secondary" onClick={() => setLoginOpen(true)}>
-              {t('auth.signIn')}
+              {t('auth.sign_in')}
             </button>
           </p>
         )}
@@ -150,7 +150,7 @@ export function StoryPage() {
             <div className="entry-badges">
               <span className={`badge badge-${snapshot.type}`}>{t(`story.${snapshot.type}`)}</span>
               {snapshot.isNsfw && (
-                <span className="badge badge-adult">{t('story.adultsOnly')}</span>
+                <span className="badge badge-adult">{t('story.adults_only')}</span>
               )}
             </div>
             <h1
@@ -169,7 +169,7 @@ export function StoryPage() {
               <span className="owner-name">
                 {owner.username}
                 <span className="owner-tag">
-                  #{owner.tag} · {t('story.publishedThis')}
+                  #{owner.tag} · {t('story.published_this')}
                 </span>
               </span>
             </Link>
@@ -183,8 +183,8 @@ export function StoryPage() {
                 favorited={favorites.isStoryFavorite(detail.storyId)}
                 label={t(
                   favorites.isStoryFavorite(detail.storyId)
-                    ? 'post.unfavoriteStory'
-                    : 'post.favoriteStory',
+                    ? 'post.unfavorite_story'
+                    : 'post.favorite_story',
                   { title: snapshot.title },
                 )}
                 onToggle={async () => {
@@ -212,14 +212,14 @@ export function StoryPage() {
           <FavoriteCount
             large
             count={detail.favoritesCount}
-            label={t('post.favoritesCount', { count: detail.favoritesCount ?? 0 })}
+            label={t('post.favorites_count', { count: detail.favoritesCount ?? 0 })}
           />
         </header>
       </section>
 
       <ThreadFork count={1}>
         <section className="card story-facts-card" data-thread-branch>
-          <h2 data-thread-title>{t('story.aboutTitle')}</h2>
+          <h2 data-thread-title>{t('story.about_title')}</h2>
           <dl className="story-facts">
             {/*
               Free text from the story itself: it may be a pseudonym, a team, or a public-domain
@@ -277,7 +277,7 @@ export function StoryPage() {
                   </h2>
                   <p className="muted work-meta">
                     <span className="badge">{t(`story.medium.${group.arc.medium}`)}</span>
-                    {group.arc.author ? ` ${t('story.workBy', { author: group.arc.author })}` : ''}
+                    {group.arc.author ? ` ${t('story.work_by', { author: group.arc.author })}` : ''}
                   </p>
                   {group.arc.description && (
                     <p className="story-description">{group.arc.description}</p>
@@ -293,10 +293,10 @@ export function StoryPage() {
             ) : (
               <div>
                 <h2 data-thread-knot data-thread-tint={tint}>
-                  {groups.length > 1 ? t('story.universeTitle') : t('story.downloadTitle')}
+                  {groups.length > 1 ? t('story.universe_title') : t('story.download_title')}
                 </h2>
                 <p className="muted">
-                  {groups.length > 1 ? t('story.universeIntro') : t('story.downloadIntro')}
+                  {groups.length > 1 ? t('story.universe_intro') : t('story.download_intro')}
                 </p>
               </div>
             )}
@@ -388,7 +388,7 @@ function VersionRow({
           {newest &&
             version.packageIncluded !== false &&
             version.mediaTotal > 0 &&
-            ` · ${t('story.mediaCount', {
+            ` · ${t('story.media_count', {
               included: version.mediaIncluded,
               total: version.mediaTotal,
             })}`}
@@ -406,7 +406,7 @@ function VersionRow({
             {downloading
               ? t('story.preparing')
               : newest
-                ? t('story.downloadLatest')
+                ? t('story.download_latest')
                 : t('story.download')}
           </button>
         )}
@@ -415,7 +415,7 @@ function VersionRow({
             to={`/story/${storyId}/read/${version.id}`}
             className="download-button ghost reader-button"
           >
-            {t('story.readOnline')}
+            {t('story.read_online')}
           </Link>
         )}
         {version.manuscript && (
@@ -427,7 +427,7 @@ function VersionRow({
           >
             {downloadingManuscript
               ? t('story.preparing')
-              : t('story.manuscriptDownload', {
+              : t('story.manuscript_download', {
                   format: version.manuscript.format.toUpperCase(),
                   size: formatBytes(version.manuscript.byteSize),
                 })}

@@ -73,7 +73,7 @@ export function usePostList(
         setError(null);
       } catch (caught) {
         if (alive && asked === askedRef.current) {
-          setError(caught instanceof Error ? caught.message : t('post.loadFailed'));
+          setError(caught instanceof Error ? caught.message : t('post.load_failed'));
         }
       }
     })();

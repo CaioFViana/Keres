@@ -28,7 +28,7 @@ export function StorageLimitInput({
 
   return (
     <label>
-      {label} <span className="hint">{t('common.blankUnlimited')}</span>
+      {label} <span className="hint">{t('common.blank_unlimited')}</span>
       <span className="storage-input">
         <input
           type="number"
@@ -41,7 +41,7 @@ export function StorageLimitInput({
           }}
         />
         <select
-          aria-label={t('tiers.storageUnit')}
+          aria-label={t('tiers.storage_unit')}
           value={unit}
           onChange={(e) => {
             const chosen = e.target.value as StorageUnit;
@@ -49,10 +49,10 @@ export function StorageLimitInput({
             emit(amount, chosen);
           }}
         >
-          <option value="B">{t('tiers.unitBytes')}</option>
-          <option value="KB">{t('tiers.unitKilobytes')}</option>
-          <option value="MB">{t('tiers.unitMegabytes')}</option>
-          <option value="GB">{t('tiers.unitGigabytes')}</option>
+          <option value="B">{t('tiers.unit_bytes')}</option>
+          <option value="KB">{t('tiers.unit_kilobytes')}</option>
+          <option value="MB">{t('tiers.unit_megabytes')}</option>
+          <option value="GB">{t('tiers.unit_gigabytes')}</option>
         </select>
       </span>
     </label>

@@ -191,7 +191,7 @@ describe('the legal pages of the landing', () => {
       return Promise.reject(new Error('down'));
     });
     const { container, unmount } = await renderAt('/terms');
-    expect(container.querySelector('.legal-body')?.textContent).toContain(siteEn.legal.loadFailed);
+    expect(container.querySelector('.legal-body')?.textContent).toContain(siteEn.legal.load_failed);
 
     serveLegal();
     const retry = [...container.querySelectorAll('.legal-body button')].find(

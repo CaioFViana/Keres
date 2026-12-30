@@ -174,7 +174,7 @@ const LocationDetailsScreen = () => {
       />
 
       <DetailField
-        label={t('field_intExt')}
+        label={t('field_int_ext')}
         value={location.intExt ? t(`int_ext_${location.intExt}`) : t('common_na')}
       />
 

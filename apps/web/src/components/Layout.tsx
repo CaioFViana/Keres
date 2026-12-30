@@ -80,19 +80,19 @@ export function Layout() {
 
   return (
     <div className="app-shell">
-      <nav className={`sidebar${navOpen ? '' : ' collapsed'}`} aria-label={t('nav.ariaLabel')}>
+      <nav className={`sidebar${navOpen ? '' : ' collapsed'}`} aria-label={t('nav.aria_label')}>
         <button
           type="button"
           className="mobile-nav-toggle button-secondary"
           onClick={() => setNavOpen((open) => !open)}
           aria-expanded={navOpen}
         >
-          {navOpen ? t('nav.hideMenu') : t('nav.menu')}
+          {navOpen ? t('nav.hide_menu') : t('nav.menu')}
         </button>
         <h2>{t('nav.title')}</h2>
         <div className="sidebar-links">
           <div className="nav-group">
-            <span className="nav-group-title">{t('nav.groupContent')}</span>
+            <span className="nav-group-title">{t('nav.group_content')}</span>
             <NavLink to="/users" className={({ isActive }) => (isActive ? 'active' : '')}>
               {t('nav.users')}
             </NavLink>
@@ -103,15 +103,15 @@ export function Layout() {
               {t('nav.activity')}
             </NavLink>
             <NavLink to="/access-records" className={({ isActive }) => (isActive ? 'active' : '')}>
-              {t('nav.accessRecords')}
+              {t('nav.access_records')}
             </NavLink>
             <NavLink to="/evidence-holds" className={({ isActive }) => (isActive ? 'active' : '')}>
-              {t('nav.evidenceHolds')}
+              {t('nav.evidence_holds')}
             </NavLink>
             <NavLink to="/messages" className={({ isActive }) => (isActive ? 'active' : '')}>
               {t('nav.messages')}
               {unread > 0 && (
-                <span className="nav-badge" aria-label={t('nav.unreadMessages', { count: unread })}>
+                <span className="nav-badge" aria-label={t('nav.unread_messages', { count: unread })}>
                   {unread}
                 </span>
               )}
@@ -124,7 +124,7 @@ export function Layout() {
             </NavLink>
           </div>
           <div className="nav-group">
-            <span className="nav-group-title">{t('nav.groupSystem')}</span>
+            <span className="nav-group-title">{t('nav.group_system')}</span>
             <NavLink to="/payments" className={({ isActive }) => (isActive ? 'active' : '')}>
               {t('nav.payments')}
             </NavLink>
@@ -141,7 +141,7 @@ export function Layout() {
         </div>
         <div className="sidebar-footer">
           <span className="sidebar-user" title={username || undefined}>
-            {username || t('nav.signedIn')}
+            {username || t('nav.signed_in')}
           </span>
           <div className="sidebar-footer-row">
             <LanguageSelect storageKey={ADMIN_LANGUAGE_KEY} />
@@ -160,8 +160,8 @@ export function Layout() {
               type="button"
               className="icon-button"
               onClick={() => void logout()}
-              title={t('nav.signOut')}
-              aria-label={t('nav.signOut')}
+              title={t('nav.sign_out')}
+              aria-label={t('nav.sign_out')}
             >
               <svg
                 width="16"

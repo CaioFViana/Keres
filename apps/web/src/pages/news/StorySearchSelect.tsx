@@ -94,7 +94,7 @@ export function StorySearchSelect({
             type="button"
             className="button-secondary"
             disabled={disabled}
-            aria-label={t('news.storyClear')}
+            aria-label={t('news.story_clear')}
             onClick={() => onChange(null)}
           >
             ×
@@ -105,8 +105,8 @@ export function StorySearchSelect({
         <input
           value={query}
           disabled={disabled}
-          placeholder={t('news.storySearchPlaceholder')}
-          aria-label={t('news.storySearchPlaceholder')}
+          placeholder={t('news.story_search_placeholder')}
+          aria-label={t('news.story_search_placeholder')}
           onChange={(event) => {
             setQuery(event.target.value);
             setOpen(true);
@@ -122,7 +122,7 @@ export function StorySearchSelect({
             {searching ? (
               <li className="hint">{t('common.loading')}</li>
             ) : options.length === 0 ? (
-              <li className="hint">{t('news.storySearchEmpty')}</li>
+              <li className="hint">{t('news.story_search_empty')}</li>
             ) : (
               options.map((story) => (
                 <li key={story.id}>

@@ -93,7 +93,7 @@ export function ContactSection() {
             </span>
             <p>{t('contact.sent')}</p>
             <button type="button" className="button button-ghost" onClick={sendAnother}>
-              {t('contact.sendAnother')}
+              {t('contact.send_another')}
             </button>
           </div>
         ) : (
@@ -106,7 +106,7 @@ export function ContactSection() {
                   value={subject}
                   maxLength={120}
                   required
-                  placeholder={t('contact.subjectPlaceholder')}
+                  placeholder={t('contact.subject_placeholder')}
                   onChange={(e) => setSubject(e.target.value)}
                 />
               </label>
@@ -117,7 +117,7 @@ export function ContactSection() {
                   value={contactEmail}
                   maxLength={254}
                   required
-                  placeholder={t('contact.emailPlaceholder')}
+                  placeholder={t('contact.email_placeholder')}
                   onChange={(e) => setContactEmail(e.target.value)}
                 />
               </label>
@@ -129,7 +129,7 @@ export function ContactSection() {
                 maxLength={BODY_LIMIT}
                 required
                 rows={7}
-                placeholder={t('contact.bodyPlaceholder')}
+                placeholder={t('contact.body_placeholder')}
                 onChange={(e) => setBody(e.target.value)}
               />
             </label>

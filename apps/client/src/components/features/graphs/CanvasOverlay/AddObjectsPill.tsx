@@ -76,7 +76,7 @@ const AddObjectsPill: React.FC<AddObjectsPillProps> = ({
     label: t('objects_group_presets'),
     icon: 'shapes-outline',
     options: CANVAS_OVERLAY_PRESETS.map((preset) => ({
-      label: t(`objects_preset_${preset}`),
+      label: t(`objects_preset_${preset.replace(/-/g, '_')}`),
       value: `preset:${preset}`,
       ...(PRESET_ICONS[preset] ? { icon: PRESET_ICONS[preset] as Glyph } : {}),
     })),

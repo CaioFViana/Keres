@@ -150,18 +150,18 @@ export function TimelinePage() {
               onChange={setOnlyFavorites}
               testId="timeline-favorites-only"
             >
-              {t('timeline.favoritesOnly')}
+              {t('timeline.favorites_only')}
             </Checkbox>
           )}
 
           <div className="timeline-picker">
             <label className="timeline-picker-label" htmlFor="timeline-author-search">
-              {t('timeline.filterAuthors')}
+              {t('timeline.filter_authors')}
             </label>
             <SearchInput
               id="timeline-author-search"
               value={authorQuery}
-              placeholder={t('timeline.searchAuthor')}
+              placeholder={t('timeline.search_author')}
               onChange={(event) => setAuthorQuery(event.target.value)}
             />
             {authorQuery.trim() && authorSuggestions.length > 0 && (
@@ -215,12 +215,12 @@ export function TimelinePage() {
 
           <div className="timeline-picker">
             <label className="timeline-picker-label" htmlFor="timeline-story-search">
-              {t('timeline.filterStories')}
+              {t('timeline.filter_stories')}
             </label>
             <SearchInput
               id="timeline-story-search"
               value={storyQuery}
-              placeholder={t('timeline.searchStory')}
+              placeholder={t('timeline.search_story')}
               onChange={(event) => setStoryQuery(event.target.value)}
             />
             {storyQuery.trim() && storySuggestions.length > 0 && (
@@ -283,17 +283,17 @@ export function TimelinePage() {
                 setPickedStories([]);
               }}
             >
-              {t('timeline.clearFilters')}
+              {t('timeline.clear_filters')}
             </button>
           )}
         </div>
 
         {error && <p className="error-text">{error}</p>}
         {!posts && !error && <p className="muted">{t('post.loading')}</p>}
-        {!seesNsfw && posts !== null && <p className="muted">{t('post.adultHint')}</p>}
+        {!seesNsfw && posts !== null && <p className="muted">{t('post.adult_hint')}</p>}
         {posts && posts.length === 0 && (
           <p className="empty">
-            {filterActive ? t('timeline.emptyFiltered') : t('timeline.empty')}
+            {filterActive ? t('timeline.empty_filtered') : t('timeline.empty')}
           </p>
         )}
         {posts && posts.length > 0 && (
@@ -317,7 +317,7 @@ export function TimelinePage() {
         {hasMore && (
           <div className="show-more">
             <button type="button" className="button-secondary" onClick={showMore}>
-              {t('post.showMore')}
+              {t('post.show_more')}
             </button>
           </div>
         )}

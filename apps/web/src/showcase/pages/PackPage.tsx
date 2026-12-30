@@ -23,7 +23,7 @@ export function PackPage() {
     fetchPack(packId)
       .then(setPack)
       .catch((caught: unknown) =>
-        setError(caught instanceof Error ? caught.message : t('pack.loadFailed')),
+        setError(caught instanceof Error ? caught.message : t('pack.load_failed')),
       );
   }, [packId, t]);
 
@@ -105,14 +105,14 @@ export function PackPage() {
         return typeof label === 'string' && label ? [label] : [];
       });
     const groups: { title: string; names: string[] }[] = [
-      { title: 'pack.entity.Chapter', names: names(extras.chapters) },
-      { title: 'pack.entity.Scene', names: names(extras.scenes) },
-      { title: 'pack.entity.Character', names: names(extras.characters) },
-      { title: 'pack.entity.Location', names: names(extras.locations) },
-      { title: 'pack.entity.WorldRule', names: names(extras.worldRules) },
-      { title: 'pack.entity.Note', names: names(extras.notes) },
-      { title: 'pack.entity.Board', names: names(extras.storyBoards) },
-      { title: 'pack.entity.LocationMap', names: names(extras.storyLocationMaps) },
+      { title: 'pack.entity.chapter', names: names(extras.chapters) },
+      { title: 'pack.entity.scene', names: names(extras.scenes) },
+      { title: 'pack.entity.character', names: names(extras.characters) },
+      { title: 'pack.entity.location', names: names(extras.locations) },
+      { title: 'pack.entity.world_rule', names: names(extras.worldRules) },
+      { title: 'pack.entity.note', names: names(extras.notes) },
+      { title: 'pack.entity.board', names: names(extras.storyBoards) },
+      { title: 'pack.entity.location_map', names: names(extras.storyLocationMaps) },
     ];
     return groups.filter((group) => group.names.length > 0);
   }, [content]);
@@ -151,7 +151,7 @@ export function PackPage() {
             <span className="owner-name">
               {pack.owner.username}
               <span className="owner-tag">
-                #{pack.owner.tag} · {t('pack.sharedThis')}
+                #{pack.owner.tag} · {t('pack.shared_this')}
               </span>
             </span>
           </Link>
@@ -161,7 +161,7 @@ export function PackPage() {
 
       <ThreadFork count={1}>
         <section className="card story-facts-card" data-thread-branch>
-          <h2 data-thread-title>{t('pack.aboutTitle')}</h2>
+          <h2 data-thread-title>{t('pack.about_title')}</h2>
           <dl className="story-facts">
             {pack.authorName && (
               <div>
@@ -176,11 +176,11 @@ export function PackPage() {
               </div>
             )}
             <div>
-              <dt>{t('pack.statSystem')}</dt>
+              <dt>{t('pack.stat_system')}</dt>
               <dd>
                 {content.settings.statSystem
                   ? t(`pack.notation.${content.settings.statNotation}`)
-                  : t('pack.statSystemOff')}
+                  : t('pack.stat_system_off')}
               </dd>
             </div>
           </dl>
@@ -188,13 +188,13 @@ export function PackPage() {
       </ThreadFork>
 
       <section className="pack-contents thread-col">
-        <h2 data-thread-knot>{t('pack.contentsTitle')}</h2>
+        <h2 data-thread-knot>{t('pack.contents_title')}</h2>
         {/*
           A pack is structure, and the point of this page is that a visitor reads that structure in
           full before deciding. Nothing is withheld for a download: what is listed here is
           everything the pack carries.
         */}
-        <p className="muted">{t('pack.contentsIntro')}</p>
+        <p className="muted">{t('pack.contents_intro')}</p>
       </section>
 
       {/* Each part of the pack is a knot of the thread: the rail is the page's table of contents. */}
@@ -203,13 +203,17 @@ export function PackPage() {
           <h3 data-thread-knot>{t('pack.fields')}</h3>
           {[...fieldsByEntity].map(([entityType, fields]) => (
             <div className="pack-group" key={entityType}>
-              <h4>{t(`pack.entity.${entityType}`)}</h4>
+              <h4>
+                {t(
+                  `pack.entity.${entityType.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()}`,
+                )}
+              </h4>
               <ul className="pack-field-list">
                 {fields.map((field) => (
                   <li key={field.id}>
                     <span className="pack-field-name">{field.name}</span>
                     <span className="pack-field-type">
-                      {t(`pack.attributeType.${field.type}`)}
+                      {t(`pack.attribute_type.${field.type}`)}
                       {field.isRequired && ` · ${t('pack.required')}`}
                     </span>
                     {field.description && (
@@ -235,7 +239,7 @@ export function PackPage() {
                   <li key={stat.id}>
                     <span className="pack-field-name">{stat.name}</span>
                     {!stat.isPrimary && (
-                      <span className="pack-field-type">{t('pack.secondaryStat')}</span>
+                      <span className="pack-field-type">{t('pack.secondary_stat')}</span>
                     )}
                     {own.length > 0 && (
                       <span className="pack-ladder">
@@ -248,7 +252,7 @@ export function PackPage() {
           </ul>
           {ladders.shared.length > 0 && (
             <p className="pack-ladder shared">
-              {t('pack.defaultLadder')}: {ladders.shared.map((tier) => tier.label).join(' · ')}
+              {t('pack.default_ladder')}: {ladders.shared.map((tier) => tier.label).join(' · ')}
             </p>
           )}
         </section>
@@ -293,7 +297,7 @@ export function PackPage() {
               <li key={label}>
                 <span className="pack-field-name">{label}</span>
                 <span className="pack-field-type">
-                  {t(count === 1 ? 'pack.entryCount_one' : 'pack.entryCount_other', { count })}
+                  {t(count === 1 ? 'pack.entry_count_one' : 'pack.entry_count_other', { count })}
                 </span>
               </li>
             ))}
@@ -304,7 +308,7 @@ export function PackPage() {
       {extrasGroups.length > 0 && (
         <section className="pack-section thread-col">
           <h3 data-thread-knot>{t('pack.extras')}</h3>
-          <p className="muted">{t('pack.extrasIntro')}</p>
+          <p className="muted">{t('pack.extras_intro')}</p>
           {extrasGroups.map((group) => (
             <div className="pack-group" key={group.title}>
               <h4>{t(group.title)}</h4>
@@ -326,8 +330,8 @@ export function PackPage() {
         leads nowhere. What the visitor needs is the address of this server. The thread ends here.
       */}
       <section className="pack-howto thread-col">
-        <h2 data-thread-end>{t('pack.howtoTitle')}</h2>
-        <p>{t('pack.howtoBody')}</p>
+        <h2 data-thread-end>{t('pack.howto_title')}</h2>
+        <p>{t('pack.howto_body')}</p>
       </section>
     </ThreadPage>
   );

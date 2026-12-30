@@ -36,7 +36,7 @@ export const characterRelationEntityHandler: EntityDomainHandler = {
     };
   },
   advancedSearch: [
-    searchField('relationType', 'field_relationType', 'string', {
+    searchField('relationType', 'field_relation_type', 'string', {
       isSuggestion: true,
       suggestionsSource: 'characterRelation_type',
     }),

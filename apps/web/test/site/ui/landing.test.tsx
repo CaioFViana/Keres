@@ -22,10 +22,10 @@ describe('landing page', () => {
     const { container, unmount } = await render(<SiteApp />);
 
     const link = container.querySelector<HTMLAnchorElement>('[data-testid="try-web-client"]')!;
-    expect(link.querySelector('h3')?.textContent).toBe(siteEn.hero.landingCtaTry);
+    expect(link.querySelector('h3')?.textContent).toBe(siteEn.hero.landing_cta_try);
     expect(link.getAttribute('href')).toBe(HOSTED_CLIENT_URL);
     expect(HOSTED_CLIENT_URL).toBe('/client/');
-    expect(container.textContent).toContain(siteEn.hero.landingTryNote);
+    expect(container.textContent).toContain(siteEn.hero.landing_try_note);
 
     await unmount();
   });
@@ -35,9 +35,9 @@ describe('landing page', () => {
     const { container, unmount } = await render(<SiteApp />);
 
     expect(container.querySelector('[data-testid="try-web-client"] h3')!.textContent).toBe(
-      sitePt.hero.landingCtaTry,
+      sitePt.hero.landing_cta_try,
     );
-    expect(container.textContent).toContain(sitePt.hero.landingTryNote);
+    expect(container.textContent).toContain(sitePt.hero.landing_try_note);
 
     await unmount();
   });
@@ -160,7 +160,7 @@ describe('landing page', () => {
       );
       return row?.querySelector('p')?.textContent ?? null;
     };
-    expect(answerOf(siteEn.faq.items.showcase.q)).toBe(siteEn.faq.items.showcase.aLanding);
+    expect(answerOf(siteEn.faq.items.showcase.q)).toBe(siteEn.faq.items.showcase.a_landing);
     expect(answerOf(siteEn.faq.items.editor.q)).toContain('export');
 
     await unmount();

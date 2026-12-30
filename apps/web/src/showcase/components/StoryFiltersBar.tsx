@@ -53,7 +53,7 @@ export function StoryFiltersBar({
     <form className="story-filters" role="search" onSubmit={(event) => event.preventDefault()}>
       <SearchInput
         aria-label={t('filters.search')}
-        placeholder={t('filters.searchPlaceholder')}
+        placeholder={t('filters.search_placeholder')}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />

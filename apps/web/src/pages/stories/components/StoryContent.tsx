@@ -63,7 +63,7 @@ function MediaCard({ storyId, item }: { storyId: string; item: AdminStoryMediaIt
       {item.mediaType === 'audio' && objectUrl && (
         <audio src={objectUrl} controls className="content-preview-audio" />
       )}
-      {failed && <span className="error-text">{t('stories.content.previewFailed')}</span>}
+      {failed && <span className="error-text">{t('stories.content.preview_failed')}</span>}
       <div className="content-meta">
         <strong>{item.title || item.fileName}</strong>{' '}
         <span className="hint">
@@ -89,14 +89,14 @@ function MediaCard({ storyId, item }: { storyId: string; item: AdminStoryMediaIt
 
 function Boards({ rows }: { rows: AdminStoryBoardSummary[] }) {
   const { t } = useTranslation('admin');
-  if (rows.length === 0) return <p className="hint">{t('stories.content.emptyBoards')}</p>;
+  if (rows.length === 0) return <p className="hint">{t('stories.content.empty_boards')}</p>;
   return (
     <ul>
       {rows.map((board) => (
         <li key={board.id} className="content-card">
           <strong>{board.name}</strong>{' '}
           <span className="hint">
-            {t('stories.content.boardCounts', {
+            {t('stories.content.board_counts', {
               nodes: board.summary.nodeCount,
               edges: board.summary.edgeCount,
             })}
@@ -126,7 +126,7 @@ function Boards({ rows }: { rows: AdminStoryBoardSummary[] }) {
           )}
           {board.summary.edgeLabels.length > 0 && (
             <p className="hint">
-              {t('stories.content.edgeLabels')}: {board.summary.edgeLabels.join(', ')}
+              {t('stories.content.edge_labels')}: {board.summary.edgeLabels.join(', ')}
             </p>
           )}
         </li>
@@ -137,14 +137,14 @@ function Boards({ rows }: { rows: AdminStoryBoardSummary[] }) {
 
 function Sketches({ rows }: { rows: AdminStorySketchSummary[] }) {
   const { t } = useTranslation('admin');
-  if (rows.length === 0) return <p className="hint">{t('stories.content.emptySketches')}</p>;
+  if (rows.length === 0) return <p className="hint">{t('stories.content.empty_sketches')}</p>;
   return (
     <ul>
       {rows.map((sketch) => (
         <li key={sketch.id} className="content-card">
           <strong>{sketch.name}</strong>{' '}
           <span className="hint">
-            {t('stories.content.sketchCounts', {
+            {t('stories.content.sketch_counts', {
               layers: sketch.summary.layerCount,
               strokes: sketch.summary.strokeCount,
               fills: sketch.summary.fillCount,
@@ -167,14 +167,14 @@ function Sketches({ rows }: { rows: AdminStorySketchSummary[] }) {
 
 function LocationMaps({ rows }: { rows: AdminStoryLocationMapSummary[] }) {
   const { t } = useTranslation('admin');
-  if (rows.length === 0) return <p className="hint">{t('stories.content.emptyMaps')}</p>;
+  if (rows.length === 0) return <p className="hint">{t('stories.content.empty_maps')}</p>;
   return (
     <ul>
       {rows.map((map) => (
         <li key={map.id} className="content-card">
           <strong>{map.name}</strong>{' '}
           <span className="hint">
-            {t('stories.content.mapCounts', {
+            {t('stories.content.map_counts', {
               images: map.summary.imageCount,
               nodes: map.summary.nodeCount,
               markers: map.summary.markers.length,
@@ -193,7 +193,7 @@ function LocationMaps({ rows }: { rows: AdminStoryLocationMapSummary[] }) {
           )}
           {map.summary.relationTexts.length > 0 && (
             <p className="hint">
-              {t('stories.content.relationTexts')}: {map.summary.relationTexts.join(' · ')}
+              {t('stories.content.relation_texts')}: {map.summary.relationTexts.join(' · ')}
             </p>
           )}
         </li>
@@ -246,7 +246,7 @@ function Entities({ storyId }: { storyId: string }) {
         setSelected(entries.find((entry) => entry.liveCount > 0)?.entityType ?? '');
       })
       .catch((err) => {
-        if (alive) setError(err instanceof Error ? err.message : t('common.actionFailed'));
+        if (alive) setError(err instanceof Error ? err.message : t('common.action_failed'));
       });
     return () => {
       alive = false;
@@ -263,7 +263,7 @@ function Entities({ storyId }: { storyId: string }) {
         if (alive) setRows(result);
       })
       .catch((err) => {
-        if (alive) setError(err instanceof Error ? err.message : t('common.actionFailed'));
+        if (alive) setError(err instanceof Error ? err.message : t('common.action_failed'));
       })
       .finally(() => {
         if (alive) setLoadingRows(false);
@@ -282,7 +282,7 @@ function Entities({ storyId }: { storyId: string }) {
   return (
     <div>
       <label>
-        {t('stories.content.entityType')}
+        {t('stories.content.entity_type')}
         <select
           value={selected}
           onChange={(e) => {
@@ -306,7 +306,7 @@ function Entities({ storyId }: { storyId: string }) {
             total={rows.total}
             onPageChange={setPage}
           />
-          {rows.items.length === 0 && <p className="hint">{t('stories.content.emptyEntities')}</p>}
+          {rows.items.length === 0 && <p className="hint">{t('stories.content.empty_entities')}</p>}
           <div className="entity-list">
             {rows.items.map((row, index) => {
               const displayName =
@@ -389,7 +389,7 @@ export function StoryContent({
       setSketches(sketchRows);
       setMaps(mapRows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.actionFailed'));
+      setError(err instanceof Error ? err.message : t('common.action_failed'));
     }
   };
 
@@ -403,7 +403,7 @@ export function StoryContent({
   if (!open && !autoOpen) {
     return (
       <button type="button" className="button-secondary" onClick={() => void load()}>
-        {t('stories.showContent')}
+        {t('stories.show_content')}
       </button>
     );
   }
@@ -431,7 +431,7 @@ export function StoryContent({
       </div>
       {tab === 'media' && (
         <>
-          {media.length === 0 && <p className="hint">{t('stories.content.emptyMedia')}</p>}
+          {media.length === 0 && <p className="hint">{t('stories.content.empty_media')}</p>}
           <ul className="content-grid">
             {media.map((item) => (
               <MediaCard key={item.id} storyId={story.id} item={item} />

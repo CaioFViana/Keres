@@ -42,7 +42,7 @@ export const itemJourneyEntityHandler: EntityDomainHandler = {
       isSuggestion: true,
       suggestionsSource: 'item_state',
     }),
-    searchField('extraNotes', 'field_extraNotes'),
+    searchField('extraNotes', 'field_extra_notes'),
   ],
   summarizeConflictRelation(row, context) {
     return {

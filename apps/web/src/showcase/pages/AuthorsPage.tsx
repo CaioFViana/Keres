@@ -55,7 +55,7 @@ export function AuthorsPage() {
       })
       .catch(
         (caught) =>
-          alive && setError(caught instanceof Error ? caught.message : t('authors.loadFailed')),
+          alive && setError(caught instanceof Error ? caught.message : t('authors.load_failed')),
       );
     return () => {
       alive = false;
@@ -83,7 +83,7 @@ export function AuthorsPage() {
         <form className="story-filters" role="search" onSubmit={(event) => event.preventDefault()}>
           <SearchInput
             aria-label={t('authors.search')}
-            placeholder={t('authors.searchPlaceholder')}
+            placeholder={t('authors.search_placeholder')}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
@@ -92,7 +92,7 @@ export function AuthorsPage() {
         {error && <p className="error-text">{error}</p>}
         {!authors && !error && <p className="muted">{t('authors.loading')}</p>}
         {authors && authors.length === 0 && (
-          <p className="empty">{t(q ? 'authors.noResults' : 'authors.empty')}</p>
+          <p className="empty">{t(q ? 'authors.no_results' : 'authors.empty')}</p>
         )}
         {authors && authors.length > 0 && (
           <div className="entry-list">
@@ -108,7 +108,7 @@ export function AuthorsPage() {
               className="button-secondary"
               onClick={() => setPages((current) => current + 1)}
             >
-              {t('authors.showMore')}
+              {t('authors.show_more')}
             </button>
           </div>
         )}

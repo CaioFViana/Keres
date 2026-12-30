@@ -31,8 +31,8 @@ export const worldRuleEntityHandler: EntityDomainHandler = {
     searchField('behavior', 'world_piece_behavior'),
     searchField('usability', 'world_piece_usability'),
     searchField('danger', 'world_piece_danger'),
-    searchField('isFavorite', 'field_isFavorite', 'boolean'),
-    searchField('extraNotes', 'field_extraNotes'),
+    searchField('isFavorite', 'field_is_favorite', 'boolean'),
+    searchField('extraNotes', 'field_extra_notes'),
   ],
   summarizePreview(row) {
     return {

@@ -34,7 +34,7 @@ export function GiftPlanSection({
   // The localized failure, with the server's reason code attached when it sent one: the raw
   // server sentence is English whatever the panel language is, so it never reaches the screen.
   const failureText = (err: unknown): string => {
-    const base = t('userForm.gift.failed');
+    const base = t('user_form.gift.failed');
     const code = err instanceof ApiRequestError ? err.code : undefined;
     return code ? `${base} (${code})` : base;
   };
@@ -75,9 +75,9 @@ export function GiftPlanSection({
       months,
     };
     const question = needsCancel
-      ? t('userForm.gift.confirmCancel', values) +
-        (current?.canCancelAtProvider ? '' : ` ${t('userForm.gift.confirmCancelManual')}`)
-      : t('userForm.gift.confirm', values);
+      ? t('user_form.gift.confirm_cancel', values) +
+        (current?.canCancelAtProvider ? '' : ` ${t('user_form.gift.confirm_cancel_manual')}`)
+      : t('user_form.gift.confirm', values);
     if (!confirm(question)) return;
     setBusy(true);
     setError(null);
@@ -90,7 +90,7 @@ export function GiftPlanSection({
       });
       setCurrent(result);
       setDone(
-        t('userForm.gift.done', {
+        t('user_form.gift.done', {
           ...values,
           date: result.subscription ? day(result.subscription.paidUntil) : '',
         }),
@@ -104,28 +104,28 @@ export function GiftPlanSection({
 
   return (
     <section className="form-card" data-testid="gift-plan">
-      {!titleHidden && <h2>{t('userForm.gift.title')}</h2>}
-      <p className="hint">{t('userForm.gift.hint')}</p>
+      {!titleHidden && <h2>{t('user_form.gift.title')}</h2>}
+      <p className="hint">{t('user_form.gift.hint')}</p>
       <p data-testid="gift-current">
         {subscription
-          ? t('userForm.gift.now', {
+          ? t('user_form.gift.now', {
               plan: tierName(subscription.tierId),
               status: t(`payments.statuses.${subscription.status}`),
               date: day(subscription.paidUntil),
             }) +
             ' ' +
             (subscription.providerId === GIFT_PROVIDER_ID
-              ? t('userForm.gift.isGift')
+              ? t('user_form.gift.is_gift')
               : subscription.cancelAtPeriodEnd
-                ? t('userForm.gift.notRenewing')
-                : t('userForm.gift.renewing'))
-          : t('userForm.gift.none')}
+                ? t('user_form.gift.not_renewing')
+                : t('user_form.gift.renewing'))
+          : t('user_form.gift.none')}
       </p>
       <div>
         <label>
-          {t('userForm.gift.plan')}
+          {t('user_form.gift.plan')}
           <select value={tierId} onChange={(event) => setTierId(event.target.value)}>
-            <option value="">{t('userForm.gift.choose')}</option>
+            <option value="">{t('user_form.gift.choose')}</option>
             {tiers.map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.name}
@@ -134,7 +134,7 @@ export function GiftPlanSection({
           </select>
         </label>
         <label>
-          {t('userForm.gift.months')}
+          {t('user_form.gift.months')}
           <input
             type="number"
             min={1}
@@ -146,8 +146,8 @@ export function GiftPlanSection({
       </div>
       {needsCancel && subscription && (
         <p className="notice" role="alert" data-testid="gift-needs-cancel">
-          {t('userForm.gift.needsCancel', { current: tierName(subscription.tierId) })}
-          {current?.canCancelAtProvider ? '' : ` ${t('userForm.gift.cannotCancelAtProvider')}`}
+          {t('user_form.gift.needs_cancel', { current: tierName(subscription.tierId) })}
+          {current?.canCancelAtProvider ? '' : ` ${t('user_form.gift.cannot_cancel_at_provider')}`}
         </p>
       )}
       <button
@@ -156,7 +156,7 @@ export function GiftPlanSection({
         disabled={busy || !tierId || months < 1 || months > GIFT_MAX_MONTHS}
         onClick={() => void give()}
       >
-        {needsCancel ? t('userForm.gift.cancelAndGive') : t('userForm.gift.give')}
+        {needsCancel ? t('user_form.gift.cancel_and_give') : t('user_form.gift.give')}
       </button>
       {done && (
         <p className="success-text" role="status" data-testid="gift-done">

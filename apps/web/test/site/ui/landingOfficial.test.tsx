@@ -44,8 +44,8 @@ describe('landing build served from keres.me', () => {
     const { container, unmount } = await renderOfficial();
     const text = container.textContent ?? '';
 
-    expect(text).toContain(siteEn.hero.landingTryNote_official);
-    expect(text).not.toContain(siteEn.hero.landingTryNote);
+    expect(text).toContain(siteEn.hero.landing_try_note_official);
+    expect(text).not.toContain(siteEn.hero.landing_try_note);
     expect(text).toContain(siteEn.contact.title_official);
     expect(text).toContain(siteEn.contact.lead_official);
     expect(text).toContain(siteEn.tiers.lead_official);
@@ -55,7 +55,7 @@ describe('landing build served from keres.me', () => {
     const row = [...container.querySelectorAll('#faq details.faq-item')].find(
       (details) => details.querySelector('summary')?.textContent === siteEn.faq.items.showcase.q,
     );
-    expect(row?.querySelector('p')?.textContent).toBe(siteEn.faq.items.showcase.aLanding_official);
+    expect(row?.querySelector('p')?.textContent).toBe(siteEn.faq.items.showcase.a_landing_official);
 
     expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
       siteEn.meta.description_official,
@@ -73,7 +73,7 @@ describe('landing build served from keres.me', () => {
 
     const links = [...official.querySelectorAll('a')];
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/client/']);
-    expect(links[0].textContent).toBe(siteEn.official.openClient_official);
+    expect(links[0].textContent).toBe(siteEn.official.open_client_official);
     // Same origin: no new tab.
     expect(links[0].getAttribute('target')).toBeNull();
 
@@ -82,7 +82,7 @@ describe('landing build served from keres.me', () => {
 
   it('has the official wording in Portuguese as well', () => {
     expect(sitePt.official.title_official).toBeTruthy();
-    expect(sitePt.hero.landingTryNote_official).toBeTruthy();
+    expect(sitePt.hero.landing_try_note_official).toBeTruthy();
   });
 });
 

@@ -49,7 +49,7 @@ export function EvidenceHoldDialog({ id, onClose, onChanged }: EvidenceHoldDialo
     event.preventDefault();
     const count = Number(days);
     if (!Number.isInteger(count) || count < 1 || count > EVIDENCE_HOLD_MAX_DAYS) {
-      setNotice(t('evidenceHolds.daysRange', { max: EVIDENCE_HOLD_MAX_DAYS }));
+      setNotice(t('evidence_holds.days_range', { max: EVIDENCE_HOLD_MAX_DAYS }));
       return;
     }
     setBusy(true);
@@ -58,60 +58,60 @@ export function EvidenceHoldDialog({ id, onClose, onChanged }: EvidenceHoldDialo
       setHold((current) => (current ? { ...current, ...updated } : current));
       onChanged();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.actionFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.action_failed'));
     } finally {
       setBusy(false);
     }
   };
 
   const release = async () => {
-    if (!confirm(t('evidenceHolds.confirmRelease'))) return;
+    if (!confirm(t('evidence_holds.confirm_release'))) return;
     setBusy(true);
     try {
       await EvidenceHoldsApiService.release(id);
       onChanged();
       onClose();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.deleteFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.delete_failed'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal title={t('evidenceHolds.dialogTitle')} onClose={onClose}>
+    <Modal title={t('evidence_holds.dialog_title')} onClose={onClose}>
       {loadError && <p className="error-text">{loadError}</p>}
       {!hold && !loadError && <p className="loading-text">{t('common.loading')}</p>}
       {hold && (
         <>
           <div className="detail-panel">
             <dl>
-              <dt>{t('evidenceHolds.columnTarget')}</dt>
+              <dt>{t('evidence_holds.column_target')}</dt>
               <dd>
-                {t(`evidenceHolds.targets.${hold.targetKind}`)} <code>{hold.targetId}</code>
+                {t(`evidence_holds.targets.${hold.targetKind}`)} <code>{hold.targetId}</code>
               </dd>
-              <dt>{t('evidenceHolds.columnSubject')}</dt>
+              <dt>{t('evidence_holds.column_subject')}</dt>
               <dd>{hold.subjectUserId ? <code>{hold.subjectUserId}</code> : '-'}</dd>
-              <dt>{t('evidenceHolds.columnCreated')}</dt>
+              <dt>{t('evidence_holds.column_created')}</dt>
               <dd>{when(hold.createdAt)}</dd>
-              <dt>{t('evidenceHolds.columnExpires')}</dt>
+              <dt>{t('evidence_holds.column_expires')}</dt>
               <dd>{when(hold.expiresAt)}</dd>
-              <dt>{t('evidenceHolds.columnMadeBy')}</dt>
+              <dt>{t('evidence_holds.column_made_by')}</dt>
               <dd>
                 {hold.createdBy === null
-                  ? t('evidenceHolds.automatic')
-                  : t('evidenceHolds.byAdmin')}
+                  ? t('evidence_holds.automatic')
+                  : t('evidence_holds.by_admin')}
               </dd>
-              <dt>{t('evidenceHolds.columnNote')}</dt>
+              <dt>{t('evidence_holds.column_note')}</dt>
               <dd>{hold.note ?? '-'}</dd>
             </dl>
-            <p className="hint">{t('evidenceHolds.copyTitle')}</p>
+            <p className="hint">{t('evidence_holds.copy_title')}</p>
             <pre>{JSON.stringify(hold.snapshot, null, 2)}</pre>
           </div>
 
           <form className="form-card" onSubmit={(e) => void extend(e)}>
             <label>
-              {t('evidenceHolds.extendLabel')}
+              {t('evidence_holds.extend_label')}
               <input
                 type="number"
                 min={1}
@@ -121,10 +121,10 @@ export function EvidenceHoldDialog({ id, onClose, onChanged }: EvidenceHoldDialo
                 onChange={(e) => setDays(e.target.value)}
               />
             </label>
-            <span className="hint">{t('evidenceHolds.extendHint')}</span>
+            <span className="hint">{t('evidence_holds.extend_hint')}</span>
             <div className="form-actions">
               <button type="submit" disabled={busy}>
-                {t('evidenceHolds.extend')}
+                {t('evidence_holds.extend')}
               </button>
             </div>
           </form>
@@ -136,7 +136,7 @@ export function EvidenceHoldDialog({ id, onClose, onChanged }: EvidenceHoldDialo
               disabled={busy}
               onClick={() => void release()}
             >
-              {t('evidenceHolds.letGo')}
+              {t('evidence_holds.let_go')}
             </button>
           </div>
         </>

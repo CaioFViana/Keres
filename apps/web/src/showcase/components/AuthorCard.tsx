@@ -22,7 +22,7 @@ export function AuthorCard({ author }: { author: ShowcaseAuthorCard }) {
               {' · '}
               <FavoriteCount
                 count={author.favoritesCount}
-                label={t('post.favoritesCount', { count: author.favoritesCount })}
+                label={t('post.favorites_count', { count: author.favoritesCount })}
               />
             </>
           )}

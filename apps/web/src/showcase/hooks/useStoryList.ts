@@ -59,7 +59,7 @@ export function useStoryList(filters: StoryFilters): StoryList {
       }
       setError(null);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('home.loadFailed'));
+      setError(caught instanceof Error ? caught.message : t('home.load_failed'));
     }
     // `filters` is read through `question`: a new object with the same content must not refetch.
   }, [question, pages, t]);

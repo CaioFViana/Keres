@@ -18,7 +18,7 @@ export function PacksPage() {
       setPacks(await fetchPacks());
       setError(null);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('packs.loadFailed'));
+      setError(caught instanceof Error ? caught.message : t('packs.load_failed'));
     }
   }, [t]);
 
@@ -47,7 +47,7 @@ export function PacksPage() {
 
       <section className="stories thread-col" id="packs">
         <div className="section-head">
-          <h2>{t('packs.sharedPacks')}</h2>
+          <h2>{t('packs.shared_packs')}</h2>
           {packs && <span className="count">{packs.length}</span>}
         </div>
 

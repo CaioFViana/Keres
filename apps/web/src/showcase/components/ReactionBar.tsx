@@ -52,7 +52,7 @@ export function ReactionBar({
           </button>
         );
       })}
-      {!viewer && <span className="reaction-hint">{t('post.signInToReact')}</span>}
+      {!viewer && <span className="reaction-hint">{t('post.sign_in_to_react')}</span>}
     </div>
   );
 }

@@ -16,7 +16,7 @@ interface DetailForm {
 const FORMS: DetailForm[] = [
   {
     pattern: /^(\d+) month\(s\) by (.+?); (\d+) day\(s\) of (.+) became (\d+)$/,
-    key: 'giftConverted',
+    key: 'gift_converted',
     params: ([, months, by, left, from, became]) => ({ months, by, left, from, became }),
   },
   {
@@ -24,47 +24,47 @@ const FORMS: DetailForm[] = [
     key: 'gift',
     params: ([, months, by]) => ({ months, by }),
   },
-  { pattern: /^Asked by the user; it ends when the paid period does\.$/, key: 'canceledByUser' },
-  { pattern: /^Canceled at the provider\.$/, key: 'canceledAtProvider' },
-  { pattern: /^The paid period ended\.$/, key: 'periodEnded' },
+  { pattern: /^Asked by the user; it ends when the paid period does\.$/, key: 'canceled_by_user' },
+  { pattern: /^Canceled at the provider\.$/, key: 'canceled_at_provider' },
+  { pattern: /^The paid period ended\.$/, key: 'period_ended' },
   {
     pattern: /^Paid until (.+)\.$/,
-    key: 'paidUntil',
+    key: 'paid_until',
     params: ([, until]) => ({ until }),
   },
   {
     pattern: /^Unpaid for (\d+) days\.$/,
-    key: 'unpaidFor',
+    key: 'unpaid_for',
     params: ([, days]) => ({ days }),
   },
   { pattern: /^Unmatched (.+)$/, key: 'unmatched', params: ([, type]) => ({ type }) },
   {
     pattern: /^Refused: the purchase token belongs to another account\.$/,
-    key: 'refusedOtherAccount',
+    key: 'refused_other_account',
   },
   {
     pattern: /^Refused: the same charge was already applied under another id\.$/,
-    key: 'refusedDuplicate',
+    key: 'refused_duplicate',
   },
   {
     pattern: /^Changed from (.+): (\d+) day\(s\) left became (\d+)\.$/,
-    key: 'changedFrom',
+    key: 'changed_from',
     params: ([, from, left, became]) => ({ from, left, became }),
   },
-  { pattern: /^Refunded in full: the period it paid for ends now\.$/, key: 'refundedFull' },
+  { pattern: /^Refunded in full: the period it paid for ends now\.$/, key: 'refunded_full' },
   {
     pattern: /^An earlier payment was refunded: the current period stands\.$/,
-    key: 'refundedEarlier',
+    key: 'refunded_earlier',
   },
-  { pattern: /^Partly refunded: the period stands\.$/, key: 'refundedPartly' },
+  { pattern: /^Partly refunded: the period stands\.$/, key: 'refunded_partly' },
   {
     pattern: /^The account was closed; the renewal had already been stopped\.$/,
-    key: 'closedStopped',
+    key: 'closed_stopped',
   },
   {
     pattern:
       /^The account was closed; the connector cannot stop renewals, so stop it at the provider\.$/,
-    key: 'closedConnector',
+    key: 'closed_connector',
   },
   { pattern: /^The account was closed\.$/, key: 'closed' },
 ];

@@ -38,7 +38,7 @@ export function RecoveryCodesModal({
       const { recoveryCodes } = await AdminUserApiService.regenerateRecoveryCodes(userId);
       setCodes(recoveryCodes);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('userForm.regenerateFailed'));
+      setError(err instanceof Error ? err.message : t('user_form.regenerate_failed'));
     } finally {
       setBusy(false);
     }
@@ -48,20 +48,20 @@ export function RecoveryCodesModal({
     if (!codes) return;
     try {
       await navigator.clipboard.writeText(codes.join('\n'));
-      setCopyMessage(t('userForm.copied'));
+      setCopyMessage(t('user_form.copied'));
     } catch {
-      setCopyMessage(t('userForm.copyFailed'));
+      setCopyMessage(t('user_form.copy_failed'));
     }
   };
 
   return (
     <Modal
-      title={codes ? t('userForm.recoveryTitle', { username }) : t('userForm.lockedOutTitle')}
+      title={codes ? t('user_form.recovery_title', { username }) : t('user_form.locked_out_title')}
       onClose={onClose}
     >
       {codes ? (
         <div>
-          <p className="hint">{t('userForm.recoveryHint')}</p>
+          <p className="hint">{t('user_form.recovery_hint')}</p>
           <ul>
             {codes.map((code) => (
               <li key={code} className="mono-code">
@@ -73,7 +73,7 @@ export function RecoveryCodesModal({
           {error && <p className="error-text">{error}</p>}
           <div className="form-actions">
             <button type="button" onClick={() => void copyCodes()}>
-              {t('userForm.copyCodes')}
+              {t('user_form.copy_codes')}
             </button>
             <button type="button" className="button-secondary" onClick={onClose}>
               {t('common.done')}
@@ -84,10 +84,10 @@ export function RecoveryCodesModal({
         <div>
           {confirming ? (
             <p className="notice" role="alert">
-              {t('userForm.confirmRegenerate', { username })}
+              {t('user_form.confirm_regenerate', { username })}
             </p>
           ) : (
-            <p className="hint">{t('userForm.lockedOutHint')}</p>
+            <p className="hint">{t('user_form.locked_out_hint')}</p>
           )}
           {error && <p className="error-text">{error}</p>}
           <div className="form-actions">
@@ -99,7 +99,7 @@ export function RecoveryCodesModal({
                   onClick={() => void onRegenerate()}
                   disabled={busy}
                 >
-                  {busy ? t('userForm.regenerating') : t('userForm.regenerate')}
+                  {busy ? t('user_form.regenerating') : t('user_form.regenerate')}
                 </button>
                 <button
                   type="button"
@@ -113,7 +113,7 @@ export function RecoveryCodesModal({
             ) : (
               <>
                 <button type="button" onClick={() => setConfirming(true)} disabled={!userId}>
-                  {t('userForm.regenerate')}
+                  {t('user_form.regenerate')}
                 </button>
                 <button type="button" className="button-secondary" onClick={onClose}>
                   {t('common.cancel')}

@@ -35,7 +35,7 @@ function TierCard({
   // below start at the same height on every card. A missing second row is a spacer, never
   // a missing element. In `info` mode there are no prices at all, so there are no rows either.
   const hero = monthly ?? yearly;
-  const heroPeriod = monthly !== null ? t('tiers.perMonth') : t('tiers.perYear');
+  const heroPeriod = monthly !== null ? t('tiers.per_month') : t('tiers.per_year');
   const showYearlyLine = monthly !== null && yearly !== null && !(monthly === 0 && yearly === 0);
   // The default plan is the one every new account starts on and nobody pays for: left without a price
   // it is still free, not "ask us". Any other plan without a price is the one sold by arrangement.
@@ -53,21 +53,21 @@ function TierCard({
     <article className={`feature-card tier-card${tier.isDefault ? ' is-default' : ''}`}>
       <h3>
         {tier.name}
-        {tier.isDefault && <span className="tier-badge">{t('tiers.defaultBadge')}</span>}
+        {tier.isDefault && <span className="tier-badge">{t('tiers.default_badge')}</span>}
       </h3>
       {!infoOnly && (
         <div className="tier-prices">
           <p className="tier-price">
-            {heroPrice ?? <a href="#contact">{t('tiers.customPrice')}</a>}
+            {heroPrice ?? <a href="#contact">{t('tiers.custom_price')}</a>}
           </p>
           <p className="tier-subprice">
             {showYearlyLine ? (
               <>
                 {formatPrice(yearly as number, currency, i18n.language)}
-                <span className="tier-period">{t('tiers.perYear')}</span>
+                <span className="tier-period">{t('tiers.per_year')}</span>
                 {discount !== null && (
                   <span className="tier-badge">
-                    {t('tiers.yearlyDiscount', { percent: discount })}
+                    {t('tiers.yearly_discount', { percent: discount })}
                   </span>
                 )}
               </>
@@ -79,37 +79,37 @@ function TierCard({
       )}
       <ul className="tier-limits">
         {limit(t('tiers.stories'), tier.maxStories)}
-        {limit(t('tiers.entitiesPerStory'), tier.maxEntitiesPerStory)}
-        {limit(t('tiers.entitiesTotal'), tier.maxEntitiesTotal)}
-        {limit(t('tiers.storagePerStory'), tier.maxStorageBytesPerStory, formatBytes)}
-        {limit(t('tiers.storageTotal'), tier.maxStorageBytesTotal, formatBytes)}
+        {limit(t('tiers.entities_per_story'), tier.maxEntitiesPerStory)}
+        {limit(t('tiers.entities_total'), tier.maxEntitiesTotal)}
+        {limit(t('tiers.storage_per_story'), tier.maxStorageBytesPerStory, formatBytes)}
+        {limit(t('tiers.storage_total'), tier.maxStorageBytesTotal, formatBytes)}
         {tier.maxPublicationsPerDay === 0 ? (
           <li>
-            <span>{t('tiers.publicationsPerDay')}</span> <strong>{t('tiers.none')}</strong>
+            <span>{t('tiers.publications_per_day')}</span> <strong>{t('tiers.none')}</strong>
           </li>
         ) : (
-          limit(t('tiers.publicationsPerDay'), tier.maxPublicationsPerDay)
+          limit(t('tiers.publications_per_day'), tier.maxPublicationsPerDay)
         )}
         {tier.maxPublishedArcs === undefined ? null : tier.maxPublishedArcs === 0 ? (
           <li>
-            <span>{t('tiers.publishedArcs')}</span> <strong>{t('tiers.none')}</strong>
+            <span>{t('tiers.published_arcs')}</span> <strong>{t('tiers.none')}</strong>
           </li>
         ) : (
-          limit(t('tiers.publishedArcs'), tier.maxPublishedArcs)
+          limit(t('tiers.published_arcs'), tier.maxPublishedArcs)
         )}
         {tier.maxCommentsPerStory === undefined ? null : tier.maxCommentsPerStory === 0 ? (
           <li>
-            <span>{t('tiers.commentsPerStory')}</span> <strong>{t('tiers.none')}</strong>
+            <span>{t('tiers.comments_per_story')}</span> <strong>{t('tiers.none')}</strong>
           </li>
         ) : (
-          limit(t('tiers.commentsPerStory'), tier.maxCommentsPerStory)
+          limit(t('tiers.comments_per_story'), tier.maxCommentsPerStory)
         )}
         {tier.maxContributorsPerStory === undefined ? null : tier.maxContributorsPerStory === 0 ? (
           <li>
-            <span>{t('tiers.contributorsPerStory')}</span> <strong>{t('tiers.none')}</strong>
+            <span>{t('tiers.contributors_per_story')}</span> <strong>{t('tiers.none')}</strong>
           </li>
         ) : (
-          limit(t('tiers.contributorsPerStory'), tier.maxContributorsPerStory)
+          limit(t('tiers.contributors_per_story'), tier.maxContributorsPerStory)
         )}
       </ul>
     </article>
@@ -135,13 +135,13 @@ export function TiersSection() {
     <section className="band" id="tiers">
       <div className="section-inner">
         <header className="section-head">
-          <h2 data-thread-knot>{infoOnly ? t('tiers.infoTitle') : t('tiers.title')}</h2>
-          <p>{infoOnly ? t('tiers.infoLead') : siteText(t, 'tiers.lead')}</p>
+          <h2 data-thread-knot>{infoOnly ? t('tiers.info_title') : t('tiers.title')}</h2>
+          <p>{infoOnly ? t('tiers.info_lead') : siteText(t, 'tiers.lead')}</p>
         </header>
         {state.status === 'loading' && <p className="muted">{t('tiers.loading')}</p>}
         {state.status === 'error' && (
           <p>
-            {t('tiers.loadFailed')}{' '}
+            {t('tiers.load_failed')}{' '}
             <button type="button" className="button button-ghost" onClick={load}>
               {t('tiers.retry')}
             </button>
@@ -149,7 +149,7 @@ export function TiersSection() {
         )}
         {state.status === 'ready' &&
           (state.data.tiers.length === 0 ? (
-            <p className="muted">{infoOnly ? t('tiers.infoEmpty') : siteText(t, 'tiers.empty')}</p>
+            <p className="muted">{infoOnly ? t('tiers.info_empty') : siteText(t, 'tiers.empty')}</p>
           ) : (
             <>
               <div className="tiers-grid">
@@ -165,7 +165,7 @@ export function TiersSection() {
               {!infoOnly && (
                 <p className="tiers-contact">
                   <a className="button button-primary" href="#contact">
-                    {t('tiers.contactCta')}
+                    {t('tiers.contact_cta')}
                   </a>
                 </p>
               )}

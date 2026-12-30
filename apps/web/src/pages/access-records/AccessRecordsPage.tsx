@@ -99,7 +99,7 @@ export function AccessRecordsPage() {
       setRecords((current) => [...current, ...page.items]);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('accessRecords.loadFailed'));
+      setNotice(err instanceof Error ? err.message : t('access_records.load_failed'));
     } finally {
       setLoadingMore(false);
     }
@@ -116,10 +116,10 @@ export function AccessRecordsPage() {
       link.click();
       URL.revokeObjectURL(url);
       if (truncated) {
-        setNotice(t('accessRecords.exportTruncated', { count: EXPORT_MAX_ROWS }));
+        setNotice(t('access_records.export_truncated', { count: EXPORT_MAX_ROWS }));
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('accessRecords.exportFailed'));
+      setNotice(err instanceof Error ? err.message : t('access_records.export_failed'));
     } finally {
       setExporting(false);
     }
@@ -132,30 +132,30 @@ export function AccessRecordsPage() {
   return (
     <div>
       <div className="page-header">
-        <h1>{t('accessRecords.title')}</h1>
+        <h1>{t('access_records.title')}</h1>
       </div>
-      <p className="hint">{t('accessRecords.intro')}</p>
-      {months !== null && <p className="hint">{t('accessRecords.retentionNote', { months })}</p>}
+      <p className="hint">{t('access_records.intro')}</p>
+      {months !== null && <p className="hint">{t('access_records.retention_note', { months })}</p>}
 
       <form className="toolbar" onSubmit={onSubmit}>
         <label>
-          {t('accessRecords.account')}
+          {t('access_records.account')}
           <input
-            placeholder={t('accessRecords.accountPlaceholder')}
+            placeholder={t('access_records.account_placeholder')}
             value={form.account}
             onChange={(e) => setForm({ ...form, account: e.target.value })}
           />
         </label>
         <label>
-          {t('accessRecords.address')}
+          {t('access_records.address')}
           <input
-            placeholder={t('accessRecords.addressPlaceholder')}
+            placeholder={t('access_records.address_placeholder')}
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
           />
         </label>
         <label>
-          {t('accessRecords.from')}
+          {t('access_records.from')}
           <input
             type="date"
             value={form.from}
@@ -163,21 +163,21 @@ export function AccessRecordsPage() {
           />
         </label>
         <label>
-          {t('accessRecords.to')}
+          {t('access_records.to')}
           <input
             type="date"
             value={form.to}
             onChange={(e) => setForm({ ...form, to: e.target.value })}
           />
         </label>
-        <button type="submit">{t('accessRecords.search')}</button>
+        <button type="submit">{t('access_records.search')}</button>
         <button
           type="button"
           className="button-secondary"
           disabled={exporting}
           onClick={() => void exportCsv()}
         >
-          {t('accessRecords.export')}
+          {t('access_records.export')}
         </button>
       </form>
 
@@ -189,23 +189,23 @@ export function AccessRecordsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t('accessRecords.columnWhen')}</th>
-                <th>{t('accessRecords.columnEvent')}</th>
-                <th>{t('accessRecords.columnAccount')}</th>
-                <th>{t('accessRecords.columnAddress')}</th>
+                <th>{t('access_records.column_when')}</th>
+                <th>{t('access_records.column_event')}</th>
+                <th>{t('access_records.column_account')}</th>
+                <th>{t('access_records.column_address')}</th>
               </tr>
             </thead>
             <tbody>
               {records.map((record) => (
                 <tr key={record.id}>
                   <td>{when(record.occurredAt)}</td>
-                  <td>{t(`accessRecords.events.${record.event}`)}</td>
+                  <td>{t(`access_records.events.${record.event}`)}</td>
                   <td>
                     {record.userId && record.username ? (
                       <Link to={`/users/${record.userId}`}>{record.username}</Link>
                     ) : record.usernameTried ? (
                       <>
-                        <span className="hint">{t('accessRecords.nameTried')}</span>{' '}
+                        <span className="hint">{t('access_records.name_tried')}</span>{' '}
                         {record.usernameTried}
                       </>
                     ) : (
@@ -220,7 +220,7 @@ export function AccessRecordsPage() {
               {records.length === 0 && (
                 <tr>
                   <td colSpan={4} className="empty-state">
-                    {t('accessRecords.empty')}
+                    {t('access_records.empty')}
                   </td>
                 </tr>
               )}
@@ -237,7 +237,7 @@ export function AccessRecordsPage() {
             disabled={loadingMore}
             onClick={() => void loadMore()}
           >
-            {t('accessRecords.loadMore')}
+            {t('access_records.load_more')}
           </button>
         </div>
       )}

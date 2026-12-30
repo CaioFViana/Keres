@@ -190,7 +190,7 @@ const ManuscriptExportOptions: React.FC<ManuscriptExportOptionsProps> = ({
             <OptionRow
               key={format}
               testID={`export-format-${format}`}
-              label={t(`export_manuscript_format_${format}`)}
+              label={t(`export_manuscript_format_${format.replace(/-/g, '_')}`)}
               selected={settings.format === format}
               onPress={() => change({ format })}
             />

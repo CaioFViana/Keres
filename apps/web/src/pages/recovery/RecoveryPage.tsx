@@ -42,7 +42,7 @@ export function RecoveryPage() {
     const label = item.name ? `"${item.name}"` : item.id;
     if (
       !confirm(
-        t('recovery.confirmRestore', { entityType: entityTypeLabel(t, item.entityType), label }),
+        t('recovery.confirm_restore', { entityType: entityTypeLabel(t, item.entityType), label }),
       )
     )
       return;
@@ -52,7 +52,7 @@ export function RecoveryPage() {
         prev.filter((i) => !(i.entityType === item.entityType && i.id === item.id)),
       );
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.restoreFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.restore_failed'));
     }
   };
 
@@ -91,12 +91,12 @@ export function RecoveryPage() {
       </div>
 
       <section>
-        <h2>{t('recovery.deletedItems')}</h2>
+        <h2>{t('recovery.deleted_items')}</h2>
         <form className="toolbar" onSubmit={search}>
           <label>
-            {t('recovery.entityType')}
+            {t('recovery.entity_type')}
             <select value={entityType} onChange={(e) => setEntityType(e.target.value)}>
-              <option value="">{t('recovery.allEntityTypes')}</option>
+              <option value="">{t('recovery.all_entity_types')}</option>
               {RECOVERABLE_ENTITY_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {entityTypeLabel(t, type)}
@@ -105,7 +105,7 @@ export function RecoveryPage() {
             </select>
           </label>
           <label>
-            {t('recovery.storyId')}
+            {t('recovery.story_id')}
             <input
               placeholder={t('common.optional')}
               value={storyId}
@@ -115,7 +115,7 @@ export function RecoveryPage() {
           <label>
             {t('common.search')}
             <input
-              placeholder={t('recovery.searchPlaceholder')}
+              placeholder={t('recovery.search_placeholder')}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
             />
@@ -131,12 +131,12 @@ export function RecoveryPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>{t('recovery.columnEntity')}</th>
-                  <th>{t('recovery.columnName')}</th>
-                  <th>{t('recovery.columnId')}</th>
-                  <th>{t('recovery.columnStory')}</th>
-                  <th>{t('recovery.columnDeletedAt')}</th>
-                  <th>{t('recovery.columnVersion')}</th>
+                  <th>{t('recovery.column_entity')}</th>
+                  <th>{t('recovery.column_name')}</th>
+                  <th>{t('recovery.column_id')}</th>
+                  <th>{t('recovery.column_story')}</th>
+                  <th>{t('recovery.column_deleted_at')}</th>
+                  <th>{t('recovery.column_version')}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -174,16 +174,16 @@ export function RecoveryPage() {
       </section>
 
       <section>
-        <h2>{t('recovery.operationLog')}</h2>
+        <h2>{t('recovery.operation_log')}</h2>
         <form className="toolbar" onSubmit={searchLog}>
           <label>
-            {t('recovery.storyId')}
+            {t('recovery.story_id')}
             <input value={logStoryId} onChange={(e) => setLogStoryId(e.target.value)} />
           </label>
           <label>
             {t('common.search')}
             <input
-              placeholder={t('recovery.logSearchPlaceholder')}
+              placeholder={t('recovery.log_search_placeholder')}
               value={logSearchInput}
               onChange={(e) => setLogSearchInput(e.target.value)}
             />
@@ -200,12 +200,12 @@ export function RecoveryPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>{t('recovery.columnWhen')}</th>
-                    <th>{t('recovery.columnType')}</th>
-                    <th>{t('recovery.columnEntity')}</th>
-                    <th>{t('recovery.columnName')}</th>
-                    <th>{t('recovery.columnStory')}</th>
-                    <th>{t('recovery.columnUser')}</th>
+                    <th>{t('recovery.column_when')}</th>
+                    <th>{t('recovery.column_type')}</th>
+                    <th>{t('recovery.column_entity')}</th>
+                    <th>{t('recovery.column_name')}</th>
+                    <th>{t('recovery.column_story')}</th>
+                    <th>{t('recovery.column_user')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -230,7 +230,7 @@ export function RecoveryPage() {
                   {logEntries.length === 0 && (
                     <tr>
                       <td colSpan={6} className="empty-state">
-                        {t('recovery.logEmpty')}
+                        {t('recovery.log_empty')}
                       </td>
                     </tr>
                   )}
@@ -241,34 +241,34 @@ export function RecoveryPage() {
             {selectedEntry && (
               <div className="detail-panel">
                 <div className="detail-header">
-                  <h3>{t('recovery.operationDetail')}</h3>
+                  <h3>{t('recovery.operation_detail')}</h3>
                   <button type="button" onClick={() => setSelectedEntry(null)}>
                     {t('common.close')}
                   </button>
                 </div>
                 <dl>
-                  <dt>{t('recovery.columnType')}</dt>
+                  <dt>{t('recovery.column_type')}</dt>
                   <dd>{selectedEntry.operationType}</dd>
-                  <dt>{t('recovery.columnEntity')}</dt>
+                  <dt>{t('recovery.column_entity')}</dt>
                   <dd>
                     {entityTypeLabel(t, selectedEntry.entityType)}
                     {selectedEntry.entityName ? ` · ${selectedEntry.entityName}` : ''}
                   </dd>
-                  <dt>{t('recovery.columnId')}</dt>
+                  <dt>{t('recovery.column_id')}</dt>
                   <dd className="mono-code">{selectedEntry.entityId}</dd>
-                  <dt>{t('recovery.columnStory')}</dt>
+                  <dt>{t('recovery.column_story')}</dt>
                   <dd title={selectedEntry.storyId}>
                     {selectedEntry.storyTitle ?? selectedEntry.storyId}
                   </dd>
-                  <dt>{t('recovery.columnUser')}</dt>
+                  <dt>{t('recovery.column_user')}</dt>
                   <dd title={selectedEntry.userId}>
                     {selectedEntry.username ?? selectedEntry.userId}
                   </dd>
-                  <dt>{t('recovery.operationVersion')}</dt>
+                  <dt>{t('recovery.operation_version')}</dt>
                   <dd>{selectedEntry.operationVersion}</dd>
-                  <dt>{t('recovery.entityVersion')}</dt>
+                  <dt>{t('recovery.entity_version')}</dt>
                   <dd>{selectedEntry.entityVersion ?? t('common.none')}</dd>
-                  <dt>{t('recovery.columnWhen')}</dt>
+                  <dt>{t('recovery.column_when')}</dt>
                   <dd>{new Date(selectedEntry.createdAt).toLocaleString(i18n.language)}</dd>
                 </dl>
                 <pre>{JSON.stringify(selectedEntry.payload, null, 2)}</pre>

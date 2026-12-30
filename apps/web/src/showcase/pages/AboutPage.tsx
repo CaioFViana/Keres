@@ -28,23 +28,23 @@ export function AboutPage() {
       </section>
 
       <section className="prose thread-col">
-        <h2 data-thread-knot>{t('about.downloadTitle')}</h2>
-        <p>{t('about.downloadBody')}</p>
+        <h2 data-thread-knot>{t('about.download_title')}</h2>
+        <p>{t('about.download_body')}</p>
         {/*
           `Trans` because the sentence has a bold span in the middle: the app screen's name. Splitting
           the string into three pieces would pin the word order to English.
         */}
         <p>
-          <Trans ns="showcase" i18nKey="about.importBody" components={{ strong: <strong /> }} />
+          <Trans ns="showcase" i18nKey="about.import_body" components={{ strong: <strong /> }} />
         </p>
-        <p>{t('about.manuscriptBody')}</p>
+        <p>{t('about.manuscript_body')}</p>
       </section>
 
       <section className="prose thread-col">
-        <h2 data-thread-end>{t('about.responsibilityTitle')}</h2>
-        <p>{t('about.responsibilityBody')}</p>
-        {!officialHost && <p>{t('about.responsibilityNoAffiliation')}</p>}
-        {version && <p className="muted">{t('about.serverVersion', { version })}</p>}
+        <h2 data-thread-end>{t('about.responsibility_title')}</h2>
+        <p>{t('about.responsibility_body')}</p>
+        {!officialHost && <p>{t('about.responsibility_no_affiliation')}</p>}
+        {version && <p className="muted">{t('about.server_version', { version })}</p>}
       </section>
     </ThreadPage>
   );

@@ -27,7 +27,7 @@ export const modeEntityHandler: EntityDomainHandler = {
   },
   advancedSearch: [
     searchField('name', 'field_name'),
-    searchField('modeChanges', 'field_modeChanges'),
+    searchField('modeChanges', 'field_mode_changes'),
   ],
   async resolveCompactName(context, entityId) {
     const row = await context.read(OperationLogEntityType.Mode, entityId);

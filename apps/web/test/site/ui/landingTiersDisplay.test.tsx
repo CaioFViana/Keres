@@ -83,8 +83,8 @@ describe('the plans section when the server shows its plans for information only
     await flush();
 
     const section = container.querySelector('#tiers')!;
-    expect(section.querySelector('h2')?.textContent).toBe(siteEn.tiers.infoTitle);
-    expect(section.textContent).toContain(siteEn.tiers.infoLead);
+    expect(section.querySelector('h2')?.textContent).toBe(siteEn.tiers.info_title);
+    expect(section.textContent).toContain(siteEn.tiers.info_lead);
     expect(section.textContent).not.toContain(siteEn.tiers.title);
     // "nothing is sold here" is the one sentence about sales the copy allows; no offer or price wording.
     expect(section.textContent?.toLowerCase()).not.toMatch(/for sale|buy|price|contact us/);
@@ -100,11 +100,11 @@ describe('the plans section when the server shows its plans for information only
     const card = container.querySelector('#tiers .tier-card')!;
     expect(card.querySelector('h3')?.textContent).toBe('Pro');
     expect(card.querySelector('.tier-prices')).toBeNull();
-    expect(card.textContent).not.toContain(siteEn.tiers.perMonth);
+    expect(card.textContent).not.toContain(siteEn.tiers.per_month);
     expect(card.textContent).not.toContain('19.90');
     expect(card.textContent).toContain(siteEn.tiers.stories);
-    expect(card.textContent).toContain(siteEn.tiers.commentsPerStory);
-    expect(card.textContent).toContain(siteEn.tiers.contributorsPerStory);
+    expect(card.textContent).toContain(siteEn.tiers.comments_per_story);
+    expect(card.textContent).toContain(siteEn.tiers.contributors_per_story);
 
     await unmount();
   });
@@ -115,8 +115,8 @@ describe('the plans section when the server shows its plans for information only
     await flush();
 
     const section = container.querySelector('#tiers')!;
-    expect(section.textContent).not.toContain(siteEn.tiers.contactCta);
-    expect(section.textContent).not.toContain(siteEn.tiers.customPrice);
+    expect(section.textContent).not.toContain(siteEn.tiers.contact_cta);
+    expect(section.textContent).not.toContain(siteEn.tiers.custom_price);
     expect(section.querySelector('.tiers-contact')).toBeNull();
     expect(section.querySelector('a[href="#contact"]')).toBeNull();
 
@@ -129,7 +129,7 @@ describe('the plans section when the server shows its plans for information only
     await flush();
 
     const section = container.querySelector('#tiers')!;
-    expect(section.textContent).toContain(siteEn.tiers.infoEmpty);
+    expect(section.textContent).toContain(siteEn.tiers.info_empty);
     expect(section.textContent).not.toContain(siteEn.tiers.empty);
 
     await unmount();
@@ -145,7 +145,7 @@ describe('the plans section when the server sells its plans', () => {
     const section = container.querySelector('#tiers')!;
     expect(section.querySelector('h2')?.textContent).toBe(siteEn.tiers.title);
     expect(section.querySelector('.tier-prices')).not.toBeNull();
-    expect(section.textContent).toContain(siteEn.tiers.contactCta);
+    expect(section.textContent).toContain(siteEn.tiers.contact_cta);
 
     await unmount();
   });
@@ -157,7 +157,7 @@ describe('the plans section when the server sells its plans', () => {
 
     const section = container.querySelector('#tiers')!;
     expect(section.querySelector('h2')?.textContent).toBe(siteEn.tiers.title);
-    expect(section.textContent).toContain(siteEn.tiers.contactCta);
+    expect(section.textContent).toContain(siteEn.tiers.contact_cta);
 
     await unmount();
   });

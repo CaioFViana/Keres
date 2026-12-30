@@ -36,16 +36,16 @@ export const themes: { [key: string]: Theme } = {
 
 export const themeDisplayOptions = [
   { value: 'default', labelKey: 'theme_default_label' },
-  { value: 'scarletFlames', labelKey: 'theme_scarletFlames_label' },
+  { value: 'scarletFlames', labelKey: 'theme_scarlet_flames_label' },
   { value: 'sunset', labelKey: 'theme_sunset_label' },
-  { value: 'goldenHour', labelKey: 'theme_goldenHour_label' },
+  { value: 'goldenHour', labelKey: 'theme_golden_hour_label' },
   { value: 'forest', labelKey: 'theme_forest_label' },
   { value: 'ocean', labelKey: 'theme_ocean_label' },
   { value: 'twilight', labelKey: 'theme_twilight_label' },
   { value: 'amethyst', labelKey: 'theme_amethyst_label' },
-  { value: 'earthyTones', labelKey: 'theme_earthyTones_label' },
-  { value: 'cherryBlossom', labelKey: 'theme_cherryBlossom_label' },
-  { value: 'monochromaticGray', labelKey: 'theme_monochromaticGray_label' },
-  { value: 'crimsonSunset', labelKey: 'theme_crimsonSunset_label' },
-  { value: 'seaOfStars', labelKey: 'theme_seaOfStars_label' },
+  { value: 'earthyTones', labelKey: 'theme_earthy_tones_label' },
+  { value: 'cherryBlossom', labelKey: 'theme_cherry_blossom_label' },
+  { value: 'monochromaticGray', labelKey: 'theme_monochromatic_gray_label' },
+  { value: 'crimsonSunset', labelKey: 'theme_crimson_sunset_label' },
+  { value: 'seaOfStars', labelKey: 'theme_sea_of_stars_label' },
 ];

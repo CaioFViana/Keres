@@ -85,7 +85,7 @@ export function NewsDetailPage({ postId }: { postId: string }) {
                 {post.author.username}#{post.author.tag} ·{' '}
                 {formatNewsDate(post.publishedAt, i18n.language)}
                 {post.isEdited &&
-                  ` · ${t('news.editedOn', { date: formatNewsDate(post.updatedAt, i18n.language) })}`}
+                  ` · ${t('news.edited_on', { date: formatNewsDate(post.updatedAt, i18n.language) })}`}
               </p>
             </>
           )}
@@ -94,10 +94,10 @@ export function NewsDetailPage({ postId }: { postId: string }) {
 
       <section className="band">
         <div className="section-inner news-detail">
-          {loginRequired === true && <p className="muted">{t('news.loginRequired')}</p>}
+          {loginRequired === true && <p className="muted">{t('news.login_required')}</p>}
           {failed && loginRequired !== true && (
             <div className="news-state">
-              <p>{t('news.notFound')}</p>
+              <p>{t('news.not_found')}</p>
               <p>
                 <a href={NEWS_PATH}>{t('news.back')}</a>
               </p>
@@ -117,7 +117,7 @@ export function NewsDetailPage({ postId }: { postId: string }) {
             <>
               {post.referencedStory && (
                 <p className="news-reference">
-                  {t('news.referencedStory')}:{' '}
+                  {t('news.referenced_story')}:{' '}
                   {post.referencedStory.linkable ? (
                     <a
                       href={`${HOSTED_SHOWCASE_URL}/story/${encodeURIComponent(post.referencedStory.storyId)}`}
@@ -149,8 +149,8 @@ export function NewsDetailPage({ postId }: { postId: string }) {
                 {post.favoritesCount !== undefined && (
                   <span
                     className="news-favorites-count"
-                    aria-label={t('news.favoritesCount', { count: post.favoritesCount })}
-                    title={t('news.favoritesCount', { count: post.favoritesCount })}
+                    aria-label={t('news.favorites_count', { count: post.favoritesCount })}
+                    title={t('news.favorites_count', { count: post.favoritesCount })}
                   >
                     ★ {post.favoritesCount}
                   </span>

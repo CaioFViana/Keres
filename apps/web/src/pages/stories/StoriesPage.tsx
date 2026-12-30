@@ -26,24 +26,24 @@ function Collaborators({ story }: { story: AdminStoryItem }) {
     try {
       setRows(await AdminStoryApiService.collaborators(story.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.actionFailed'));
+      setError(err instanceof Error ? err.message : t('common.action_failed'));
     }
   };
 
   const remove = async (row: AdminStoryCollaborator) => {
-    if (!confirm(t('stories.confirmRemove', { name: row.username, title: story.title }))) return;
+    if (!confirm(t('stories.confirm_remove', { name: row.username, title: story.title }))) return;
     try {
       await AdminStoryApiService.removeCollaborator(story.id, row.userId);
       setRows((current) => (current ?? []).filter((entry) => entry.userId !== row.userId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.actionFailed'));
+      setError(err instanceof Error ? err.message : t('common.action_failed'));
     }
   };
 
   if (!open) {
     return (
       <button type="button" className="button-secondary" onClick={() => void load()}>
-        {t('stories.showCollaborators')}
+        {t('stories.show_collaborators')}
       </button>
     );
   }
@@ -54,7 +54,7 @@ function Collaborators({ story }: { story: AdminStoryItem }) {
     return <span className="loading-text">{t('common.loading')}</span>;
   }
   if (rows.length === 0) {
-    return <span className="hint">{t('stories.noCollaborators')}</span>;
+    return <span className="hint">{t('stories.no_collaborators')}</span>;
   }
   return (
     <ul>
@@ -91,7 +91,7 @@ export function StoriesPage() {
   );
 
   const toggleNsfw = async (story: AdminStoryItem) => {
-    if (!story.isNsfw && !confirm(t('stories.confirmNsfw', { title: story.title }))) {
+    if (!story.isNsfw && !confirm(t('stories.confirm_nsfw', { title: story.title }))) {
       return;
     }
     setToggling(story.id);
@@ -101,7 +101,7 @@ export function StoriesPage() {
         rows.map((row) => (row.id === updated.id ? { ...row, isNsfw: updated.isNsfw } : row)),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.actionFailed'));
+      setError(err instanceof Error ? err.message : t('common.action_failed'));
     } finally {
       setToggling(null);
     }
@@ -124,14 +124,14 @@ export function StoriesPage() {
         <label>
           {t('common.search')}
           <input
-            placeholder={t('stories.searchPlaceholder')}
+            placeholder={t('stories.search_placeholder')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            aria-label={t('stories.searchAriaLabel')}
+            aria-label={t('stories.search_aria_label')}
           />
         </label>
         <label>
-          {t('stories.filterNsfw')}
+          {t('stories.filter_nsfw')}
           <select
             value={nsfwFilter}
             onChange={(e) => {
@@ -155,12 +155,12 @@ export function StoriesPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t('stories.columnTitle')}</th>
-                <th>{t('stories.columnOwner')}</th>
-                <th>{t('stories.columnNsfw')}</th>
-                <th>{t('stories.columnUpdated')}</th>
-                <th>{t('stories.columnCollaborators')}</th>
-                <th>{t('stories.columnContent')}</th>
+                <th>{t('stories.column_title')}</th>
+                <th>{t('stories.column_owner')}</th>
+                <th>{t('stories.column_nsfw')}</th>
+                <th>{t('stories.column_updated')}</th>
+                <th>{t('stories.column_collaborators')}</th>
+                <th>{t('stories.column_content')}</th>
                 <th></th>
               </tr>
             </thead>
@@ -173,12 +173,12 @@ export function StoriesPage() {
                       <Link to={`/users/${story.ownerUserId}`}>@{story.ownerTag}</Link>{' '}
                       <span className="hint">
                         {story.ownerUsername}
-                        {story.ownerDeleted ? ` ${t('stories.ownerDeleted')}` : ''}
+                        {story.ownerDeleted ? ` ${t('stories.owner_deleted')}` : ''}
                       </span>
                     </td>
                     <td>
                       {story.isNsfw ? (
-                        <span className="status-badge accent">{t('stories.nsfwBadge')}</span>
+                        <span className="status-badge accent">{t('stories.nsfw_badge')}</span>
                       ) : (
                         '-'
                       )}
@@ -197,8 +197,8 @@ export function StoriesPage() {
                         }
                       >
                         {contentOpenId === story.id
-                          ? t('stories.hideContent')
-                          : t('stories.showContent')}
+                          ? t('stories.hide_content')
+                          : t('stories.show_content')}
                       </button>
                     </td>
                     <td>
@@ -208,7 +208,7 @@ export function StoriesPage() {
                         disabled={toggling === story.id}
                         onClick={() => void toggleNsfw(story)}
                       >
-                        {story.isNsfw ? t('stories.clearNsfw') : t('stories.flagNsfw')}
+                        {story.isNsfw ? t('stories.clear_nsfw') : t('stories.flag_nsfw')}
                       </button>
                     </td>
                   </tr>

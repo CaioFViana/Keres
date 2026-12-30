@@ -78,9 +78,9 @@ describe('landing build', () => {
     const { container, unmount } = await renderLanding();
 
     const link = container.querySelector<HTMLAnchorElement>('[data-testid="try-web-client"]')!;
-    expect(link.querySelector('h3')?.textContent).toBe(siteEn.hero.landingCtaTry);
+    expect(link.querySelector('h3')?.textContent).toBe(siteEn.hero.landing_cta_try);
     expect(link.getAttribute('href')).toBe('/client/');
-    expect(container.textContent).toContain(siteEn.hero.landingTryNote);
+    expect(container.textContent).toContain(siteEn.hero.landing_try_note);
 
     const official = container.querySelector('#official')!;
     expect(official.textContent).toContain(siteEn.official.title);
@@ -105,8 +105,8 @@ describe('landing build', () => {
     const row = [...container.querySelectorAll('#faq details.faq-item')].find(
       (details) => details.querySelector('summary')?.textContent === siteEn.faq.items.showcase.q,
     );
-    expect(row?.querySelector('p')?.textContent).toBe(siteEn.faq.items.showcase.aLanding);
-    expect(siteEn.faq.items.showcase.aLanding).toContain('/showcase');
+    expect(row?.querySelector('p')?.textContent).toBe(siteEn.faq.items.showcase.a_landing);
+    expect(siteEn.faq.items.showcase.a_landing).toContain('/showcase');
 
     await unmount();
   });
@@ -133,7 +133,7 @@ describe('landing build', () => {
         expect.objectContaining({ headers: { accept: 'application/json' } }),
       );
       expect(container.querySelector('[data-testid="browse-showcase"] h3')?.textContent).toBe(
-        siteEn.hero.ctaShowcase,
+        siteEn.hero.cta_showcase,
       );
       expect(container.querySelector('[data-testid="nav-showcase"]')?.textContent).toBe(
         siteEn.nav.showcase,
@@ -187,11 +187,11 @@ describe('landing build', () => {
     expect(section.textContent).toContain('−17% yearly');
     // Free tier: zero renders as Free, with the default badge.
     expect(section.textContent).toContain('Free');
-    expect(section.textContent).toContain(siteEn.tiers.defaultBadge);
+    expect(section.textContent).toContain(siteEn.tiers.default_badge);
     // Limits: a number, unlimited, formatted storage, and zero publications.
     expect(section.textContent).toContain('10');
     expect(section.textContent).toContain('Unlimited');
-    expect(section.textContent).toContain('100 MB');
+    expect(section.textContent).toContain('100.0 MB');
     expect(section.textContent).toContain('None');
 
     await unmount();
@@ -220,7 +220,7 @@ describe('landing build', () => {
     // The value beside the label, on one card; undefined when that card has no such row.
     const commentsValue = (card: Element) =>
       [...card.querySelectorAll('.tier-limits li')]
-        .find((row) => row.querySelector('span')?.textContent === siteEn.tiers.commentsPerStory)
+        .find((row) => row.querySelector('span')?.textContent === siteEn.tiers.comments_per_story)
         ?.querySelector('strong')?.textContent;
     const [none, counted, open, legacy] = [...container.querySelectorAll('#tiers .tier-card')];
     expect(commentsValue(none)).toBe(siteEn.tiers.none);
@@ -253,7 +253,7 @@ describe('landing build', () => {
 
     const contributorsValue = (card: Element) =>
       [...card.querySelectorAll('.tier-limits li')]
-        .find((row) => row.querySelector('span')?.textContent === siteEn.tiers.contributorsPerStory)
+        .find((row) => row.querySelector('span')?.textContent === siteEn.tiers.contributors_per_story)
         ?.querySelector('strong')?.textContent;
     const [none, counted, open, legacy] = [...container.querySelectorAll('#tiers .tier-card')];
     expect(contributorsValue(none)).toBe(siteEn.tiers.none);
@@ -302,7 +302,7 @@ describe('landing build', () => {
     const custom = [...container.querySelectorAll('#tiers .tier-price a')];
     expect(custom).toHaveLength(1);
     expect(custom[0].getAttribute('href')).toBe('#contact');
-    expect(custom[0].textContent).toBe(siteEn.tiers.customPrice);
+    expect(custom[0].textContent).toBe(siteEn.tiers.custom_price);
 
     await unmount();
   });
@@ -329,7 +329,7 @@ describe('landing build', () => {
     const [free, enterprise] = [...container.querySelectorAll('#tiers .tier-card')];
     expect(free.querySelector('.tier-price')?.textContent).toBe(siteEn.tiers.free);
     expect(free.querySelector('.tier-price a')).toBeNull();
-    expect(enterprise.querySelector('.tier-price a')?.textContent).toBe(siteEn.tiers.customPrice);
+    expect(enterprise.querySelector('.tier-price a')?.textContent).toBe(siteEn.tiers.custom_price);
 
     await unmount();
   });
@@ -348,7 +348,7 @@ describe('landing build', () => {
     const { container, unmount } = await renderLanding();
     await flush();
 
-    expect(container.querySelector('#tiers')!.textContent).toContain(siteEn.tiers.loadFailed);
+    expect(container.querySelector('#tiers')!.textContent).toContain(siteEn.tiers.load_failed);
 
     fetchMock.mockResolvedValue(jsonResponse({ currency: 'BRL', tiers: [freeTier] }));
     const retry = [...container.querySelectorAll('#tiers button')].find(

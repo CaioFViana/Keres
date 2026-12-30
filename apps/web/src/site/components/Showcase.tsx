@@ -89,8 +89,8 @@ export function Showcase() {
           }}
         >
           <div className="showcase-caption" aria-live="polite" aria-atomic="true">
-            <h3>{t(`showcase.items.${screen.id}.title`)}</h3>
-            <p>{t(`showcase.items.${screen.id}.body`)}</p>
+            <h3>{t(`showcase.items.${screen.id.replace(/-/g, '_')}.title`)}</h3>
+            <p>{t(`showcase.items.${screen.id.replace(/-/g, '_')}.body`)}</p>
           </div>
           <div className="showcase-stage">
             <div className="showcase-chrome" aria-hidden="true">
@@ -142,7 +142,7 @@ export function Showcase() {
                       >
                         <img
                           src={source(candidate.id)}
-                          alt={t(`showcase.items.${candidate.id}.title`)}
+                          alt={t(`showcase.items.${candidate.id.replace(/-/g, '_')}.title`)}
                           width={candidate.width}
                           height={candidate.height}
                           loading="lazy"
@@ -164,14 +164,14 @@ export function Showcase() {
             >
               ‹
             </button>
-            <div className="carousel-dots" role="group" aria-label={t('showcase.chooseScreen')}>
+            <div className="carousel-dots" role="group" aria-label={t('showcase.choose_screen')}>
               {SHOWCASE_SCREENS.map((candidate, candidateIndex) => (
                 <button
                   key={candidate.id}
                   type="button"
                   className={candidateIndex === index ? 'carousel-dot is-active' : 'carousel-dot'}
-                  aria-label={t('showcase.showScreen', {
-                    title: t(`showcase.items.${candidate.id}.title`),
+                  aria-label={t('showcase.show_screen', {
+                    title: t(`showcase.items.${candidate.id.replace(/-/g, '_')}.title`),
                   })}
                   aria-current={candidateIndex === index}
                   onClick={() => goTo(candidateIndex)}
@@ -228,7 +228,7 @@ export function Showcase() {
         {openedScreen && (
           <ScreenshotLightbox
             source={source(openedScreen.id)}
-            title={t(`showcase.items.${openedScreen.id}.title`)}
+            title={t(`showcase.items.${openedScreen.id.replace(/-/g, '_')}.title`)}
             width={openedScreen.width}
             height={openedScreen.height}
             onClose={() => setOpened(null)}

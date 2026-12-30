@@ -1,438 +1,438 @@
 {
   "contact": {
-    "title": "Contact the administrators",
-    "title_official": "Contact the Keres team",
+    "body": "Message",
+    "body_placeholder": "How can we help?",
+    "email": "Your email",
+    "email_placeholder": "you@example.com",
+    "failed": "Could not send the message.",
     "lead": "Questions about the plans, the server, or your account. The message goes to whoever runs this server.",
     "lead_official": "Questions about the plans, the service, or your account. The message goes to the team behind Keres.",
     "points": {
+      "account": "Your account and your data",
       "plans": "Plans, prices and limits",
-      "server": "Running or joining a server",
-      "account": "Your account and your data"
+      "server": "Running or joining a server"
     },
-    "subject": "Subject",
-    "subjectPlaceholder": "e.g. Yearly billing",
-    "email": "Your email",
-    "emailPlaceholder": "you@example.com",
-    "body": "Message",
-    "bodyPlaceholder": "How can we help?",
     "send": "Send message",
+    "send_another": "Send another",
     "sending": "Sending...",
     "sent": "Message sent. The administrators will reply to your email.",
-    "sendAnother": "Send another",
-    "failed": "Could not send the message."
+    "subject": "Subject",
+    "subject_placeholder": "e.g. Yearly billing",
+    "title": "Contact the administrators",
+    "title_official": "Contact the Keres team"
   },
   "download": {
-    "title": "Download and start",
-    "lead": "Official builds ship on GitHub Releases, together with Keres Server and the Docker image.",
     "items": {
+      "docker": {
+        "body": "ghcr.io/caiofviana/keres — prefer an immutable tag in production. The repo ships a deploy Compose file.",
+        "cta": "View on GitHub",
+        "title": "Docker image"
+      },
       "releases": {
-        "title": "Client",
         "body": "Desktop for Windows, macOS, and Linux, plus Android. Open the latest release and pick the file for your system.",
-        "cta": "Open releases"
+        "cta": "Open releases",
+        "title": "Client"
       },
       "server": {
-        "title": "Keres Server",
         "body": "Zips for Windows x64, Linux x64, and macOS Apple Silicon. On first run the wizard asks for the database, media, and port.",
-        "cta": "Download the server"
-      },
-      "docker": {
-        "title": "Docker image",
-        "body": "ghcr.io/caiofviana/keres — prefer an immutable tag in production. The repo ships a deploy Compose file.",
-        "cta": "View on GitHub"
+        "cta": "Download the server",
+        "title": "Keres Server"
       },
       "source": {
-        "title": "Source code",
         "body": "An open monorepo: client, API, admin panel, desktop, and this landing page. Bun, TypeScript, tests in CI.",
-        "cta": "Open the repository"
+        "cta": "Open the repository",
+        "title": "Source code"
       }
-    }
+    },
+    "lead": "Official builds ship on GitHub Releases, together with Keres Server and the Docker image.",
+    "title": "Download and start"
   },
   "end": {
-    "title": "The end. Or the start of yours.",
-    "lead": "The thread stops where you decide to cut it. Until then, it runs through everything you write."
+    "lead": "The thread stops where you decide to cut it. Until then, it runs through everything you write.",
+    "title": "The end. Or the start of yours."
   },
   "faq": {
-    "title": "Frequently asked questions",
     "items": {
-      "editor": {
-        "q": "Does Keres replace my text editor?",
-        "a": "It doesn't have to — but it can. Keres organizes the narrative universe, and each scene can also hold its prose: the manuscript view joins every scene into a single reading document, with export to Word, PDF, EPUB, HTML, Markdown, or plain text. Prefer drafting elsewhere? The prose stays optional; the planning still works."
-      },
       "browser": {
-        "q": "Does it run in the browser?",
-        "a": "Yes, at the Keres server itself (Docker or Keres Server), at /client. That client only connects to the API it was loaded from. Registering another server in the browser would be cross-origin again: web SQLite needs isolation on the same origin. On phone and desktop you can register any URL. Published stories live at /showcase."
-      },
-      "offline": {
-        "q": "Do I need the internet?",
-        "a": "Not to plan. The client keeps everything on the device. A network is only needed to sync, collaborate, or publish on a server."
-      },
-      "server": {
-        "q": "Do I need a server?",
-        "a": "No. A story can live only on the device. A server comes in when you want the same universe on the phone and the PC, or when you want to collaborate."
-      },
-      "languages": {
-        "q": "Which languages is the app in?",
-        "a": "Portuguese and English, in the client, the help, Keres Server, and this page."
+        "a": "Yes, at the Keres server itself (Docker or Keres Server), at /client. That client only connects to the API it was loaded from. Registering another server in the browser would be cross-origin again: web SQLite needs isolation on the same origin. On phone and desktop you can register any URL. Published stories live at /showcase.",
+        "q": "Does it run in the browser?"
       },
       "collaborate": {
-        "q": "Can more than one person write it?",
-        "a": "With a server: invite friends, choose whether they read or edit, and comment on records. Without a server, you can hand off an import/export package."
+        "a": "With a server: invite friends, choose whether they read or edit, and comment on records. Without a server, you can hand off an import/export package.",
+        "q": "Can more than one person write it?"
       },
       "cost": {
-        "q": "What does it cost?",
-        "a": "Keres is open software. You download the client and, if you want, run your own server. An operator of a public server may apply account limits — that is their decision, not the application's."
+        "a": "Keres is open software. You download the client and, if you want, run your own server. An operator of a public server may apply account limits — that is their decision, not the application's.",
+        "q": "What does it cost?"
+      },
+      "editor": {
+        "a": "It doesn't have to — but it can. Keres organizes the narrative universe, and each scene can also hold its prose: the manuscript view joins every scene into a single reading document, with export to Word, PDF, EPUB, HTML, Markdown, or plain text. Prefer drafting elsewhere? The prose stays optional; the planning still works.",
+        "q": "Does Keres replace my text editor?"
+      },
+      "languages": {
+        "a": "Portuguese and English, in the client, the help, Keres Server, and this page.",
+        "q": "Which languages is the app in?"
+      },
+      "offline": {
+        "a": "Not to plan. The client keeps everything on the device. A network is only needed to sync, collaborate, or publish on a server.",
+        "q": "Do I need the internet?"
+      },
+      "server": {
+        "a": "No. A story can live only on the device. A server comes in when you want the same universe on the phone and the PC, or when you want to collaborate.",
+        "q": "Do I need a server?"
       },
       "showcase": {
-        "q": "Does this page publish stories?",
         "a": "No. This is the project landing page. The showcase of published stories is a separate site, served by a Keres Server someone chose to run.",
-        "aLanding": "Not this page. If this server's operator enabled publishing, its showcase is at /showcase, on this same server.",
-        "aLanding_official": "Not this page. Published stories are in the showcase at /showcase, here on keres.me."
+        "a_landing": "Not this page. If this server's operator enabled publishing, its showcase is at /showcase, on this same server.",
+        "a_landing_official": "Not this page. Published stories are in the showcase at /showcase, here on keres.me.",
+        "q": "Does this page publish stories?"
       }
-    }
+    },
+    "title": "Frequently asked questions"
   },
   "features": {
-    "title": "What Keres keeps and connects",
-    "lead": "Four fronts, one workspace: open any item to read what it does.",
-    "universe": {
-      "title": "The narrative universe",
-      "lead": "Everything a story needs to keep, linked together.",
-      "items": {
-        "cast": {
-          "title": "Cast & relationships",
-          "body": "Who takes part and their bonds — family, rivalry, mentorship — with a graph of the cast."
-        },
-        "stats": {
-          "title": "Stats",
-          "body": "Axes you define and a radar chart to compare the cast, with letter or number notation."
-        },
-        "chapters": {
-          "title": "Chapters, scenes & timing",
-          "body": "Scenes grouped in reading order, with where, who, how long, and the gaps between."
-        },
-        "locations": {
-          "title": "Locations & maps",
-          "body": "Spaces inside spaces, routes between them, and a canvas to arrange it all."
-        },
-        "items": {
-          "title": "Items & journeys",
-          "body": "Important objects, who holds them, and how they change scene by scene."
-        },
-        "worldRules": {
-          "title": "World rules",
-          "body": "Limits and facts the universe must respect to stay coherent."
-        },
-        "notes": {
-          "title": "Notes & tags",
-          "body": "Free writing anchored to any element, with colored labels."
-        },
-        "boards": {
-          "title": "Boards",
-          "body": "Pin characters, scenes, items and notes on a free canvas, then draw the connections that help you plan."
-        }
-      }
-    },
     "branching": {
-      "title": "Branching stories",
-      "lead": "For CYOA, games, and any narrative with more than one path.",
       "items": {
         "choices": {
-          "title": "Choices & paths",
-          "body": "Scenes linked through decisions; a linear story just follows scene order."
-        },
-        "storyMap": {
-          "title": "Story map",
-          "body": "A navigable diagram of scenes and transitions, so the graph is visible at once."
+          "body": "Scenes linked through decisions; a linear story just follows scene order.",
+          "title": "Choices & paths"
         },
         "rules": {
-          "title": "Conditions, effects & state",
-          "body": "Choices gated by visits, inventory or flags — passing through gives, takes or flips, all analyzed against the map."
+          "body": "Choices gated by visits, inventory or flags — passing through gives, takes or flips, all analyzed against the map.",
+          "title": "Conditions, effects & state"
+        },
+        "story_map": {
+          "body": "A navigable diagram of scenes and transitions, so the graph is visible at once.",
+          "title": "Story map"
         }
-      }
+      },
+      "lead": "For CYOA, games, and any narrative with more than one path.",
+      "title": "Branching stories"
     },
     "craft": {
-      "title": "Craft tools",
-      "lead": "Find, extend, and review the plan without leaving the app.",
       "items": {
-        "customAttributes": {
-          "title": "Custom fields & lists",
-          "body": "Your own fields on any element, plus per-story lists for what repeats."
-        },
-        "search": {
-          "title": "Search",
-          "body": "Global search across every field, including custom attributes, and advanced search on each list."
-        },
         "analysis": {
-          "title": "Analysis & dashboard",
-          "body": "Orphan scenes, broken choices, and a snapshot of what still needs review."
+          "body": "Orphan scenes, broken choices, and a snapshot of what still needs review.",
+          "title": "Analysis & dashboard"
         },
         "comments": {
-          "title": "Comments & links",
-          "body": "Threads anchored to fields or elements, plus free reciprocal links."
-        }
-      }
-    },
-    "together": {
-      "title": "Sync, collaborate, publish",
-      "lead": "The server is optional. When it exists, it is the bridge between devices and between people.",
-      "items": {
-        "offlineSync": {
-          "title": "Synchronization",
-          "body": "Work offline. When you connect, the engine replicates creates, edits, and deletes with version checks."
+          "body": "Threads anchored to fields or elements, plus free reciprocal links.",
+          "title": "Comments & links"
         },
+        "custom_attributes": {
+          "body": "Your own fields on any element, plus per-story lists for what repeats.",
+          "title": "Custom fields & lists"
+        },
+        "search": {
+          "body": "Global search across every field, including custom attributes, and advanced search on each list.",
+          "title": "Search"
+        }
+      },
+      "lead": "Find, extend, and review the plan without leaving the app.",
+      "title": "Craft tools"
+    },
+    "lead": "Four fronts, one workspace: open any item to read what it does.",
+    "title": "What Keres keeps and connects",
+    "together": {
+      "items": {
         "collaboration": {
-          "title": "Friends & shared editing",
-          "body": "Register a server, add friends, and invite them to read or edit with per-story permissions."
+          "body": "Register a server, add friends, and invite them to read or edit with per-story permissions.",
+          "title": "Friends & shared editing"
         },
         "conflicts": {
-          "title": "Conflicts",
-          "body": "If two edits start from the same version, Keres surfaces the conflict instead of silently dropping one."
+          "body": "If two edits start from the same version, Keres surfaces the conflict instead of silently dropping one.",
+          "title": "Conflicts"
+        },
+        "offline_sync": {
+          "body": "Work offline. When you connect, the engine replicates creates, edits, and deletes with version checks.",
+          "title": "Synchronization"
         },
         "publish": {
-          "title": "Publish & packages",
-          "body": "Frozen copies for a showcase, or a package file for backup and handoff."
+          "body": "Frozen copies for a showcase, or a package file for backup and handoff.",
+          "title": "Publish & packages"
         }
-      }
+      },
+      "lead": "The server is optional. When it exists, it is the bridge between devices and between people.",
+      "title": "Sync, collaborate, publish"
+    },
+    "universe": {
+      "items": {
+        "boards": {
+          "body": "Pin characters, scenes, items and notes on a free canvas, then draw the connections that help you plan.",
+          "title": "Boards"
+        },
+        "cast": {
+          "body": "Who takes part and their bonds — family, rivalry, mentorship — with a graph of the cast.",
+          "title": "Cast & relationships"
+        },
+        "chapters": {
+          "body": "Scenes grouped in reading order, with where, who, how long, and the gaps between.",
+          "title": "Chapters, scenes & timing"
+        },
+        "items": {
+          "body": "Important objects, who holds them, and how they change scene by scene.",
+          "title": "Items & journeys"
+        },
+        "locations": {
+          "body": "Spaces inside spaces, routes between them, and a canvas to arrange it all.",
+          "title": "Locations & maps"
+        },
+        "notes": {
+          "body": "Free writing anchored to any element, with colored labels.",
+          "title": "Notes & tags"
+        },
+        "stats": {
+          "body": "Axes you define and a radar chart to compare the cast, with letter or number notation.",
+          "title": "Stats"
+        },
+        "world_rules": {
+          "body": "Limits and facts the universe must respect to stay coherent.",
+          "title": "World rules"
+        }
+      },
+      "lead": "Everything a story needs to keep, linked together.",
+      "title": "The narrative universe"
     }
   },
   "footer": {
-    "tagline": "A writing companion for planning stories.",
-    "source": "Open source on GitHub",
     "docs": "Documentation in the repository",
+    "privacy": "Privacy",
     "showcase": "Showcase",
-    "terms": "Terms",
-    "privacy": "Privacy"
+    "source": "Open source on GitHub",
+    "tagline": "A writing companion for planning stories.",
+    "terms": "Terms"
   },
   "hero": {
-    "eyebrow": "Story planning",
-    "title": "Organize universes, connect narratives, and write anywhere.",
-    "lead": "Keres brings characters, locations, chapters, scenes, choices, items, world rules, notes, and media into one workspace. The app keeps working without a network. A server only comes in when you want to sync, collaborate, or publish.",
-    "ctaShowcase": "Browse the showcase",
-    "landingCtaTry": "Open the web client",
-    "landingTryNote": "Connected to this server, with sync, collaboration, and publishing.",
-    "landingTryNote_official": "Connected to Keres, with sync, collaboration, and publishing.",
-    "ctaDownload": "Download",
-    "ctaGithub": "View on GitHub",
-    "ctaFeatures": "See what's included",
     "choice": "Every story starts with a choice.",
-    "showcaseNote": "Stories published here by the people who wrote them: to read, download and import.",
-    "downloadNote": "Android, iOS, Windows, macOS and Linux, or your own server."
+    "cta_download": "Download",
+    "cta_features": "See what's included",
+    "cta_github": "View on GitHub",
+    "cta_showcase": "Browse the showcase",
+    "download_note": "Android, iOS, Windows, macOS and Linux, or your own server.",
+    "eyebrow": "Story planning",
+    "landing_cta_try": "Open the web client",
+    "landing_try_note": "Connected to this server, with sync, collaboration, and publishing.",
+    "landing_try_note_official": "Connected to Keres, with sync, collaboration, and publishing.",
+    "lead": "Keres brings characters, locations, chapters, scenes, choices, items, world rules, notes, and media into one workspace. The app keeps working without a network. A server only comes in when you want to sync, collaborate, or publish.",
+    "showcase_note": "Stories published here by the people who wrote them: to read, download and import.",
+    "title": "Organize universes, connect narratives, and write anywhere."
   },
   "language": {
     "label": "Language"
   },
   "legal": {
-    "title": "Terms and privacy",
-    "lead": "The rules of this server and how it handles your data, exactly as registration shows them.",
-    "tabs": {
-      "terms": "Terms of service",
-      "privacy": "Privacy policy"
-    },
-    "loading": "Loading the legal texts…",
-    "loadFailed": "Couldn't load the legal texts.",
-    "retry": "Try again",
-    "unavailable": "This server has no public legal texts.",
-    "version": "Version {{version}} · {{date}}",
-    "contactCta": "Questions? Contact us",
+    "contact_cta": "Questions? Contact us",
+    "contact_title": "Questions about this?",
     "home": "← Back to the start",
-    "contactTitle": "Questions about this?"
+    "lead": "The rules of this server and how it handles your data, exactly as registration shows them.",
+    "load_failed": "Couldn't load the legal texts.",
+    "loading": "Loading the legal texts…",
+    "retry": "Try again",
+    "tabs": {
+      "privacy": "Privacy policy",
+      "terms": "Terms of service"
+    },
+    "title": "Terms and privacy",
+    "unavailable": "This server has no public legal texts.",
+    "version": "Version {{version}} · {{date}}"
   },
   "meta": {
-    "title": "Keres — Organize universes, connect narratives",
     "description": "An offline-first story planning platform for phone, desktop, and the browser, served by the Keres server itself.",
-    "description_official": "An offline-first story planning platform for phone, desktop, and the browser, with the official Keres service at keres.me."
+    "description_official": "An offline-first story planning platform for phone, desktop, and the browser, with the official Keres service at keres.me.",
+    "title": "Keres — Organize universes, connect narratives"
   },
   "nav": {
-    "product": "Product",
-    "universe": "Universe",
-    "tiers": "Plans",
-    "platforms": "Platforms",
-    "download": "Download",
     "contact": "Contact",
-    "legal": "Legal",
-    "showcase": "Showcase",
+    "download": "Download",
     "github": "GitHub",
+    "legal": "Legal",
     "menu": "Menu",
-    "news": "News"
+    "news": "News",
+    "platforms": "Platforms",
+    "product": "Product",
+    "showcase": "Showcase",
+    "tiers": "Plans",
+    "universe": "Universe"
   },
   "news": {
-    "pageTitle": "News",
-    "eyebrow": "From this server's administrators",
-    "title": "News",
-    "intro": "Official announcements from the people who run this server - releases, changes and word worth reading, newest first.",
-    "loading": "Loading the news…",
-    "loadFailed": "Couldn't load the news.",
-    "retry": "Try again",
-    "empty": "Nothing has been announced here yet.",
-    "notFound": "This post is not here - it may have been removed.",
+    "admin_badge": "Admin",
     "back": "← All news",
-    "showMore": "Show more news",
-    "adminBadge": "Admin",
     "edited": "Edited",
-    "editedOn": "edited {{date}}",
-    "referencedStory": "Story",
-    "reactions": "Reactions on this post",
-    "favoritesCount": "{{count}} favourites",
-    "loginRequired": "This server's News are for signed-in readers. Sign in on the showcase to read them.",
+    "edited_on": "edited {{date}}",
+    "empty": "Nothing has been announced here yet.",
+    "eyebrow": "From this server's administrators",
+    "favorites_count": "{{count}} favourites",
+    "intro": "Official announcements from the people who run this server - releases, changes and word worth reading, newest first.",
+    "load_failed": "Couldn't load the news.",
+    "loading": "Loading the news…",
+    "login_required": "This server's News are for signed-in readers. Sign in on the showcase to read them.",
+    "not_found": "This post is not here - it may have been removed.",
+    "page_title": "News",
     "reaction": {
+      "applause": "Applaud",
+      "fire": "Fire",
+      "joy": "Joy",
       "like": "Like",
       "love": "Love",
-      "fire": "Fire",
-      "applause": "Applaud",
-      "wow": "Mind-blown",
-      "joy": "Joy"
-    }
+      "wow": "Mind-blown"
+    },
+    "reactions": "Reactions on this post",
+    "referenced_story": "Story",
+    "retry": "Try again",
+    "show_more": "Show more news",
+    "title": "News"
   },
   "official": {
-    "title": "keres.me: the official server",
-    "title_official": "Keres, the official service",
     "lead": "Run by the team behind Keres. Register there, or host your own server — the plans below are this server's offer.",
     "lead_official": "You are on keres.me, run by the team behind Keres. Register here, or host your own server — the plans below are the official ones.",
-    "visit": "Visit keres.me",
-    "openClient": "Open its web client",
-    "openClient_official": "Open the web client"
+    "open_client": "Open its web client",
+    "open_client_official": "Open the web client",
+    "title": "keres.me: the official server",
+    "title_official": "Keres, the official service",
+    "visit": "Visit keres.me"
   },
   "pillars": {
+    "anywhere": {
+      "body": "The same client on Android, iOS, and the desktop app for Windows, macOS, and Linux. In the browser, the API serves the client at /client — only on that server's origin.",
+      "title": "Phone, desktop, and browser"
+    },
     "offline": {
-      "title": "Offline-first for real",
-      "body": "Every story lives in a local SQLite database. Plan on a train, a plane, or the sofa. When a network and a server are there, sync ships the changes and handles version conflicts."
+      "body": "Every story lives in a local SQLite database. Plan on a train, a plane, or the sofa. When a network and a server are there, sync ships the changes and handles version conflicts.",
+      "title": "Offline-first for real"
     },
     "universe": {
-      "title": "The universe, and its manuscript",
-      "body": "Record who was in the scene, what changed hands, and which world rule that respects — and write the prose itself scene by scene, then read it as one document or export it."
-    },
-    "anywhere": {
-      "title": "Phone, desktop, and browser",
-      "body": "The same client on Android, iOS, and the desktop app for Windows, macOS, and Linux. In the browser, the API serves the client at /client — only on that server's origin."
+      "body": "Record who was in the scene, what changed hands, and which world rule that respects — and write the prose itself scene by scene, then read it as one document or export it.",
+      "title": "The universe, and its manuscript"
     }
   },
   "platforms": {
-    "title": "Where Keres runs",
-    "lead": "One client, several ways to reach it. A server, when you want one.",
     "items": {
-      "mobile": {
-        "title": "Android & iOS",
-        "body": "Native apps with local SQLite — APK and AAB on each release; plan on the phone, sync with the PC."
-      },
-      "web": {
-        "title": "Browser",
-        "body": "The API serves the client at /client, on the same origin. That page only talks to the server it was loaded from: pointing it at another API would be cross-origin, and SQLite in the browser would stop working."
-      },
       "desktop": {
-        "title": "Windows, macOS & Linux",
-        "body": "Installer and portable executable, DMG, AppImage and Flatpak on every release."
+        "body": "Installer and portable executable, DMG, AppImage and Flatpak on every release.",
+        "title": "Windows, macOS & Linux"
+      },
+      "mobile": {
+        "body": "Native apps with local SQLite — APK and AAB on each release; plan on the phone, sync with the PC.",
+        "title": "Android & iOS"
       },
       "server": {
-        "title": "Self-hosted server",
-        "body": "A SQLite zip with a setup wizard, or Docker with Postgres — both serve the client, the showcase and the API."
-      }
-    }
-  },
-  "product": {
-    "title": "One place for the whole story",
-    "lead": "Open a story and the side menu lists every kind of element. Lists with search, filters, and favorites; records with relationships; graphs when space or choices ask for a map."
-  },
-  "showcase": {
-    "title": "See the app",
-    "lead": "Every picture below is a screenshot of Keres running, with one of the example stories that ship with the app open in it. Open the same story and you get the same screens.",
-    "note": "Six example stories come with the app. Each screen here is from one of them, follows this page's language and light or dark setting, and opens larger when you click it.",
-    "previous": "Previous screen",
-    "next": "Next screen",
-    "chooseScreen": "Choose a screen",
-    "showScreen": "Show {{title}}",
-    "counter": "{{current}} of {{total}}",
-    "pause": "Pause automatic slideshow",
-    "play": "Resume automatic slideshow",
-    "items": {
-      "narrative-elements": {
-        "title": "Chapters and scenes",
-        "body": "The working list: chapters with their scenes underneath, in order."
+        "body": "A SQLite zip with a setup wizard, or Docker with Postgres — both serve the client, the showcase and the API.",
+        "title": "Self-hosted server"
       },
-      "story-map": {
-        "title": "Story map",
-        "body": "Every path a reader can take, from each fork to each ending."
-      },
-      "story-timeline": {
-        "title": "How time passes",
-        "body": "How long scenes last, and the time between them."
-      },
-      "plot-matrix": {
-        "title": "Plots across the scenes",
-        "body": "Each plotline over the scenes it touches."
-      },
-      "plot-coverage": {
-        "title": "How far each plot reaches",
-        "body": "How far each plot reaches across the book."
-      },
-      "character-list": {
-        "title": "Your cast",
-        "body": "Search, filter and sort the cast."
-      },
-      "character-detail": {
-        "title": "A character record",
-        "body": "Biography, traits, and links between people."
-      },
-      "relation-map": {
-        "title": "Who knows whom",
-        "body": "The cast as a web of ties."
-      },
-      "location-map": {
-        "title": "Your world's map",
-        "body": "Places inside places, and the routes between them."
-      },
-      "location-map-canvas": {
-        "title": "Map your locations",
-        "body": "Story locations and free markers on a canvas."
-      },
-      "board-canvas": {
-        "title": "Make connections on a board",
-        "body": "Characters, scenes, objects and notes, together."
-      },
-      "dashboard": {
-        "title": "Where the story stands",
-        "body": "What you wrote, counted - and what changed."
+      "web": {
+        "body": "The API serves the client at /client, on the same origin. That page only talks to the server it was loaded from: pointing it at another API would be cross-origin, and SQLite in the browser would stop working.",
+        "title": "Browser"
       }
     },
+    "lead": "One client, several ways to reach it. A server, when you want one.",
+    "title": "Where Keres runs"
+  },
+  "product": {
+    "lead": "Open a story and the side menu lists every kind of element. Lists with search, filters, and favorites; records with relationships; graphs when space or choices ask for a map.",
+    "title": "One place for the whole story"
+  },
+  "showcase": {
+    "choose_screen": "Choose a screen",
+    "counter": "{{current}} of {{total}}",
+    "items": {
+      "board_canvas": {
+        "body": "Characters, scenes, objects and notes, together.",
+        "title": "Make connections on a board"
+      },
+      "character_detail": {
+        "body": "Biography, traits, and links between people.",
+        "title": "A character record"
+      },
+      "character_list": {
+        "body": "Search, filter and sort the cast.",
+        "title": "Your cast"
+      },
+      "dashboard": {
+        "body": "What you wrote, counted - and what changed.",
+        "title": "Where the story stands"
+      },
+      "location_map": {
+        "body": "Places inside places, and the routes between them.",
+        "title": "Your world's map"
+      },
+      "location_map_canvas": {
+        "body": "Story locations and free markers on a canvas.",
+        "title": "Map your locations"
+      },
+      "narrative_elements": {
+        "body": "The working list: chapters with their scenes underneath, in order.",
+        "title": "Chapters and scenes"
+      },
+      "plot_coverage": {
+        "body": "How far each plot reaches across the book.",
+        "title": "How far each plot reaches"
+      },
+      "plot_matrix": {
+        "body": "Each plotline over the scenes it touches.",
+        "title": "Plots across the scenes"
+      },
+      "relation_map": {
+        "body": "The cast as a web of ties.",
+        "title": "Who knows whom"
+      },
+      "story_map": {
+        "body": "Every path a reader can take, from each fork to each ending.",
+        "title": "Story map"
+      },
+      "story_timeline": {
+        "body": "How long scenes last, and the time between them.",
+        "title": "How time passes"
+      }
+    },
+    "lead": "Every picture below is a screenshot of Keres running, with one of the example stories that ship with the app open in it. Open the same story and you get the same screens.",
     "lightbox": {
       "close": "Close",
-      "zoom": "Click the picture for real size.",
-      "shrink": "Click again to fit the picture on screen."
-    }
+      "shrink": "Click again to fit the picture on screen.",
+      "zoom": "Click the picture for real size."
+    },
+    "next": "Next screen",
+    "note": "Six example stories come with the app. Each screen here is from one of them, follows this page's language and light or dark setting, and opens larger when you click it.",
+    "pause": "Pause automatic slideshow",
+    "play": "Resume automatic slideshow",
+    "previous": "Previous screen",
+    "show_screen": "Show {{title}}",
+    "title": "See the app"
   },
   "stack": {},
   "theme": {
-    "system": "Theme: System",
+    "dark": "Theme: Dark",
     "light": "Theme: Light",
-    "dark": "Theme: Dark"
+    "system": "Theme: System"
   },
   "tiers": {
-    "infoTitle": "Plans",
-    "infoLead": "The plans this server offers and what each one includes. They are granted by the team; nothing is sold here.",
-    "infoEmpty": "No plans are listed yet.",
-    "title": "Plans for syncing",
-    "lead": "Everything local is free forever. A plan only matters when you sync, collaborate, or publish on this server.",
-    "lead_official": "Everything local is free forever. A plan only matters when you sync, collaborate, or publish on Keres.",
-    "loading": "Loading plans...",
-    "loadFailed": "Could not load the plans.",
-    "retry": "Try again",
+    "comments_per_story": "Comments per story",
+    "contact_cta": "Questions? Contact us",
+    "contributors_per_story": "Collaborators per story",
+    "custom_price": "Custom pricing — contact us",
+    "default_badge": "Default",
     "empty": "This server has no plans for sale yet.",
     "empty_official": "Keres has no plans for sale yet.",
+    "entities_per_story": "Entities per story",
+    "entities_total": "Entities total",
     "free": "Free",
-    "perMonth": "/month",
-    "perYear": "/year",
-    "yearlyDiscount": "−{{percent}}% yearly",
-    "customPrice": "Custom pricing — contact us",
-    "defaultBadge": "Default",
-    "contactCta": "Questions? Contact us",
+    "info_empty": "No plans are listed yet.",
+    "info_lead": "The plans this server offers and what each one includes. They are granted by the team; nothing is sold here.",
+    "info_title": "Plans",
+    "lead": "Everything local is free forever. A plan only matters when you sync, collaborate, or publish on this server.",
+    "lead_official": "Everything local is free forever. A plan only matters when you sync, collaborate, or publish on Keres.",
+    "load_failed": "Could not load the plans.",
+    "loading": "Loading plans...",
+    "none": "None",
+    "per_month": "/month",
+    "per_year": "/year",
+    "publications_per_day": "Publications per day",
+    "published_arcs": "Works on show per story",
+    "retry": "Try again",
+    "storage_per_story": "Storage per story",
+    "storage_total": "Storage total",
     "stories": "Stories",
-    "entitiesPerStory": "Entities per story",
-    "entitiesTotal": "Entities total",
-    "storagePerStory": "Storage per story",
-    "storageTotal": "Storage total",
-    "publicationsPerDay": "Publications per day",
-    "publishedArcs": "Works on show per story",
-    "commentsPerStory": "Comments per story",
-    "contributorsPerStory": "Collaborators per story",
+    "title": "Plans for syncing",
     "unlimited": "Unlimited",
-    "none": "None"
+    "yearly_discount": "−{{percent}}% yearly"
   }
 }

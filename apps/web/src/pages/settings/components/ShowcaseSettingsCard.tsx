@@ -58,7 +58,7 @@ export function ShowcaseSettingsCard() {
         setSavedSnapshot(JSON.stringify({ ...draft, siteName: name, sitePalette: palette }));
       })
       .catch((err) =>
-        setError(err instanceof Error ? err.message : t('showcaseSettings.loadFailed')),
+        setError(err instanceof Error ? err.message : t('showcase_settings.load_failed')),
       );
   }, []);
 
@@ -74,7 +74,7 @@ export function ShowcaseSettingsCard() {
       setSavedSnapshot(JSON.stringify(draft));
       setMessage(t('settings.saved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.saveFailed'));
+      setError(err instanceof Error ? err.message : t('common.save_failed'));
     } finally {
       setSaving(false);
     }
@@ -97,9 +97,9 @@ export function ShowcaseSettingsCard() {
     setMessage(null);
     try {
       setSettings(await ShowcaseSettingsApiService.uploadLogo(file));
-      setMessage(t('showcaseSettings.logoSaved'));
+      setMessage(t('showcase_settings.logo_saved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.saveFailed'));
+      setError(err instanceof Error ? err.message : t('common.save_failed'));
     } finally {
       setSaving(false);
     }
@@ -111,9 +111,9 @@ export function ShowcaseSettingsCard() {
     setMessage(null);
     try {
       setSettings(await ShowcaseSettingsApiService.deleteLogo());
-      setMessage(t('showcaseSettings.logoRemoved'));
+      setMessage(t('showcase_settings.logo_removed'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.saveFailed'));
+      setError(err instanceof Error ? err.message : t('common.save_failed'));
     } finally {
       setSaving(false);
     }
@@ -127,8 +127,8 @@ export function ShowcaseSettingsCard() {
 
   return (
     <div className="form-card">
-      <h2>{t('showcaseSettings.title')}</h2>
-      <p className="hint">{t('showcaseSettings.description')}</p>
+      <h2>{t('showcase_settings.title')}</h2>
+      <p className="hint">{t('showcase_settings.description')}</p>
 
       {!settings &&
         (error ? (
@@ -140,11 +140,11 @@ export function ShowcaseSettingsCard() {
       {settings && (
         <>
           <div className="setting-group">
-            <h3>{t('showcaseSettings.surfacesGroup')}</h3>
+            <h3>{t('showcase_settings.surfaces_group')}</h3>
             <SettingToggleCard
               icon="showcase"
-              title={t('showcaseSettings.enabled')}
-              description={t('showcaseSettings.enabledDescription')}
+              title={t('showcase_settings.enabled')}
+              description={t('showcase_settings.enabled_description')}
               checked={toggles.isShowcaseEnabled}
               disabled={saving}
               onChange={(checked) =>
@@ -153,16 +153,16 @@ export function ShowcaseSettingsCard() {
             />
             <SettingToggleCard
               icon="landing"
-              title={t('showcaseSettings.landingEnabled')}
-              description={t('showcaseSettings.landingEnabledDescription')}
+              title={t('showcase_settings.landing_enabled')}
+              description={t('showcase_settings.landing_enabled_description')}
               checked={toggles.isLandingEnabled}
               disabled={saving}
               onChange={(checked) => setToggles((prev) => ({ ...prev, isLandingEnabled: checked }))}
             />
             <SettingToggleCard
               icon="hostedClient"
-              title={t('showcaseSettings.hostedClientEnabled')}
-              description={t('showcaseSettings.hostedClientEnabledDescription')}
+              title={t('showcase_settings.hosted_client_enabled')}
+              description={t('showcase_settings.hosted_client_enabled_description')}
               checked={toggles.isHostedClientEnabled}
               disabled={saving}
               onChange={(checked) =>
@@ -172,11 +172,11 @@ export function ShowcaseSettingsCard() {
           </div>
 
           <div className="setting-group">
-            <h3>{t('showcaseSettings.discoveryGroup')}</h3>
+            <h3>{t('showcase_settings.discovery_group')}</h3>
             <SettingToggleCard
               icon="search"
-              title={t('showcaseSettings.searchEngineDiscoverable')}
-              description={t('showcaseSettings.searchEngineDiscoverableDescription')}
+              title={t('showcase_settings.search_engine_discoverable')}
+              description={t('showcase_settings.search_engine_discoverable_description')}
               checked={toggles.isSearchEngineDiscoverable}
               disabled={saving}
               onChange={(checked) =>
@@ -185,8 +185,8 @@ export function ShowcaseSettingsCard() {
             />
             <SettingToggleCard
               icon="favourites"
-              title={t('showcaseSettings.favoriteCountsPublic')}
-              description={t('showcaseSettings.favoriteCountsPublicDescription')}
+              title={t('showcase_settings.favorite_counts_public')}
+              description={t('showcase_settings.favorite_counts_public_description')}
               checked={toggles.isFavoriteCountsPublic}
               disabled={saving}
               onChange={(checked) =>
@@ -195,8 +195,8 @@ export function ShowcaseSettingsCard() {
             />
             <SettingToggleCard
               icon="login"
-              title={t('showcaseSettings.newsTimelineLoginRequired')}
-              description={t('showcaseSettings.newsTimelineLoginRequiredDescription')}
+              title={t('showcase_settings.news_timeline_login_required')}
+              description={t('showcase_settings.news_timeline_login_required_description')}
               checked={toggles.isNewsTimelineLoginRequired}
               disabled={saving}
               onChange={(checked) =>
@@ -206,11 +206,11 @@ export function ShowcaseSettingsCard() {
           </div>
 
           <div className="setting-group">
-            <h3>{t('showcaseSettings.branding')}</h3>
+            <h3>{t('showcase_settings.branding')}</h3>
             <SettingFieldCard
               icon="siteName"
-              title={t('showcaseSettings.siteName')}
-              description={t('showcaseSettings.siteNameDescription')}
+              title={t('showcase_settings.site_name')}
+              description={t('showcase_settings.site_name_description')}
             >
               <input
                 type="text"
@@ -222,8 +222,8 @@ export function ShowcaseSettingsCard() {
             </SettingFieldCard>
             <SettingFieldCard
               icon="palette"
-              title={t('showcaseSettings.sitePalette')}
-              description={t('showcaseSettings.sitePaletteDescription')}
+              title={t('showcase_settings.site_palette')}
+              description={t('showcase_settings.site_palette_description')}
             >
               <select
                 value={sitePalette}
@@ -239,22 +239,22 @@ export function ShowcaseSettingsCard() {
             </SettingFieldCard>
             <SettingCard
               icon="logo"
-              title={t('showcaseSettings.logo')}
-              description={t('showcaseSettings.logoHint')}
+              title={t('showcase_settings.logo')}
+              description={t('showcase_settings.logo_hint')}
             >
               <div className="setting-card-logo-actions">
                 {logoUrl && (
-                  <img src={logoUrl} alt={t('showcaseSettings.logoPreview')} height={40} />
+                  <img src={logoUrl} alt={t('showcase_settings.logo_preview')} height={40} />
                 )}
                 <label className="file-picker">
                   <span className="file-picker-button" aria-hidden="true">
-                    {fileName ?? t('showcaseSettings.uploadLogo')}
+                    {fileName ?? t('showcase_settings.upload_logo')}
                   </span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     disabled={saving}
-                    aria-label={t('showcaseSettings.uploadLogo')}
+                    aria-label={t('showcase_settings.upload_logo')}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       e.target.value = '';
@@ -271,7 +271,7 @@ export function ShowcaseSettingsCard() {
                     disabled={saving}
                     onClick={() => void removeLogo()}
                   >
-                    {t('showcaseSettings.removeLogo')}
+                    {t('showcase_settings.remove_logo')}
                   </button>
                 )}
               </div>
@@ -281,11 +281,11 @@ export function ShowcaseSettingsCard() {
           {error && <p className="error-text">{error}</p>}
           {message && <p className="success-text">{message}</p>}
           <SettingsSaveBar
-            status={dirty ? t('settings.unsavedChanges') : t('settings.allSaved')}
+            status={dirty ? t('settings.unsaved_changes') : t('settings.all_saved')}
             dirty={dirty}
             saving={saving}
             discardLabel={t('common.discard')}
-            saveLabel={saving ? t('common.saving') : t('showcaseSettings.saveSection')}
+            saveLabel={saving ? t('common.saving') : t('showcase_settings.save_section')}
             onDiscard={discard}
             onSave={() => void save()}
           />

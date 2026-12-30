@@ -37,7 +37,7 @@ function Sender({ message }: { message: AdminMessage }) {
       <Link to={`/users/${message.user.id}`}>@{message.user.tag}</Link>{' '}
       <span className="hint">
         {message.user.username}
-        {message.user.isDeleted ? ` ${t('messages.deletedAccount')}` : ''}
+        {message.user.isDeleted ? ` ${t('messages.deleted_account')}` : ''}
       </span>
     </>
   );
@@ -62,11 +62,11 @@ function ReportBadge({ body }: { body: string }) {
       className="status-badge accent"
       title={
         report.targetKind === 'story'
-          ? t('messages.reportStoryId', { id: report.targetId })
+          ? t('messages.report_story_id', { id: report.targetId })
           : `${report.targetKind}: ${report.targetId}`
       }
     >
-      {t('messages.reportBadge')} · {t(`messages.reportType.${report.type}`)}
+      {t('messages.report_badge')} · {t(`messages.report_type.${report.type}`)}
     </span>
   );
 }
@@ -81,8 +81,8 @@ function ReportTarget({ body }: { body: string }) {
   return (
     <p className="hint">
       {report.targetKind === 'story'
-        ? t('messages.reportStoryId', { id: report.targetId })
-        : `${t(`messages.reportType.${report.type}`)} · ${report.targetKind}: ${report.targetId}`}
+        ? t('messages.report_story_id', { id: report.targetId })
+        : `${t(`messages.report_type.${report.type}`)} · ${report.targetKind}: ${report.targetId}`}
     </p>
   );
 }
@@ -157,7 +157,7 @@ export function MessagesPage() {
       setReplyText('');
       reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.actionFailed'));
+      setError(err instanceof Error ? err.message : t('common.action_failed'));
     }
   };
 
@@ -175,23 +175,23 @@ export function MessagesPage() {
       );
       reload();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.actionFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.action_failed'));
     }
   };
 
   const remove = async (message: AdminMessage) => {
-    if (!confirm(t('messages.confirmDelete'))) return;
+    if (!confirm(t('messages.confirm_delete'))) return;
     try {
       await MessagesApiService.remove(message.id);
       setDetail(null);
       reload();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.deleteFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.delete_failed'));
     }
   };
 
   const removeReply = async (reply: AdminMessage) => {
-    if (!confirm(t('messages.confirmDeleteReply'))) return;
+    if (!confirm(t('messages.confirm_delete_reply'))) return;
     try {
       await MessagesApiService.remove(reply.id);
       setDetail((current) =>
@@ -200,7 +200,7 @@ export function MessagesPage() {
           : current,
       );
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.deleteFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.delete_failed'));
     }
   };
 
@@ -217,7 +217,7 @@ export function MessagesPage() {
       setReplyText('');
       reload();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('messages.replyFailed'));
+      setNotice(err instanceof Error ? err.message : t('messages.reply_failed'));
     } finally {
       setReplying(false);
     }
@@ -240,23 +240,23 @@ export function MessagesPage() {
         <div className="form-card message-detail">
           <h3>
             {fromSite
-              ? (message.subject ?? t('messages.noSubject'))
-              : t('messages.fromUser', { name: `@${message.user?.tag ?? ''}` })}
+              ? (message.subject ?? t('messages.no_subject'))
+              : t('messages.from_user', { name: `@${message.user?.tag ?? ''}` })}
           </h3>
           <p className="hint">
             <span className={`status-badge${fromSite ? '' : ' accent'}`}>
-              {fromSite ? t('messages.originSite') : t('messages.originUser')}
+              {fromSite ? t('messages.origin_site') : t('messages.origin_user')}
             </span>{' '}
             <ReportBadge body={message.body} /> <Sender message={message} /> ·{' '}
             {when(message.createdAt)}
-            {message.isArchived ? ` · ${t('messages.archivedBadge')}` : ''}
+            {message.isArchived ? ` · ${t('messages.archived_badge')}` : ''}
           </p>
           <ReportTarget body={message.body} />
 
           {fromSite ? (
             <>
               <p className="message-body">{message.body}</p>
-              <p className="hint">{t('messages.siteReplyHint')}</p>
+              <p className="hint">{t('messages.site_reply_hint')}</p>
             </>
           ) : (
             <ol className="message-thread" aria-label={t('messages.conversation')}>
@@ -268,7 +268,7 @@ export function MessagesPage() {
                   }`}
                 >
                   <div className="hint">
-                    {entry.fromAdmin ? t('messages.fromAdmins') : `@${entry.user?.tag ?? ''}`} ·{' '}
+                    {entry.fromAdmin ? t('messages.from_admins') : `@${entry.user?.tag ?? ''}`} ·{' '}
                     {when(entry.createdAt)}
                   </div>
                   <p className="message-body">
@@ -296,12 +296,12 @@ export function MessagesPage() {
                   rows={4}
                   maxLength={MESSAGE_BODY_MAX_LENGTH}
                   value={replyText}
-                  placeholder={t('messages.replyPlaceholder')}
+                  placeholder={t('messages.reply_placeholder')}
                   onChange={(e) => setReplyText(e.target.value)}
                 />
               </label>
               <span className="hint">
-                {t('messages.replyHint')} · {replyText.length} / {MESSAGE_BODY_MAX_LENGTH}
+                {t('messages.reply_hint')} · {replyText.length} / {MESSAGE_BODY_MAX_LENGTH}
               </span>
               <div className="form-actions">
                 <button type="submit" disabled={replying || !replyText.trim()}>
@@ -317,7 +317,7 @@ export function MessagesPage() {
                 className="button button-secondary"
                 href={`mailto:${message.contactEmail ?? ''}?subject=${encodeURIComponent(`Re: ${message.subject ?? ''}`)}`}
               >
-                {t('messages.replyByEmail')}
+                {t('messages.reply_by_email')}
               </a>
             )}
             <button type="button" className="button-secondary" onClick={close}>
@@ -328,7 +328,7 @@ export function MessagesPage() {
               className="button-secondary"
               onClick={() => void patch(message, { read: !message.isRead })}
             >
-              {message.isRead ? t('messages.markUnread') : t('messages.markRead')}
+              {message.isRead ? t('messages.mark_unread') : t('messages.mark_read')}
             </button>
             <button
               type="button"
@@ -357,14 +357,14 @@ export function MessagesPage() {
         <label>
           {t('common.search')}
           <input
-            placeholder={t('messages.searchPlaceholder')}
+            placeholder={t('messages.search_placeholder')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            aria-label={t('messages.searchAriaLabel')}
+            aria-label={t('messages.search_aria_label')}
           />
         </label>
         <label>
-          {t('messages.filterSource')}
+          {t('messages.filter_source')}
           <select
             value={source}
             onChange={(e) => filterChanged(setSource)(e.target.value as Source)}
@@ -378,22 +378,22 @@ export function MessagesPage() {
         </label>
         {source === 'report' && (
           <label>
-            {t('messages.filterReportType')}
+            {t('messages.filter_report_type')}
             <select
               value={reportType}
               onChange={(e) => filterChanged(setReportType)(e.target.value as 'all' | ReportType)}
             >
-              <option value="all">{t('messages.reportType.all')}</option>
+              <option value="all">{t('messages.report_type.all')}</option>
               {REPORT_TYPES.map((value) => (
                 <option key={value} value={value}>
-                  {t(`messages.reportType.${value}`)}
+                  {t(`messages.report_type.${value}`)}
                 </option>
               ))}
             </select>
           </label>
         )}
         <label>
-          {t('messages.filterRead')}
+          {t('messages.filter_read')}
           <select
             value={read}
             onChange={(e) => filterChanged(setRead)(e.target.value as ReadFilter)}
@@ -406,7 +406,7 @@ export function MessagesPage() {
           </select>
         </label>
         <label>
-          {t('messages.filterArchived')}
+          {t('messages.filter_archived')}
           <select
             value={archived}
             onChange={(e) => filterChanged(setArchived)(e.target.value as ArchiveFilter)}
@@ -419,7 +419,7 @@ export function MessagesPage() {
           </select>
         </label>
         <label>
-          {t('messages.sortBy')}
+          {t('messages.sort_by')}
           <select value={sort} onChange={(e) => filterChanged(setSort)(e.target.value as Sort)}>
             {SORTS.map((value) => (
               <option key={value} value={value}>
@@ -433,7 +433,7 @@ export function MessagesPage() {
           <select value={order} onChange={(e) => filterChanged(setOrder)(e.target.value as Order)}>
             {ORDERS.map((value) => (
               <option key={value} value={value}>
-                {t(`messages.orderOption.${value}`)}
+                {t(`messages.order_option.${value}`)}
               </option>
             ))}
           </select>
@@ -449,11 +449,11 @@ export function MessagesPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t('messages.columnStatus')}</th>
-                <th>{t('messages.columnOrigin')}</th>
-                <th>{t('messages.columnFrom')}</th>
-                <th>{t('messages.columnMessage')}</th>
-                <th>{t('messages.columnWhen')}</th>
+                <th>{t('messages.column_status')}</th>
+                <th>{t('messages.column_origin')}</th>
+                <th>{t('messages.column_from')}</th>
+                <th>{t('messages.column_message')}</th>
+                <th>{t('messages.column_when')}</th>
                 <th></th>
               </tr>
             </thead>
@@ -466,14 +466,14 @@ export function MessagesPage() {
                   <td>
                     {message.isRead ? '' : t('messages.unread')}
                     {message.isArchived && (
-                      <span className="status-badge">{t('messages.archivedBadge')}</span>
+                      <span className="status-badge">{t('messages.archived_badge')}</span>
                     )}
                   </td>
                   <td>
                     <span className={`status-badge${message.channel === 'site' ? '' : ' accent'}`}>
                       {message.channel === 'site'
-                        ? t('messages.originSite')
-                        : t('messages.originUser')}
+                        ? t('messages.origin_site')
+                        : t('messages.origin_user')}
                     </span>{' '}
                     <ReportBadge body={message.body} />
                   </td>

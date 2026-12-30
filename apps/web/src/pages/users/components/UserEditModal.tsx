@@ -78,7 +78,7 @@ export function UserEditModal({
     TierApiService.list()
       .then(setTiers)
       .catch((err) =>
-        setTierError(err instanceof Error ? err.message : t('userForm.loadTiersFailed')),
+        setTierError(err instanceof Error ? err.message : t('user_form.load_tiers_failed')),
       );
   }, [t]);
 
@@ -134,7 +134,7 @@ export function UserEditModal({
         grantingAdmin &&
         !confirm(
           isNew
-            ? t('userForm.confirmAdmin')
+            ? t('user_form.confirm_admin')
             : `Grant admin access to "${username}"? They will be able to manage the panel.`,
         )
       ) {
@@ -162,7 +162,7 @@ export function UserEditModal({
       }
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.saveFailed'));
+      setError(err instanceof Error ? err.message : t('common.save_failed'));
     } finally {
       setSaving(false);
     }
@@ -171,14 +171,14 @@ export function UserEditModal({
   /** The one verification change an administrator can make. Revoking takes the account out of every +18 story. */
   const onRevoke = async () => {
     if (!userId || revoking) return;
-    if (!confirm(t('userForm.confirmRevoke', { username }))) return;
+    if (!confirm(t('user_form.confirm_revoke', { username }))) return;
     setRevoking(true);
     setError(null);
     try {
       await AdminUserApiService.update(userId, { isAdultVerified: false });
       setVerification((current) => current && { ...current, isAdultVerified: false });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('userForm.revokeFailed'));
+      setError(err instanceof Error ? err.message : t('user_form.revoke_failed'));
     } finally {
       setRevoking(false);
     }
@@ -190,7 +190,7 @@ export function UserEditModal({
    */
   const onClearAuthorPage = async () => {
     if (!userId || clearingAuthorPage) return;
-    if (!confirm(t('userForm.confirmClearAuthorPage', { username }))) return;
+    if (!confirm(t('user_form.confirm_clear_author_page', { username }))) return;
     setClearingAuthorPage(true);
     setError(null);
     setAuthorPageCleared(false);
@@ -198,7 +198,7 @@ export function UserEditModal({
       await AdminUserApiService.clearPublicProfile(userId);
       setAuthorPageCleared(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('userForm.clearAuthorPageFailed'));
+      setError(err instanceof Error ? err.message : t('user_form.clear_author_page_failed'));
     } finally {
       setClearingAuthorPage(false);
     }
@@ -207,7 +207,7 @@ export function UserEditModal({
   /** Manual mode only: the server refuses a grant in `required`, where the service alone verifies. */
   const onGrant = async () => {
     if (!userId || granting) return;
-    if (!confirm(t('userForm.confirmGrant', { username }))) return;
+    if (!confirm(t('user_form.confirm_grant', { username }))) return;
     setGranting(true);
     setError(null);
     try {
@@ -223,7 +223,7 @@ export function UserEditModal({
           },
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('userForm.grantFailed'));
+      setError(err instanceof Error ? err.message : t('user_form.grant_failed'));
     } finally {
       setGranting(false);
     }
@@ -235,16 +235,16 @@ export function UserEditModal({
       : null;
   const verifiedLine = verifiedDate
     ? verification?.verificationMethod
-      ? t('userForm.verifiedWithMethod', {
+      ? t('user_form.verified_with_method', {
           method: verification.verificationMethod,
           date: verifiedDate,
         })
-      : t('userForm.verifiedOn', { date: verifiedDate })
-    : t('userForm.verifiedPlain');
+      : t('user_form.verified_on', { date: verifiedDate })
+    : t('user_form.verified_plain');
 
   return (
     <Modal
-      title={isNew ? t('userForm.newTitle') : t('userForm.editTitle', { username })}
+      title={isNew ? t('user_form.new_title') : t('user_form.edit_title', { username })}
       onClose={onClose}
     >
       {loading ? (
@@ -255,11 +255,11 @@ export function UserEditModal({
             {isNew && (
               <>
                 <label>
-                  {t('userForm.username')}
+                  {t('user_form.username')}
                   <input value={username} onChange={(e) => setUsername(e.target.value)} required />
                 </label>
                 <label>
-                  {t('userForm.password')}
+                  {t('user_form.password')}
                   <input
                     type="password"
                     value={password}
@@ -271,24 +271,24 @@ export function UserEditModal({
               </>
             )}
             <label>
-              {t('userForm.tag')}
+              {t('user_form.tag')}
               <input
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
                 // The tag the account will start with: the username read as a slug (see deriveUserTag).
-                placeholder={isNew ? slugifyUserTag(username) || t('userForm.tagPlaceholder') : ''}
+                placeholder={isNew ? slugifyUserTag(username) || t('user_form.tag_placeholder') : ''}
               />
             </label>
             {!isNew && (
               <label>
-                {t('userForm.bio')}
+                {t('user_form.bio')}
                 <textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={200} />
               </label>
             )}
             <label>
-              {t('userForm.tier')}
+              {t('user_form.tier')}
               <select value={tierId} onChange={(e) => setTierId(e.target.value)}>
-                <option value="">{t('userForm.tierNone')}</option>
+                <option value="">{t('user_form.tier_none')}</option>
                 {tiers.map((entry) => (
                   <option key={entry.id} value={entry.id}>
                     {entry.name}
@@ -300,8 +300,8 @@ export function UserEditModal({
               <p className="hint" data-testid="tier-in-use">
                 {t(
                   inUse.source === 'subscription'
-                    ? 'userForm.tierInUseSubscription'
-                    : 'userForm.tierInUseDefault',
+                    ? 'user_form.tier_in_use_subscription'
+                    : 'user_form.tier_in_use_default',
                   {
                     name:
                       tiers.find((entry) => entry.id === inUse.tierId)?.name ?? inUse.tierId ?? '',
@@ -311,21 +311,21 @@ export function UserEditModal({
             )}
             {tierError && <p className="error-text">{tierError}</p>}
             <Checkbox checked={isAdmin} onChange={setIsAdmin}>
-              {t('userForm.adminAccess')}
+              {t('user_form.admin_access')}
             </Checkbox>
             {!isNew && verification && (
               <div className="verification-card" data-testid="verification">
                 <p>
-                  <strong>{t('userForm.verificationTitle')}</strong>{' '}
+                  <strong>{t('user_form.verification_title')}</strong>{' '}
                   {verification.verificationStatus === 'pending' && (
-                    <span className="status-badge">{t('users.standingPending')}</span>
+                    <span className="status-badge">{t('users.standing_pending')}</span>
                   )}
                   {verification.verificationStatus === 'rejected' && (
-                    <span className="status-badge">{t('users.standingRejected')}</span>
+                    <span className="status-badge">{t('users.standing_rejected')}</span>
                   )}
                 </p>
                 <p data-testid="verification-state">
-                  {verification.isAdultVerified ? verifiedLine : t('userForm.notVerified')}
+                  {verification.isAdultVerified ? verifiedLine : t('user_form.not_verified')}
                 </p>
                 {verification.isAdultVerified && (
                   <button
@@ -334,7 +334,7 @@ export function UserEditModal({
                     disabled={revoking || saving}
                     onClick={() => void onRevoke()}
                   >
-                    {revoking ? t('userForm.revoking') : t('userForm.revoke')}
+                    {revoking ? t('user_form.revoking') : t('user_form.revoke')}
                   </button>
                 )}
                 {!verification.isAdultVerified && ageMode === 'manual' && (
@@ -343,15 +343,15 @@ export function UserEditModal({
                     disabled={granting || saving}
                     onClick={() => void onGrant()}
                   >
-                    {granting ? t('userForm.granting') : t('userForm.grant')}
+                    {granting ? t('user_form.granting') : t('user_form.grant')}
                   </button>
                 )}
                 {ageMode && (
                   <p className="hint" data-testid="verification-source">
                     {t(
                       ageMode === 'manual'
-                        ? 'userForm.verificationSourceManual'
-                        : 'userForm.verificationSourceRequired',
+                        ? 'user_form.verification_source_manual'
+                        : 'user_form.verification_source_required',
                     )}
                   </p>
                 )}
@@ -373,13 +373,13 @@ export function UserEditModal({
                 to={`/activity?user=${encodeURIComponent(userId)}`}
                 className="button button-secondary"
               >
-                {t('users.viewActivity')}
+                {t('users.view_activity')}
               </Link>
               <button type="button" onClick={() => setGiftOpen(true)}>
-                {t('userForm.gift.title')}
+                {t('user_form.gift.title')}
               </button>
               <button type="button" onClick={() => setRecoveryOpen(true)}>
-                {t('userForm.openRecovery')}
+                {t('user_form.open_recovery')}
               </button>
               {/* The page is public: seeing it is how a moderator judges it. Another site (bundle) of the same origin, so a plain link. */}
               <a
@@ -388,7 +388,7 @@ export function UserEditModal({
                 rel="noopener noreferrer"
                 className="button button-secondary"
               >
-                {t('userForm.viewAuthorPage')}
+                {t('user_form.view_author_page')}
               </a>
               <button
                 type="button"
@@ -397,20 +397,20 @@ export function UserEditModal({
                 onClick={() => void onClearAuthorPage()}
               >
                 {clearingAuthorPage
-                  ? t('userForm.clearingAuthorPage')
-                  : t('userForm.clearAuthorPage')}
+                  ? t('user_form.clearing_author_page')
+                  : t('user_form.clear_author_page')}
               </button>
             </div>
           )}
           {authorPageCleared && (
             <p className="hint" data-testid="author-page-cleared">
-              {t('userForm.authorPageCleared')}
+              {t('user_form.author_page_cleared')}
             </p>
           )}
         </div>
       )}
       {giftOpen && userId && (
-        <Modal title={t('userForm.gift.title')} onClose={() => setGiftOpen(false)}>
+        <Modal title={t('user_form.gift.title')} onClose={() => setGiftOpen(false)}>
           <GiftPlanSection userId={userId} username={username} tiers={tiers} titleHidden />
         </Modal>
       )}

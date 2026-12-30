@@ -20,13 +20,13 @@ export function AppearanceCard() {
   return (
     <div className="form-card">
       <h2>{t('appearance.title')}</h2>
-      <p className="hint">{t('appearance.appliesImmediately')}</p>
+      <p className="hint">{t('appearance.applies_immediately')}</p>
 
       <div className="setting-group">
         <SettingFieldCard
           icon="theme"
-          title={t('appearance.themeLabel')}
-          description={preference === 'system' ? t('appearance.followingSystem') : undefined}
+          title={t('appearance.theme_label')}
+          description={preference === 'system' ? t('appearance.following_system') : undefined}
         >
           <div className="segmented" role="group">
             {options.map((option) => (
@@ -36,7 +36,7 @@ export function AppearanceCard() {
                 aria-pressed={preference === option}
                 onClick={() => setPreference(option)}
               >
-                {t(`appearance.themeOptions.${option}`)}
+                {t(`appearance.theme_options.${option}`)}
               </button>
             ))}
           </div>

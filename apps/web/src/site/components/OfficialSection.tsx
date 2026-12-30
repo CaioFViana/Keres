@@ -37,7 +37,7 @@ export function OfficialSection() {
             href={isOfficialSite ? HOSTED_CLIENT_URL : KERES_OFFICIAL_CLIENT_URL}
             {...(isOfficialSite ? {} : { rel: 'noreferrer', target: '_blank' })}
           >
-            {siteText(t, 'official.openClient')}
+            {siteText(t, 'official.open_client')}
           </a>
         </div>
       </div>

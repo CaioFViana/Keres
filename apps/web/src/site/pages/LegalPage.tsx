@@ -80,7 +80,7 @@ export function LegalPage({ kind }: { kind: Kind }) {
         {state.status === 'loading' && <p className="muted">{t('legal.loading')}</p>}
         {state.status === 'error' && (
           <p>
-            {t('legal.loadFailed')}{' '}
+            {t('legal.load_failed')}{' '}
             <button
               type="button"
               className="button button-ghost"
@@ -105,10 +105,10 @@ export function LegalPage({ kind }: { kind: Kind }) {
 
       <section className="band end" id="end">
         <div className="section-inner">
-          <h2 data-thread-end>{t('legal.contactTitle')}</h2>
+          <h2 data-thread-end>{t('legal.contact_title')}</h2>
           <div className="hero-actions">
             <a className="button button-primary" href="/#contact">
-              {t('legal.contactCta')}
+              {t('legal.contact_cta')}
             </a>
           </div>
         </div>

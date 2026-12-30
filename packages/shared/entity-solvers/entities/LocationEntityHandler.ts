@@ -26,7 +26,7 @@ export const locationEntityHandler = createSimpleEntityHandler({
     searchField('climate', 'field_climate'),
     searchField('culture', 'field_culture'),
     searchField('politics', 'field_politics'),
-    searchField('isFavorite', 'field_isFavorite', 'boolean'),
-    searchField('extraNotes', 'field_extraNotes'),
+    searchField('isFavorite', 'field_is_favorite', 'boolean'),
+    searchField('extraNotes', 'field_extra_notes'),
   ],
 });

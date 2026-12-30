@@ -64,14 +64,14 @@ export function UsersListPage() {
         await AdminUserApiService.restore(user.id);
       } else {
         const message = user.isAdmin
-          ? t('users.confirmDeleteAdmin', { username: user.username })
-          : t('users.confirmDelete', { username: user.username });
+          ? t('users.confirm_delete_admin', { username: user.username })
+          : t('users.confirm_delete', { username: user.username });
         if (!confirm(message)) return;
         await AdminUserApiService.softDelete(user.id);
       }
       reload();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.actionFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.action_failed'));
     }
   };
 
@@ -80,7 +80,7 @@ export function UsersListPage() {
       <div className="page-header">
         <h1>{t('users.title')}</h1>
         <Link to="/users/new" className="button">
-          {t('users.newUser')}
+          {t('users.new_user')}
         </Link>
       </div>
 
@@ -88,10 +88,10 @@ export function UsersListPage() {
         <label>
           {t('common.search')}
           <input
-            placeholder={t('users.searchPlaceholder')}
+            placeholder={t('users.search_placeholder')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            aria-label={t('users.searchAriaLabel')}
+            aria-label={t('users.search_aria_label')}
           />
         </label>
         <Checkbox
@@ -101,7 +101,7 @@ export function UsersListPage() {
             setPage(1);
           }}
         >
-          {t('users.showDeleted')}
+          {t('users.show_deleted')}
         </Checkbox>
         <Checkbox
           checked={verifiedOnly}
@@ -110,7 +110,7 @@ export function UsersListPage() {
             setPage(1);
           }}
         >
-          {t('users.verifiedOnly')}
+          {t('users.verified_only')}
         </Checkbox>
         <button type="submit">{t('common.search')}</button>
       </form>
@@ -123,11 +123,11 @@ export function UsersListPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t('users.columnUsername')}</th>
-                <th>{t('users.columnTag')}</th>
-                <th>{t('users.columnTier')}</th>
-                <th>{t('users.columnVerified')}</th>
-                <th>{t('users.columnCreated')}</th>
+                <th>{t('users.column_username')}</th>
+                <th>{t('users.column_tag')}</th>
+                <th>{t('users.column_tier')}</th>
+                <th>{t('users.column_verified')}</th>
+                <th>{t('users.column_created')}</th>
                 <th></th>
               </tr>
             </thead>
@@ -149,9 +149,9 @@ export function UsersListPage() {
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           role="img"
-                          aria-label={t('users.adminBadge')}
+                          aria-label={t('users.admin_badge')}
                         >
-                          <title>{t('users.adminBadge')}</title>
+                          <title>{t('users.admin_badge')}</title>
                           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                         </svg>
                       )}
@@ -165,24 +165,24 @@ export function UsersListPage() {
                     {u.tierSource === 'subscription' && (
                       <span
                         className="status-badge"
-                        title={t('users.tierAssignedTitle', { name: tierName(u.tierId) })}
+                        title={t('users.tier_assigned_title', { name: tierName(u.tierId) })}
                       >
-                        {t('users.tierPaid')}
+                        {t('users.tier_paid')}
                       </span>
                     )}
                   </td>
                   <td>
                     {u.isAdultVerified ? (
-                      <span className="status-badge" title={t('users.verifiedTitle')}>
-                        {t('users.verifiedShort')}
+                      <span className="status-badge" title={t('users.verified_title')}>
+                        {t('users.verified_short')}
                       </span>
                     ) : u.verificationStatus === 'pending' ? (
                       <span className="status-badge" data-testid="standing-pending">
-                        {t('users.standingPending')}
+                        {t('users.standing_pending')}
                       </span>
                     ) : u.verificationStatus === 'rejected' ? (
                       <span className="status-badge" data-testid="standing-rejected">
-                        {t('users.standingRejected')}
+                        {t('users.standing_rejected')}
                       </span>
                     ) : (
                       '-'

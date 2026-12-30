@@ -58,7 +58,7 @@ export function HomePage() {
         <div className="hero-inner">
           <p className="hero-eyebrow">
             {config?.siteName
-              ? t('home.eyebrowWithSite', { siteName: config.siteName })
+              ? t('home.eyebrow_with_site', { siteName: config.siteName })
               : t('home.eyebrow')}
           </p>
           <h1 className="hero-title" data-thread-knot>
@@ -70,11 +70,11 @@ export function HomePage() {
 
       <section className="stories thread-col" id="stories">
         <div className="section-head">
-          <h2>{t('home.publishedStories')}</h2>
+          <h2>{t('home.published_stories')}</h2>
           {stories && (
             <span className="count">
               {narrowed && total !== null && total !== stories.length
-                ? t('home.resultsOf', { shown: stories.length, total })
+                ? t('home.results_of', { shown: stories.length, total })
                 : (total ?? stories.length)}
             </span>
           )}
@@ -88,12 +88,12 @@ export function HomePage() {
 
         {!seesNsfw && (
           <p className="muted">
-            {t(viewer?.isAdultVerified ? 'home.adultHintOptIn' : 'home.adultHint')}
+            {t(viewer?.isAdultVerified ? 'home.adult_hint_opt_in' : 'home.adult_hint')}
           </p>
         )}
 
         {stories && stories.length === 0 && (
-          <p className="empty">{t(narrowed ? 'home.noResults' : 'home.empty')}</p>
+          <p className="empty">{t(narrowed ? 'home.no_results' : 'home.empty')}</p>
         )}
 
         {stories && stories.length > 0 && (
@@ -107,7 +107,7 @@ export function HomePage() {
         {hasMore && (
           <div className="show-more">
             <button type="button" className="button-secondary" onClick={showMore}>
-              {t('home.showMore')}
+              {t('home.show_more')}
             </button>
           </div>
         )}

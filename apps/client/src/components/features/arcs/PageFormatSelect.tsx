@@ -21,7 +21,10 @@ const PageFormatSelect: React.FC<PageFormatSelectProps> = ({ value, onChange, di
   const { colors } = useTheme();
   const options = [
     { label: t('page_format_medium'), value: MEDIUM_OWN },
-    ...PAGE_FORMATS.map((format) => ({ label: t(`page_format_${format}`), value: format })),
+    ...PAGE_FORMATS.map((format) => ({
+      label: t(`page_format_${format.replace(/-/g, '_')}`),
+      value: format,
+    })),
   ];
 
   return (

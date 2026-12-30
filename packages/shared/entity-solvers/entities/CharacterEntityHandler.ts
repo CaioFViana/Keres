@@ -55,10 +55,10 @@ export const characterEntityHandler: EntityDomainHandler = {
     searchField('qualities', 'field_qualities'),
     searchField('weaknesses', 'field_weaknesses'),
     searchField('biography', 'field_biography'),
-    searchField('plannedTimeline', 'field_plannedTimeline'),
-    searchField('isFavorite', 'field_isFavorite', 'boolean'),
-    searchField('extraNotes', 'field_extraNotes'),
-    searchField('relationType', 'field_relationType', 'string', {
+    searchField('plannedTimeline', 'field_planned_timeline'),
+    searchField('isFavorite', 'field_is_favorite', 'boolean'),
+    searchField('extraNotes', 'field_extra_notes'),
+    searchField('relationType', 'field_relation_type', 'string', {
       isSuggestion: true,
       suggestionsSource: 'characterRelation_type',
     }),

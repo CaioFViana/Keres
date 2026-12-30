@@ -63,7 +63,7 @@ export function LoginPage() {
         </label>
         {error && <p className="error-text">{error}</p>}
         <button type="submit" disabled={loading}>
-          {loading ? t('login.signingIn') : t('login.signIn')}
+          {loading ? t('login.signing_in') : t('login.sign_in')}
         </button>
         {/* Before signing in: a reader who cannot read English must be able to switch language here, on the login screen itself. */}
         <LanguageSelect storageKey={ADMIN_LANGUAGE_KEY} className="login-language" />

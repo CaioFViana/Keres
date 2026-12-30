@@ -166,7 +166,7 @@ export function TiersPage() {
         (value) => value !== null && value !== undefined && (!Number.isInteger(value) || value < 0),
       )
     ) {
-      setError(t('common.nonNegativeInteger'));
+      setError(t('common.non_negative_integer'));
       return;
     }
     setError(null);
@@ -180,25 +180,25 @@ export function TiersPage() {
       cancel();
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.saveFailed'));
+      setError(err instanceof Error ? err.message : t('common.save_failed'));
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async (tier: Tier) => {
-    if (!confirm(t('tiers.confirmDelete', { name: tier.name }))) return;
+    if (!confirm(t('tiers.confirm_delete', { name: tier.name }))) return;
     try {
       await TierApiService.softDelete(tier.id);
       load();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.deleteFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.delete_failed'));
     }
   };
 
   const limitInput = (label: string, key: keyof TierCreateInput) => (
     <label>
-      {label} <span className="hint">{t('common.blankUnlimited')}</span>
+      {label} <span className="hint">{t('common.blank_unlimited')}</span>
       <input
         type="number"
         min={0}
@@ -211,7 +211,7 @@ export function TiersPage() {
   const priceInput = (label: string, key: 'priceMonthlyCents' | 'priceYearlyCents') => (
     <label>
       {label}
-      {currency ? ` (${currency})` : ''} <span className="hint">{t('tiers.priceHint')}</span>
+      {currency ? ` (${currency})` : ''} <span className="hint">{t('tiers.price_hint')}</span>
       <input
         type="number"
         min="0"
@@ -225,7 +225,7 @@ export function TiersPage() {
   /** The Play Console subscription id selling this period; blank means not sold in the app. */
   const productInput = (label: string, key: 'playMonthlyProductId' | 'playYearlyProductId') => (
     <label>
-      {label} <span className="hint">{t('tiers.playProductsHint')}</span>
+      {label} <span className="hint">{t('tiers.play_products_hint')}</span>
       <input
         type="text"
         value={form[key] ?? ''}
@@ -260,21 +260,21 @@ export function TiersPage() {
       <div className="page-header">
         <h1>{t('tiers.title')}</h1>
         <button type="button" onClick={startNew}>
-          {t('tiers.newTier')}
+          {t('tiers.new_tier')}
         </button>
       </div>
 
       <div className="notice" data-testid="free-plan-note">
-        <p>{t('tiers.freePlanNote')}</p>
-        <p>{t('tiers.paidOnlyNote')}</p>
+        <p>{t('tiers.free_plan_note')}</p>
+        <p>{t('tiers.paid_only_note')}</p>
       </div>
 
       {error && <p className="error-text">{error}</p>}
-      {currencyError && <p className="error-text">{t('tiers.currencyLoadFailed')}</p>}
+      {currencyError && <p className="error-text">{t('tiers.currency_load_failed')}</p>}
 
       {editingId && (
         <Modal
-          title={editingId === 'new' ? t('tiers.newTier') : t('tiers.editTier')}
+          title={editingId === 'new' ? t('tiers.new_tier') : t('tiers.edit_tier')}
           onClose={cancel}
         >
           <form className="form-card" onSubmit={(e) => void save(e)}>
@@ -290,48 +290,48 @@ export function TiersPage() {
               checked={form.isDefault}
               onChange={(checked) => setForm((f) => ({ ...f, isDefault: checked }))}
             >
-              {t('tiers.isDefault')}
+              {t('tiers.is_default')}
             </Checkbox>
             <p className="hint" data-testid="default-note">
-              {t('tiers.defaultNote')}
+              {t('tiers.default_note')}
             </p>
-            {limitInput(t('tiers.maxStories'), 'maxStories')}
-            {limitInput(t('tiers.maxEntitiesPerStory'), 'maxEntitiesPerStory')}
-            {limitInput(t('tiers.maxEntitiesTotal'), 'maxEntitiesTotal')}
+            {limitInput(t('tiers.max_stories'), 'maxStories')}
+            {limitInput(t('tiers.max_entities_per_story'), 'maxEntitiesPerStory')}
+            {limitInput(t('tiers.max_entities_total'), 'maxEntitiesTotal')}
             <StorageLimitInput
               key={`${formVersion}-story`}
-              label={t('tiers.maxStorageBytesPerStory')}
+              label={t('tiers.max_storage_bytes_per_story')}
               value={form.maxStorageBytesPerStory ?? null}
               onChange={(bytes) => setForm((f) => ({ ...f, maxStorageBytesPerStory: bytes }))}
             />
             <StorageLimitInput
               key={`${formVersion}-total`}
-              label={t('tiers.maxStorageBytesTotal')}
+              label={t('tiers.max_storage_bytes_total')}
               value={form.maxStorageBytesTotal ?? null}
               onChange={(bytes) => setForm((f) => ({ ...f, maxStorageBytesTotal: bytes }))}
             />
-            {limitInput(t('tiers.maxPublicationsPerDay'), 'maxPublicationsPerDay')}
-            {limitInput(t('tiers.maxPublishedArcs'), 'maxPublishedArcs')}
-            {limitInput(t('tiers.maxCommentsPerStory'), 'maxCommentsPerStory')}
+            {limitInput(t('tiers.max_publications_per_day'), 'maxPublicationsPerDay')}
+            {limitInput(t('tiers.max_published_arcs'), 'maxPublishedArcs')}
+            {limitInput(t('tiers.max_comments_per_story'), 'maxCommentsPerStory')}
             <p className="hint" data-testid="comments-note">
-              {t('tiers.commentsNote')}
+              {t('tiers.comments_note')}
             </p>
-            {limitInput(t('tiers.maxContributorsPerStory'), 'maxContributorsPerStory')}
+            {limitInput(t('tiers.max_contributors_per_story'), 'maxContributorsPerStory')}
             <p className="hint" data-testid="contributors-note">
-              {t('tiers.contributorsNote')}
+              {t('tiers.contributors_note')}
             </p>
-            {limitInput(t('tiers.maxMessagesPerDay'), 'maxMessagesPerDay')}
-            {limitInput(t('tiers.maxNewsPostsPerDay'), 'maxNewsPostsPerDay')}
-            {limitInput(t('tiers.maxNewsImagesPerPost'), 'maxNewsImagesPerPost')}
+            {limitInput(t('tiers.max_messages_per_day'), 'maxMessagesPerDay')}
+            {limitInput(t('tiers.max_news_posts_per_day'), 'maxNewsPostsPerDay')}
+            {limitInput(t('tiers.max_news_images_per_post'), 'maxNewsImagesPerPost')}
             <StorageLimitInput
               key={`${formVersion}-news-media`}
-              label={t('tiers.maxNewsMediaBytesPerPost')}
+              label={t('tiers.max_news_media_bytes_per_post')}
               value={form.maxNewsMediaBytesPerPost ?? null}
               onChange={(bytes) => setForm((f) => ({ ...f, maxNewsMediaBytesPerPost: bytes }))}
             />
             <StorageLimitInput
               key={`${formVersion}-news-total`}
-              label={t('tiers.maxNewsStorageBytesTotal')}
+              label={t('tiers.max_news_storage_bytes_total')}
               value={form.maxNewsStorageBytesTotal ?? null}
               onChange={(bytes) => setForm((f) => ({ ...f, maxNewsStorageBytesTotal: bytes }))}
             />
@@ -340,29 +340,29 @@ export function TiersPage() {
               checked={form.isPublicForSale ?? false}
               onChange={(checked) => setForm((f) => ({ ...f, isPublicForSale: checked }))}
             >
-              {t('tiers.forSale')}
+              {t('tiers.for_sale')}
             </Checkbox>
-            {priceInput(t('tiers.priceMonthly'), 'priceMonthlyCents')}
-            {priceInput(t('tiers.priceYearly'), 'priceYearlyCents')}
-            {productInput(t('tiers.playMonthlyProduct'), 'playMonthlyProductId')}
-            {productInput(t('tiers.playYearlyProduct'), 'playYearlyProductId')}
+            {priceInput(t('tiers.price_monthly'), 'priceMonthlyCents')}
+            {priceInput(t('tiers.price_yearly'), 'priceYearlyCents')}
+            {productInput(t('tiers.play_monthly_product'), 'playMonthlyProductId')}
+            {productInput(t('tiers.play_yearly_product'), 'playYearlyProductId')}
             <Checkbox
               checked={form.webMonthlyEnabled ?? true}
               onChange={(checked) => setForm((f) => ({ ...f, webMonthlyEnabled: checked }))}
             >
-              {t('tiers.webMonthly')} <span className="hint">{t('tiers.webHint')}</span>
+              {t('tiers.web_monthly')} <span className="hint">{t('tiers.web_hint')}</span>
             </Checkbox>
             <Checkbox
               checked={form.webYearlyEnabled ?? true}
               onChange={(checked) => setForm((f) => ({ ...f, webYearlyEnabled: checked }))}
             >
-              {t('tiers.webYearly')} <span className="hint">{t('tiers.webHint')}</span>
+              {t('tiers.web_yearly')} <span className="hint">{t('tiers.web_hint')}</span>
             </Checkbox>
             {discount !== null && (
-              <p className="hint">{t('tiers.yearlyDiscount', { percent: discount })}</p>
+              <p className="hint">{t('tiers.yearly_discount', { percent: discount })}</p>
             )}
             <label>
-              {t('tiers.sortOrder')}
+              {t('tiers.sort_order')}
               <input
                 type="number"
                 step="1"
@@ -400,70 +400,70 @@ export function TiersPage() {
                 <h3>{tier.name}</h3>
                 <div className="tier-badges">
                   {tier.isDefault && (
-                    <span className="status-badge accent">{t('tiers.columnDefault')}</span>
+                    <span className="status-badge accent">{t('tiers.column_default')}</span>
                   )}
                   {tier.isPublicForSale && !tier.isDeleted && (
-                    <span className="status-badge accent">{t('tiers.columnForSale')}</span>
+                    <span className="status-badge accent">{t('tiers.column_for_sale')}</span>
                   )}
                   {tier.isDeleted && (
-                    <span className="status-badge deleted">{t('tiers.statusDeleted')}</span>
+                    <span className="status-badge deleted">{t('tiers.status_deleted')}</span>
                   )}
                 </div>
               </div>
-              <section aria-label={t('tiers.groupLimits')}>
-                <h4>{t('tiers.groupLimits')}</h4>
+              <section aria-label={t('tiers.group_limits')}>
+                <h4>{t('tiers.group_limits')}</h4>
                 <dl className="tier-facts">
-                  {fact(t('tiers.maxStories'), tier.maxStories ?? '∞')}
-                  {fact(t('tiers.columnMaxEntitiesPerStory'), tier.maxEntitiesPerStory ?? '∞')}
-                  {fact(t('tiers.maxEntitiesTotal'), tier.maxEntitiesTotal ?? '∞')}
-                  {fact(t('tiers.columnMaxPublicationsPerDay'), tier.maxPublicationsPerDay ?? '∞')}
-                  {fact(t('tiers.columnMaxPublishedArcs'), tier.maxPublishedArcs ?? '∞')}
-                  {fact(t('tiers.columnMaxCommentsPerStory'), tier.maxCommentsPerStory ?? '∞')}
+                  {fact(t('tiers.max_stories'), tier.maxStories ?? '∞')}
+                  {fact(t('tiers.column_max_entities_per_story'), tier.maxEntitiesPerStory ?? '∞')}
+                  {fact(t('tiers.max_entities_total'), tier.maxEntitiesTotal ?? '∞')}
+                  {fact(t('tiers.column_max_publications_per_day'), tier.maxPublicationsPerDay ?? '∞')}
+                  {fact(t('tiers.column_max_published_arcs'), tier.maxPublishedArcs ?? '∞')}
+                  {fact(t('tiers.column_max_comments_per_story'), tier.maxCommentsPerStory ?? '∞')}
                   {fact(
-                    t('tiers.columnMaxContributorsPerStory'),
+                    t('tiers.column_max_contributors_per_story'),
                     tier.maxContributorsPerStory ?? '∞',
                   )}
-                  {fact(t('tiers.columnMaxMessagesPerDay'), tier.maxMessagesPerDay ?? '∞')}
-                  {fact(t('tiers.maxNewsPostsPerDay'), tier.maxNewsPostsPerDay ?? '∞')}
-                  {fact(t('tiers.maxNewsImagesPerPost'), tier.maxNewsImagesPerPost ?? '∞')}
+                  {fact(t('tiers.column_max_messages_per_day'), tier.maxMessagesPerDay ?? '∞')}
+                  {fact(t('tiers.max_news_posts_per_day'), tier.maxNewsPostsPerDay ?? '∞')}
+                  {fact(t('tiers.max_news_images_per_post'), tier.maxNewsImagesPerPost ?? '∞')}
                 </dl>
               </section>
-              <section aria-label={t('tiers.groupStorage')}>
-                <h4>{t('tiers.groupStorage')}</h4>
+              <section aria-label={t('tiers.group_storage')}>
+                <h4>{t('tiers.group_storage')}</h4>
                 <dl className="tier-facts">
                   {fact(
-                    t('tiers.columnMaxStoragePerStory'),
+                    t('tiers.column_max_storage_per_story'),
                     formatStorage(tier.maxStorageBytesPerStory),
                   )}
-                  {fact(t('tiers.columnMaxStorageTotal'), formatStorage(tier.maxStorageBytesTotal))}
+                  {fact(t('tiers.column_max_storage_total'), formatStorage(tier.maxStorageBytesTotal))}
                   {fact(
-                    t('tiers.maxNewsMediaBytesPerPost'),
+                    t('tiers.max_news_media_bytes_per_post'),
                     formatStorage(tier.maxNewsMediaBytesPerPost ?? null),
                   )}
                   {fact(
-                    t('tiers.maxNewsStorageBytesTotal'),
+                    t('tiers.max_news_storage_bytes_total'),
                     formatStorage(tier.maxNewsStorageBytesTotal ?? null),
                   )}
                 </dl>
               </section>
-              <section aria-label={t('tiers.groupPrices')}>
-                <h4>{t('tiers.groupPrices')}</h4>
+              <section aria-label={t('tiers.group_prices')}>
+                <h4>{t('tiers.group_prices')}</h4>
                 <dl className="tier-facts">
-                  {fact(t('tiers.columnPriceMonthly'), formatPrice(tier.priceMonthlyCents))}
-                  {fact(t('tiers.columnPriceYearly'), formatPrice(tier.priceYearlyCents))}
+                  {fact(t('tiers.column_price_monthly'), formatPrice(tier.priceMonthlyCents))}
+                  {fact(t('tiers.column_price_yearly'), formatPrice(tier.priceYearlyCents))}
                 </dl>
               </section>
-              <section aria-label={t('tiers.groupStores')}>
-                <h4>{t('tiers.groupStores')}</h4>
+              <section aria-label={t('tiers.group_stores')}>
+                <h4>{t('tiers.group_stores')}</h4>
                 <dl className="tier-facts">
-                  {fact(t('tiers.playMonthlyProduct'), tier.playMonthlyProductId ?? '—')}
-                  {fact(t('tiers.playYearlyProduct'), tier.playYearlyProductId ?? '—')}
+                  {fact(t('tiers.play_monthly_product'), tier.playMonthlyProductId ?? '—')}
+                  {fact(t('tiers.play_yearly_product'), tier.playYearlyProductId ?? '—')}
                   {fact(
-                    t('tiers.webMonthly'),
+                    t('tiers.web_monthly'),
                     (tier.webMonthlyEnabled ?? true) ? t('tiers.yes') : t('tiers.no'),
                   )}
                   {fact(
-                    t('tiers.webYearly'),
+                    t('tiers.web_yearly'),
                     (tier.webYearlyEnabled ?? true) ? t('tiers.yes') : t('tiers.no'),
                   )}
                 </dl>

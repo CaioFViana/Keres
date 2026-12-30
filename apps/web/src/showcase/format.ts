@@ -92,6 +92,6 @@ export function packContentLines(summary: PackContentSummary, t: TFunction): str
  */
 export function storyCountLabel(t: TFunction, count: number): string {
   return count === 1
-    ? t('author.storyCount_one', { count })
-    : t('author.storyCount_other', { count });
+    ? t('author.story_count_one', { count })
+    : t('author.story_count_other', { count });
 }

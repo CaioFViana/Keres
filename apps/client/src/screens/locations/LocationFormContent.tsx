@@ -161,7 +161,7 @@ export const LocationFormContent = (props: LocationFormContentProps) => {
         onChangeText={setDescription}
         style={commonInputStyles.multiline}
       />
-      <FormField label={t('field_intExt')}>
+      <FormField label={t('field_int_ext')}>
         <SingleSelectPill
           options={LOCATION_INT_EXT.map((value) => ({
             label: t(`int_ext_${value}`),

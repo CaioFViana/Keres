@@ -53,10 +53,10 @@ export function HomePage() {
               rel="noreferrer"
               target="_blank"
             >
-              {t('hero.ctaGithub')}
+              {t('hero.cta_github')}
             </a>
             <a className="button button-ghost" href="#universe">
-              {t('hero.ctaFeatures')}
+              {t('hero.cta_features')}
             </a>
           </div>
           <p className="hero-choice">{t('hero.choice')}</p>
@@ -68,8 +68,8 @@ export function HomePage() {
           <span className="card-number" aria-hidden="true">
             01
           </span>
-          <h3 data-thread-title>{t('hero.landingCtaTry')}</h3>
-          <p>{siteText(t, 'hero.landingTryNote')}</p>
+          <h3 data-thread-title>{t('hero.landing_cta_try')}</h3>
+          <p>{siteText(t, 'hero.landing_try_note')}</p>
         </a>
         {showcaseAvailable && (
           <a
@@ -81,16 +81,16 @@ export function HomePage() {
             <span className="card-number" aria-hidden="true">
               02
             </span>
-            <h3 data-thread-title>{t('hero.ctaShowcase')}</h3>
-            <p>{t('hero.showcaseNote')}</p>
+            <h3 data-thread-title>{t('hero.cta_showcase')}</h3>
+            <p>{t('hero.showcase_note')}</p>
           </a>
         )}
         <a className="card choice" href="#download" data-thread-branch>
           <span className="card-number" aria-hidden="true">
             {showcaseAvailable ? '03' : '02'}
           </span>
-          <h3 data-thread-title>{t('hero.ctaDownload')}</h3>
-          <p>{t('hero.downloadNote')}</p>
+          <h3 data-thread-title>{t('hero.cta_download')}</h3>
+          <p>{t('hero.download_note')}</p>
         </a>
       </ThreadFork>
 
@@ -217,7 +217,7 @@ export function HomePage() {
                     points at this server's own /showcase instead of someone else's. */}
                 <p>
                   {item === 'showcase'
-                    ? siteText(t, 'faq.items.showcase.aLanding')
+                    ? siteText(t, 'faq.items.showcase.a_landing')
                     : t(`faq.items.${item}.a`)}
                 </p>
               </details>
@@ -234,15 +234,15 @@ export function HomePage() {
           <p className="end-lead">{t('end.lead')}</p>
           <div className="hero-actions">
             <a className="button button-primary" href={clientUrl}>
-              {t('hero.landingCtaTry')}
+              {t('hero.landing_cta_try')}
             </a>
             {showcaseAvailable && (
               <a className="button button-ghost" href={HOSTED_SHOWCASE_URL}>
-                {t('hero.ctaShowcase')}
+                {t('hero.cta_showcase')}
               </a>
             )}
             <a className="button button-ghost" href="#download">
-              {t('hero.ctaDownload')}
+              {t('hero.cta_download')}
             </a>
           </div>
         </div>

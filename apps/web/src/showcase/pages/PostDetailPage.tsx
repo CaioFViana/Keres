@@ -71,12 +71,12 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
   );
 
   const backTo = kind === 'official' ? '/news' : '/timeline';
-  const backLabel = kind === 'official' ? t('post.backToNews') : t('post.backToTimeline');
+  const backLabel = kind === 'official' ? t('post.back_to_news') : t('post.back_to_timeline');
 
   if (failed) {
     return (
       <section className="post-detail-page">
-        <p className="error-text">{t('post.notFound')}</p>
+        <p className="error-text">{t('post.not_found')}</p>
         <Link to={backTo} className="back-link">
           {backLabel}
         </Link>
@@ -99,7 +99,7 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
         </h1>
         <div className="post-meta">
           {post.kind === 'official' && (
-            <span className="badge badge-admin">{t('post.adminBadge')}</span>
+            <span className="badge badge-admin">{t('post.admin_badge')}</span>
           )}
           <Link to={authorPath(post.author.username)} className="owner post-owner">
             <OwnerAvatar owner={post.author} size={26} />
@@ -110,7 +110,7 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
             {post.isNsfw && <span className="badge badge-adult">+18</span>}
             {post.isEdited && (
               <span className="muted">
-                {t('post.editedOn', { date: formatDate(post.updatedAt, i18n.language) })}
+                {t('post.edited_on', { date: formatDate(post.updatedAt, i18n.language) })}
               </span>
             )}
             {/* After the date, in one unbreakable unit, exactly like the listing card. */}
@@ -120,7 +120,7 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
                 <FavoriteStar
                   favorited={favorites.isPostFavorite(post.id)}
                   label={t(
-                    favorites.isPostFavorite(post.id) ? 'post.unfavoritePost' : 'post.favoritePost',
+                    favorites.isPostFavorite(post.id) ? 'post.unfavorite_post' : 'post.favorite_post',
                     { title: post.title },
                   )}
                   onToggle={async () => {
@@ -141,7 +141,7 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
               )}
               <FavoriteCount
                 count={post.favoritesCount}
-                label={t('post.favoritesCount', { count: post.favoritesCount ?? 0 })}
+                label={t('post.favorites_count', { count: post.favoritesCount ?? 0 })}
               />
             </span>
           </span>
@@ -149,7 +149,7 @@ export function PostDetailPage({ kind }: { kind: NewsPostKind }) {
 
         {post.referencedStory && (
           <p className="post-reference">
-            {t('post.referencedStory')}:{' '}
+            {t('post.referenced_story')}:{' '}
             {post.referencedStory.linkable ? (
               <Link to={`/story/${encodeURIComponent(post.referencedStory.storyId)}`}>
                 {post.referencedStory.title}

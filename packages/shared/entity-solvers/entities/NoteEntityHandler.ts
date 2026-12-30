@@ -11,7 +11,7 @@ export const noteEntityHandler = createSimpleEntityHandler({
   advancedSearch: [
     searchField('title', 'field_title'),
     searchField('body', 'field_body'),
-    searchField('extraNotes', 'field_extraNotes'),
-    searchField('isFavorite', 'field_isFavorite', 'boolean'),
+    searchField('extraNotes', 'field_extra_notes'),
+    searchField('isFavorite', 'field_is_favorite', 'boolean'),
   ],
 });

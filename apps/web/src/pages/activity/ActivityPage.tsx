@@ -75,7 +75,7 @@ function UserCell({ user, none = '-' }: { user: AuditUserRef | null; none?: stri
     <>
       {user.id && !user.isDeleted ? <Link to={`/users/${user.id}`}>{label}</Link> : label}{' '}
       {user.tag && <span className="hint">{user.username}</span>}
-      {user.isDeleted && <span className="hint"> {t('activity.deletedAccount')}</span>}
+      {user.isDeleted && <span className="hint"> {t('activity.deleted_account')}</span>}
     </>
   );
 }
@@ -179,7 +179,7 @@ export function ActivityPage() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('activity.exportFailed'));
+      setNotice(err instanceof Error ? err.message : t('activity.export_failed'));
     } finally {
       setExporting(false);
     }
@@ -204,7 +204,7 @@ export function ActivityPage() {
         <h1>{t('activity.title')}</h1>
       </div>
 
-      <section aria-label={t('activity.summaryTitle')} className="activity-summary">
+      <section aria-label={t('activity.summary_title')} className="activity-summary">
         <div className="toolbar">
           <label>
             {t('activity.window')}
@@ -223,7 +223,7 @@ export function ActivityPage() {
             <div className="stat-cards">
               <SummaryCard label={t('activity.cards.events')} value={summary.total} />
               <SummaryCard
-                label={t('activity.cards.failedLogins')}
+                label={t('activity.cards.failed_logins')}
                 value={summary.failedLogins}
                 tone={summary.failedLogins > 0 ? 'warn' : undefined}
               />
@@ -233,12 +233,12 @@ export function ActivityPage() {
                 tone={summary.denied > 0 ? 'warn' : undefined}
               />
               <SummaryCard label={t('activity.cards.failures')} value={summary.failures} />
-              <SummaryCard label={t('activity.cards.newAccounts')} value={summary.newAccounts} />
+              <SummaryCard label={t('activity.cards.new_accounts')} value={summary.newAccounts} />
               <SummaryCard label={t('activity.cards.messages')} value={summary.messages} />
-              <SummaryCard label={t('activity.cards.limitHits')} value={summary.limitHits} />
-              <SummaryCard label={t('activity.cards.adminActions')} value={summary.adminActions} />
+              <SummaryCard label={t('activity.cards.limit_hits')} value={summary.limitHits} />
+              <SummaryCard label={t('activity.cards.admin_actions')} value={summary.adminActions} />
               <SummaryCard
-                label={t('activity.cards.errorLogs')}
+                label={t('activity.cards.error_logs')}
                 value={summary.system.errorLogs}
                 tone={summary.system.errorLogs > 0 ? 'bad' : undefined}
               />
@@ -246,8 +246,8 @@ export function ActivityPage() {
 
             <div className="activity-panels">
               <div className="form-card">
-                <h3>{t('activity.perDay')}</h3>
-                <div className="bar-chart" role="img" aria-label={t('activity.perDay')}>
+                <h3>{t('activity.per_day')}</h3>
+                <div className="bar-chart" role="img" aria-label={t('activity.per_day')}>
                   {summary.perDay.map((day) => (
                     <div key={day.day} className="bar" title={`${day.day}: ${day.count}`}>
                       <span style={{ height: `${(day.count / maxPerDay) * 100}%` }} />
@@ -271,7 +271,7 @@ export function ActivityPage() {
                   <dd>{summary.system.memoryRssMb} MB</dd>
                   <dt>{t('activity.system.users')}</dt>
                   <dd>
-                    {t('activity.system.usersValue', {
+                    {t('activity.system.users_value', {
                       active: summary.system.users.active,
                       deleted: summary.system.users.deleted,
                       admins: summary.system.users.admins,
@@ -281,7 +281,7 @@ export function ActivityPage() {
                   <dd>{summary.system.stories}</dd>
                   <dt>{t('activity.system.retention')}</dt>
                   <dd>
-                    {t('activity.system.retentionValue', { days: summary.system.retentionDays })}
+                    {t('activity.system.retention_value', { days: summary.system.retentionDays })}
                   </dd>
                 </dl>
               </div>
@@ -290,14 +290,14 @@ export function ActivityPage() {
         )}
       </section>
 
-      <h2>{t('activity.recordTitle')}</h2>
-      <p className="hint">{t('activity.privacyNote')}</p>
+      <h2>{t('activity.record_title')}</h2>
+      <p className="hint">{t('activity.privacy_note')}</p>
 
       {applied.userId && (
         <p className="filter-chip">
-          {t('activity.filteredByUser', { id: applied.userId })}{' '}
+          {t('activity.filtered_by_user', { id: applied.userId })}{' '}
           <button type="button" className="button-secondary" onClick={clearUser}>
-            {t('activity.clearUser')}
+            {t('activity.clear_user')}
           </button>
         </p>
       )}
@@ -306,7 +306,7 @@ export function ActivityPage() {
         <label>
           {t('common.search')}
           <input
-            placeholder={t('activity.searchPlaceholder')}
+            placeholder={t('activity.search_placeholder')}
             value={form.search}
             onChange={(e) => setForm({ ...form, search: e.target.value })}
           />
@@ -342,7 +342,7 @@ export function ActivityPage() {
         <label>
           {t('activity.action')}
           <input
-            placeholder={t('activity.actionPlaceholder')}
+            placeholder={t('activity.action_placeholder')}
             value={form.action}
             onChange={(e) => setForm({ ...form, action: e.target.value })}
           />
@@ -369,8 +369,8 @@ export function ActivityPage() {
             value={form.order}
             onChange={(e) => setForm({ ...form, order: e.target.value as Applied['order'] })}
           >
-            <option value="desc">{t('activity.orderDesc')}</option>
-            <option value="asc">{t('activity.orderAsc')}</option>
+            <option value="desc">{t('activity.order_desc')}</option>
+            <option value="asc">{t('activity.order_asc')}</option>
           </select>
         </label>
         <button type="submit">{t('common.search')}</button>
@@ -393,10 +393,10 @@ export function ActivityPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>{t('activity.columnWhen')}</th>
-                  <th>{t('activity.columnAction')}</th>
-                  <th>{t('activity.columnActor')}</th>
-                  <th>{t('activity.columnSubject')}</th>
+                  <th>{t('activity.column_when')}</th>
+                  <th>{t('activity.column_action')}</th>
+                  <th>{t('activity.column_actor')}</th>
+                  <th>{t('activity.column_subject')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -428,7 +428,7 @@ export function ActivityPage() {
                       <UserCell
                         user={entry.actor}
                         // What the payment service reports has no person behind it.
-                        none={entry.category === 'payment' ? t('activity.byPaymentService') : '-'}
+                        none={entry.category === 'payment' ? t('activity.by_payment_service') : '-'}
                       />
                     </td>
                     <td>
@@ -456,17 +456,17 @@ export function ActivityPage() {
                 </button>
               </div>
               <dl>
-                <dt>{t('activity.columnWhen')}</dt>
+                <dt>{t('activity.column_when')}</dt>
                 <dd>{when(selected.createdAt)}</dd>
                 <dt>{t('activity.category')}</dt>
                 <dd>{t(`activity.categories.${selected.category}`)}</dd>
-                <dt>{t('activity.columnOutcome')}</dt>
+                <dt>{t('activity.column_outcome')}</dt>
                 <dd>{t(`activity.outcomes.${selected.outcome}`)}</dd>
-                <dt>{t('activity.columnActor')}</dt>
+                <dt>{t('activity.column_actor')}</dt>
                 <dd>
                   <UserCell user={selected.actor} />
                 </dd>
-                <dt>{t('activity.columnSubject')}</dt>
+                <dt>{t('activity.column_subject')}</dt>
                 <dd>
                   <UserCell user={selected.subject} />
                 </dd>
@@ -474,7 +474,7 @@ export function ActivityPage() {
                 <dd>
                   {selected.targetType ? `${selected.targetType} ${selected.targetId ?? ''}` : '-'}
                 </dd>
-                <dt>{t('activity.rawAction')}</dt>
+                <dt>{t('activity.raw_action')}</dt>
                 <dd>
                   <code>{selected.action}</code>
                 </dd>

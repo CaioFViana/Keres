@@ -66,7 +66,7 @@ export function PostImage({
         type="button"
         className="post-image-trigger"
         onClick={() => setViewing(true)}
-        aria-label={t('post.viewImage')}
+        aria-label={t('post.view_image')}
       >
         <img className={className} src={src} alt={alt} loading="lazy" />
       </button>
@@ -135,7 +135,7 @@ export function PostCard({
       <div className="entry-body">
         <div className="post-meta">
           {post.kind === 'official' && (
-            <span className="badge badge-admin">{t('post.adminBadge')}</span>
+            <span className="badge badge-admin">{t('post.admin_badge')}</span>
           )}
           <Link to={authorPath(post.author.username)} className="owner post-owner">
             <OwnerAvatar owner={post.author} size={24} />
@@ -152,7 +152,7 @@ export function PostCard({
               {onTogglePostFavorite && (
                 <FavoriteStar
                   favorited={postFavorite === true}
-                  label={t(postFavorite ? 'post.unfavoritePost' : 'post.favoritePost', {
+                  label={t(postFavorite ? 'post.unfavorite_post' : 'post.favorite_post', {
                     title: post.title,
                   })}
                   onToggle={onTogglePostFavorite}
@@ -160,7 +160,7 @@ export function PostCard({
               )}
               <FavoriteCount
                 count={shownCount}
-                label={t('post.favoritesCount', { count: shownCount ?? 0 })}
+                label={t('post.favorites_count', { count: shownCount ?? 0 })}
               />
             </span>
           </span>
@@ -171,7 +171,7 @@ export function PostCard({
         <p className="story-card-desc">{post.excerpt}</p>
         {post.referencedStory && (
           <p className="post-reference">
-            {t('post.referencedStory')}:{' '}
+            {t('post.referenced_story')}:{' '}
             {post.referencedStory.linkable ? (
               <Link to={`/story/${encodeURIComponent(post.referencedStory.storyId)}`}>
                 {post.referencedStory.title}

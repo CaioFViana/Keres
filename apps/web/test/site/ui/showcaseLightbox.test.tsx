@@ -35,7 +35,7 @@ describe('showcase lightbox', () => {
     expect(dialog.querySelector('img')?.getAttribute('src')).toContain(
       'showcase/screens/narrative-elements',
     );
-    expect(dialog.textContent).toContain(siteEn.showcase.items['narrative-elements'].title);
+    expect(dialog.textContent).toContain(siteEn.showcase.items['narrative_elements'].title);
 
     await unmount();
   });

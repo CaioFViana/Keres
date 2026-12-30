@@ -32,7 +32,7 @@ function UserCell({ user }: { user: AdminPaymentUser | null }) {
       {user.isDeleted ? `@${user.tag}` : <Link to={`/users/${user.id}`}>@{user.tag}</Link>}{' '}
       <span className="hint">
         {user.username}
-        {user.isDeleted ? ` ${t('payments.deletedAccount')}` : ''}
+        {user.isDeleted ? ` ${t('payments.deleted_account')}` : ''}
       </span>
     </>
   );
@@ -182,7 +182,7 @@ export function PaymentsPage() {
   };
   // A plan given by an administrator has no provider: say what it is, not the id it is stored under.
   const providerLabel = (providerId: string) =>
-    providerId === GIFT_PROVIDER_ID ? t('payments.giftProvider') : providerId;
+    providerId === GIFT_PROVIDER_ID ? t('payments.gift_provider') : providerId;
   const day = (iso: string) => new Date(iso).toLocaleDateString(i18n.language);
   const when = (iso: string) => new Date(iso).toLocaleString(i18n.language);
 
@@ -192,8 +192,8 @@ export function PaymentsPage() {
   };
   const searchPlaceholder =
     view === 'subscriptions'
-      ? t('payments.searchPlaceholder')
-      : t('payments.searchLedgerPlaceholder');
+      ? t('payments.search_placeholder')
+      : t('payments.search_ledger_placeholder');
 
   return (
     <div>
@@ -205,12 +205,12 @@ export function PaymentsPage() {
       {summaryError && <p className="error-text">{summaryError}</p>}
       {summary && !summary.enabled && (
         <p className="notice" role="status">
-          {t('payments.noConnector')}
+          {t('payments.no_connector')}
         </p>
       )}
       {summary?.noDefaultTier && (
         <p className="notice" role="alert" data-testid="no-default-tier">
-          {t('payments.noDefaultTier')}
+          {t('payments.no_default_tier')}
         </p>
       )}
       {summary?.enabled && summary.provider && (
@@ -226,7 +226,7 @@ export function PaymentsPage() {
           />
           <SummaryCard label={t('payments.canceled')} value={summary.subscriptions.canceled} />
           <SummaryCard
-            label={t('payments.endingSoon', { days: PAYMENT_WARNING_DAYS })}
+            label={t('payments.ending_soon', { days: PAYMENT_WARNING_DAYS })}
             value={summary.endingSoon}
             tone={summary.endingSoon > 0 ? 'warn' : undefined}
           />
@@ -248,7 +248,7 @@ export function PaymentsPage() {
             />
           )}
           <SummaryCard
-            label={t('payments.monthlyRecurring')}
+            label={t('payments.monthly_recurring')}
             value={money(summary.monthlyRecurringCents, summary.currency)}
           />
         </div>
@@ -263,7 +263,7 @@ export function PaymentsPage() {
           <h2>{t('payments.health.title')}</h2>
           {health.warnings.map((code) => (
             <p key={code} className="notice" role="alert" data-testid={`payments-warning-${code}`}>
-              {t(`payments.warnings.${code}`)}
+              {t(`payments.warnings.${code.replace(/-/g, '_')}`)}
             </p>
           ))}
           <ul className="plain-list">
@@ -272,24 +272,24 @@ export function PaymentsPage() {
                 ? t('payments.health.connected', {
                     id: health.connector.id,
                     capabilities:
-                      health.connector.capabilities.join(', ') || t('payments.health.noOptional'),
+                      health.connector.capabilities.join(', ') || t('payments.health.no_optional'),
                   })
-                : t('payments.health.notConnected')}
+                : t('payments.health.not_connected')}
             </li>
             <li>
               {health.lastNoticeAt
-                ? t('payments.health.lastNotice', { when: when(health.lastNoticeAt) })
-                : t('payments.health.noNotice')}
+                ? t('payments.health.last_notice', { when: when(health.lastNoticeAt) })
+                : t('payments.health.no_notice')}
             </li>
             <li>
               {health.reconciliation
-                ? t('payments.health.safetyNet', {
+                ? t('payments.health.safety_net', {
                     when: when(health.reconciliation.lastRunAt),
                     subscriptions: health.reconciliation.subscriptionsAsked,
                     attempts: health.reconciliation.attemptsAsked,
                     found: health.reconciliation.found,
                   })
-                : t('payments.health.safetyNetNotYet')}
+                : t('payments.health.safety_net_not_yet')}
             </li>
             <li>
               {t('payments.health.overdue', {
@@ -342,7 +342,7 @@ export function PaymentsPage() {
                 setPage(1);
               }}
             >
-              <option value="all">{t('payments.statusAll')}</option>
+              <option value="all">{t('payments.status_all')}</option>
               {SUBSCRIPTION_STATUSES.map((value) => (
                 <option key={value} value={value}>
                   {t(`payments.statuses.${value}`)}
@@ -360,7 +360,7 @@ export function PaymentsPage() {
                 setPage(1);
               }}
             >
-              <option value="all">{t('payments.kindAll')}</option>
+              <option value="all">{t('payments.kind_all')}</option>
               {PAYMENT_LEDGER_KINDS.map((value) => (
                 <option key={value} value={value}>
                   {t(`payments.kinds.${value}`)}
@@ -372,7 +372,7 @@ export function PaymentsPage() {
         <button type="submit">{t('common.search')}</button>
       </form>
       <p className="hint" data-testid="payments-live">
-        {t('payments.autoRefresh', { seconds: REFRESH_MS / 1000 })}
+        {t('payments.auto_refresh', { seconds: REFRESH_MS / 1000 })}
       </p>
 
       {error && <p className="error-text">{error}</p>}
@@ -383,13 +383,13 @@ export function PaymentsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t('payments.columnUser')}</th>
-                <th>{t('payments.columnPlan')}</th>
-                <th>{t('payments.columnStatus')}</th>
-                <th>{t('payments.columnPaidUntil')}</th>
-                <th>{t('payments.columnLastPayment')}</th>
-                <th>{t('payments.columnAmount')}</th>
-                <th>{t('payments.columnProvider')}</th>
+                <th>{t('payments.column_user')}</th>
+                <th>{t('payments.column_plan')}</th>
+                <th>{t('payments.column_status')}</th>
+                <th>{t('payments.column_paid_until')}</th>
+                <th>{t('payments.column_last_payment')}</th>
+                <th>{t('payments.column_amount')}</th>
+                <th>{t('payments.column_provider')}</th>
               </tr>
             </thead>
             <tbody>
@@ -430,7 +430,7 @@ export function PaymentsPage() {
               {subscriptions.length === 0 && (
                 <tr>
                   <td colSpan={7} className="empty-state">
-                    {t('payments.emptySubscriptions')}
+                    {t('payments.empty_subscriptions')}
                   </td>
                 </tr>
               )}
@@ -442,13 +442,13 @@ export function PaymentsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t('payments.columnWhen')}</th>
-                <th>{t('payments.columnEvent')}</th>
-                <th>{t('payments.columnUser')}</th>
-                <th>{t('payments.columnPlan')}</th>
-                <th>{t('payments.columnAmount')}</th>
-                <th>{t('payments.columnProvider')}</th>
-                <th>{t('payments.columnDetail')}</th>
+                <th>{t('payments.column_when')}</th>
+                <th>{t('payments.column_event')}</th>
+                <th>{t('payments.column_user')}</th>
+                <th>{t('payments.column_plan')}</th>
+                <th>{t('payments.column_amount')}</th>
+                <th>{t('payments.column_provider')}</th>
+                <th>{t('payments.column_detail')}</th>
               </tr>
             </thead>
             <tbody>
@@ -480,7 +480,7 @@ export function PaymentsPage() {
               {events.length === 0 && (
                 <tr>
                   <td colSpan={7} className="empty-state">
-                    {t('payments.emptyLedger')}
+                    {t('payments.empty_ledger')}
                   </td>
                 </tr>
               )}

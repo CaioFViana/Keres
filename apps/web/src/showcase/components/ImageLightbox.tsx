@@ -241,7 +241,7 @@ export function ImageLightbox({
       className="image-lightbox"
       role="dialog"
       aria-modal="true"
-      aria-label={t('post.viewImage')}
+      aria-label={t('post.view_image')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endPointer}
@@ -253,7 +253,7 @@ export function ImageLightbox({
         type="button"
         className="image-lightbox-close"
         onClick={onClose}
-        aria-label={t('post.closeImage')}
+        aria-label={t('post.close_image')}
       >
         ×
       </button>

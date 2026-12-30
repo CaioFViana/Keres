@@ -27,9 +27,9 @@ export function RequirePostsLogin({ children }: { children: ReactNode }) {
       <section className="post-detail-page">
         {loginOpen && <LoginDialog onClose={() => setLoginOpen(false)} />}
         <p className="muted">
-          {t('post.loginRequired')}{' '}
+          {t('post.login_required')}{' '}
           <button type="button" className="button-secondary" onClick={() => setLoginOpen(true)}>
-            {t('auth.signIn')}
+            {t('auth.sign_in')}
           </button>
         </p>
       </section>

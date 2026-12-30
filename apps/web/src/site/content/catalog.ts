@@ -23,19 +23,19 @@ export const PILLARS = ['offline', 'universe', 'anywhere'] as const;
 export const FEATURE_GROUPS = [
   {
     id: 'universe',
-    items: ['cast', 'stats', 'chapters', 'locations', 'items', 'worldRules', 'notes', 'boards'],
+    items: ['cast', 'stats', 'chapters', 'locations', 'items', 'world_rules', 'notes', 'boards'],
   },
   {
     id: 'branching',
-    items: ['choices', 'storyMap', 'rules'],
+    items: ['choices', 'story_map', 'rules'],
   },
   {
     id: 'craft',
-    items: ['customAttributes', 'search', 'analysis', 'comments'],
+    items: ['custom_attributes', 'search', 'analysis', 'comments'],
   },
   {
     id: 'together',
-    items: ['offlineSync', 'collaboration', 'conflicts', 'publish'],
+    items: ['offline_sync', 'collaboration', 'conflicts', 'publish'],
   },
 ] as const;
 

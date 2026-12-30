@@ -33,7 +33,7 @@ export function NewsPage() {
         {error && <p className="error-text">{error}</p>}
         {!posts && !error && <p className="muted">{t('post.loading')}</p>}
         {!seesNsfw && posts !== null && posts.length >= 0 && (
-          <p className="muted">{t('post.adultHint')}</p>
+          <p className="muted">{t('post.adult_hint')}</p>
         )}
         {posts && posts.length === 0 && <p className="empty">{t('news.empty')}</p>}
         {posts && posts.length > 0 && (
@@ -51,7 +51,7 @@ export function NewsPage() {
         {hasMore && (
           <div className="show-more">
             <button type="button" className="button-secondary" onClick={showMore}>
-              {t('post.showMore')}
+              {t('post.show_more')}
             </button>
           </div>
         )}

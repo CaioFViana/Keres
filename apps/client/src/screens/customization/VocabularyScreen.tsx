@@ -52,6 +52,11 @@ const EMPTY_TERMS: DraftTerms = {
   Arc: { singular: '', plural: '', grammaticalGender: 'masculine' },
 };
 
+/** The catalog names each entity type in snake_case; the type itself is PascalCase (`WorldRule`). */
+function vocabularyTermKey(type: StoryVocabularyEntityType): string {
+  return `vocabulary_term_${type.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()}`;
+}
+
 function languageFamily(language: string | undefined): 'pt' | 'en' {
   return language?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
 }
@@ -108,7 +113,7 @@ const VocabularyTermCard = memo(
 
     return (
       <View style={styles.card}>
-        <Text style={styles.title}>{t(`vocabulary_term_${type}`)}</Text>
+        <Text style={styles.title}>{t(vocabularyTermKey(type))}</Text>
         <View style={styles.fields}>
           <View style={styles.column}>
             <Text style={styles.label}>{t('vocabulary_singular')}</Text>

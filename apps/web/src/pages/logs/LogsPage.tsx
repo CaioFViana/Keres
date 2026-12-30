@@ -89,14 +89,14 @@ export function LogsPage() {
         <label>
           {t('logs.level')}
           <select value={levelInput} onChange={(e) => setLevelInput(e.target.value)}>
-            <option value="">{t('logs.allLevels')}</option>
+            <option value="">{t('logs.all_levels')}</option>
             <option value="info">info</option>
             <option value="warn">warn</option>
             <option value="error">error</option>
           </select>
         </label>
         <label>
-          {t('logs.storyId')}
+          {t('logs.story_id')}
           <input
             placeholder={t('common.optional')}
             value={storyIdInput}
@@ -104,7 +104,7 @@ export function LogsPage() {
           />
         </label>
         <label>
-          {t('logs.userId')}
+          {t('logs.user_id')}
           <input
             placeholder={t('common.optional')}
             value={userIdInput}
@@ -114,7 +114,7 @@ export function LogsPage() {
         <label>
           {t('common.search')}
           <input
-            placeholder={t('logs.searchPlaceholder')}
+            placeholder={t('logs.search_placeholder')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
           />
@@ -139,11 +139,11 @@ export function LogsPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>{t('logs.columnWhen')}</th>
-                  <th>{t('logs.columnLevel')}</th>
-                  <th>{t('logs.columnMessage')}</th>
-                  <th>{t('logs.columnStory')}</th>
-                  <th>{t('logs.columnUser')}</th>
+                  <th>{t('logs.column_when')}</th>
+                  <th>{t('logs.column_level')}</th>
+                  <th>{t('logs.column_message')}</th>
+                  <th>{t('logs.column_story')}</th>
+                  <th>{t('logs.column_user')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -188,17 +188,17 @@ export function LogsPage() {
                 </button>
               </div>
               <dl>
-                <dt>{t('logs.columnLevel')}</dt>
+                <dt>{t('logs.column_level')}</dt>
                 <dd className={LEVEL_CLASS[selectedEntry.level]}>{selectedEntry.level}</dd>
-                <dt>{t('logs.columnStory')}</dt>
+                <dt>{t('logs.column_story')}</dt>
                 <dd title={selectedEntry.storyId ?? undefined}>
                   {selectedEntry.storyTitle ?? selectedEntry.storyId ?? '-'}
                 </dd>
-                <dt>{t('logs.columnUser')}</dt>
+                <dt>{t('logs.column_user')}</dt>
                 <dd title={selectedEntry.userId ?? undefined}>
                   {selectedEntry.username ?? selectedEntry.userId ?? '-'}
                 </dd>
-                <dt>{t('logs.columnWhen')}</dt>
+                <dt>{t('logs.column_when')}</dt>
                 <dd>{new Date(selectedEntry.createdAt).toLocaleString(i18n.language)}</dd>
               </dl>
               <p>{selectedEntry.message}</p>

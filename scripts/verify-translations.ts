@@ -5,8 +5,9 @@ import * as ts from 'typescript';
 /**
  * Audits the monorepo locale catalogs against their codebases: every locale file has the same keys
  * (Step "cross-locale consistency"), every key the code actually asks `t()` for exists in
- * every locale (Step "missing keys"), and every key that exists in the locales is
- * reachable from somewhere in the code (Step "unused keys").
+ * every locale (Step "missing keys"), every key that exists in the locales is
+ * reachable from somewhere in the code (Step "unused keys"), and every key segment follows
+ * the one naming standard: snake_case (Step "key naming").
  *
  * Earlier versions of this script only trusted `t('literal_key')` call sites. That breaks
  * down in two ways that keep recurring as the app grows:
@@ -524,6 +525,28 @@ function auditTarget(target: LocaleAuditTarget, forceRemoveUnused: boolean): Aud
 
   if (!hasErrors) {
     console.log('✅ All keys used in code are present in every locale file.');
+  }
+
+  // --- Step 3b: Key naming - every segment of every key is snake_case ---
+  // The catalogs' one naming standard (client keys are flat snake_case; the web bundles nest
+  // objects whose segments follow the same rule): lowercase words joined by underscores, no
+  // camelCase, no hyphens, no capitals - including segments a dynamic key produces, which is
+  // why builders convert their values (PascalCase entity types, hyphenated format ids) to
+  // snake_case before asking `t()`.
+  console.log('\n🔄 Checking key naming (snake_case)...');
+  const SNAKE_SEGMENT = /^[a-z0-9]+(_[a-z0-9]+)*$/;
+  let namingErrors = false;
+  for (const uniqueKey of allUniqueLocaleKeys) {
+    if (!uniqueKey.split('.').every((segment) => SNAKE_SEGMENT.test(segment))) {
+      console.error(`❌ Key '${uniqueKey}' is not snake_case.`);
+      addFinding(`naming:${uniqueKey}`, `Key '${uniqueKey}' is not snake_case.`);
+      namingErrors = true;
+    }
+  }
+  if (namingErrors) {
+    hasErrors = true;
+  } else {
+    console.log('✅ All keys are snake_case.');
   }
 
   // --- Step 4: Cross-locale consistency - keys present in one locale but not another ---

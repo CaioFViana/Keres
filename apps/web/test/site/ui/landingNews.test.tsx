@@ -83,7 +83,7 @@ describe('the landing blog', () => {
     expect(container.querySelector('h1')?.textContent).toBe(siteEn.news.title);
     expect(container.querySelector('.news-card h3 a')?.getAttribute('href')).toBe('/news/post-1');
     expect(container.querySelector('.news-card')?.textContent).toContain('Version 1.11 is out');
-    expect(container.querySelector('.badge-admin')?.textContent).toBe(siteEn.news.adminBadge);
+    expect(container.querySelector('.badge-admin')?.textContent).toBe(siteEn.news.admin_badge);
     expect(container.querySelector('.news-reaction-chip')?.textContent).toContain('3');
     expect(container.querySelector('[data-testid="nav-news"]')?.getAttribute('href')).toBe('/news');
     // Each post is a node the thread passes through, like a section heading elsewhere.
@@ -103,7 +103,7 @@ describe('the landing blog', () => {
     const { container, unmount } = await renderAt('/news');
     await flush();
 
-    expect(container.textContent).toContain(siteEn.news.loginRequired);
+    expect(container.textContent).toContain(siteEn.news.login_required);
     expect(container.querySelector('.news-card')).toBeNull();
     expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/public/news?'))).toBe(
       false,
@@ -173,7 +173,7 @@ describe('the landing blog', () => {
     });
     const { container, unmount } = await renderAt('/news');
 
-    expect(container.textContent).toContain(siteEn.news.loadFailed);
+    expect(container.textContent).toContain(siteEn.news.load_failed);
     const retry = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent === siteEn.news.retry,
     );
@@ -200,7 +200,7 @@ describe('the landing blog', () => {
     const { container, unmount } = await renderAt('/news');
 
     const more = container.querySelector<HTMLButtonElement>('.news-more button');
-    expect(more?.textContent).toBe(siteEn.news.showMore);
+    expect(more?.textContent).toBe(siteEn.news.show_more);
     await click(more!);
     await flush();
     await flush();
@@ -227,7 +227,7 @@ describe('the landing blog', () => {
     await flush();
     await flush();
 
-    expect(container.textContent).toContain(siteEn.news.loadFailed);
+    expect(container.textContent).toContain(siteEn.news.load_failed);
     await unmount();
   });
 
@@ -312,7 +312,7 @@ describe('the landing blog', () => {
     });
     const { container, unmount } = await renderAt('/news/post-1');
 
-    expect(container.textContent).toContain(siteEn.news.notFound);
+    expect(container.textContent).toContain(siteEn.news.not_found);
     const retry = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent === siteEn.news.retry,
     );

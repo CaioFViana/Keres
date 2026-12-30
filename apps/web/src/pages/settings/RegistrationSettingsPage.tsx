@@ -34,13 +34,13 @@ export function RegistrationSettingsPage() {
     TierApiService.list()
       .then(setTiers)
       .catch((err) =>
-        setTierError(err instanceof Error ? err.message : t('settings.loadTiersFailed')),
+        setTierError(err instanceof Error ? err.message : t('settings.load_tiers_failed')),
       );
   }, []);
 
   const sections = [
     { id: SECTION_IDS[0], label: t('settings.registration') },
-    { id: SECTION_IDS[1], label: t('showcaseSettings.title') },
+    { id: SECTION_IDS[1], label: t('showcase_settings.title') },
     { id: SECTION_IDS[2], label: t('appearance.title') },
   ];
 
@@ -51,7 +51,7 @@ export function RegistrationSettingsPage() {
       settings?.maxUsers !== undefined &&
       (!Number.isInteger(settings.maxUsers) || settings.maxUsers < 0)
     ) {
-      setError(t('common.nonNegativeInteger'));
+      setError(t('common.non_negative_integer'));
       return;
     }
     setSaving(true);
@@ -73,7 +73,7 @@ export function RegistrationSettingsPage() {
       setSavedSnapshot(JSON.stringify(updated));
       setMessage(t('settings.saved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.saveFailed'));
+      setError(err instanceof Error ? err.message : t('common.save_failed'));
     } finally {
       setSaving(false);
     }
@@ -96,7 +96,7 @@ export function RegistrationSettingsPage() {
         <h1>{t('settings.title')}</h1>
       </div>
 
-      <div className="tabs" role="tablist" aria-label={t('settings.sectionsLabel')}>
+      <div className="tabs" role="tablist" aria-label={t('settings.sections_label')}>
         {sections.map((section) => (
           <button
             key={section.id}
@@ -122,26 +122,26 @@ export function RegistrationSettingsPage() {
               <h2>{t('settings.registration')}</h2>
 
               <div className="setting-group">
-                <h3>{t('settings.accessGroup')}</h3>
+                <h3>{t('settings.access_group')}</h3>
                 <SettingToggleCard
                   icon="autoManage"
-                  title={t('settings.autoManage')}
-                  description={t('settings.autoManageDescription')}
+                  title={t('settings.auto_manage')}
+                  description={t('settings.auto_manage_description')}
                   checked={settings.autoManage}
                   onChange={(checked) => setSettings({ ...settings, autoManage: checked })}
                 />
                 <SettingToggleCard
                   icon="registrationOpen"
-                  title={t('settings.registrationOpen')}
-                  description={t('settings.registrationOpenDescription')}
+                  title={t('settings.registration_open')}
+                  description={t('settings.registration_open_description')}
                   checked={settings.isRegistrationOpen}
                   disabled={settings.autoManage}
                   onChange={(checked) => setSettings({ ...settings, isRegistrationOpen: checked })}
                 />
                 <SettingFieldCard
                   icon="maxUsers"
-                  title={t('settings.maxUsers')}
-                  description={t('settings.maxUsersDescription')}
+                  title={t('settings.max_users')}
+                  description={t('settings.max_users_description')}
                 >
                   <input
                     type="number"
@@ -158,11 +158,11 @@ export function RegistrationSettingsPage() {
               </div>
 
               <div className="setting-group">
-                <h3>{t('settings.accountGroup')}</h3>
+                <h3>{t('settings.account_group')}</h3>
                 <SettingToggleCard
                   icon="onboarding"
-                  title={t('settings.requireAccountOnboarding')}
-                  description={t('settings.requireAccountOnboardingHint')}
+                  title={t('settings.require_account_onboarding')}
+                  description={t('settings.require_account_onboarding_hint')}
                   checked={settings.requireAccountOnboarding}
                   onChange={(checked) =>
                     setSettings({ ...settings, requireAccountOnboarding: checked })
@@ -170,8 +170,8 @@ export function RegistrationSettingsPage() {
                 />
                 <SettingFieldCard
                   icon="defaultTier"
-                  title={t('settings.defaultTier')}
-                  description={t('settings.defaultTierHint')}
+                  title={t('settings.default_tier')}
+                  description={t('settings.default_tier_hint')}
                   descriptionTestId="default-tier-hint"
                 >
                   <select
@@ -180,7 +180,7 @@ export function RegistrationSettingsPage() {
                       setSettings({ ...settings, defaultTierId: e.target.value || null })
                     }
                   >
-                    <option value="">{t('settings.defaultTierNone')}</option>
+                    <option value="">{t('settings.default_tier_none')}</option>
                     {tiers.map((tier) => (
                       <option key={tier.id} value={tier.id}>
                         {tier.name}
@@ -191,32 +191,32 @@ export function RegistrationSettingsPage() {
               </div>
 
               <div className="setting-group">
-                <h3>{t('settings.contentGroup')}</h3>
+                <h3>{t('settings.content_group')}</h3>
                 <SettingToggleCard
                   icon="nsfw"
-                  title={t('settings.allowNsfw')}
-                  description={t('settings.allowNsfwHint')}
+                  title={t('settings.allow_nsfw')}
+                  description={t('settings.allow_nsfw_hint')}
                   checked={settings.allowNsfw}
                   onChange={(checked) => setSettings({ ...settings, allowNsfw: checked })}
                 />
                 <p className="hint" data-testid="nsfw-verified-only-hint">
-                  {t('settings.allowNsfwVerifiedOnly')}
+                  {t('settings.allow_nsfw_verified_only')}
                 </p>
                 {ageMode && (
                   <p className="hint" data-testid="age-verification-mode">
-                    {t('settings.ageVerificationLine', {
-                      mode: t(`settings.ageVerificationModes.${ageMode}`),
+                    {t('settings.age_verification_line', {
+                      mode: t(`settings.age_verification_modes.${ageMode}`),
                     })}
                   </p>
                 )}
               </div>
 
               <div className="setting-group">
-                <h3>{t('settings.plansGroup')}</h3>
+                <h3>{t('settings.plans_group')}</h3>
                 <SettingFieldCard
                   icon="currency"
                   title={t('settings.currency')}
-                  description={t('settings.currencyHint')}
+                  description={t('settings.currency_hint')}
                 >
                   <input
                     type="text"
@@ -229,8 +229,8 @@ export function RegistrationSettingsPage() {
                 </SettingFieldCard>
                 <SettingFieldCard
                   icon="tiersDisplay"
-                  title={t('settings.tiersDisplay')}
-                  description={t('settings.tiersDisplayHint')}
+                  title={t('settings.tiers_display')}
+                  description={t('settings.tiers_display_hint')}
                   descriptionTestId="tiers-display-hint"
                 >
                   <select
@@ -239,8 +239,8 @@ export function RegistrationSettingsPage() {
                       setSettings({ ...settings, tiersDisplay: e.target.value as TiersDisplay })
                     }
                   >
-                    <option value="sale">{t('settings.tiersDisplaySale')}</option>
-                    <option value="info">{t('settings.tiersDisplayInfo')}</option>
+                    <option value="sale">{t('settings.tiers_display_sale')}</option>
+                    <option value="info">{t('settings.tiers_display_info')}</option>
                   </select>
                 </SettingFieldCard>
               </div>
@@ -250,11 +250,11 @@ export function RegistrationSettingsPage() {
               {message && <p className="success-text">{message}</p>}
               <SettingsSaveBar
                 submit
-                status={dirty ? t('settings.unsavedChanges') : t('settings.allSaved')}
+                status={dirty ? t('settings.unsaved_changes') : t('settings.all_saved')}
                 dirty={dirty}
                 saving={saving}
                 discardLabel={t('common.discard')}
-                saveLabel={saving ? t('common.saving') : t('settings.saveRegistration')}
+                saveLabel={saving ? t('common.saving') : t('settings.save_registration')}
                 onDiscard={discard}
               />
             </form>

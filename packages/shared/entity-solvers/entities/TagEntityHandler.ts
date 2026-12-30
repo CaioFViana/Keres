@@ -11,7 +11,7 @@ export const tagEntityHandler = createSimpleEntityHandler({
   advancedSearch: [
     searchField('name', 'field_name'),
     searchField('color', 'field_color', 'color'),
-    searchField('extraNotes', 'field_extraNotes'),
-    searchField('isFavorite', 'field_isFavorite', 'boolean'),
+    searchField('extraNotes', 'field_extra_notes'),
+    searchField('isFavorite', 'field_is_favorite', 'boolean'),
   ],
 });

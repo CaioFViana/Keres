@@ -28,7 +28,7 @@ export function LoginDialog({ onClose }: { onClose: () => void }) {
       await login(username.trim(), password);
       onClose();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t('auth.loginFailed'));
+      setError(caught instanceof Error ? caught.message : t('auth.login_failed'));
     } finally {
       setBusy(false);
     }
@@ -40,11 +40,11 @@ export function LoginDialog({ onClose }: { onClose: () => void }) {
         className="gate-card"
         role="dialog"
         aria-modal="true"
-        aria-label={t('auth.signIn')}
+        aria-label={t('auth.sign_in')}
         onClick={(event) => event.stopPropagation()}
       >
-        <h1>{t('auth.signIn')}</h1>
-        <p className="muted">{t('auth.signInHint')}</p>
+        <h1>{t('auth.sign_in')}</h1>
+        <p className="muted">{t('auth.sign_in_hint')}</p>
         <form onSubmit={(event) => void submit(event)}>
           <input
             value={username}
@@ -70,7 +70,7 @@ export function LoginDialog({ onClose }: { onClose: () => void }) {
               {t('common.cancel')}
             </button>
             <button type="submit" disabled={busy}>
-              {busy ? t('auth.signingIn') : t('auth.signIn')}
+              {busy ? t('auth.signing_in') : t('auth.sign_in')}
             </button>
           </div>
         </form>
@@ -89,7 +89,7 @@ export function AuthButton({ onSignIn }: { onSignIn: () => void }) {
   if (status === 'anonymous' || status === 'unavailable') {
     return (
       <button type="button" className="button-secondary" onClick={onSignIn}>
-        {t('auth.signIn')}
+        {t('auth.sign_in')}
       </button>
     );
   }
@@ -115,7 +115,7 @@ export function AuthButton({ onSignIn }: { onSignIn: () => void }) {
         </Link>
       )}{' '}
       <button type="button" className="button-secondary" onClick={() => void logout()}>
-        {t('auth.signOut')}
+        {t('auth.sign_out')}
       </button>
     </span>
   );

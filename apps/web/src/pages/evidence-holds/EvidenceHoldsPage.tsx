@@ -82,7 +82,7 @@ export function EvidenceHoldsPage() {
       setKeep({ ...EMPTY_KEEP, targetKind });
       reload();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : t('common.actionFailed'));
+      setNotice(err instanceof Error ? err.message : t('common.action_failed'));
     } finally {
       setSaving(false);
     }
@@ -94,30 +94,30 @@ export function EvidenceHoldsPage() {
   return (
     <div>
       <div className="page-header">
-        <h1>{t('evidenceHolds.title')}</h1>
+        <h1>{t('evidence_holds.title')}</h1>
       </div>
-      <p className="hint">{t('evidenceHolds.intro')}</p>
+      <p className="hint">{t('evidence_holds.intro')}</p>
       <p className="hint">
-        {t('evidenceHolds.retentionNote', { days: EVIDENCE_HOLD_DEFAULT_DAYS })}
+        {t('evidence_holds.retention_note', { days: EVIDENCE_HOLD_DEFAULT_DAYS })}
       </p>
 
       <form className="form-card" onSubmit={(e) => void onKeep(e)}>
-        <h3>{t('evidenceHolds.keepTitle')}</h3>
+        <h3>{t('evidence_holds.keep_title')}</h3>
         <label>
-          {t('evidenceHolds.keepTargetKind')}
+          {t('evidence_holds.keep_target_kind')}
           <select
             value={keep.targetKind}
             onChange={(e) => setKeep({ ...keep, targetKind: e.target.value as EvidenceHoldTarget })}
           >
             {EVIDENCE_HOLD_TARGETS.map((value) => (
               <option key={value} value={value}>
-                {t(`evidenceHolds.targets.${value}`)}
+                {t(`evidence_holds.targets.${value}`)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          {t('evidenceHolds.keepTargetId')}
+          {t('evidence_holds.keep_target_id')}
           <input
             required
             value={keep.targetId}
@@ -125,14 +125,14 @@ export function EvidenceHoldsPage() {
           />
         </label>
         <label>
-          {t('evidenceHolds.keepReportMessageId')}
+          {t('evidence_holds.keep_report_message_id')}
           <input
             value={keep.reportMessageId}
             onChange={(e) => setKeep({ ...keep, reportMessageId: e.target.value })}
           />
         </label>
         <label>
-          {t('evidenceHolds.keepNote')}
+          {t('evidence_holds.keep_note')}
           <textarea
             rows={2}
             maxLength={EVIDENCE_HOLD_MAX_NOTE}
@@ -142,14 +142,14 @@ export function EvidenceHoldsPage() {
         </label>
         <div className="form-actions">
           <button type="submit" disabled={saving}>
-            {t('evidenceHolds.keepSubmit')}
+            {t('evidence_holds.keep_submit')}
           </button>
         </div>
       </form>
 
       <div className="toolbar">
         <Checkbox checked={includeExpired} onChange={setIncludeExpired}>
-          {t('evidenceHolds.showExpired')}
+          {t('evidence_holds.show_expired')}
         </Checkbox>
       </div>
 
@@ -161,13 +161,13 @@ export function EvidenceHoldsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t('evidenceHolds.columnCreated')}</th>
-                <th>{t('evidenceHolds.columnExpires')}</th>
-                <th>{t('evidenceHolds.columnTarget')}</th>
-                <th>{t('evidenceHolds.columnSubject')}</th>
-                <th>{t('evidenceHolds.columnReports')}</th>
-                <th>{t('evidenceHolds.columnMadeBy')}</th>
-                <th>{t('evidenceHolds.columnNote')}</th>
+                <th>{t('evidence_holds.column_created')}</th>
+                <th>{t('evidence_holds.column_expires')}</th>
+                <th>{t('evidence_holds.column_target')}</th>
+                <th>{t('evidence_holds.column_subject')}</th>
+                <th>{t('evidence_holds.column_reports')}</th>
+                <th>{t('evidence_holds.column_made_by')}</th>
+                <th>{t('evidence_holds.column_note')}</th>
                 <th></th>
               </tr>
             </thead>
@@ -180,13 +180,13 @@ export function EvidenceHoldsPage() {
                     {isExpired(hold) && (
                       <>
                         {' '}
-                        <span className="hint">{t('evidenceHolds.expiredBadge')}</span>
+                        <span className="hint">{t('evidence_holds.expired_badge')}</span>
                       </>
                     )}
                   </td>
                   <td>
                     <span className="status-badge">
-                      {t(`evidenceHolds.targets.${hold.targetKind}`)}
+                      {t(`evidence_holds.targets.${hold.targetKind}`)}
                     </span>{' '}
                     <code>{hold.targetId}</code>
                   </td>
@@ -202,9 +202,9 @@ export function EvidenceHoldsPage() {
                   <td>{hold.reportMessageIds.length}</td>
                   <td>
                     {hold.createdBy === null ? (
-                      <span className="status-badge accent">{t('evidenceHolds.automatic')}</span>
+                      <span className="status-badge accent">{t('evidence_holds.automatic')}</span>
                     ) : (
-                      t('evidenceHolds.byAdmin')
+                      t('evidence_holds.by_admin')
                     )}
                   </td>
                   <td>{hold.note ?? '-'}</td>
@@ -214,7 +214,7 @@ export function EvidenceHoldsPage() {
                       className="button-secondary"
                       onClick={() => setViewing(hold.id)}
                     >
-                      {t('evidenceHolds.view')}
+                      {t('evidence_holds.view')}
                     </button>
                   </td>
                 </tr>
@@ -222,7 +222,7 @@ export function EvidenceHoldsPage() {
               {holds.length === 0 && (
                 <tr>
                   <td colSpan={8} className="empty-state">
-                    {t('evidenceHolds.empty')}
+                    {t('evidence_holds.empty')}
                   </td>
                 </tr>
               )}

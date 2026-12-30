@@ -31,7 +31,7 @@ export function SiteApp() {
     document.title = legal
       ? `${t(`legal.tabs.${legal}`)} · Keres`
       : news?.kind === 'list'
-        ? `${t('news.pageTitle')} · Keres`
+        ? `${t('news.page_title')} · Keres`
         : t('meta.title');
     document.documentElement.lang = i18n.language;
     const description = siteText(t, 'meta.description');

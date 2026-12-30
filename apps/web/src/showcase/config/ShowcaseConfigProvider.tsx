@@ -57,7 +57,7 @@ export function ShowcaseConfigProvider({ children }: { children: ReactNode }) {
     if (pageTitle) {
       document.title = siteName ? `${siteName} — ${pageTitle}` : pageTitle;
     } else if (siteName) {
-      document.title = t('home.documentTitle', { siteName });
+      document.title = t('home.document_title', { siteName });
     }
   }, [pageTitle, siteName, t]);
 

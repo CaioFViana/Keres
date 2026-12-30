@@ -34,7 +34,7 @@ interface StoryFieldsFormProps {
   onFavoriteBehaviorChange: (value: FavoriteBehavior) => void;
   extraNotes: string | null;
   onExtraNotesChange: (value: string | null) => void;
-  /** `false` em telas somente-leitura (papel de leitor) - desabilita todo campo. */
+  /** `false` on read-only screens (reader role) — disables every field. */
   editable?: boolean;
 }
 

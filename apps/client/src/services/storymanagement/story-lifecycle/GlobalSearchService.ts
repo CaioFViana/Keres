@@ -22,7 +22,7 @@ export interface GlobalSearchResult {
   id: string;
   title: string;
   snippet: string;
-  /** Caminho contextual para resultados que vivem dentro de outra entidade, como Scene. */
+  /** Contextual path for results that live inside another entity, such as Scene. */
   context?: string;
   /** `null` marks entity types that do not support favorites. */
   isFavorite: boolean | null;

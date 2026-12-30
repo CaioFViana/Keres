@@ -2,10 +2,10 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 export default async function (db: SQLiteDatabase) {
   await db.execAsync(`
-  -- Índice de cena passa a ser 1..N dentro do capítulo, como o de capítulo já era.
--- Capítulos cujas cenas começavam em 0 sobem todas em um, preservando a ordem atual.
--- Buracos deixados por exclusões antigas continuam existindo de propósito: fechá-los é
--- trabalho da correção da Análise da História, que também empurra a nova ordem ao servidor.
+  -- The scene index becomes 1..N within the chapter, as the chapter index already was.
+-- Chapters whose scenes started at 0 all move up by one, preserving the current order.
+-- Gaps left by old deletions keep existing on purpose: closing them is
+-- the Story Analysis fix's job, which also pushes the new order to the server.
 UPDATE "scenes"
 SET "index" = "index" + 1
 WHERE "chapter_id" IN (

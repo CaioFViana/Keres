@@ -58,7 +58,7 @@ interface MultiSelectPillBaseProps {
   maxSelections?: number;
   /** Makes the trigger inert while retaining its current value. */
   disabled?: boolean;
-  /** Ajustes de layout para contextos compactos, como barras de filtro. */
+  /** Layout tweaks for compact contexts, such as filter bars. */
   style?: StyleProp<ViewStyle>;
   triggerStyle?: StyleProp<ViewStyle>;
   pillStyle?: StyleProp<ViewStyle>;

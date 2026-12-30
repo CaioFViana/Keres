@@ -23,7 +23,7 @@ import type { WorldPieceSection } from '@keres/shared/entities/narrative/WorldRu
  */
 
 export interface GalleryOwnerOption {
-  /** Com o tipo prefixado (`"Personagem: Ana"`) - para a lista achatada, que mistura tipos. */
+  /** With the type prefixed (`"Personagem: Ana"` when the UI is in Portuguese) — for the flattened list, which mixes types. */
   label: string;
   /** Without the type prefix - for the grouped picker, where the type is already in the group's header. */
   name: string;

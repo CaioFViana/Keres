@@ -33,7 +33,6 @@ export const useStoryListStore = create<StoryListState>((set) => ({
       set({ stories: fetchedStories as Story[] });
     } catch (error) {
       logger.error('Error fetching stories:', error);
-      // TODO: Add error notification if necessary
     }
   },
   updateStoryFavoriteStatus: (storyId, isFavorite) => {

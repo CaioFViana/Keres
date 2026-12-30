@@ -13,7 +13,7 @@ import FormActions from '@/src/components/common/controls/FormActions/FormAction
 import { AppAlert } from '@/src/state/ui/AppAlert';
 import ConflictSheetFrame from '@/src/components/features/sync/ConflictSheetFrame/ConflictSheetFrame';
 
-/** De qual lado vem o valor escolhido para um campo em disputa. */
+/** Which side the chosen value for a disputed field comes from. */
 type FieldChoice = 'local' | 'server';
 
 interface ConflictFieldDiffSheetProps {

@@ -30,7 +30,7 @@ interface ImageZoomViewerProps {
 const MIN_SCALE = 1; // There is no zooming out past "fitted to the screen".
 const MAX_SCALE = 4;
 const DOUBLE_TAP_SCALE = 2.5;
-/** Acima disso o toque deixa de ser considerado toque e passa a ser arraste. */
+/** Above this, the touch stops counting as a tap and becomes a drag. */
 const TAP_MOVE_THRESHOLD = 8;
 /** Above that, two taps no longer count as a double tap. */
 const DOUBLE_TAP_MAX_DELAY = 300;

@@ -33,7 +33,7 @@ const TICK_OVERHANG = 3;
 const VALUE_DOT_RADIUS = 6;
 const VALUE_DOT_RADIUS_OVERFLOW = 7.5;
 const LABEL_FONT_SIZE = 10;
-/** Folga acima da faixa para o ponto do valor caber inteiro em vez de ser cortado. */
+/** Slack above the track so the value dot fits whole instead of being clipped. */
 const TRACK_TOP = VALUE_DOT_RADIUS_OVERFLOW - TRACK_HEIGHT / 2;
 
 export function StatLadderBar({ ladder, value }: StatLadderBarProps) {

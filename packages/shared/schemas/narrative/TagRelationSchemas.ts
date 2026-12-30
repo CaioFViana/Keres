@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const TagRelationSchema = z.object({
   id: z.string(),
@@ -13,15 +14,7 @@ export const TagRelationSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateTagRelationDataSchema = TagRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateTagRelationDataSchema = TagRelationSchema.omit(ROW_ENVELOPE_OMIT).extend({
   tagId: z.string().min(1, 'Tag ID cannot be empty'),
   relationId: z.string().min(1, 'Relation ID cannot be empty'),
   relationType: z.string().min(1, 'Relation type cannot be empty'),

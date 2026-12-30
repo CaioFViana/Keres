@@ -1,5 +1,6 @@
 import type { NoteRelationEntities } from '../../entities/narrative/Note';
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const NoteRelationSchema = z.object({
   id: z.string(),
@@ -21,15 +22,7 @@ export const NoteRelationSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateNoteRelationDataSchema = NoteRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-});
+export const CreateNoteRelationDataSchema = NoteRelationSchema.omit(ROW_ENVELOPE_OMIT);
 
 export const PartialNoteRelationSchema = CreateNoteRelationDataSchema.partial();
 

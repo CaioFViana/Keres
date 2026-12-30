@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PLOT_SCENE_NOTE_MAX_LENGTH } from '../../entities/narrative/PlotScene';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 const plotSceneNoteSchema = z
   .string()
@@ -24,15 +25,7 @@ export const PlotSceneSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreatePlotSceneDataSchema = PlotSceneSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-});
+export const CreatePlotSceneDataSchema = PlotSceneSchema.omit(ROW_ENVELOPE_OMIT);
 
 export const PartialPlotSceneSchema = CreatePlotSceneDataSchema.partial();
 

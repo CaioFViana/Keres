@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { RANK_FIELD_MAX, RankFieldSchema } from './RankSchemas';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 // PostgreSQL `integer` is the narrowest persistence target; keeping this bound in the shared
 // contract prevents a local SQLite value from becoming impossible to synchronize later.
@@ -71,15 +72,7 @@ export const SceneSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateSceneDataSchema = SceneSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateSceneDataSchema = SceneSchema.omit(ROW_ENVELOPE_OMIT).extend({
   name: z.string().min(1, 'Scene name cannot be empty'),
   // 1..N within the chapter, like the chapter index: it is what the API requires when reordering, and
   // accepting 0 here is what left creation and reordering with incompatible contracts.

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const RouteSchema = z.object({
   id: z.string(),
@@ -12,15 +13,7 @@ export const RouteSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateRouteDataSchema = RouteSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateRouteDataSchema = RouteSchema.omit(ROW_ENVELOPE_OMIT).extend({
   name: z.string().trim().min(1, 'Route name cannot be empty'),
 });
 
@@ -42,15 +35,7 @@ export const RouteStepSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateRouteStepDataSchema = RouteStepSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-});
+export const CreateRouteStepDataSchema = RouteStepSchema.omit(ROW_ENVELOPE_OMIT);
 export const PartialRouteStepSchema = CreateRouteStepDataSchema.partial();
 export type CreateRouteStepDataType = z.infer<typeof CreateRouteStepDataSchema>;
 export type RouteStepType = z.infer<typeof RouteStepSchema>;

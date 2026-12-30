@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const CharacterSceneSchema = z.object({
   id: z.string(),
@@ -12,15 +13,7 @@ export const CharacterSceneSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateCharacterSceneDataSchema = CharacterSceneSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateCharacterSceneDataSchema = CharacterSceneSchema.omit(ROW_ENVELOPE_OMIT).extend({
   characterId: z.string().min(1, 'Character ID cannot be empty'),
   sceneId: z.string().min(1, 'Scene ID cannot be empty'),
 });

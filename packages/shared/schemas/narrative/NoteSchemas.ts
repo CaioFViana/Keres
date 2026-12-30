@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const NoteSchema = z.object({
   id: z.string(),
@@ -14,15 +15,7 @@ export const NoteSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateNoteDataSchema = NoteSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateNoteDataSchema = NoteSchema.omit(ROW_ENVELOPE_OMIT).extend({
   title: z.string().min(1, 'Note title cannot be empty'),
   isFavorite: z.boolean().default(false),
 });

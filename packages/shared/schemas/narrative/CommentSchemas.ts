@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { COMMENT_ENTITY_TYPES } from '../../metadata/CommentEntityType';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const CommentEntityTypeSchema = z.enum(COMMENT_ENTITY_TYPES);
 export const CommentCriticalitySchema = z.number().int().min(1).max(5);
@@ -23,18 +24,13 @@ export const CommentSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateCommentDataSchema = CommentSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).refine((data) => (data.fieldId === null) !== (data.fieldKey === null), {
-  message: 'Exactly one of fieldId or fieldKey must be set.',
-  path: ['fieldKey'],
-});
+export const CreateCommentDataSchema = CommentSchema.omit(ROW_ENVELOPE_OMIT).refine(
+  (data) => (data.fieldId === null) !== (data.fieldKey === null),
+  {
+    message: 'Exactly one of fieldId or fieldKey must be set.',
+    path: ['fieldKey'],
+  },
+);
 
 export const PartialCommentSchema = CommentSchema.omit({
   id: true,

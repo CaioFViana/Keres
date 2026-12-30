@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const ChoiceCheckSchema = z.object({
   id: z.string(),
@@ -20,15 +21,7 @@ export const ChoiceCheckSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateChoiceCheckDataSchema = ChoiceCheckSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateChoiceCheckDataSchema = ChoiceCheckSchema.omit(ROW_ENVELOPE_OMIT).extend({
   groupId: z.string().min(1, 'Group ID cannot be empty'),
   mode: z.enum(['block', 'enable']).default('block'),
   type: z.enum(['sceneCount', 'inventory', 'trigger']),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const SuggestionSchema = z.object({
   id: z.string(),
@@ -12,15 +13,7 @@ export const SuggestionSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateSuggestionDataSchema = SuggestionSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateSuggestionDataSchema = SuggestionSchema.omit(ROW_ENVELOPE_OMIT).extend({
   type: z.string().min(1, 'Suggestion type cannot be empty'),
   value: z.string().min(1, 'Suggestion value cannot be empty'),
 });

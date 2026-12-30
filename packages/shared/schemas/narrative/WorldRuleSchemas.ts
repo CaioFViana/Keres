@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { WORLD_PIECE_SECTIONS } from '../../entities/narrative/WorldRule';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const WorldRuleSchema = z.object({
   id: z.string(),
@@ -22,15 +23,7 @@ export const WorldRuleSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateWorldRuleDataSchema = WorldRuleSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateWorldRuleDataSchema = WorldRuleSchema.omit(ROW_ENVELOPE_OMIT).extend({
   title: z.string().min(1, 'World Rule title cannot be empty'),
   section: z.enum(WORLD_PIECE_SECTIONS).default('rule'),
   type: z.string().nullable().default(null),

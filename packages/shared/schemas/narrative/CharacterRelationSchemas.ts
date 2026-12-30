@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const CharacterRelationSchema = z.object({
   id: z.string(),
@@ -13,15 +14,7 @@ export const CharacterRelationSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateCharacterRelationDataSchema = CharacterRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-})
+export const CreateCharacterRelationDataSchema = CharacterRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .extend({
     character1Id: z.string().min(1, 'Character 1 ID cannot be empty'),
     character2Id: z.string().min(1, 'Character 2 ID cannot be empty'),
@@ -32,15 +25,7 @@ export const CreateCharacterRelationDataSchema = CharacterRelationSchema.omit({
     path: ['character2Id'], // This will associate the error with character2Id field
   });
 
-export const PartialCharacterRelationSchema = CharacterRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-})
+export const PartialCharacterRelationSchema = CharacterRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .partial()
   .refine(
     (data) => {

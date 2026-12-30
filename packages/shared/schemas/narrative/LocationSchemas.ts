@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LOCATION_INT_EXT } from '../../entities/narrative/Location';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const LocationIntExtSchema = z.enum(LOCATION_INT_EXT);
 
@@ -22,15 +23,7 @@ export const LocationSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateLocationDataSchema = LocationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateLocationDataSchema = LocationSchema.omit(ROW_ENVELOPE_OMIT).extend({
   name: z.string().min(1, 'Location name cannot be empty'),
   isFavorite: z.boolean().default(false),
 });

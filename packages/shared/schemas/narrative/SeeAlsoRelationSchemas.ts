@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SEE_ALSO_ENTITY_TYPES } from '../../metadata/SeeAlsoEntityType';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const SeeAlsoEntityTypeSchema = z.enum(SEE_ALSO_ENTITY_TYPES);
 
@@ -17,15 +18,7 @@ export const SeeAlsoRelationSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateSeeAlsoRelationDataSchema = SeeAlsoRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-})
+export const CreateSeeAlsoRelationDataSchema = SeeAlsoRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .extend({
     entityAId: z.string().min(1, 'Entity A ID cannot be empty'),
     entityBId: z.string().min(1, 'Entity B ID cannot be empty'),
@@ -35,15 +28,7 @@ export const CreateSeeAlsoRelationDataSchema = SeeAlsoRelationSchema.omit({
     path: ['entityBId'],
   });
 
-export const PartialSeeAlsoRelationSchema = SeeAlsoRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-})
+export const PartialSeeAlsoRelationSchema = SeeAlsoRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .partial()
   .refine(
     (data) => {

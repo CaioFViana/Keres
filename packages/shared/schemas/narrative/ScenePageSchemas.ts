@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SCENE_PAGE_FITS } from '../../entities/narrative/ScenePage';
 import { isValidRank } from '../../rules/rank';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const ScenePageFitSchema = z.enum(SCENE_PAGE_FITS);
 
@@ -28,15 +29,7 @@ export const ScenePageSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-const ScenePageBaseData = ScenePageSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-});
+const ScenePageBaseData = ScenePageSchema.omit(ROW_ENVELOPE_OMIT);
 
 /** A new page has exactly one image: a Sketch or a Gallery medium, never both and never neither. */
 export const CreateScenePageDataSchema = ScenePageBaseData.refine(

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const EffectSchema = z.object({
   id: z.string(),
@@ -15,15 +16,7 @@ export const EffectSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateEffectDataSchema = EffectSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateEffectDataSchema = EffectSchema.omit(ROW_ENVELOPE_OMIT).extend({
   entityType: z.enum(['Scene', 'Choice']),
   entityId: z.string().min(1, 'Entity ID cannot be empty'),
   effectType: z.enum(['itemGrant', 'itemTake', 'triggerSet', 'triggerUnset']),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 /**
  * Entities that can have media attached.
@@ -367,15 +368,7 @@ export const GallerySchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateGalleryDataSchema = GallerySchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateGalleryDataSchema = GallerySchema.omit(ROW_ENVELOPE_OMIT).extend({
   isFavorite: z.boolean().default(false),
   title: z.string().nullable().default(null),
   extraNotes: z.string().nullable().default(null),
@@ -407,15 +400,7 @@ export const GalleryRelationSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateGalleryRelationDataSchema = GalleryRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-});
+export const CreateGalleryRelationDataSchema = GalleryRelationSchema.omit(ROW_ENVELOPE_OMIT);
 
 export const PartialGalleryRelationSchema = CreateGalleryRelationDataSchema.partial();
 

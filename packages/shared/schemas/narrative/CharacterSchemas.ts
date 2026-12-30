@@ -1,5 +1,6 @@
 import { UlidSchema } from '../sync/SyncSchemas';
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const CharacterSchema = z.object({
   id: UlidSchema,
@@ -25,14 +26,6 @@ export const CharacterSchema = z.object({
   deletedAt: z.coerce.date().nullable().optional(),
 });
 
-export const CreateCharacterDataSchema = CharacterSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-});
+export const CreateCharacterDataSchema = CharacterSchema.omit(ROW_ENVELOPE_OMIT);
 
 export const PartialCharacterSchema = CreateCharacterDataSchema.partial();

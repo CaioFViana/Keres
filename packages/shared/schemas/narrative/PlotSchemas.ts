@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const PlotSchema = z.object({
   id: z.string(),
@@ -12,15 +13,7 @@ export const PlotSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreatePlotDataSchema = PlotSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreatePlotDataSchema = PlotSchema.omit(ROW_ENVELOPE_OMIT).extend({
   name: z.string().trim().min(1, 'Plot name cannot be empty'),
 });
 

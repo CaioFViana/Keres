@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const TagSchema = z.object({
   id: z.string(),
@@ -14,15 +15,7 @@ export const TagSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateTagDataSchema = TagSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateTagDataSchema = TagSchema.omit(ROW_ENVELOPE_OMIT).extend({
   name: z.string().min(1, 'Tag name cannot be empty'),
   color: z.string().nullable().default(null),
   isFavorite: z.boolean().default(false),

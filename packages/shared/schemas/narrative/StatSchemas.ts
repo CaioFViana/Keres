@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { RANK_FIELD_MAX, RankFieldSchema } from './RankSchemas';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 // --- Stat ---------------------------------------------------------------------------------
 
@@ -18,15 +19,7 @@ export const StatSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateStatDataSchema = StatSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateStatDataSchema = StatSchema.omit(ROW_ENVELOPE_OMIT).extend({
   isPrimary: z.boolean().default(true),
   order: z.number().int().default(0),
   // Optional with no default, like `CreateSceneDataSchema.rank`.
@@ -55,15 +48,7 @@ export const StatStrengthSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateStatStrengthDataSchema = StatStrengthSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateStatStrengthDataSchema = StatStrengthSchema.omit(ROW_ENVELOPE_OMIT).extend({
   statId: z.string().nullable().default(null),
 });
 
@@ -91,15 +76,7 @@ export const StatRelationSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateStatRelationDataSchema = StatRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateStatRelationDataSchema = StatRelationSchema.omit(ROW_ENVELOPE_OMIT).extend({
   modeId: z.string().nullable().default(null),
 });
 

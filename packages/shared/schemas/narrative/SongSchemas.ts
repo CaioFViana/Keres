@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 /** Limits sized on real songs: the longest narrative ballad in English runs about 11 KB with its chords. */
 export const MAX_SONG_TITLE_LENGTH = 200;
@@ -35,15 +36,7 @@ export const SongSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-const SongBaseData = SongSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-});
+const SongBaseData = SongSchema.omit(ROW_ENVELOPE_OMIT);
 
 export const CreateSongDataSchema = SongBaseData;
 

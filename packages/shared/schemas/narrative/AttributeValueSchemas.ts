@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { StorySchemaEntityTypeSchema } from '../story/StorySchemaFieldSchemas';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const AttributeValueSchema = z.object({
   id: z.string(),
@@ -15,15 +16,7 @@ export const AttributeValueSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateAttributeValueDataSchema = AttributeValueSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateAttributeValueDataSchema = AttributeValueSchema.omit(ROW_ENVELOPE_OMIT).extend({
   value: z.string().nullable().default(null),
 });
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SCENE_POSITIONS } from '../../metadata/ScenePosition';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 /**
  * When a container happens, said against the story's own timeline.
@@ -64,15 +65,7 @@ export const ChapterAnchorSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateChapterAnchorDataSchema = ChapterAnchorSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateChapterAnchorDataSchema = ChapterAnchorSchema.omit(ROW_ENVELOPE_OMIT).extend({
   order: z.number().int().min(1).default(1),
   startPosition: z.enum(SCENE_POSITIONS).default('start'),
   endSceneId: z.string().nullable().default(null),

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { RANK_FIELD_MAX, RankFieldSchema } from './RankSchemas';
 import { CHAPTER_TYPES, DEFAULT_CHAPTER_TYPE } from '../../metadata/ChapterType';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const ChapterSchema = z.object({
   id: z.string(),
@@ -29,15 +30,7 @@ export const ChapterSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateChapterDataSchema = ChapterSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateChapterDataSchema = ChapterSchema.omit(ROW_ENVELOPE_OMIT).extend({
   name: z.string().min(1, 'Chapter name cannot be empty'),
   index: z.number().int().min(1, 'Index must be a positive integer starting from 1'),
   type: z.enum(CHAPTER_TYPES).default(DEFAULT_CHAPTER_TYPE),

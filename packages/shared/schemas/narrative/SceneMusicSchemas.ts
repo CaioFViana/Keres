@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SCENE_MUSIC_ROLES } from '../../entities/narrative/SceneMusic';
 import { isValidRank } from '../../rules/rank';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const SceneMusicRoleSchema = z.enum(SCENE_MUSIC_ROLES);
 
@@ -37,15 +38,7 @@ export const SceneMusicSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-const SceneMusicBaseData = SceneMusicSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-});
+const SceneMusicBaseData = SceneMusicSchema.omit(ROW_ENVELOPE_OMIT);
 
 /** A new link has exactly one target: a Song or a Gallery medium, never both and never neither. */
 export const CreateSceneMusicDataSchema = SceneMusicBaseData.refine(

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { RANK_FIELD_MAX, RankFieldSchema } from '../narrative/RankSchemas';
 import { AttributeType } from '../../metadata/AttributeType';
 import { STORY_SCHEMA_ENTITY_TYPES } from '../../metadata/StorySchemaEntityType';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 /** lowercase, snake_case, starts with a letter - see `deriveAttributeKey` in `utils/attributeKey.ts`. */
 export const AttributeKeyRegex = /^[a-z][a-z0-9_]*$/;
@@ -69,15 +70,7 @@ const StorySchemaFieldBaseSchema = z.object({
 export const StorySchemaFieldSchema =
   StorySchemaFieldBaseSchema.superRefine(validateEntityAttribute);
 
-export const CreateStorySchemaFieldDataSchema = StorySchemaFieldBaseSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-})
+export const CreateStorySchemaFieldDataSchema = StorySchemaFieldBaseSchema.omit(ROW_ENVELOPE_OMIT)
   .extend({
     description: z.string().nullable().default(null),
     targetEntityType: StorySchemaEntityTypeSchema.nullable().default(null),
@@ -91,15 +84,7 @@ export const CreateStorySchemaFieldDataSchema = StorySchemaFieldBaseSchema.omit(
 
 // `partial()` keeps a nested Zod default active. Updates that do not mention
 // targetEntityType must preserve it instead of materializing the legacy null.
-export const PartialStorySchemaFieldSchema = StorySchemaFieldBaseSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-})
+export const PartialStorySchemaFieldSchema = StorySchemaFieldBaseSchema.omit(ROW_ENVELOPE_OMIT)
   .partial()
   .extend({
     targetEntityType: StorySchemaEntityTypeSchema.nullable().optional(),

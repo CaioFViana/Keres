@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LOCATION_RELATION_TYPES } from '../../metadata/LocationRelationType';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const LocationRelationSchema = z.object({
   id: z.string(),
@@ -14,15 +15,7 @@ export const LocationRelationSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateLocationRelationDataSchema = LocationRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-})
+export const CreateLocationRelationDataSchema = LocationRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .extend({
     locationAId: z.string().min(1, 'Location A ID cannot be empty'),
     locationBId: z.string().min(1, 'Location B ID cannot be empty'),
@@ -32,15 +25,7 @@ export const CreateLocationRelationDataSchema = LocationRelationSchema.omit({
     path: ['locationBId'],
   });
 
-export const PartialLocationRelationSchema = LocationRelationSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-})
+export const PartialLocationRelationSchema = LocationRelationSchema.omit(ROW_ENVELOPE_OMIT)
   .partial()
   .refine(
     (data) => {

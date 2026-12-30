@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ROW_ENVELOPE_OMIT } from '../rowEnvelope';
 
 export const ModeSchema = z.object({
   id: z.string(),
@@ -14,15 +15,7 @@ export const ModeSchema = z.object({
   deletedAt: z.coerce.date().nullable(),
 });
 
-export const CreateModeDataSchema = ModeSchema.omit({
-  id: true,
-  storyId: true,
-  createdAt: true,
-  updatedAt: true,
-  version: true,
-  isDeleted: true,
-  deletedAt: true,
-}).extend({
+export const CreateModeDataSchema = ModeSchema.omit(ROW_ENVELOPE_OMIT).extend({
   modeChanges: z.string().nullable().default(null),
   order: z.number().int().default(0),
 });

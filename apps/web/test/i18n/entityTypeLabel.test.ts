@@ -13,8 +13,10 @@ describe('entityTypeLabel', () => {
 
   it('has a name in both languages for every kind of data the server holds', () => {
     for (const type of Object.values(OperationLogEntityType)) {
+      // The catalog keys kinds by the snake_case form of the server's name.
+      const key = type.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
       for (const lng of ['pt', 'en']) {
-        expect([type, lng, i18n.exists(`entityTypes.${type}`, { lng, ns: 'admin' })]).toEqual([
+        expect([type, lng, i18n.exists(`entity_types.${key}`, { lng, ns: 'admin' })]).toEqual([
           type,
           lng,
           true,

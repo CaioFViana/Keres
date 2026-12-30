@@ -31,7 +31,7 @@ const { assertPlayReady, loadConfig } = await import('../apps/payments/src/confi
 let paymentsConfig: ReturnType<typeof loadConfig> | null = null;
 try {
   paymentsConfig = loadConfig(payments as NodeJS.ProcessEnv);
-  assertPlayReady(paymentsConfig, payments as NodeJS.ProcessEnv);
+  assertPlayReady(paymentsConfig);
   check("payments .env passes the service's own validation", true);
 } catch (error) {
   check("payments .env passes the service's own validation", false, (error as Error).message);

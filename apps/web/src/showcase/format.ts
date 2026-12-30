@@ -41,16 +41,16 @@ export function packContentLines(summary: PackContentSummary, t: TFunction): str
     t(count === 1 ? `${base}_one` : `${base}_other`, { count });
 
   if (summary.fieldCount > 0) {
-    lines.push(plural('pack.fieldCount', summary.fieldCount));
+    lines.push(plural('pack.field_count', summary.fieldCount));
   }
   if (summary.statCount > 0) {
-    lines.push(plural('pack.statCount', summary.statCount));
+    lines.push(plural('pack.stat_count', summary.statCount));
   }
   if (summary.tagCount > 0) {
-    lines.push(plural('pack.tagCount', summary.tagCount));
+    lines.push(plural('pack.tag_count', summary.tagCount));
   }
   if (summary.suggestionCount > 0) {
-    lines.push(plural('pack.suggestionCount', summary.suggestionCount));
+    lines.push(plural('pack.suggestion_count', summary.suggestionCount));
   }
   if (summary.hasVocabulary) {
     lines.push(t('pack.vocabulary'));
@@ -60,28 +60,28 @@ export function packContentLines(summary: PackContentSummary, t: TFunction): str
   }
   // The skeleton, when the pack carries one: same nonzero-only rule, after the structure.
   if (summary.chapterCount > 0) {
-    lines.push(plural('pack.chapterCount', summary.chapterCount));
+    lines.push(plural('pack.chapter_count', summary.chapterCount));
   }
   if (summary.sceneCount > 0) {
-    lines.push(plural('pack.sceneCount', summary.sceneCount));
+    lines.push(plural('pack.scene_count', summary.sceneCount));
   }
   if (summary.characterCount > 0) {
-    lines.push(plural('pack.characterCount', summary.characterCount));
+    lines.push(plural('pack.character_count', summary.characterCount));
   }
   if (summary.locationCount > 0) {
-    lines.push(plural('pack.locationCount', summary.locationCount));
+    lines.push(plural('pack.location_count', summary.locationCount));
   }
   if (summary.worldRuleCount > 0) {
-    lines.push(plural('pack.worldRuleCount', summary.worldRuleCount));
+    lines.push(plural('pack.world_rule_count', summary.worldRuleCount));
   }
   if (summary.noteCount > 0) {
-    lines.push(plural('pack.noteCount', summary.noteCount));
+    lines.push(plural('pack.note_count', summary.noteCount));
   }
   if (summary.boardCount > 0) {
-    lines.push(plural('pack.boardCount', summary.boardCount));
+    lines.push(plural('pack.board_count', summary.boardCount));
   }
   if (summary.locationMapCount > 0) {
-    lines.push(plural('pack.locationMapCount', summary.locationMapCount));
+    lines.push(plural('pack.location_map_count', summary.locationMapCount));
   }
   return lines;
 }

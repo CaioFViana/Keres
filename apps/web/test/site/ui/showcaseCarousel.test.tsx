@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 const titleOf = (id: string) =>
-  (siteEn.showcase.items as Record<string, { title: string }>)[id].title;
+  (siteEn.showcase.items as Record<string, { title: string }>)[id.replace(/-/g, '_')].title;
 
 const captionTitle = (container: HTMLElement) =>
   container.querySelector('.showcase-caption h3')?.textContent;

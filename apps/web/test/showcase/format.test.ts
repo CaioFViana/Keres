@@ -14,7 +14,7 @@ describe('formatBytes', () => {
     [1023, '1023 B'],
     [1024, '1.0 KB'],
     [2048, '2.0 KB'],
-    [15360, '15 KB'],
+    [15360, '15.0 KB'],
     [5 * 1024 * 1024, '5.0 MB'],
     [2 * 1024 * 1024 * 1024, '2.0 GB'],
   ])('renders %d bytes as %s', (bytes, expected) => {
@@ -91,7 +91,7 @@ describe('packContentLines', () => {
       t,
     );
 
-    expect(lines).toEqual(['pack.fieldCount_other:2', 'pack.tagCount_one:1']);
+    expect(lines).toEqual(['pack.field_count_other:2', 'pack.tag_count_one:1']);
   });
 
   it('says nothing for an empty pack', () => {
@@ -135,14 +135,14 @@ describe('packContentLines', () => {
     );
 
     expect(lines).toEqual([
-      'pack.chapterCount_other:2',
-      'pack.sceneCount_one:1',
-      'pack.characterCount_other:3',
-      'pack.locationCount_one:1',
-      'pack.worldRuleCount_other:2',
-      'pack.noteCount_one:1',
-      'pack.boardCount_one:1',
-      'pack.locationMapCount_one:1',
+      'pack.chapter_count_other:2',
+      'pack.scene_count_one:1',
+      'pack.character_count_other:3',
+      'pack.location_count_one:1',
+      'pack.world_rule_count_other:2',
+      'pack.note_count_one:1',
+      'pack.board_count_one:1',
+      'pack.location_map_count_one:1',
     ]);
   });
 
@@ -161,6 +161,6 @@ describe('packContentLines', () => {
       t,
     );
 
-    expect(lines).toEqual(['pack.statCount_one:1', 'pack.vocabulary:', 'pack.notation.letter:']);
+    expect(lines).toEqual(['pack.stat_count_one:1', 'pack.vocabulary:', 'pack.notation.letter:']);
   });
 });

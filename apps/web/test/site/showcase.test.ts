@@ -75,7 +75,8 @@ describe('showcase', () => {
     for (const locale of [en, pt]) {
       const items = (locale as { showcase: { items: Record<string, unknown> } }).showcase.items;
       for (const screen of SHOWCASE_SCREENS) {
-        expect(items[screen.id]).toMatchObject({
+        // The catalog keys a screen by its file id; the locale keys it by the snake_case form.
+        expect(items[screen.id.replace(/-/g, '_')]).toMatchObject({
           title: expect.any(String),
           body: expect.any(String),
         });
@@ -94,7 +95,7 @@ describe('showcase', () => {
   });
 
   it('leaves no text behind for a screen that left the showcase', () => {
-    const ids = SHOWCASE_SCREENS.map((screen) => screen.id).sort();
+    const ids = SHOWCASE_SCREENS.map((screen) => screen.id.replace(/-/g, '_')).sort();
     for (const locale of [en, pt]) {
       const items = (locale as { showcase: { items: Record<string, unknown> } }).showcase.items;
       expect(Object.keys(items).sort()).toEqual(ids);

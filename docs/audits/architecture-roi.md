@@ -1,320 +1,314 @@
-# Auditoria de arquitetura — backlog por ROI
+# Architecture audit — backlog by ROI
 
-Auditoria do monorepo contra as regras de arquitetura limpa/hexagonal do
-repositório, com os achados ranqueados por retorno sobre o esforço
-(impacto dividido pelo custo da correção). Este documento é o controle:
-cada item só é marcado quando o commit correspondente entra, com o hash
-ao lado. Um commit por item, ou por grupo coerente quando indicado no
-plano de commits ao final.
+Audit of the monorepo against the repository's clean/hexagonal architecture
+rules, with the findings ranked by return on effort (impact divided by the
+cost of the fix). This document is the control: each item is only checked
+when the corresponding commit lands, with the hash next to it. One commit per
+item, or per coherent group when the commit plan at the end says so.
 
-## Método e limites
+## Method and limits
 
-Seis frentes leram corpos de arquivo por área (shared, charon, API,
-client, apps secundários, transversal de scripts e testes) e um
-sintetizador ranqueou 62 achados sobreviventes após mesclar duplicados.
-O verificador adversarial previsto não rodou: recebeu a lista vazia por
-limite de tamanho de payload, então nenhum achado foi refutado
-adversarialmente e algum pode estar superestimado.
+Six fronts read file bodies by area (shared, charon, API, client, secondary
+apps, and a cross-cutting pass over scripts and tests) and a synthesizer
+ranked 62 surviving findings after merging duplicates. The adversarial
+verifier planned for the audit never ran: it received an empty list because
+of a payload size limit, so no finding was adversarially refuted and some
+may be overstated.
 
-Evidência amostrada, não exaustiva: cerca de 35 corpos de handlers de
-sync da API e os corpos de provedores dos apps secundários foram
-conferidos por busca e amostragem, não abertos um a um. Dois itens podem
-ser decisões intencionais e devem ser confirmados antes de virar
-trabalho: o caminho sem operation log do serviço de admin (rank 9) e a
-assimetria sqlite-only do charon (rank 52).
+Sampled evidence, not exhaustive: about 35 API sync handler bodies and the
+provider bodies of the secondary apps were checked by search and sampling,
+not opened one by one. Two items may be intentional decisions and must be
+confirmed before becoming work: the no-operation-log path of the admin
+service (rank 9) and the sqlite-only asymmetry of the charon (rank 52).
 
-O quadro geral é bom: sem imports relativos com `../` no client e na
-API, `console` confinado ao logger em quase tudo, dependências pesadas
-fora do barrel do shared impostas por teste, tombstone correto no
-client e `bun run knip` limpo.
+The overall picture is good: no `../` relative imports in the client and the
+API, `console` confined to the logger in almost everything, heavy
+dependencies out of the shared barrel enforced by test, correct tombstones
+in the client, and a clean `bun run knip`.
 
-## Como usar este documento
+## How to use this document
 
-- Ao concluir um item: marcar `[x]`, anotar o hash no log de conclusão
-  e commitar o item isolado, com os gates do documento de regras do
-  repositório rodados no escopo tocado (formatação, lint, tipos e os
-  testes que cobrem a mudança, mais os testes de arquitetura).
-- Não enfraquecer teste nem piso para fechar item: corrigir o código.
-- Itens marcados como decisão pendente só entram depois de confirmar a
-  intenção.
+- When an item is done: check `[x]`, note the hash in the completion log and
+  commit the isolated item, with the repository rules document's gates run
+  on the touched scope (formatting, lint, types and the tests covering the
+  change, plus the architecture tests).
+- Do not weaken a test or a floor to close an item: fix the code.
+- Items marked as a pending decision only enter after the intent is
+  confirmed.
 
-## Temas transversais
+## Cross-cutting themes
 
-1. Erros engolidos viram sucesso vazio: ranks 1, 2, 8, 39, 42, 45, 46.
-2. Mapeamento de erro inconsistente vira 500: ranks 3 e 10.
-3. Rotas e telas grossas onde os vizinhos são finos: ranks 11, 21, 24,
+1. Swallowed errors become empty success: ranks 1, 2, 8, 39, 42, 45, 46.
+2. Inconsistent error mapping becomes a 500: ranks 3 and 10.
+3. Thick routes and screens where the neighbours are thin: ranks 11, 21, 24,
    25, 26, 27, 29, 55.
-4. Lógica duplicada que já diverge: ranks 19, 23, 30, 44, 47, 56, 59.
-5. Testes de arquitetura com brechas: ranks 16, 20, 25, 33, 60.
-6. Sleeps de relógio real em testes: rank 17.
-7. Teto de 600 linhas aplicado só em parte do repo: ranks 13, 14, 15,
+4. Duplicated logic that already diverges: ranks 19, 23, 30, 44, 47, 56, 59.
+5. Architecture tests with gaps: ranks 16, 20, 25, 33, 60.
+6. Real-clock sleeps in tests: rank 17.
+7. The 600-line ceiling applied to only part of the repo: ranks 13, 14, 15,
    16, 51, 53, 57, 58, 62.
 
 ## Quick wins (ranks 1–8)
 
-- [x] 1. `apps/api/src/services/payments/CheckoutService.ts:151` (e :319) —
-  `.catch(() => [])` em `listMethods` esconde queda do conector atrás de
-  "método indisponível". Logar a falha antes do 400.
+- [x] 1. `apps/api/src/services/payments/CheckoutService.ts:151` (and :319) —
+  `.catch(() => [])` in `listMethods` hides a connector outage behind
+  "method unavailable". Log the failure before the 400.
 - [x] 2. `apps/api/src/services/publication/StoryPublicationService.ts:164` —
-  deleções de blob com `.catch(() => undefined)` e limpeza do rollback
-  engolida. Logar e expor contagem de órfãos.
+  blob deletions with `.catch(() => undefined)` and swallowed rollback
+  cleanup. Log and expose the orphan count.
 - [x] 3. `apps/api/src/services/stories/StoryPermissionService.ts:152` —
-  `Error` puro onde o método já usa `AppError` 400/403/409. Lançar
-  `AppError` com o status certo em vez de 500.
+  plain `Error` where the method already uses `AppError` 400/403/409. Throw
+  `AppError` with the right status instead of a 500.
 - [x] 4. `apps/client/src/screens/narrative-elements/scenes/SceneDetailScreen.tsx:30` —
-  tela importa tipo de outra tela. Mover o `ParamList` para a navegação.
-- [x] 5. `apps/desktop/src/main.ts:321` — `console` direto e mensagens
-  em português. Rotear pelo logger do workspace, em inglês.
-- [x] 6. `apps/desktop/src/main.ts:786` — `createWindow()` flutuante sem
-  catch. Aguardar/tratar e mostrar a mensagem de build que já existe.
-- [x] 7. `scripts/move-files.ts:12` — importa `typescript` sem declarar.
-  Declarar a devDependency no workspace raiz.
-- [x] 8. `scripts/generate-map-icon-paths.ts:27` — ícone falho vira
-  branco em silêncio. Coletar falhas e sair com código 1, como o
-  gerador irmão.
+  screen imports a type from another screen. Move the `ParamList` to the
+  navigation.
+- [x] 5. `apps/desktop/src/main.ts:321` — direct `console` and messages in
+  Portuguese. Route through the workspace logger, in English.
+- [x] 6. `apps/desktop/src/main.ts:786` — floating `createWindow()` with no
+  catch. Await/handle it and show the build message that already exists.
+- [x] 7. `scripts/move-files.ts:12` — imports `typescript` without declaring
+  it. Declare the devDependency in the root workspace.
+- [x] 8. `scripts/generate-map-icon-paths.ts:27` — a failed icon silently
+  becomes white. Collect failures and exit with code 1, like the sibling
+  generator.
 
-## Alto impacto, esforço médio (ranks 9–12)
+## High impact, medium effort (ranks 9–12)
 
-- [x] 9. `apps/api/src/services/admin/AdminStoryService.ts:246` — escrita
-  na tabela de histórias fora do serviço de sync dono, sem operation
-  log, fora de transação. Escrever via handler de sync dono, em
-  transação com versão e log. **Decisão pendente: confirmar intenção.**
+- [x] 9. `apps/api/src/services/admin/AdminStoryService.ts:246` — write to
+  the stories table outside the owning sync service, with no operation log,
+  outside a transaction. Write through the owning sync handler, in a
+  transaction with version and log. **Pending decision: confirm intent.**
 - [x] 10. `apps/api/src/services/entity-sync-handlers/CharacterSyncHandler.ts:31`
-  (e cerca de 30 handlers) — duplicidade lança `Error` puro em vez de
-  `SyncConflictError`; vira 500 e derruba o lote. Lançar o erro tipado.
-- [x] 11. `apps/api/src/modules/auth/auth.route.ts:291` — rota orquestra
-  conta, códigos de recuperação, termos e token sem transação única.
-  Mover para um serviço transacional.
+  (and about 30 handlers) — duplicates throw plain `Error` instead of
+  `SyncConflictError`; it becomes a 500 and drops the batch. Throw the typed
+  error.
+- [x] 11. `apps/api/src/modules/auth/auth.route.ts:291` — route orchestrates
+  account, recovery codes, terms and token with no single transaction. Move
+  it to a transactional service.
 - [x] 12. `apps/client/src/services/storymanagement/notes-tags-comments/FavoriteService.ts:267` —
-  hard-delete/update sem `recordLocalOperation`. Tombstone via helper
-  de soft-delete que registra a operação.
+  hard delete/update without `recordLocalOperation`. Tombstone through the
+  soft-delete helper that records the operation.
 
-## Backlog ranqueado completo (13–62)
+## Complete ranked backlog (13–62)
 
-### Arquivos grandes e teto de linhas
+### Large files and the line ceiling
 
-- [x] 13. `apps/desktop/src/main.ts:289` — shell Electron de 805 linhas
-  misturando janela, captura, smoke test, vault e IPC de mídia.
-  Extrair módulos por responsabilidade.
+- [x] 13. `apps/desktop/src/main.ts:289` — 805-line Electron shell mixing
+  window, capture, smoke test, vault and media IPC. Extract modules by
+  responsibility.
 - [x] 14. `packages/shared/graphs/timeline/storyTimelineLayout.ts:1` —
-  724 linhas num módulo só. Separar constantes e geometria.
+  724 lines in one module. Separate constants and geometry.
 - [x] 15. `packages/shared/manuscript/compile/export/manuscriptCompiler.ts:1` —
-  675 linhas: modelo de blocos junto dos compiladores linear/gamebook.
-  Separar os dois.
-- [x] 16. `packages/shared/manuscript/reader/readerApp.ts:1` — 667
-  linhas de engine em string sem tipos, com o teto de 600 sem
-  fiscalização fora de client/charon/scripts. Extrair fonte tipada e
-  impor o teto no CI para o shared.
-- [x] 51. `packages/charon/client/Push.ts:91` — 782 linhas; irmãos
-  `PushService`, `ClientSyncEngine`, `Pull` e `ConflictCoordinator`
-  também acima do teto. Separar envelope, quarentena, lotes e rebase.
+  675 lines: block model together with the linear/gamebook compilers.
+  Separate the two.
+- [x] 16. `packages/shared/manuscript/reader/readerApp.ts:1` — 667 lines of
+  engine in an untyped string, with the 600 ceiling unenforced outside
+  client/charon/scripts. Extract a typed source and enforce the ceiling in
+  CI for the shared package.
+- [x] 51. `packages/charon/client/Push.ts:91` — 782 lines; siblings
+  `PushService`, `ClientSyncEngine`, `Pull` and `ConflictCoordinator` also
+  over the ceiling. Separate envelope, quarantine, batches and rebase.
 - [x] 53. `apps/api/src/services/entity-sync-handlers/BaseSyncEntityHandler.ts:1` —
-  751 linhas misturando mecânica, OCC, sanitização e tabelas
-  hardcoded que furam o registry. Separar e rotear tudo pelo registry.
-- [x] 57. `apps/client/src/services/media/MediaFileService.ts:1` — 762
-  linhas brutas que só passam pela métrica de linhas de código.
-  Separar o arquivo ou contar linhas brutas no gate.
-  Feito: separado em `mediaStoragePaths`, `mediaMimeSniffing` e
-  `mediaThumbnails`; o service delega e mantém a API pública.
+  751 lines mixing mechanics, OCC, sanitization and hardcoded tables that
+  bypass the registry. Separate and route everything through the registry.
+- [x] 57. `apps/client/src/services/media/MediaFileService.ts:1` — 762 raw
+  lines that only pass the code-line metric. Split the file or count raw
+  lines in the gate.
+  Done: split into `mediaStoragePaths`, `mediaMimeSniffing` and
+  `mediaThumbnails`; the service delegates and keeps the public API.
 - [x] 58. `apps/client/src/navigation/stacks/StorySelectionStack.tsx:1` —
-  668 linhas brutas perto do teto pelo mesmo caminho. Separar por
-  subfluxo.
-  Feito: cada subfluxo virou seu módulo (`ServerManagementStack`,
+  668 raw lines near the ceiling the same way. Split by sub-flow.
+  Done: each sub-flow became its module (`ServerManagementStack`,
   `FriendshipStack`, `PacksStack`, `ShowcaseStack`, `NewsStack`,
-  `SettingsStack`, `StorySelectionMainStack`); o arquivo original fica só
-  com o drawer, e as telas importam os tipos do stack do seu subfluxo.
-- [x] 62. `apps/web/src/styles.css:1` — 1.521 linhas de CSS global do
-  admin. Separar por página/componente com tokens compartilhados.
-  Feito: 14 arquivos em `apps/web/src/styles/` (tokens primeiro, depois
-  base/login/layout/forms/log-detail/messages/activity/payments, os
-  polishes que os sobrescrevem, tiers e dialogs) importados na ordem
-  original pelo `styles.css` — reconstrução verificada idêntica à
-  anterior, cascata inalterada.
+  `SettingsStack`, `StorySelectionMainStack`); the original file keeps only
+  the drawer, and screens import the types from their sub-flow's stack.
+- [x] 62. `apps/web/src/styles.css:1` — 1,521 lines of global admin CSS.
+  Split by page/component with shared tokens.
+  Done: 14 files in `apps/web/src/styles/` (tokens first, then
+  base/login/layout/forms/log-detail/messages/activity/payments, the
+  polishes that override them, tiers and dialogs) imported in the original
+  order by `styles.css` — reconstruction verified identical to the previous
+  one, cascade unchanged.
 
-### Camadas: rotas, telas, hooks e services
+### Layers: routes, screens, hooks and services
 
 - [x] 21. `apps/api/src/services/payments/CheckoutService.ts:208` —
-  sequência expira/insere/chama provedor/atualiza sem transação.
-  Transação com compensação ou outbox para a chamada ao provedor.
+  expire/insert/call-provider/update sequence with no transaction.
+  Transaction with compensation, or an outbox for the provider call.
 - [x] 24. `apps/client/src/components/features/gallery/GalleryManager/GalleryMediaViewerOverlay.tsx:3`
-  — componente importa valor de tela (idem
-  `ShippedPacksInstallerOverlay`). Mover o conteúdo para `components/`.
+  — component imports a value from a screen (idem
+  `ShippedPacksInstallerOverlay`). Move the content into `components/`.
 - [x] 25. `apps/client/src/screens/narrative-elements/choices/ChoiceViewScreen.tsx:27`
-  e `apps/client/src/screens/enter-stack/servers/ServerDetailScreen.tsx:43`
-  — telas instanciam services e abrem Drizzle direto, furando hooks.
-  Extrair hooks co-localizados e estender o teste de camadas além das
-  telas de formulário.
+  and `apps/client/src/screens/enter-stack/servers/ServerDetailScreen.tsx:43`
+  — screens instantiate services and open Drizzle directly, bypassing hooks.
+  Extract co-located hooks and extend the layering test beyond form screens.
 - [x] 26. `apps/client/src/hooks/social/useUserProfileResolver.ts:47` —
-  hook consulta o banco direto (idem `useAuthorProfiles`). Mover as
-  consultas para services chamados pelos hooks.
+  hook queries the database directly (idem `useAuthorProfiles`). Move the
+  queries into services called by the hooks.
 - [x] 27. `apps/client/src/screens/enter-stack/account/AppSettingsScreen.tsx:254` —
-  tela orquestra sequência de persistência sensível à ordem. Mover
-  para um método de service.
-- [x] 29. `apps/verification/src/pages/upload/uploadRoute.ts:121` — rota
-  orquestra gravar blob, marcar enviado e queimar token, e lê o store
-  direto em outros pontos. Mover a sequência para o service da
-  verification.
-- [x] 55. `apps/payments/src/routes.ts:163` — handler de 372 linhas com
-  seleção de provedor, mock e verify inline, sem camada de serviço.
-  Extrair service espelhando a estrutura da verification.
+  screen orchestrates an order-sensitive persistence sequence. Move it into
+  a service method.
+- [x] 29. `apps/verification/src/pages/upload/uploadRoute.ts:121` — route
+  orchestrates writing the blob, marking it sent and burning the token, and
+  reads the store directly elsewhere. Move the sequence into the
+  verification service.
+- [x] 55. `apps/payments/src/routes.ts:163` — 372-line handler with provider
+  selection, mock and verify inline, with no service layer. Extract a
+  service mirroring the verification's structure.
 - [x] 54. `apps/client/src/components/features/list-items/SceneListItem.tsx:14` —
-  tipos Drizzle vazam para a apresentação, sem DTO. Mapear linhas
-  para DTOs na fronteira service/hook.
+  Drizzle types leak into presentation, with no DTO. Map rows to DTOs at
+  the service/hook boundary.
 
-### Duplicação entre cópias
+### Duplication between copies
 
-- [x] 19. `packages/charon-drizzle-postgres/index.ts:64` e
-  `packages/charon-drizzle-core/serverOperationLog.ts:58` — 488 +
-  298 linhas idênticas entre os três dialetos. Extrair núcleo
-  parametrizado por dialeto.
+- [x] 19. `packages/charon-drizzle-postgres/index.ts:64` and
+  `packages/charon-drizzle-core/serverOperationLog.ts:58` — 488 + 298
+  identical lines across the three dialects. Extract a dialect-parameterized
+  core.
 - [x] 23. `apps/api/src/services/payments/connector/signedClient.ts:49` —
-  cliente assinado duplicado na verification, com deriva real.
-  Extrair pacote/helper compartilhado de assinatura.
-- [x] 30. `apps/payments/src/protocol/signing.ts:116` — cópias de
-  assinatura/nonce já divergiram (verification tem `verifyCanonical`,
-  payments não). Compartilhar o helper ou prender as duas cópias com
-  teste de conformidade.
+  signed client duplicated in the verification, with real drift. Extract a
+  shared signing package/helper.
+- [x] 30. `apps/payments/src/protocol/signing.ts:116` — signing/nonce copies
+  have already diverged (verification has `verifyCanonical`, payments does
+  not). Share the helper or pin the two copies with a conformance test.
 - [x] 44. `apps/client/src/hooks/social/useAuthorProfiles.ts:39` —
-  lookup história→servidor duplicado em `useFavoriters.ts:30`.
-  Extrair hook/serviço comum.
-- [x] 47. `apps/e2e/tests/support/app.ts:35` — `acceptDocument`
-  duplicado em `online.ts:20`. Extrair helper parametrizado.
+  story→server lookup duplicated in `useFavoriters.ts:30`. Extract a common
+  hook/service.
+- [x] 47. `apps/e2e/tests/support/app.ts:35` — `acceptDocument` duplicated in
+  `online.ts:20`. Extract a parameterized helper.
 - [x] 56. `packages/shared/manuscript/reader/readerEngineCore.ts:1` —
-  lógica de simulação copiada como string da versão tipada. Gerar ou
-  compartilhar a partir da fonte única, mantendo o teste de igualdade.
-  Feito: core único sobre o qual a string publicada é gerada
-  (`readerEngineSource.ts` via `scripts/generate-reader-engine.ts`, com
-  `--check` no CI) e a simulação tipada se adapta.
-- [x] 59. `scripts/count-code-lines.ts:94` — `countLines` duplicado no
-  teste de camadas do client; prefixos de cobertura duplicados entre
-  check e update. Extrair lib compartilhada.
-  Feito: `scripts/lib/codeLines.ts` (o `code:lines` e os testes de teto
-  do client e do shared contam por ela) e `scripts/lib/coverageScopes.ts`
-  (check e update leem os mesmos escopos).
+  simulation logic copied as a string from the typed version. Generate or
+  share it from a single source, keeping the equality test.
+  Done: a single core from which the published string is generated
+  (`readerEngineSource.ts` via `scripts/generate-reader-engine.ts`, with
+  `--check` in CI) and the typed simulation adapts to it.
+- [x] 59. `scripts/count-code-lines.ts:94` — `countLines` duplicated in the
+  client's layering test; coverage prefixes duplicated between check and
+  update. Extract a shared lib.
+  Done: `scripts/lib/codeLines.ts` (the `code:lines` script and the client
+  and shared ceiling tests count through it) and
+  `scripts/lib/coverageScopes.ts` (check and update read the same scopes).
 
-### Testes e ferramenta de arquitetura
+### Architecture tests and tooling
 
 - [x] 17. `packages/shared/test/manuscript/reader/storyReader.test.ts:558`
-  (e `apps/api/test/modules/newsPosts.integration.test.ts:115`,
+  (and `apps/api/test/modules/newsPosts.integration.test.ts:115`,
   `apps/client/test/screens/enter-stack/social/FriendshipFormScreen.test.tsx:245`) —
-  sleeps de relógio real de 50 a 2.100 ms. Trocar por timers falsos,
-  esperas por asserção ou retrodatação de timestamps.
-- [x] 20. `packages/charon/test/architecture.test.ts:15` — a varredura
-  exclui `adapters/` e `registry/`, só olha especificadores `from` e
-  não procura vocabulário de host nem `import()` dinâmico. Varrer
-  tudo, com vocabulário e imports dinâmicos.
-- [x] 33. `apps/client/test/architecture/layering.test.ts:391` —
-  isenção velha mascara o `age-verification-local.ts` vivo de 677
-  linhas de código como arquivado. Dividir o arquivo ou corrigir a
-  premissa da isenção.
-- [x] 60. `docs/structure/file_structure.md:11` — regra de pastas
-  kebab-case sem teste que a imponha. Adicionar teste de arquitetura
-  de nomes de pasta.
-  Feito: teste no layering do client varrendo as árvores de fonte (com a
-  exceção documentada do `components/` PascalCase); renomeados
-  `charonFuzz`→`charon-fuzz` e `ageVerificationLocal`→`age-verification-local`;
-  AGENTS.md alinhado à exceção.
+  real-clock sleeps of 50 to 2,100 ms. Replace with fake timers, waits on
+  assertions, or backdated timestamps.
+- [x] 20. `packages/charon/test/architecture.test.ts:15` — the scan excluded
+  `adapters/` and `registry/`, only looked at `from` specifiers and looked
+  for neither host vocabulary nor dynamic `import()`. Scan everything, with
+  vocabulary and dynamic imports.
+- [x] 33. `apps/client/test/architecture/layering.test.ts:391` — an old
+  exemption masked the live 677-code-line `age-verification-local.ts` as
+  archived. Split the file or fix the exemption's premise.
+- [x] 60. `docs/structure/file_structure.md:11` — the kebab-case folder rule
+  with no test enforcing it. Add a folder-name architecture test.
+  Done: a test in the client's layering suite scanning the source trees
+  (with the documented `components/` PascalCase exception); renamed
+  `charonFuzz`→`charon-fuzz` and `ageVerificationLocal`→`age-verification-local`;
+  AGENTS.md aligned to the exception.
 
-### Desempenho e concorrência na API
+### Performance and concurrency in the API
 
 - [x] 22. `apps/api/src/services/tiers/TierEnforcementService.ts:188` —
-  fan-out de COUNT por tipo de entidade, chamado duas vezes por
-  criação, sem trava: o teto do plano é furável sob concorrência.
-  Uma consulta agrupada, em transação.
+  per-entity-type COUNT fan-out, called twice per creation, with no lock:
+  the plan ceiling is breakable under concurrency. One grouped query, in a
+  transaction.
 
-### Contratos e fronteiras
+### Contracts and boundaries
 
-- [x] 18. `packages/shared/index.ts:247` — o barrel alcança o PDF
-  pesado (`pako`/`fontkit`) via `manuscriptPdf`. Exilar atrás de
-  subpath como docx/jszip e estender o teste de fronteiras.
-  **Confiança menor: custo medido só pelo grafo de imports.**
+- [x] 18. `packages/shared/index.ts:247` — the barrel reaches the heavy PDF
+  (`pako`/`fontkit`) via `manuscriptPdf`. Exile it behind a subpath like
+  docx/jszip and extend the boundaries test.
+  **Lower confidence: cost measured only by the import graph.**
 - [x] 28. `apps/payments/src/routes.ts:373` — `POST /v1/subscriptions/due`
-  devolve `{}` ignorando o corpo, e a capacidade nunca é anunciada.
-  Implementar o devido ou remover endpoint e capacidade.
-- [x] 31. `apps/web/src/site/api/landing.ts:122` — DTOs espelhados à mão
-  com casts de JSON sem validação. Validar com schemas Zod na
-  fronteira.
+  returned `{}` ignoring the body, and the capability was never advertised.
+  Implement what is due or remove the endpoint and the capability.
+- [x] 31. `apps/web/src/site/api/landing.ts:122` — DTOs mirrored by hand with
+  JSON casts and no validation. Validate with Zod schemas at the boundary.
 - [x] 34. `packages/shared/schemas/narrative/CharacterSchemas.ts:28` —
-  campos Zod duplicados à mão onde Gallery/Tier usam `.omit`.
-  Derivar o schema de criação por omit/objeto compartilhado.
+  Zod fields duplicated by hand where Gallery/Tier use `.omit`. Derive the
+  creation schema by omit from a shared object.
 - [x] 35. `packages/shared/manuscript/compile/export/timesWidths.ts:4` —
-  arquivo gerado por script fora do repo. Commitar o gerador em
-  `scripts/` e adicionar checagem de regeneração.
-- [x] 36. `packages/charon/core/conflict.ts:7` — pacote de
-  contrato depende do charon via shim no barrel. Mover o shim para o
-  charon ou exilar do barrel.
-- [x] 48. `apps/payments/src/providers/mock.ts:1` — provedor importa
-  `STORE_CSS` e monta HTML de apresentação. Injetar CSS/página pela
-  camada de rotas.
-- [x] 52. `packages/charon-drizzle-sqlite/index.ts:556` — só o sqlite
-  entrega ClientDatabase e ConflictStore; postgres/mysql deixam o
-  host implementar à mão. Portar para os outros dialetos ou
-  documentar a assimetria. **Decisão pendente: confirmar intenção.**
+  file generated by a script outside the repo. Commit the generator in
+  `scripts/` and add a regeneration check.
+- [x] 36. `packages/charon/core/conflict.ts:7` — contract package depends on
+  the charon through a shim in the barrel. Move the shim into the charon or
+  exile it from the barrel.
+- [x] 48. `apps/payments/src/providers/mock.ts:1` — provider imports
+  `STORE_CSS` and builds presentation HTML. Inject the CSS/page through the
+  routes layer.
+- [x] 52. `packages/charon-drizzle-sqlite/index.ts:556` — only sqlite
+  delivers ClientDatabase and ConflictStore; postgres/mysql leave the host
+  to implement them by hand. Port them to the other dialects or document
+  the asymmetry. **Pending decision: confirm intent.**
 
-### Engine genérica (charon) e vocabulário
+### Generic engine (charon) and vocabulary
 
-- [x] 37. `packages/charon/client/ClientSyncEngine.ts:462` e
-  `packages/charon/core/compaction.ts:20` — vocabulário de host
-  (story, character, favourites) em código, comentários e README do
-  engine genérico. Renomear para termos genéricos de escopo.
-- [x] 38. `packages/charon/ports/RuntimePorts.ts:9` — Clock, Event e
-  Media ports exportados sem consumidor no engine. Remover ou marcar
-  experimental até o engine consumi-los.
-- [x] 39. `packages/charon-drizzle-core/internal.ts:22` —
-  `parsePayload` com catch retorna null e vira `{}`: corrupção vira
-  payload vazio silencioso. Logar ou lançar.
-- [x] 40. `packages/charon/client/Scheduler.ts:72` — timers padrão
-  furam o `TimerPort` via `setTimeout` global, apesar de o módulo
-  afirmar o contrário. Exigir injeção ou avisar ao usar o padrão.
-- [x] 41. `packages/charon/examples/todo/example.ts:244` — `console.log`
-  no exemplo que os hosts copiam. Usar o port de logger ou marcar
-  como exceção de demonstração.
-- [x] 61. `packages/shared/utils/storySimulation.ts:1` e
-  `packages/charon/client/Push.ts:6` — imports `../` contra a regra
-  do AGENTS.md, sem aliases configurados e com a doc se contradizendo.
-  Adicionar aliases e migrar, ou emendar a regra para shared/charon.
-  Feito (emenda): são ~1000 imports relativos nos dois pacotes-biblioteca
-  e um alias interno teria de resolver em cada consumidor; a regra do
-  AGENTS.md e a seção Imports do `file_structure.md` agora delimitam a
-  exigência de alias às aplicações.
+- [x] 37. `packages/charon/client/ClientSyncEngine.ts:462` and
+  `packages/charon/core/compaction.ts:20` — host vocabulary (story,
+  character, favourites) in the generic engine's code, comments and README.
+  Rename it to generic scope terms.
+- [x] 38. `packages/charon/ports/RuntimePorts.ts:9` — Clock, Event and Media
+  ports exported with no consumer in the engine. Remove them or mark them
+  experimental until the engine consumes them.
+- [x] 39. `packages/charon-drizzle-core/internal.ts:22` — `parsePayload` with
+  catch returns null and becomes `{}`: corruption silently becomes an
+  empty payload. Log or throw.
+- [x] 40. `packages/charon/client/Scheduler.ts:72` — default timers bypass
+  the `TimerPort` through the global `setTimeout`, despite the module
+  claiming otherwise. Require injection or warn when using the default.
+- [x] 41. `packages/charon/examples/todo/example.ts:244` — `console.log` in
+  the example hosts copy. Use the logger port or mark it as a demonstration
+  exception.
+- [x] 61. `packages/shared/utils/storySimulation.ts:1` and
+  `packages/charon/client/Push.ts:6` — `../` imports against the AGENTS.md
+  rule, with no configured aliases and the doc contradicting itself. Add
+  aliases and migrate, or amend the rule for shared/charon.
+  Done (amendment): the two library packages hold ~1000 relative imports and
+  an internal alias would have to resolve in every consumer; the AGENTS.md
+  rule and the Imports section of `file_structure.md` now scope the alias
+  requirement to the applications.
 
-### Scripts e operação
+### Scripts and operation
 
-- [x] 32. `scripts/test-report.ts:22` — o gate preferido omite o
-  workspace de verification. Adicionar à lista de projetos.
+- [x] 32. `scripts/test-report.ts:22` — the preferred gate omitted the
+  verification workspace. Add it to the project list.
 - [x] 42. `apps/api/src/services/compliance/AccessRecordService.ts:55` —
-  `console.error` fora do logger (idem fallback do `ApiLogService`).
-  Rotear pelo logger/ApiLogService.
+  `console.error` outside the logger (idem the `ApiLogService` fallback).
+  Route through the logger/ApiLogService.
 - [x] 43. `apps/api/src/services/sync/publicFavoriteRepair.ts:92` —
-  inserts linha a linha dentro de transação com até 8 retries.
-  Um insert em lote.
+  line-by-line inserts inside a transaction with up to 8 retries. One batch
+  insert.
 - [x] 45. `apps/client/src/hooks/social/useUserProfileResolver.ts:85` —
-  catch retorna undefined em silêncio e a tela mostra o userId cru.
-  Logar antes do fallback.
+  catch silently returns undefined and the screen shows the raw userId. Log
+  before the fallback.
 - [x] 46. `apps/web/src/pages/tiers/TiersPage.tsx:89` — `.catch(() => {})`
-  mantém a moeda BRL padrão e rotula todos os preços errado. Mostrar
-  estado de erro.
-- [x] 49. `scripts/lib/version.ts:10` — lista versionada omite a
-  verification (1.10 contra 1.11 da raiz). Adicionar o pacote ou
-  corrigir a declaração e o gate.
-- [x] 50. `scripts/run-all.ts:47` — `--only` com script ausente loga
-  skip e sai 0. Sair não-zero quando o pacote nomeado não tem o script.
+  kept the default BRL currency and mislabeled every price. Show an error
+  state.
+- [x] 49. `scripts/lib/version.ts:10` — the versioned list omitted the
+  verification (1.10 against the root's 1.11). Add the package or fix the
+  declaration and the gate.
+- [x] 50. `scripts/run-all.ts:47` — `--only` with a missing script logged a
+  skip and exited 0. Exit non-zero when the named package has no such
+  script.
 
-## Plano de commits
+## Commit plan
 
-Um commit por item, na ordem dos ranks, com a tag da área tocada:
+One commit per item, in rank order, with the touched area's tag:
 
-1. Ranks 1–3 (API): `(API)` cada um, com a caixa marcada neste arquivo
-   junto.
+1. Ranks 1–3 (API): `(API)` each, with the box checked in this file alongside.
 2. Ranks 4–8: `(APP)`, `(APP)`, `(APP)`, `(REPO)`, `(REPO)`.
-3. Ranks 9–12: `(API)` o 9 (após confirmar a intenção), `(API)` o 10,
-   `(API)` o 11, `(APP)` o 12.
-4. Daí em diante, um commit por rank, agrupando só quando o próprio
-   item já é um grupo mesclado (17, 19, 20, 25, 37, 61).
+3. Ranks 9–12: `(API)` for 9 (after confirming the intent), `(API)` for 10,
+   `(API)` for 11, `(APP)` for 12.
+4. From then on, one commit per rank, grouping only when the item itself is
+   a merged group (17, 19, 20, 25, 37, 61).
 
-## Log de conclusão
+## Completion log
 
-| Rank | Commit | Data |
+| Rank | Commit | Date |
 |---|---|---|
 | 1 | `54cf564d` | 2026-12-17 |
 | 2 | `3e24d41e` | 2026-12-17 |

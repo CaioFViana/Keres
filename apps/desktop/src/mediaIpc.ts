@@ -2,7 +2,7 @@ import { app, ipcMain, shell } from 'electron';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { resolveMediaPath as resolveMediaPathIn } from './paths';
-import { assertTrustedRenderer } from './vault';
+import { assertTrustedRenderer } from './rendererGuard';
 
 /**
  * Real files on disk for imported media (photos/videos), reached from the renderer through

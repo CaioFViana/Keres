@@ -1,7 +1,7 @@
 import { ipcMain, safeStorage } from 'electron';
+import { assertTrustedRenderer } from './rendererGuard';
 import { assertValidServerId } from './security';
 import {
-  assertTrustedRenderer,
   readAuthVault,
   secureStorageAvailable,
   trackVaultWork,

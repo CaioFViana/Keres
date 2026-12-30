@@ -1,5 +1,5 @@
 import { Notification, ipcMain } from 'electron';
-import { assertTrustedRenderer } from './vault';
+import { assertTrustedRenderer } from './rendererGuard';
 import { focusRunningInstance } from './window';
 
 /**

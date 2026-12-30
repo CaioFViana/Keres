@@ -5,6 +5,7 @@ import { pathToFileURL } from 'url';
 import { attachRendererLog, captureScreens } from './capture';
 import { logger } from './logger';
 import { resolveClientFile } from './paths';
+import { runSqliteWebSmokeProbe } from './smokeProbe';
 import { isExternalBrowserUrl, isInAppNavigation } from './security';
 import {
   APP_NAME,
@@ -154,27 +155,7 @@ export async function createWindow() {
   }
 
   if (SQLITE_WEB_SMOKE_TEST) {
-    try {
-      const result = await win.webContents.executeJavaScript(`
-        new Promise((resolve, reject) => {
-          const deadline = Date.now() + 30000;
-          const poll = () => {
-            const serialized = document.documentElement.dataset.keresSqliteWebSmoke;
-            const result = serialized ? JSON.parse(serialized) : undefined;
-            if (result?.status === 'passed') return resolve(result);
-            if (result?.status === 'failed') return reject(new Error(result.message));
-            if (Date.now() >= deadline) return reject(new Error('Timed out waiting for the SQLite web smoke probe.'));
-            setTimeout(poll, 50);
-          };
-          poll();
-        });
-      `);
-      logger.info('[sqlite-web-smoke] passed:', result);
-      app.exit(0);
-    } catch (error) {
-      logger.error('[sqlite-web-smoke] failed:', error);
-      app.exit(1);
-    }
+    await runSqliteWebSmokeProbe(win.webContents);
   }
 }
 

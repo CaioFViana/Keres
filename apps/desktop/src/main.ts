@@ -3,7 +3,7 @@ import { registerAuthIpcHandlers } from './authIpc';
 import { registerMediaIpcHandlers } from './mediaIpc';
 import { registerNotifyIpcHandlers } from './notifyIpc';
 import { APP_ICON, SCHEME } from './shellConfig';
-import { handleBeforeQuit, registerProcessSignalHandlers } from './vault';
+import { handleBeforeQuit, registerProcessSignalHandlers } from './lifecycle';
 import { focusRunningInstance, handleAppRequest, launchWindow } from './window';
 
 // The shell's responsibilities live in their own modules (window, capture, vault, authIpc,
@@ -20,8 +20,8 @@ export {
 } from './capture';
 export { registerMediaIpcHandlers } from './mediaIpc';
 export { registerNotifyIpcHandlers } from './notifyIpc';
+export { flushVaultWrites } from './vault';
 export {
-  flushVaultWrites,
   handleBeforeQuit,
   handleProcessSignal,
   handleSigint,
@@ -29,7 +29,7 @@ export {
   registerProcessSignalHandlers,
   resetQuitFlushForTests,
   resetSignalShutdownForTests,
-} from './vault';
+} from './lifecycle';
 export { focusRunningInstance } from './window';
 
 // package.json's "name" is "@keres/desktop" (the workspace naming convention, "@keres/*"

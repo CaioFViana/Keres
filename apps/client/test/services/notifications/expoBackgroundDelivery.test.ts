@@ -31,6 +31,12 @@ jest.mock('@/src/services/notifications/backgroundNotificationCheck', () => ({
     notificationsPosted: 0,
   })),
 }));
+const mockRecord = jest.fn(async (_record: unknown) => {});
+jest.mock('@/src/state/ui/backgroundCheckDiagnosticsStore', () => ({
+  useBackgroundCheckDiagnosticsStore: {
+    getState: () => ({ record: (...args: [unknown]) => mockRecord(...args) }),
+  },
+}));
 jest.mock('@/src/state/app/userSettingsStore', () => ({
   useUserSettingsStore: {
     getState: () => ({
@@ -87,17 +93,41 @@ describe('ExpoBackgroundDelivery task definition', () => {
     setAppState('active');
     await expect(callback()).resolves.toBe(BackgroundTask.BackgroundTaskResult.Success);
     expect(check).not.toHaveBeenCalled();
+    expect(mockRecord).not.toHaveBeenCalled();
 
     setAppState('background');
     await expect(callback()).resolves.toBe(BackgroundTask.BackgroundTaskResult.Success);
     expect(check).toHaveBeenCalledTimes(1);
+    expect(mockRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ ok: true, serversChecked: 0, notificationsPosted: 0 }),
+    );
   });
 
-  it('reports Failed when the check throws', async () => {
+  it('records the check outcome for the on-device diagnostics row', async () => {
+    check.mockResolvedValueOnce({
+      serversChecked: 2,
+      serversViaSummary: 1,
+      notificationsPosted: 3,
+    });
+    setAppState('background');
+    await taskCallback();
+    expect(mockRecord).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ok: true,
+        serversChecked: 2,
+        notificationsPosted: 3,
+        error: null,
+        ranAt: expect.any(String),
+      }),
+    );
+  });
+
+  it('reports Failed when the check throws, and records the failure', async () => {
     check.mockRejectedValueOnce(new Error('boom'));
     setAppState('background');
     const callback = taskCallback;
     await expect(callback()).resolves.toBe(BackgroundTask.BackgroundTaskResult.Failed);
+    expect(mockRecord).toHaveBeenCalledWith(expect.objectContaining({ ok: false, error: 'boom' }));
   });
 });
 

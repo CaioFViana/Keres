@@ -4,6 +4,7 @@ import { withSilencedConsole } from '@/test/helpers/silenceConsole';
 import SettingsScreen from '@/src/screens/enter-stack/account/AppSettingsScreen';
 import { getAcceptedClientLegal, setAcceptedClientLegal } from '@/src/legal/clientTermsAcceptance';
 import { useMusicToolsStore } from '@/src/state/drafts/musicToolsStore';
+import { useBackgroundCheckDiagnosticsStore } from '@/src/state/ui/backgroundCheckDiagnosticsStore';
 
 const mockT = (key: string) => key;
 const mockI18n = { t: mockT, i18n: { language: 'en' } };
@@ -266,6 +267,7 @@ describe('AppSettingsScreen', () => {
     mockUserSettings.allowCommunityServers = false;
     jest.spyOn(console, 'log').mockImplementation((() => undefined) as never);
     mockSelectAll.mockResolvedValue([{ id: 'srv-1' }]);
+    useBackgroundCheckDiagnosticsStore.setState({ last: null });
     mockResetDatabase.mockResolvedValue(undefined);
     mockClearAllAuth.mockResolvedValue(undefined);
     mockDeleteAllMedia.mockResolvedValue(undefined);
@@ -599,5 +601,26 @@ describe('AppSettingsScreen', () => {
       );
       expect(mockDispatch).not.toHaveBeenCalled();
     });
+  });
+
+  it('shows the last background check outcome in the notifications section', async () => {
+    useBackgroundCheckDiagnosticsStore.setState({
+      last: {
+        ranAt: '2026-12-31T01:00:00.000Z',
+        ok: true,
+        serversChecked: 2,
+        notificationsPosted: 1,
+        error: null,
+      },
+    });
+    const view = await render(<SettingsScreen />);
+    await view.findByText('notification_last_background_check');
+    expect(view.getByText('notification_last_background_check_result')).toBeTruthy();
+  });
+
+  it('shows the never-ran hint before any background check', async () => {
+    const view = await render(<SettingsScreen />);
+    await view.findByText('notification_last_background_check');
+    expect(view.getByText('notification_last_background_check_never')).toBeTruthy();
   });
 });

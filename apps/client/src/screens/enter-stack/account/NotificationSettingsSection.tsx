@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import ThemedSwitch from '@/src/components/common/controls/ThemedSwitch/ThemedSwitch';
@@ -11,6 +12,7 @@ import {
   DIGEST_INTERVALS,
   type NotificationSettings,
 } from '@/src/utils/ui/notificationSettings';
+import { useBackgroundCheckDiagnosticsStore } from '@/src/state/ui/backgroundCheckDiagnosticsStore';
 import { logger } from '@/src/utils/logging/logger';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 
@@ -38,8 +40,34 @@ const NotificationSettingsSection = ({
   notificationSettings: NotificationSettings;
   onChange: (patch: Partial<NotificationSettings>) => void;
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const styles = useThemedStyles(createStyles);
+  const lastBackgroundCheck = useBackgroundCheckDiagnosticsStore((state) => state.last);
+  useEffect(() => {
+    void useBackgroundCheckDiagnosticsStore.getState().hydrate();
+  }, []);
+
+  // The on-device answer to "did the background wake run?" — release builds have no reachable
+  // log surface on a sideloaded APK, so the last check's outcome is told here instead.
+  const lastBackgroundCheckHint = (() => {
+    if (!lastBackgroundCheck) return t('notification_last_background_check_never');
+    const when = new Date(lastBackgroundCheck.ranAt);
+    const date = Number.isNaN(when.getTime())
+      ? lastBackgroundCheck.ranAt
+      : new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' }).format(
+          when,
+        );
+    return lastBackgroundCheck.ok
+      ? t('notification_last_background_check_result', {
+          date,
+          servers: lastBackgroundCheck.serversChecked,
+          posted: lastBackgroundCheck.notificationsPosted,
+        })
+      : t('notification_last_background_check_failed', {
+          date,
+          error: lastBackgroundCheck.error ?? '',
+        });
+  })();
   // A not-yet-hydrated (or older) settings shape reads as the defaults.
   const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...notificationSettings };
 
@@ -118,6 +146,11 @@ const NotificationSettingsSection = ({
             />
           </View>
         }
+      />
+      <SettingsRow
+        icon="pulse-outline"
+        label={t('notification_last_background_check')}
+        hint={lastBackgroundCheckHint}
       />
     </SettingsGroup>
   );

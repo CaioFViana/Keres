@@ -8,6 +8,7 @@ import type { ServerSelect } from '@/src/db/schema';
 import { stories, storyPermissions } from '@/src/db/schema';
 import { db as appDb, initializeDrizzle } from '@/src/db';
 import i18n from '@/src/utils/format/i18n';
+import { useBackgroundCheckDiagnosticsStore } from '@/src/state/ui/backgroundCheckDiagnosticsStore';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { authTokenManager, setAuthDb } from '@/src/services/auth/AuthTokenManager';
 import { fetchServerStoryPreviews } from '@/src/services/sync/StoryTransfer';
@@ -75,8 +76,29 @@ function ensureTaskDefined(): void {
  * summary answer from the still-warm process instead of waiting out the periodic floor.
  */
 export async function runBackgroundNotificationCheckNow(): Promise<void> {
-  const deps = await buildBackgroundCheckDeps(i18n.t.bind(i18n) as TFunction);
-  await runBackgroundNotificationCheck(deps);
+  const diagnostics = useBackgroundCheckDiagnosticsStore.getState();
+  try {
+    const deps = await buildBackgroundCheckDeps(i18n.t.bind(i18n) as TFunction);
+    const result = await runBackgroundNotificationCheck(deps);
+    await diagnostics.record({
+      ranAt: new Date().toISOString(),
+      ok: true,
+      serversChecked: result.serversChecked,
+      notificationsPosted: result.notificationsPosted,
+      error: null,
+    });
+  } catch (error) {
+    // Recorded before rethrowing: "the wake ran and failed" must be distinguishable on-device
+    // from "the wake never happened" (Settings → Notifications), since release logs are logcat-only.
+    await diagnostics.record({
+      ranAt: new Date().toISOString(),
+      ok: false,
+      serversChecked: 0,
+      notificationsPosted: 0,
+      error: (error instanceof Error ? error.message : String(error)).slice(0, 200),
+    });
+    throw error;
+  }
 }
 
 // Defined at module scope, not lazily: an Android headless launch evaluates the bundle

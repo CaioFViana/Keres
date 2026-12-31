@@ -668,6 +668,13 @@ polling, and the server keeps no per-device registration of any kind.
    services; architecture tests still green (no screen imports adapters,
    no `../` imports, 600-line ceiling).
 
+On-device diagnostics: release builds write logs only to the system console
+(logcat), unreachable on a sideloaded APK without adb — so every background
+check records its outcome (ran-at, servers checked, notifications posted, or
+the failure) in a device-only store shown as "Last background check" in
+Settings → Notifications. "Never ran" vs "ran, found nothing" vs "ran and
+failed" are distinguishable without a PC.
+
 Exit criteria: with the app backgrounded (not swiped away), a collaborator
 edit on an unfocused participating story surfaces as one local digest
 notification within ~15 min + OS slack; opening the app shows no duplicate

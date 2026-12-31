@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   NewsPostPageQuerySchema,
+  PublicNewsPostDetailSchema,
+  PublicNewsPostSchema,
   TimelineFavoriteAuthorInputSchema,
   TimelineFavoritePostInputSchema,
   TimelineFavoriteStoryInputSchema,
@@ -71,5 +73,55 @@ describe('timeline favorite inputs', () => {
       favorite: true,
     });
     expect(() => TimelineFavoritePostInputSchema.parse({ postId: 'post-1' })).toThrow();
+  });
+});
+
+describe('PublicNewsPostSchema (the landing wire shape)', () => {
+  const post = {
+    id: '01ARZ3NDEKTSV4RRFFQ69G5F31',
+    title: 'Hello',
+    excerpt: 'Excerpt',
+    isNsfw: false,
+    publishedAt: '2026-10-12T00:00:00.000Z',
+    updatedAt: '2026-10-12T00:00:00.000Z',
+    isEdited: false,
+    author: { username: 'ana', tag: 'admin', isAdmin: true },
+    cover: null,
+    referencedStory: null,
+    reactions: { counts: { like: 2 }, total: 2 },
+  };
+
+  it('fills the reaction counts the server left out with zero', () => {
+    expect(PublicNewsPostSchema.parse(post).reactions.counts).toEqual({
+      like: 2,
+      love: 0,
+      fire: 0,
+      applause: 0,
+      wow: 0,
+      joy: 0,
+    });
+  });
+
+  it('accepts the favourites total only where the viewer may see it', () => {
+    expect(PublicNewsPostSchema.parse({ ...post, favoritesCount: 7 }).favoritesCount).toBe(7);
+    expect(PublicNewsPostSchema.parse(post).favoritesCount).toBeUndefined();
+    expect(() => PublicNewsPostSchema.parse({ ...post, favoritesCount: -1 })).toThrow();
+  });
+
+  it('refuses a post whose id is not a ULID', () => {
+    expect(() => PublicNewsPostSchema.parse({ ...post, id: 'post-1' })).toThrow();
+  });
+
+  it('the detail requires the body and the attachments', () => {
+    expect(() =>
+      PublicNewsPostDetailSchema.parse({ ...post, reactions: { counts: {}, total: 0 } }),
+    ).toThrow();
+    const detail = PublicNewsPostDetailSchema.parse({
+      ...post,
+      body: 'Full text',
+      attachments: [{ hash: 'a'.repeat(32), caption: null }],
+      reactions: { counts: {}, total: 0 },
+    });
+    expect(detail.attachments).toHaveLength(1);
   });
 });

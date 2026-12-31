@@ -168,7 +168,7 @@ describe('sendContactMessage', () => {
 
 describe('fetchLandingNews', () => {
   const post = {
-    id: 'post-1',
+    id: '01ARZ3NDEKTSV4RRFFQ69G5F31',
     title: 'Hello',
     excerpt: 'Excerpt',
     isNsfw: false,
@@ -217,7 +217,7 @@ describe('fetchLandingNews', () => {
 describe('fetchLandingNewsDetail', () => {
   it('refuses a detail without its body', async () => {
     const detail = {
-      id: 'post-1',
+      id: '01ARZ3NDEKTSV4RRFFQ69G5F31',
       title: 'Hello',
       excerpt: 'Excerpt',
       isNsfw: false,

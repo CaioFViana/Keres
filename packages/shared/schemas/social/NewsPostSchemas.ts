@@ -7,7 +7,9 @@ import {
   NEWS_POST_STATUSES,
   NEWS_POST_TITLE_MAX_LENGTH,
   POST_REACTIONS,
+  type PostReaction,
 } from '../../metadata/NewsPosts';
+import { UlidSchema } from '../sync/SyncSchemas';
 
 /** The largest page a post feed hands out in one answer. */
 export const NEWS_POST_PAGE_MAX = 100;
@@ -122,3 +124,53 @@ export const NewsPostModerationSchema = z.object({
   hidden: z.boolean(),
 });
 export type NewsPostModerationInput = z.infer<typeof NewsPostModerationSchema>;
+
+/**
+ * The wire shape of a news post as the public feeds hand it out (`GET /api/public/news` and
+ * `/api/public/news/:id`): the landing parses every answer against these schemas, so the page
+ * reads the contract from the same place the server writes it. Tolerant of older servers the
+ * way the landing always was: reaction
+ * counts arrive partial and read as zero, and `favoritesCount` is absent unless the viewer may
+ * see it.
+ */
+export const PublicNewsAttachmentSchema = z.object({
+  hash: z.string(),
+  caption: z.string().nullable(),
+});
+export type PublicNewsAttachment = z.infer<typeof PublicNewsAttachmentSchema>;
+
+/** Every reaction present as a key, so a row never reads a count that is not there. */
+export const PublicNewsReactionCountsSchema = z
+  .partialRecord(z.enum(POST_REACTIONS), z.number())
+  .transform(
+    (counts) =>
+      Object.fromEntries(
+        POST_REACTIONS.map((reaction) => [reaction, counts[reaction] ?? 0]),
+      ) as Record<PostReaction, number>,
+  );
+export type PublicNewsReactionCounts = z.infer<typeof PublicNewsReactionCountsSchema>;
+
+export const PublicNewsPostSchema = z.object({
+  id: UlidSchema,
+  title: z.string(),
+  excerpt: z.string(),
+  isNsfw: z.boolean(),
+  publishedAt: z.string(),
+  updatedAt: z.string(),
+  isEdited: z.boolean(),
+  author: z.object({ username: z.string(), tag: z.string(), isAdmin: z.boolean() }),
+  cover: PublicNewsAttachmentSchema.nullable(),
+  referencedStory: z
+    .object({ storyId: UlidSchema, title: z.string(), linkable: z.boolean() })
+    .nullable(),
+  reactions: z.object({ counts: PublicNewsReactionCountsSchema, total: z.number() }),
+  /** Absent unless this viewer may see the post's favourites total. */
+  favoritesCount: z.number().int().nonnegative().optional(),
+});
+export type PublicNewsPost = z.infer<typeof PublicNewsPostSchema>;
+
+export const PublicNewsPostDetailSchema = PublicNewsPostSchema.extend({
+  body: z.string(),
+  attachments: z.array(PublicNewsAttachmentSchema),
+});
+export type PublicNewsPostDetail = z.infer<typeof PublicNewsPostDetailSchema>;

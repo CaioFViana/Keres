@@ -8,6 +8,12 @@ import {
   type PublicTier,
   type PublicTiersResponse,
 } from '@keres/shared/schemas/accounts/TierSchemas';
+import {
+  PublicNewsPostDetailSchema,
+  PublicNewsPostSchema,
+  type PublicNewsPost,
+  type PublicNewsPostDetail,
+} from '@keres/shared/schemas/social/NewsPostSchemas';
 import { z } from 'zod';
 
 /**
@@ -17,8 +23,8 @@ import { z } from 'zod';
  * Every answer is validated here against a Zod schema, never cast: what an older or broken
  * server sends becomes a `LandingApiError` (or, where the page can simply do without the answer,
  * the same fallback it already had), not garbage flowing into the components. The tiers answer
- * parses against the shared `PublicTiersResponseSchema` itself; the news posts below mirror the
- * shared contracts, and the API integration tests assert the payloads parse against these schemas.
+ * parses against the shared `PublicTiersResponseSchema` itself, and the news posts below against
+ * the shared `PublicNewsPostSchema` / `PublicNewsPostDetailSchema`.
  */
 
 export class LandingApiError extends Error {
@@ -156,56 +162,17 @@ export async function fetchNewsTimelineLoginRequired(): Promise<boolean> {
 }
 
 /**
- * The landing blog's posts: the server's official News, newest first. The post types below
- * mirror the shared contracts (the API integration tests assert the payloads parse against
- * those schemas); the reaction values and symbols are the shared ones, imported - a second
- * copy here would silently stop counting a reaction the server adds.
+ * The landing blog's posts: the server's official News, newest first. The post schemas and the
+ * reaction values and symbols are the shared ones, imported - a second copy here would silently
+ * stop counting a reaction the server adds, or drift from what the server sends.
  */
 export const LANDING_REACTIONS = POST_REACTIONS;
 export type LandingReaction = PostReaction;
 
 export const LANDING_REACTION_SYMBOLS: Record<LandingReaction, string> = POST_REACTION_SYMBOLS;
 
-const LandingNewsAttachmentSchema = z.object({
-  hash: z.string(),
-  caption: z.string().nullable(),
-});
-/** Every reaction present as a key, so the row never reads a count that is not there. */
-const LandingReactionCountsSchema = z
-  .partialRecord(z.enum(LANDING_REACTIONS), z.number())
-  .transform((counts) => ({
-    like: counts.like ?? 0,
-    love: counts.love ?? 0,
-    fire: counts.fire ?? 0,
-    applause: counts.applause ?? 0,
-    wow: counts.wow ?? 0,
-    joy: counts.joy ?? 0,
-  }));
-
-const LandingNewsPostSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  excerpt: z.string(),
-  isNsfw: z.boolean(),
-  publishedAt: z.string(),
-  updatedAt: z.string(),
-  isEdited: z.boolean(),
-  author: z.object({ username: z.string(), tag: z.string(), isAdmin: z.boolean() }),
-  cover: LandingNewsAttachmentSchema.nullable(),
-  referencedStory: z
-    .object({ storyId: z.string(), title: z.string(), linkable: z.boolean() })
-    .nullable(),
-  reactions: z.object({ counts: LandingReactionCountsSchema, total: z.number() }),
-  /** Absent unless this viewer may see the post's favourites total. */
-  favoritesCount: z.number().int().nonnegative().optional(),
-});
-export type LandingNewsPost = z.infer<typeof LandingNewsPostSchema>;
-
-const LandingNewsDetailSchema = LandingNewsPostSchema.extend({
-  body: z.string(),
-  attachments: z.array(LandingNewsAttachmentSchema),
-});
-export type LandingNewsDetail = z.infer<typeof LandingNewsDetailSchema>;
+export type LandingNewsPost = PublicNewsPost;
+export type LandingNewsDetail = PublicNewsPostDetail;
 
 /** The plain address of a post image on the server serving this page. */
 export function landingPostMediaUrl(postId: string, hash: string): string {
@@ -225,7 +192,7 @@ export async function fetchLandingNews(offset: number, limit: number): Promise<L
   if (!response.ok) {
     throw new LandingApiError(response.status, await readError(response));
   }
-  const items = parseAnswer(z.array(LandingNewsPostSchema), await response.json(), response.status);
+  const items = parseAnswer(z.array(PublicNewsPostSchema), await response.json(), response.status);
   const total = Number(response.headers.get('x-total-count'));
   return { items, total: Number.isFinite(total) ? total : items.length };
 }
@@ -238,7 +205,7 @@ export async function fetchLandingNewsDetail(postId: string): Promise<LandingNew
   if (!response.ok) {
     throw new LandingApiError(response.status, await readError(response));
   }
-  return parseAnswer(LandingNewsDetailSchema, await response.json(), response.status);
+  return parseAnswer(PublicNewsPostDetailSchema, await response.json(), response.status);
 }
 
 const ContactCreatedSchema = z.object({ id: z.string() });

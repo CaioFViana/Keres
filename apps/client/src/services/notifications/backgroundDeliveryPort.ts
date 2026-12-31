@@ -12,6 +12,12 @@ export interface BackgroundDeliveryPort {
   register(intervalMinutes: number): Promise<void>;
   /** Disarms the periodic check. Safe when nothing is armed. */
   cancel(): Promise<void>;
+  /**
+   * Optional: run one check right now, while the process is still warm from backgrounding.
+   * The periodic registration covers a killed process later; this covers the first minutes
+   * without waiting out WorkManager's floor. Absent where no warm process can be assumed.
+   */
+  runNowOnBackground?: () => Promise<void>;
 }
 
 /** The web/desktop delivery: no scheduler exists, so registration is a recorded no-op. */

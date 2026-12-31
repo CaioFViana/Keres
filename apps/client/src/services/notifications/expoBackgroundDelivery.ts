@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
+import { AppState } from 'react-native';
 import { openDatabaseSync } from 'expo-sqlite';
 import type { TFunction } from 'i18next';
 import type { ServerSelect } from '@/src/db/schema';
@@ -20,6 +21,7 @@ import {
 import { useNotificationCheckpointStore } from '@/src/state/ui/notificationCheckpointStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { serverDisplayName } from '@/src/utils/auth/defaultServer';
+import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '@/src/utils/ui/notificationSettings';
 import { logger } from '@/src/utils/logging/logger';
 import type { BackgroundDeliveryPort } from './backgroundDeliveryPort';
@@ -58,15 +60,41 @@ function ensureTaskDefined(): void {
   if (taskDefined) return;
   taskDefined = true;
   TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async () => {
+    // A periodic firing while foregrounded has nothing to do: live sockets own announcement
+    // there, and answering here too would double it. The registration stays armed permanently
+    // (register once at start, unregister at stop) so no transition races the OS freeze.
+    if (AppState.currentState === 'active') return BackgroundTask.BackgroundTaskResult.Success;
     try {
-      const deps = await buildBackgroundCheckDeps(i18n.t.bind(i18n) as TFunction);
-      await runBackgroundNotificationCheck(deps);
+      await runBackgroundNotificationCheckNow();
       return BackgroundTask.BackgroundTaskResult.Success;
     } catch (error) {
-      logger.debug('Background notification task failed.', error);
+      logger.error('Background notification task failed.', error);
       return BackgroundTask.BackgroundTaskResult.Failed;
     }
   });
+}
+
+/**
+ * One immediate check with the real dependencies — the task callback and the lifecycle
+ * coordinator's on-backgrounded trigger share it, so a user who backgrounds the app gets the
+ * summary answer from the still-warm process instead of waiting out the periodic floor.
+ */
+export async function runBackgroundNotificationCheckNow(): Promise<void> {
+  const deps = await buildBackgroundCheckDeps(i18n.t.bind(i18n) as TFunction);
+  await runBackgroundNotificationCheck(deps);
+}
+
+// Defined at module scope, not lazily: an Android headless launch evaluates the bundle
+// (entry → App module graph) without rendering any component, so a definition reached only
+// through a hook/constructor would never register and WorkManager would fire into the void.
+// `App.tsx` imports this module for exactly this side effect; the factory variant reaches it
+// too. Android only — the only platform that registers the task.
+if (getPlatformOS() === 'android') {
+  try {
+    ensureTaskDefined();
+  } catch (error) {
+    logger.error('Defining the background notification task failed.', error);
+  }
 }
 
 /** Builds the real dependencies from the persisted stores — the headless composition root. */
@@ -168,5 +196,10 @@ export class ExpoBackgroundDelivery implements BackgroundDeliveryPort {
 
   async cancel(): Promise<void> {
     await BackgroundTask.unregisterTaskAsync(BACKGROUND_NOTIFICATION_TASK);
+  }
+
+  /** The still-warm immediate check the coordinator fires on backgrounding (see port docs). */
+  async runNowOnBackground(): Promise<void> {
+    await runBackgroundNotificationCheckNow();
   }
 }

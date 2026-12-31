@@ -49,6 +49,14 @@ export class NotificationLifecycleCoordinator {
     this.unsubscribe = this.deps.lifecycle.subscribe((state) => {
       void this.applyState(state);
     });
+    // Arm the periodic check now, while foregrounded and able: registering only after the
+    // background transition races the OS freezing the process, and a registration made here
+    // survives the app being killed outright. Firings while active are no-ops in the task.
+    if (this.deps.background.isAvailable()) {
+      void this.armBackground().catch((error) => {
+        logger.error('Arming the background notification check failed.', error);
+      });
+    }
     void this.applyState(this.deps.lifecycle.currentState());
   }
 
@@ -56,10 +64,17 @@ export class NotificationLifecycleCoordinator {
   async stop(): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = null;
-    if (this.suppressed) {
-      this.suppressed = false;
-      await this.deps.background.cancel();
+    this.suppressed = false;
+    if (this.deps.background.isAvailable()) {
+      await this.deps.background.cancel().catch((error) => {
+        logger.error('Cancelling the background notification check failed.', error);
+      });
     }
+  }
+
+  private async armBackground(): Promise<void> {
+    const minutes = Math.max(this.deps.intervalMinutes(), BACKGROUND_INTERVAL_FLOOR_MINUTES);
+    await this.deps.background.register(minutes);
   }
 
   async applyState(state: string): Promise<void> {
@@ -68,17 +83,18 @@ export class NotificationLifecycleCoordinator {
       if (state === 'background') {
         if (this.suppressed) return;
         this.suppressed = true;
+        // Re-arm first (refreshes the interval setting; idempotent), then stop the sockets,
+        // then answer once from the still-warm process so the first minutes need no wait.
+        await this.armBackground();
         await this.deps.realtime.setSuppressed(true);
-        const minutes = Math.max(this.deps.intervalMinutes(), BACKGROUND_INTERVAL_FLOOR_MINUTES);
-        await this.deps.background.register(minutes);
+        await this.deps.background.runNowOnBackground?.();
       } else if (state === 'active') {
         if (!this.suppressed) return;
         this.suppressed = false;
-        await this.deps.background.cancel();
         await this.deps.realtime.setSuppressed(false);
       }
     } catch (error) {
-      logger.debug('Notification lifecycle transition failed.', error);
+      logger.error('Notification lifecycle transition failed.', error);
     }
   }
 }

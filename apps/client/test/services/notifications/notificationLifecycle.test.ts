@@ -21,6 +21,7 @@ function harness(options: { available?: boolean; interval?: number; initial?: st
     isAvailable: () => options.available ?? true,
     register: jest.fn(async () => {}),
     cancel: jest.fn(async () => {}),
+    runNowOnBackground: jest.fn(async () => {}),
   };
   const realtime = { setSuppressed: jest.fn(async () => {}) };
   const coordinator = new NotificationLifecycleCoordinator({
@@ -42,11 +43,10 @@ function harness(options: { available?: boolean; interval?: number; initial?: st
 
 describe('NotificationLifecycleCoordinator', () => {
   it('suppresses sockets and arms the background check on background, with the OS floor', async () => {
-    const { coordinator, background, realtime, emit } = harness({ interval: 5 });
+    const { coordinator, background, realtime } = harness({ interval: 5 });
     coordinator.start();
-    emit('background');
-    // Transitions are async fire-and-forget from the subscription; drive the same path directly
-    // to await its completion deterministically.
+    // Drive the transition directly rather than through the subscription listener, whose
+    // fire-and-forget promise would race this await.
     await coordinator.applyState('background');
 
     expect(realtime.setSuppressed).toHaveBeenCalledWith(true);
@@ -59,17 +59,26 @@ describe('NotificationLifecycleCoordinator', () => {
     expect(background.register).toHaveBeenCalledWith(30);
   });
 
-  it('restores sockets and cancels the check on foreground, exactly once per transition', async () => {
+  it('arms at start, restores sockets on foreground without disarming, exactly once per transition', async () => {
     const { coordinator, background, realtime } = harness();
+    coordinator.start();
+    // Registration happens while foregrounded and able — never racing the OS freeze.
+    expect(background.register).toHaveBeenCalledTimes(1);
+
     await coordinator.applyState('background');
     await coordinator.applyState('background');
     expect(realtime.setSuppressed).toHaveBeenCalledTimes(1);
+    expect(background.runNowOnBackground).toHaveBeenCalledTimes(1);
 
     await coordinator.applyState('active');
     await coordinator.applyState('active');
-    expect(background.cancel).toHaveBeenCalledTimes(1);
+    // The periodic registration stays armed across foregrounds; firings there are task no-ops.
+    expect(background.cancel).not.toHaveBeenCalled();
     expect(realtime.setSuppressed).toHaveBeenLastCalledWith(false);
     expect(realtime.setSuppressed).toHaveBeenCalledTimes(2);
+
+    await coordinator.stop();
+    expect(background.cancel).toHaveBeenCalledTimes(1);
   });
 
   it('ignores transient inactive states', async () => {

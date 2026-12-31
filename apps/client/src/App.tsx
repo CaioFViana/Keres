@@ -32,6 +32,10 @@ import { useTheme } from './theme';
 import { isColorLight } from '@keres/shared';
 import { ThemeProvider } from './theme/ThemeProvider';
 import i18n from './utils/format/i18n';
+// Side effect, load-bearing: defines the Android background notification task at module scope.
+// A headless launch evaluates this module graph without rendering, so the definition must not
+// wait for any component or hook to mount (see expoBackgroundDelivery.ts).
+import '@/src/services/notifications/expoBackgroundDelivery';
 import { keepPageOutOfBackForwardCache } from './utils/ui/pageLifecycle';
 import { logger } from '@/src/utils/logging/logger';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';

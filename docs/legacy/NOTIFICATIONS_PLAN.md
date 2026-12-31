@@ -2,7 +2,9 @@
 
 Status: Phase 0 (core + web) and Phase 1 (desktop) implemented; mobile
 ports only. Negotiated decisions are recorded in the implementation log at
-the end.
+the end. The plan of record going forward is
+[docs/structure/notifications.md](../structure/notifications.md); this file
+is kept as history and rationale.
 
 ## Categories
 

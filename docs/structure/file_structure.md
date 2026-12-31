@@ -72,7 +72,7 @@ Keres/
 
 | Folder | Holds |
 | --- | --- |
-| `structure/` | How Keres is built: this file, narrative structure (entity catalogue, choices, stats, example matrix), sync (protocol, conflict resolution, failure modes), screen flow (with guided tours), testing. |
+| `structure/` | How Keres is built: this file, narrative structure (entity catalogue, choices, stats, example matrix), sync (protocol, conflict resolution, failure modes), screen flow (with guided tours), testing, notifications (categories, digest, per-platform delivery and the push phases). |
 | `procedures/` | Step by step: adding an entity or a field, the release process. |
 | `compliance/` | Data governance, age verification (reviewer handbook at the end), payments (connector contract and local testing). |
 | `product/` | What Keres is and is not: the feature landscape and the code-grounded feature inventory. |

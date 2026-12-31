@@ -28,7 +28,6 @@ describe('MobileNotificationAdapter', () => {
     jest.mocked(mocked.setNotificationHandler).mockImplementationOnce(() => {
       throw new TypeError('handleSubscription.remove is not a function');
     });
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const fresh =
       require('@/src/services/notifications/mobileNotificationAdapter') as typeof import('@/src/services/notifications/mobileNotificationAdapter');
     expect(() => new fresh.MobileNotificationAdapter()).not.toThrow();

@@ -14,6 +14,13 @@ client** and **Android background delivery**, both with zero contracted
 third parties (no Firebase project, no EAS, no Google account for the server
 operator).
 
+**Implementation status (2026-12-31):** Phases 2 and 3 are implemented —
+summary route + push subscriptions/VAPID/wake gate on the server, hosted web
+push, Android channels + periodic background summary check with the 1.11
+previews fallback, persisted dedup checkpoints and the AppState lifecycle
+swap. Phase 4's server half (UnifiedPush sender) shipped with Phase 2; the
+native UnifiedPush connector plugin remains a device spike (§7, Phase 4).
+
 ## 1. What exists today (verified in code)
 
 ### The decision core — one, shared, platform-free

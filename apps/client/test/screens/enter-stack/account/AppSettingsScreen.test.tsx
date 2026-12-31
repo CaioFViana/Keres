@@ -184,6 +184,15 @@ jest.mock('@/src/state/resetAllClientStores', () => ({
   resetAllClientStores: (...args: unknown[]) => mockResetAllClientStores(...args),
 }));
 
+const mockRequestPermission = jest.fn(async () => true);
+jest.mock('@/src/services/notifications/notificationAdapters', () => ({
+  getNotificationAdapter: () => ({
+    requestPermission: (...args: unknown[]) => mockRequestPermission(...args),
+    notify: jest.fn(async () => true),
+    isOccluded: () => false,
+  }),
+}));
+
 jest.mock('@/src/state/app/userSettingsStore', () => ({
   useUserSettingsStore: (selector?: (state: unknown) => unknown) =>
     typeof selector === 'function' ? selector(mockUserSettings) : mockUserSettings,
@@ -429,6 +438,20 @@ describe('AppSettingsScreen', () => {
     expect(mockSetNotificationSettings).toHaveBeenCalledWith(mockDrizzle, {
       unfocusedStories: true,
     });
+  });
+
+  it('does not light a notification toggle the platform refused to permit', async () => {
+    mockRequestPermission.mockResolvedValueOnce(false);
+    const view = await render(<SettingsScreen />);
+    await view.findByText('dark_mode');
+    const switches = view.getAllByRole('switch');
+    // switches[12] is unfocused-stories, off at first: turning it on asks first.
+    await fireEvent.press(switches[12]);
+    expect(mockRequestPermission).toHaveBeenCalled();
+    expect(mockSetNotificationSettings).not.toHaveBeenCalledWith(mockDrizzle, {
+      unfocusedStories: true,
+    });
+    expect(switches[12].props.accessibilityState.checked).toBe(false);
   });
 
   it('offers the community servers switch, off at first, with what it means', async () => {

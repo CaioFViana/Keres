@@ -11,7 +11,7 @@ import {
   DIGEST_INTERVALS,
   type NotificationSettings,
 } from '@/src/utils/ui/notificationSettings';
-import { fireAndLog } from '@/src/utils/logging/fireAndLog';
+import { logger } from '@/src/utils/logging/logger';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 
 const CATEGORIES: NotificationCategory[] = ['stories', 'news', 'timeline', 'social'];
@@ -43,17 +43,30 @@ const NotificationSettingsSection = ({
   // A not-yet-hydrated (or older) settings shape reads as the defaults.
   const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...notificationSettings };
 
-  const askPermission = () =>
-    fireAndLog(getNotificationAdapter().requestPermission(), 'notification permission');
+  /**
+   * Turning a category on is the permission gesture — and the switch only lights when the
+   * platform grants it. Persisting first and asking after left a denied Android permission
+   * reading as "on" while nothing could ever arrive; a refusal (or a failed ask) now leaves
+   * the setting untouched, so the controlled switch snaps back off.
+   */
+  const applyIfPermitted = async (apply: () => void) => {
+    let granted = false;
+    try {
+      granted = await getNotificationAdapter().requestPermission();
+    } catch (error) {
+      logger.error('notification permission failed:', error);
+    }
+    if (granted) apply();
+  };
 
   const handleToggle = (category: NotificationCategory, value: boolean) => {
-    onChange({ [category]: value });
-    if (value) askPermission();
+    if (value) void applyIfPermitted(() => onChange({ [category]: true }));
+    else onChange({ [category]: false });
   };
 
   const handleUnfocusedToggle = (value: boolean) => {
-    onChange({ unfocusedStories: value });
-    if (value) askPermission();
+    if (value) void applyIfPermitted(() => onChange({ unfocusedStories: true }));
+    else onChange({ unfocusedStories: false });
   };
 
   const handleIntervalChange = (value: string | null) => {

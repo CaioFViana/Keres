@@ -166,6 +166,61 @@ describe('location hierarchy sync handler', () => {
     ).rejects.toThrow(/already exists/i);
   });
 
+  it('findLiveTwin names an existing connection or parent edge, not the row itself', async () => {
+    const handler = new LocationRelationSyncHandler();
+    const connectionId = newId();
+    await handler.create(
+      create('LocationRelation', connectionId, {
+        locationAId: palaceId,
+        locationBId: olympusId,
+        relationType: 'connected_to',
+      }),
+      { userId, storyId },
+    );
+    const parentEdgeId = newId();
+    await handler.create(
+      create('LocationRelation', parentEdgeId, {
+        locationAId: olympusId,
+        locationBId: hallId,
+        relationType: 'contains',
+      }),
+      { userId, storyId },
+    );
+
+    // A connection is one unordered pair: the same two locations in the other order are its twin.
+    await expect(
+      handler.findLiveTwin(storyId, {
+        id: newId(),
+        version: 1,
+        locationAId: olympusId,
+        locationBId: palaceId,
+        relationType: 'connected_to',
+      }),
+    ).resolves.toMatchObject({ id: connectionId });
+    // The row itself is not its own twin: an update re-checking its pair finds no other row.
+    await expect(
+      handler.findLiveTwin(storyId, {
+        id: connectionId,
+        version: 2,
+        locationAId: olympusId,
+        locationBId: palaceId,
+        relationType: 'connected_to',
+      }),
+    ).resolves.toBeUndefined();
+    // A containment's twin is the child's existing parent edge, whoever the candidate parent is.
+    await expect(
+      handler.findLiveTwin(storyId, {
+        id: newId(),
+        version: 1,
+        locationAId: palaceId,
+        locationBId: hallId,
+        relationType: 'contains',
+      }),
+    ).resolves.toMatchObject({ id: parentEdgeId });
+    // A row naming no pair has no twin.
+    await expect(handler.findLiveTwin(storyId, { version: 1 })).resolves.toBeUndefined();
+  });
+
   it('rejects invalid endpoints and prevents an update from assigning a second parent', async () => {
     const handler = new LocationRelationSyncHandler();
     await expect(

@@ -142,6 +142,27 @@ describe('relation sync entity handlers', () => {
     expect(await handler.findByIdOrThrow(id)).toMatchObject({ isDeleted: true, version: 3 });
   });
 
+  it('rejects a character relation to the same character twice', async () => {
+    const handler = new CharacterRelationSyncHandler();
+    await expect(
+      handler.create(
+        create('CharacterRelation', newId(), {
+          character1Id: characterA,
+          character2Id: characterA,
+          relationType: 'siblings',
+        }),
+        { userId, storyId },
+      ),
+    ).rejects.toThrow(/cannot be identical/i);
+  });
+
+  it('a handler whose rows are each their own thing never finds a live twin', async () => {
+    // Character declares no natural key, so no other row can be what a candidate already is.
+    await expect(
+      new CharacterSyncHandler().findLiveTwin(storyId, { id: newId(), version: 1 }),
+    ).resolves.toBeUndefined();
+  });
+
   it('stores the sorted pair on an update that retargets one end, in either order', async () => {
     const characters = new CharacterSyncHandler();
     const characterC = newId();

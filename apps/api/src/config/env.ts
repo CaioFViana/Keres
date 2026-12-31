@@ -283,6 +283,18 @@ const envSchema = z.object({
     z.coerce.number().int().min(1).max(10).default(3),
   ),
   SHUTDOWN_GRACE_MS: z.coerce.number().int().min(0).optional().default(7000),
+  /**
+   * Web Push (VAPID) keypair, base64url: the 65-byte uncompressed public key and its 32-byte
+   * private half. Both absent (the default) means push is disabled and every other path is
+   * unchanged; one without the other is a misconfiguration the boot refuses. Rotating the pair
+   * invalidates every stored subscription, which then re-registers on next sign-in.
+   */
+  VAPID_PUBLIC_KEY: optionalEnvironmentString,
+  VAPID_PRIVATE_KEY: optionalEnvironmentString,
+  /** Contact for the push services, in the `mailto:` or URL form VAPID expects. */
+  VAPID_SUBJECT: optionalEnvironmentString,
+  /** The identifier wakes carry as their server id. Absent: a plain default name. */
+  NOTIFICATIONS_SERVER_ID: optionalEnvironmentString,
 });
 
 export const env = envSchema
@@ -325,6 +337,14 @@ export const env = envSchema
           'must be https (or this machine); set AGE_VERIFICATION_ALLOW_INSECURE=true only for a network you trust',
         );
       }
+    }
+
+    if (Boolean(value.VAPID_PUBLIC_KEY) !== Boolean(value.VAPID_PRIVATE_KEY)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['VAPID_PUBLIC_KEY'],
+        message: 'VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together (or neither)',
+      });
     }
 
     const url = value.PAYMENT_CONNECTOR_URL;

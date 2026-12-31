@@ -24,6 +24,7 @@ export * from './schema/tables/choices';
 export * from './schema/tables/comments';
 export * from './schema/tables/messages';
 export * from './schema/tables/newsPosts';
+export * from './schema/tables/pushSubscriptions';
 export * from './schema/tables/effects';
 export * from './schema/tables/friendships';
 export * from './schema/tables/galleries';

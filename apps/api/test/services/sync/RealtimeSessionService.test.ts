@@ -254,3 +254,54 @@ describe('RealtimeSessionService', () => {
     expect(listeners.get('userUpdate:user-1')).toBeUndefined();
   });
 });
+
+describe('RealtimeSessionService wake hooks', () => {
+  const wakeService = () => {
+    const onWakeUser = vi.fn();
+    const onWakeBroadcast = vi.fn();
+    const wired = new RealtimeSessionService({
+      eventBus: {
+        on: (key, callback) => {
+          const callbacks = listeners.get(key) ?? new Set();
+          callbacks.add(callback);
+          listeners.set(key, callbacks);
+        },
+        off: (key, callback) => listeners.get(key)?.delete(callback),
+        emit: (key, event) => listeners.get(key)?.forEach((callback) => callback(event as never)),
+      },
+      canReadStory,
+      getReadableStoryIds,
+      logInfo,
+      createId: () => 'ticket-wake',
+      startHeartbeat: () => () => {},
+      onWakeUser,
+      onWakeBroadcast,
+    });
+    return { wired, onWakeUser, onWakeBroadcast };
+  };
+
+  it('wakes only when the user has no live socket, and tracks liveness across open/close', async () => {
+    const { wired, onWakeUser } = wakeService();
+
+    wired.emitUserEvent('user-1', { type: 'friendships.changed' });
+    expect(onWakeUser).toHaveBeenCalledWith('user-1', { type: 'friendships.changed' });
+    expect(wired.hasLiveSocket('user-1')).toBe(false);
+
+    const socket = { send: vi.fn() };
+    await wired.openEvents(socket, wired.createTicket({ userId: 'user-1', username: 'ana' }));
+    expect(wired.hasLiveSocket('user-1')).toBe(true);
+    wired.emitUserEvent('user-1', { type: 'friendships.changed' });
+    expect(onWakeUser).toHaveBeenCalledOnce();
+
+    wired.closeEvents(socket);
+    expect(wired.hasLiveSocket('user-1')).toBe(false);
+    wired.emitUserEvent('user-1', { type: 'friendships.changed' });
+    expect(onWakeUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('fires the broadcast wake alongside the socket broadcast', () => {
+    const { wired, onWakeBroadcast } = wakeService();
+    wired.broadcastNewsChanged();
+    expect(onWakeBroadcast).toHaveBeenCalledWith({ type: 'news.changed' });
+  });
+});

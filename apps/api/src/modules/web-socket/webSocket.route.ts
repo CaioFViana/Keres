@@ -1,6 +1,10 @@
 import type { NewsPostReactionSummary } from '@keres/shared';
 import { Elysia } from 'elysia';
 import type { JWTPayload } from '@/index';
+import { env } from '@/config/env';
+import { UnifiedPushSender, WebPushSender } from '@/services/notifications/PushSender';
+import { PushSubscriptionService } from '@/services/notifications/PushSubscriptionService';
+import { PushWakeService } from '@/services/notifications/PushWakeService';
 import { storyPermissionService } from '@/services/stories/StoryPermissionService';
 import { eventManager } from '@/utils/EventManager';
 import { AppError } from '@/utils/errors';
@@ -11,8 +15,32 @@ import {
   type RealtimeSocket,
 } from '@/services/sync/RealtimeSessionService';
 
+/**
+ * The wake gate, wired late-bound both ways (like `canReadStory` below): the realtime service
+ * asks whether a socket is live, the gate only runs when one is not. Web Push needs the VAPID
+ * pair; without it that sender is simply absent and UnifiedPush/other paths are unaffected.
+ */
+const pushWakeService = new PushWakeService({
+  subscriptions: new PushSubscriptionService(),
+  senders: {
+    'web-vapid':
+      env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
+        ? new WebPushSender({
+            publicKey: env.VAPID_PUBLIC_KEY,
+            privateKey: env.VAPID_PRIVATE_KEY,
+            subject: env.VAPID_SUBJECT ?? 'mailto:keres@localhost',
+          })
+        : null,
+    unifiedpush: new UnifiedPushSender(),
+  },
+  serverId: env.NOTIFICATIONS_SERVER_ID ?? 'keres-server',
+  hasLiveSocket: (userId) => realtimeSessions.hasLiveSocket(userId),
+});
+
 const realtimeSessions = new RealtimeSessionService({
   eventBus: eventManager,
+  onWakeUser: (userId) => void pushWakeService.wakeUser(userId),
+  onWakeBroadcast: () => void pushWakeService.wakeBroadcast(),
   // Late forwarding: StoryPermissionService is part of SyncService's graph, which in turn registers
   // wsRoutes. Reading the method at call time avoids depending on the evaluation order of those
   // circular modules.
@@ -21,6 +49,9 @@ const realtimeSessions = new RealtimeSessionService({
   getReadableStoryIds: (userId) => storyPermissionService.getReadableStoryIds(userId),
   logInfo: logger.info.bind(logger),
 });
+
+/** Whether the user currently holds an open socket (the wake gate's check, for tests/diagnostics). */
+export const hasLiveRealtimeSocket = (userId: string) => realtimeSessions.hasLiveSocket(userId);
 
 export const createWebSocketTicket = (user: JWTPayload) => realtimeSessions.createTicket(user);
 export const emitUserEvent = (userId: string, event: RealtimeEvent) =>

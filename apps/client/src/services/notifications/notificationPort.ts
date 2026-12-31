@@ -4,15 +4,12 @@
  * The center (see `notificationCenter.ts`) decides *whether* and *what* to
  * notify; an adapter only delivers it through the channel its platform
  * offers: the browser's `Notification` API on web, the Electron main process
- * on desktop, and a stub on native until the mobile push phase fills the
- * registration half of this port. Screens and services depend on this
- * interface, never on an adapter — the same split the media store uses for
- * its Electron/OPFS backends.
+ * on desktop, and `expo-notifications` on native. Screens and services depend
+ * on this interface, never on an adapter — the same split the media store
+ * uses for its Electron/OPFS backends. Delivery is always client-initiated
+ * (digest while alive, periodic summary check while suspended): the server
+ * never wakes a device, so there is no registration half to this port.
  */
-import type { PushSubscriptionRegistration } from '@keres/shared';
-
-/** Re-exported so presenters and callers name one registration shape, defined with the wire. */
-export type { PushSubscriptionRegistration };
 
 export type NotificationCategory = 'stories' | 'news' | 'timeline' | 'social';
 
@@ -38,12 +35,4 @@ export interface NotificationAdapter {
   requestPermission: () => Promise<boolean>;
   /** Whether the person is currently not looking at the app (hidden tab, blurred window, backgrounded). */
   isOccluded: () => boolean;
-  /**
-   * Registers this device for server-originated wake-ups, returning the registration the server
-   * stores (a Web Push subscription with its keys, or a UnifiedPush endpoint). `null` when this
-   * platform cannot be woken. Unregistration rides the same server route with the endpoint.
-   */
-  registerPushEndpoint?: (serverId: string) => Promise<PushSubscriptionRegistration | null>;
-  /** Stops server wakes for one previously registered endpoint (logout, category toggle-off). */
-  unregisterPushEndpoint?: (endpoint: string) => Promise<boolean>;
 }

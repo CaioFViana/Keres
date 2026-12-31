@@ -4,9 +4,6 @@ import {
   NOTIFICATION_MANIFEST_MAX,
   NotificationSummaryRequestSchema,
   NotificationSummarySchema,
-  PushSubscriptionRegistrationSchema,
-  VapidPublicKeyResponseSchema,
-  WakePayloadSchema,
 } from '../../index';
 
 describe('NotificationSummaryRequestSchema', () => {
@@ -76,53 +73,6 @@ describe('NotificationSummarySchema', () => {
         messages: [],
       }).success,
     ).toBe(false);
-  });
-});
-
-describe('PushSubscriptionRegistrationSchema', () => {
-  it('accepts both registration kinds', () => {
-    expect(
-      PushSubscriptionRegistrationSchema.parse({
-        kind: 'web-vapid',
-        endpoint: 'https://push.example/sub/1',
-        keys: { p256dh: 'k', auth: 'a' },
-      }).kind,
-    ).toBe('web-vapid');
-    expect(
-      PushSubscriptionRegistrationSchema.parse({
-        kind: 'unifiedpush',
-        endpoint: 'https://ntfy.example/up/1',
-      }).kind,
-    ).toBe('unifiedpush');
-  });
-
-  it('refuses web-vapid without keys and unknown kinds', () => {
-    expect(
-      PushSubscriptionRegistrationSchema.safeParse({
-        kind: 'web-vapid',
-        endpoint: 'https://push.example/sub/1',
-      }).success,
-    ).toBe(false);
-    expect(
-      PushSubscriptionRegistrationSchema.safeParse({
-        kind: 'fcm',
-        endpoint: 'https://push.example/sub/1',
-      }).success,
-    ).toBe(false);
-  });
-});
-
-describe('WakePayloadSchema and VapidPublicKeyResponseSchema', () => {
-  it('accepts the content-free wake and both key answers', () => {
-    expect(WakePayloadSchema.parse({ v: 1, serverId: 'srv-1' })).toEqual({
-      v: 1,
-      serverId: 'srv-1',
-    });
-    expect(VapidPublicKeyResponseSchema.parse({ enabled: true, publicKey: 'pk' })).toEqual({
-      enabled: true,
-      publicKey: 'pk',
-    });
-    expect(VapidPublicKeyResponseSchema.parse({ enabled: false })).toEqual({ enabled: false });
   });
 });
 

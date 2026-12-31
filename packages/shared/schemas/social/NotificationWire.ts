@@ -76,26 +76,3 @@ export interface NotificationSummary {
   };
   messages: NotificationMessageSummary[];
 }
-
-/**
- * What a device registers so a server can wake it when it has no live socket.
- * A Web Push subscription carries its encryption keys; a UnifiedPush
- * registration is only the distributor endpoint. The wake payload itself is
- * content-free either way (see `WakePayload`).
- */
-export type PushSubscriptionRegistration =
-  | {
-      kind: 'web-vapid';
-      endpoint: string;
-      keys: { p256dh: string; auth: string };
-    }
-  | { kind: 'unifiedpush'; endpoint: string };
-
-/** The only thing a push ever carries: wake up and look. Decoded by the client after gap sync. */
-export interface WakePayload {
-  v: 1;
-  serverId: string;
-}
-
-/** What the server advertises about push while answering `GET /push/public-key`. */
-export type VapidPublicKeyResponse = { enabled: true; publicKey: string } | { enabled: false };

@@ -107,12 +107,6 @@ export function useNotifications(deps: UseNotificationsDeps = {}): void {
     };
   }, [lifecycle]);
 
-  // Hosted web push (ADR-03): permission already granted in an earlier visit re-registers the
-  // wake endpoint on open (the adapter itself decides hosted-or-not and no-ops elsewhere).
-  useEffect(() => {
-    if (!adapter.registerPushEndpoint) return;
-    fireAndLog(adapter.registerPushEndpoint(''), 'notification push registration');
-  }, [adapter]);
   const knownInvitations = useRef<Set<string> | null>(null);
   const knownFriendships = useRef<Set<string> | null>(null);
   const storyInfoCache = useRef(

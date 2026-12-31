@@ -1,6 +1,5 @@
 import * as Notifications from 'expo-notifications';
 import { AppState } from 'react-native';
-import type { PushSubscriptionRegistration } from '@keres/shared';
 import i18n from '@/src/utils/format/i18n';
 import { logger } from '@/src/utils/logging/logger';
 import type {
@@ -14,8 +13,8 @@ import type {
  * settings themselves mute a feature at a time), and an immediate time-interval trigger — the
  * content was decided by the center/background check, this only posts it. The optional stable
  * `tag` becomes the schedule identifier, so a later wake replaces the earlier alert instead of
- * stacking a second copy. Registration stays `null` until the UnifiedPush phase: polling wakes
- * the app, nothing needs to reach it from outside.
+ * stacking a second copy. The app wakes itself periodically and asks the server; nothing ever
+ * reaches in from outside, so there is no registration to maintain.
  */
 const CHANNEL_IDS: Record<NotificationCategory | 'messages', string> = {
   stories: 'stories',
@@ -97,13 +96,5 @@ export class MobileNotificationAdapter implements NotificationAdapter {
       logger.debug('Posting a native notification failed.', error);
       return false;
     }
-  }
-
-  async registerPushEndpoint(_serverId = ''): Promise<PushSubscriptionRegistration | null> {
-    return null;
-  }
-
-  async unregisterPushEndpoint(_endpoint = ''): Promise<boolean> {
-    return false;
   }
 }

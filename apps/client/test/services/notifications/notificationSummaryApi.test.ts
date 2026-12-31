@@ -1,10 +1,7 @@
 import { createKeresAxiosInstance } from '@/src/services/api/apiClient';
 import {
   fetchServerNotificationSummary,
-  fetchServerVapidPublicKey,
-  registerServerPushEndpoint,
   serverAdvertisesNotificationSummary,
-  unregisterServerPushEndpoint,
 } from '@/src/services/notifications/notificationSummaryApi';
 
 jest.mock('@/src/services/api/apiClient', () => ({
@@ -77,34 +74,5 @@ describe('fetchServerNotificationSummary', () => {
     await expect(
       fetchServerNotificationSummary(server, { since: null, stories: [] }),
     ).resolves.toBeNull();
-  });
-});
-
-describe('push registration calls', () => {
-  it('registers and unregisters endpoints, reporting failure as false', async () => {
-    const registration = { kind: 'unifiedpush', endpoint: 'https://ntfy.example/up/1' } as const;
-    await expect(registerServerPushEndpoint(server, registration)).resolves.toBe(true);
-    expect(mockClient.post).toHaveBeenCalledWith('/notifications/push/subscriptions', registration);
-
-    await expect(unregisterServerPushEndpoint(server, registration.endpoint)).resolves.toBe(true);
-    expect(mockClient.delete).toHaveBeenCalledWith('/notifications/push/subscriptions', {
-      data: { endpoint: registration.endpoint },
-    });
-
-    mockClient.post.mockRejectedValueOnce(new Error('offline'));
-    await expect(registerServerPushEndpoint(server, registration)).resolves.toBe(false);
-  });
-
-  it('reads the VAPID answer, disabled when the server has no keypair', async () => {
-    mockClient.get.mockResolvedValueOnce({ status: 200, data: { enabled: false } });
-    await expect(fetchServerVapidPublicKey(server)).resolves.toEqual({ enabled: false });
-    mockClient.get.mockResolvedValueOnce({
-      status: 200,
-      data: { enabled: true, publicKey: 'pk' },
-    });
-    await expect(fetchServerVapidPublicKey(server)).resolves.toEqual({
-      enabled: true,
-      publicKey: 'pk',
-    });
   });
 });

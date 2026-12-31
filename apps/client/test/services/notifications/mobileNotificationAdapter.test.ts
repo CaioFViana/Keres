@@ -56,10 +56,4 @@ describe('MobileNotificationAdapter', () => {
     const adapter = new MobileNotificationAdapter();
     await expect(adapter.notify({ title: 'T', body: 'B' })).resolves.toBe(false);
   });
-
-  it('registers no push endpoint until the UnifiedPush phase', async () => {
-    const adapter = new MobileNotificationAdapter();
-    await expect(adapter.registerPushEndpoint?.('srv-1')).resolves.toBeNull();
-    await expect(adapter.unregisterPushEndpoint?.('x')).resolves.toBe(false);
-  });
 });

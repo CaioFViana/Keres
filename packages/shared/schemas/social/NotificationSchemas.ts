@@ -1,12 +1,6 @@
 import { z } from 'zod';
 import { FriendStatus } from '../../metadata/FriendStatus';
-import type {
-  NotificationSummary,
-  NotificationSummaryRequest,
-  PushSubscriptionRegistration,
-  VapidPublicKeyResponse,
-  WakePayload,
-} from './NotificationWire';
+import type { NotificationSummary, NotificationSummaryRequest } from './NotificationWire';
 
 /**
  * Zod mirrors of `NotificationWire.ts`, for the API routes to validate with
@@ -62,30 +56,6 @@ export const NotificationSummarySchema = z.object({
     }),
   ),
 }) satisfies z.ZodType<NotificationSummary>;
-
-const PushKeysSchema = z.object({
-  p256dh: z.string().min(1),
-  auth: z.string().min(1),
-});
-
-export const PushSubscriptionRegistrationSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('web-vapid'), endpoint: z.url(), keys: PushKeysSchema }),
-  z.object({ kind: z.literal('unifiedpush'), endpoint: z.url() }),
-]) satisfies z.ZodType<PushSubscriptionRegistration>;
-
-export const PushSubscriptionDeleteSchema = z.object({
-  endpoint: z.url(),
-});
-
-export const WakePayloadSchema = z.object({
-  v: z.literal(1),
-  serverId: z.string().min(1),
-}) satisfies z.ZodType<WakePayload>;
-
-export const VapidPublicKeyResponseSchema = z.discriminatedUnion('enabled', [
-  z.object({ enabled: z.literal(true), publicKey: z.string().min(1) }),
-  z.object({ enabled: z.literal(false) }),
-]) satisfies z.ZodType<VapidPublicKeyResponse>;
 
 /** Whether a `/kerescheck` answer advertises the summary route (older servers omit it). */
 export function hasNotificationSummary(capabilities: unknown): boolean {

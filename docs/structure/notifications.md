@@ -803,3 +803,51 @@ device with a distributor; without one, Phase 3 behaviour is unchanged.
 - Every phase leaves the previous phase's behaviour intact when its
   configuration (VAPID keys, plugin, distributor) is absent.
 
+## 11. The `push_subscriptions` table, elaborated
+
+One row per device endpoint the server may wake. It is the **only** trace a
+device leaves server-side: no delivery record, no per-device read state, no
+queue (ADR-03). Defined driver-agnostically in
+`apps/api/src/db/schema/tables/pushSubscriptions.ts`; migrations are
+generated, never hand-edited (Postgres `0092_wet_korg`, SQLite
+`0078_even_maestro`).
+
+| Column | Type | Null | Why it exists |
+| --- | --- | --- | --- |
+| `id` | text PK (ULID, app-generated) | no | Row identity in the house style; nothing routes by it |
+| `user_id` | text FK → `users.id` | no | Whose devices to wake; `ON DELETE cascade` — account erasure takes the rows with it, no cleanup code path to forget |
+| `endpoint` | text | no | The push service / distributor URL. **Globally unique**: an endpoint belongs to one device, so re-registering it under another account moves the row (upsert on this conflict) instead of duplicating wake targets |
+| `kind` | enum `web-vapid` / `unifiedpush` | no | Selects the sender behind the port; the only place the two transports differ |
+| `p256dh` | text | yes | Web Push receiver public key (base64url); null for UnifiedPush, which needs no keys |
+| `auth` | text | yes | Web Push authentication secret (base64url); same null rule. Anyone holding endpoint + keys can *encrypt* a payload for the device, but cannot *sign* as this server (VAPID private key), and the payload is generic either way |
+| `created_at` | timestamp, server default | no | First registration; never rewritten by upserts |
+| `last_seen_at` | timestamp, server default | no | Last (re-)registration — the liveness signal a future stale-row cleanup would read; updated only by the upsert, never by sends |
+
+Indexes: the unique `push_subscriptions_endpoint_idx` (upsert identity +
+prune-by-endpoint) and `push_subscriptions_user_idx` (per-user wake list and
+the broadcast candidate scan, both hot paths).
+
+Lifecycle:
+
+1. **Register** (`POST /notifications/push/subscriptions`, authenticated):
+   upsert by `endpoint` — new device inserts, returning device refreshes
+   owner/keys/`last_seen_at`, a device changing accounts moves.
+2. **Wake**: per-user list by `user_id`, or distinct `user_id`s for a
+   broadcast; the gate (live sockets, coalescing) decides before any row is
+   read for sending.
+3. **Prune**: a sender answering 410/404 deletes that endpoint's row at send
+   time. Other failures keep the row — transient push-service errors must
+   not unregister a healthy device.
+4. **Unregister**: explicit `DELETE` with `{ endpoint }`, owner-scoped
+   (logout / toggle-off); unknown endpoints are a no-op.
+5. **Erase**: account deletion cascades; no erasure-ledger entry needed
+   because no copy is retained anywhere else.
+
+Deliberate non-fields: no device name/label (the server never displays it),
+no locale (the wake is text-free; the worker picks its language), no read
+state (device-local by ADR-02), no per-row expiry (pruning is send-driven;
+a cleanup by `last_seen_at` can be added later without schema trauma — the
+column is already there). VAPID key rotation invalidates stored
+subscriptions browser-side; the rows then answer 403/410, prune on next
+wake, and devices re-register on next sign-in.
+

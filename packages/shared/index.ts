@@ -122,6 +122,8 @@ export * from './schemas/narrative/TagRelationSchemas';
 export * from './schemas/narrative/TagSchemas';
 export * from './schemas/narrative/WorldRuleSchemas';
 export * from './schemas/social/FriendshipSchemas';
+export * from './schemas/social/NotificationSchemas';
+export * from './schemas/social/NotificationWire';
 export * from './schemas/accounts/UserTagSchemas';
 export * from './schemas/accounts/UserSchemas';
 export * from './schemas/accounts/PublicProfileSchemas';

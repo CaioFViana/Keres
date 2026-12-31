@@ -1,8 +1,8 @@
-import { createSigning } from '@/services/connector/signing';
+import { createSigning } from '@keres/shared/utils/signing';
 
 /**
  * The age-verification scheme (`KERES-AGE-V1`) bound to the shared signing core in
- * `services/connector/signing.ts`: the scheme of the payment connector with its own tag, so a
+ * `@keres/shared/utils/signing`: the scheme of the payment connector with its own tag, so a
  * payments signature is never valid here, and the other way round, even under the same key.
  * The scheme is documented in `docs/compliance/age_verification.md`; a service implements it
  * on its own, in any language.
@@ -17,7 +17,7 @@ export {
   NonceCache,
   newNonce,
   sha256Hex,
-} from '@/services/connector/signing';
+} from '@keres/shared/utils/signing';
 
 const signing = createSigning<Direction>('KERES-AGE-V1');
 

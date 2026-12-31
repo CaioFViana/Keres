@@ -1,8 +1,8 @@
-import { createSigning } from '@/services/connector/signing';
+import { createSigning } from '@keres/shared/utils/signing';
 
 /**
  * The payments scheme (`KERES-CONNECT-V1`) bound to the shared signing core in
- * `services/connector/signing.ts` - the scheme is documented in `docs/compliance/payments.md`;
+ * `@keres/shared/utils/signing` - the scheme is documented in `docs/compliance/payments.md`;
  * a connector implements it on its own, in any language.
  */
 export type Direction = 'keres-to-connector' | 'connector-to-keres';
@@ -15,7 +15,7 @@ export {
   NonceCache,
   newNonce,
   sha256Hex,
-} from '@/services/connector/signing';
+} from '@keres/shared/utils/signing';
 
 const signing = createSigning<Direction>('KERES-CONNECT-V1');
 

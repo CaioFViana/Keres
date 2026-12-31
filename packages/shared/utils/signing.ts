@@ -3,10 +3,13 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 /**
  * The connector signing scheme, once: how Keres and a connector service prove to each other
  * that a message is theirs. Two schemes exist (payments `KERES-CONNECT-V1`, age verification
- * `KERES-AGE-V1`) - identical but for the tag and the direction words - so both bind this core
- * with their scheme instead of carrying copies that drift (the same reason the signed clients
- * were merged). A signature under one scheme is never valid under the other, even with the
- * same key, because the scheme names the canonical string.
+ * `KERES-AGE-V1`) - identical but for the tag and the direction words - so each service binds
+ * this core with its scheme instead of carrying a copy that drifts. A signature under one scheme
+ * is never valid under the other, even with the same key, because the scheme names the
+ * canonical string.
+ *
+ * Server-side only, and imported by path (`@keres/shared/utils/signing`), never through the
+ * barrel: it needs `node:crypto`, which no client bundle may reach.
  *
  * Every request and every answer is signed with HMAC-SHA256 over a canonical string that names what it protects:
  * the direction (so a message of one kind cannot be passed off as the other), the method and the logical path (not
@@ -34,6 +37,14 @@ export const sha256Hex = (body: string | Uint8Array): string =>
   createHash('sha256').update(body).digest('hex');
 
 export const newNonce = (): string => randomBytes(24).toString('base64url');
+
+/** Compares two secrets without leaking, through timing, how much of one matched the other. */
+export function safeEqual(a: string, b: string): boolean {
+  return timingSafeEqual(
+    createHash('sha256').update(a).digest(),
+    createHash('sha256').update(b).digest(),
+  );
+}
 
 export interface RequestParts<Direction extends string = string> {
   direction: Direction;

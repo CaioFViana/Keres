@@ -4,6 +4,7 @@ import {
   fetchLandingNewsDetail,
   fetchLandingTiers,
   fetchLegalDocument,
+  fetchNewsTimelineLoginRequired,
   LandingApiError,
   sendContactMessage,
 } from '@/site/api/landing';
@@ -236,5 +237,26 @@ describe('fetchLandingNewsDetail', () => {
       name: 'LandingApiError',
       message: 'The server answer was not understood.',
     });
+  });
+
+  it('refuses the list and the detail with the server message on a rejection', async () => {
+    respond({ ok: false, status: 500, json: async () => ({ message: 'Down.' }) });
+
+    await expect(fetchLandingNews(0, 10)).rejects.toMatchObject({
+      name: 'LandingApiError',
+      status: 500,
+      message: 'Down.',
+    });
+    await expect(fetchLandingNewsDetail('post-1')).rejects.toMatchObject({
+      name: 'LandingApiError',
+      status: 500,
+      message: 'Down.',
+    });
+  });
+
+  it('reads the login gate as open when the config cannot be read at all', async () => {
+    fetchMock.mockRejectedValue(new Error('offline'));
+
+    await expect(fetchNewsTimelineLoginRequired()).resolves.toBe(false);
   });
 });

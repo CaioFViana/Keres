@@ -22,6 +22,18 @@ beforeEach(() => {
 });
 
 describe('MobileNotificationAdapter', () => {
+  it('still constructs when configuring the OS handler throws (bare test/web environments)', () => {
+    jest.resetModules();
+    const mocked = jest.requireMock('expo-notifications') as typeof Notifications;
+    jest.mocked(mocked.setNotificationHandler).mockImplementationOnce(() => {
+      throw new TypeError('handleSubscription.remove is not a function');
+    });
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fresh =
+      require('@/src/services/notifications/mobileNotificationAdapter') as typeof import('@/src/services/notifications/mobileNotificationAdapter');
+    expect(() => new fresh.MobileNotificationAdapter()).not.toThrow();
+  });
+
   it('creates one channel per category on first use', async () => {
     const adapter = new MobileNotificationAdapter();
     await adapter.notify({ title: 'T', body: 'B', channelId: 'news', tag: 'news-srv-1' });

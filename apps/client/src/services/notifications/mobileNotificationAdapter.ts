@@ -56,14 +56,20 @@ export class MobileNotificationAdapter implements NotificationAdapter {
     handlerConfigured = true;
     // Foreground presentation follows the same occlusion rule the center already enforces by
     // not calling `notify` while focused; this only governs what the OS does for arrivals.
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: false,
-        shouldSetBadge: false,
-      }),
-    });
+    // Guarded: configuring the handler must never break construction (environments without the
+    // native notification module — tests, web — throw inside the setter).
+    try {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: false,
+          shouldSetBadge: false,
+        }),
+      });
+    } catch (error) {
+      logger.debug('Configuring the notification handler failed.', error);
+    }
   }
 
   async requestPermission(): Promise<boolean> {

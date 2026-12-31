@@ -29,7 +29,7 @@ import {
 } from '@/src/services/social/StoryInvitationService';
 import { syncEngine } from '@/src/services/sync/appSyncEngine';
 import { createProbeDeps, probeKindCounts } from '@/src/hooks/notifications/probeKindCounts';
-import { reconcileTimelineFavorites } from '@/src/screens/showcase/timelineFavorites';
+import { reconcileTimelineFavorites } from '@/src/services/showcase/timelineFavoritesService';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
 import { useStoryPendingStore } from '@/src/state/ui/storyPendingStore';
 import {

@@ -33,7 +33,7 @@ import {
   reconcileTimelineFavorites,
   setStoryFavorite,
   timelineSourceUrl,
-} from './timelineFavorites';
+} from '@/src/services/showcase/timelineFavoritesService';
 import { useShowcaseEnabled } from './useShowcaseEnabled';
 import { useShowcaseSource } from './useShowcaseSource';
 import { useShowcaseStory } from './useShowcaseStory';

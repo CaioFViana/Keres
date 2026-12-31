@@ -42,7 +42,7 @@ import {
   type TimelineFilterState,
 } from './timelineFeedFilter';
 import { NewsFeedRow } from './NewsFeedRow';
-import { reconcileTimelineFavorites } from './timelineFavorites';
+import { reconcileTimelineFavorites } from '@/src/services/showcase/timelineFavoritesService';
 
 type Navigation = NativeStackNavigationProp<TimelineStackParamList, 'TimelineBrowse'>;
 

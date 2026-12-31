@@ -11,7 +11,7 @@ import { createServerService } from '@/src/services/servers/ServerService';
 import { authTokenManager, setAuthDb } from '@/src/services/auth/AuthTokenManager';
 import { fetchServerStoryPreviews } from '@/src/services/sync/StoryTransfer';
 import { createMessageService } from '@/src/services/social/MessageService';
-import { reconcileTimelineFavorites } from '@/src/screens/showcase/timelineFavorites';
+import { reconcileTimelineFavorites } from '@/src/services/showcase/timelineFavoritesService';
 import {
   isNotifyWorthyWork,
   originFavoritesOf,

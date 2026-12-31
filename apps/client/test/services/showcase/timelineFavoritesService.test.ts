@@ -10,7 +10,7 @@ import {
   setStoryFavorite,
   timelineSourceSignedIn,
   timelineSourceUrl,
-} from '@/src/screens/showcase/timelineFavorites';
+} from '@/src/services/showcase/timelineFavoritesService';
 
 const mockStorage = new Map<string, string>();
 const mockToken = jest.fn<string | null, []>();

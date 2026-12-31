@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { showcaseApiService } from '@/src/services/api/ShowcaseApiService';
 import { useShowcaseSources, showcaseSourcesOf } from '@/src/screens/showcase/useShowcaseSources';
-import { timelineSourceSignedIn } from '@/src/screens/showcase/timelineFavorites';
+import { timelineSourceSignedIn } from '@/src/services/showcase/timelineFavoritesService';
 import { useUnseenNewsStore } from '@/src/state/ui/unseenNewsStore';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import { logger } from '@/src/utils/logging/logger';

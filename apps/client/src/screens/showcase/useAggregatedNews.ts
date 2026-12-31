@@ -6,7 +6,7 @@ import {
   type ShowcaseSource,
   type TimelineFeedQuery,
 } from '@/src/services/api/ShowcaseApiService';
-import { timelineSourceSignedIn } from './timelineFavorites';
+import { timelineSourceSignedIn } from '@/src/services/showcase/timelineFavoritesService';
 import { SHOWCASE_PAGE_SIZE } from '@/src/utils/format/showcaseFilters';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import { logger } from '@/src/utils/logging/logger';

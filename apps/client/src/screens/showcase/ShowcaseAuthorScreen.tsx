@@ -45,7 +45,7 @@ import {
   setPostFavorite,
   timelineSourceSignedIn,
   timelineSourceUrl,
-} from './timelineFavorites';
+} from '@/src/services/showcase/timelineFavoritesService';
 import { usePostsLoginRequired } from './usePostsLoginRequired';
 
 type Route = RouteProp<ShowcaseStackParamList, 'ShowcaseAuthor'>;

@@ -9,7 +9,7 @@ import {
   feedQueryForSource,
   type TimelineFilterState,
 } from '@/src/screens/showcase/timelineFeedFilter';
-import { timelineSourceSignedIn } from '@/src/screens/showcase/timelineFavorites';
+import { timelineSourceSignedIn } from '@/src/services/showcase/timelineFavoritesService';
 import type { OriginFavorites } from '@/src/state/ui/timelineFavoritesStore';
 import { defaultServerUrl, isDefaultServerUrl } from '@/src/utils/auth/defaultServer';
 import { normalizeServerUrl } from '@/src/utils/auth/serverUrl';

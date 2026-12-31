@@ -16,17 +16,13 @@ export type Direction = 'keres-to-connector' | 'connector-to-keres';
 
 const signing = createSigning<Direction>('KERES-CONNECT-V1');
 
-export const SIGNATURE_SCHEME = signing.SIGNATURE_SCHEME;
 export {
   HEADER_NONCE,
   HEADER_SIGNATURE,
   HEADER_TIMESTAMP,
-  MAX_CLOCK_SKEW_SECONDS,
-  newNonce,
   NonceCache,
   safeEqual,
   sha256Hex,
-  SIGNATURE_PREFIX,
 } from '@keres/shared/utils/signing';
 export type { Rejection, Verdict };
 
@@ -41,13 +37,6 @@ export interface RequestParts {
 
 export function canonicalRequest(parts: RequestParts): string {
   return signing.canonicalRequest({ ...parts, direction: 'keres-to-connector' });
-}
-
-export interface ResponseParts {
-  requestNonce: string;
-  status: number;
-  timestamp: number;
-  body: string | Uint8Array;
 }
 
 export const canonicalResponse = signing.canonicalResponse;

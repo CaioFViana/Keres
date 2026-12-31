@@ -1,8 +1,4 @@
-import {
-  POST_REACTIONS,
-  POST_REACTION_SYMBOLS,
-  type PostReaction,
-} from '@keres/shared/metadata/NewsPosts';
+import { POST_REACTION_SYMBOLS, type PostReaction } from '@keres/shared/metadata/NewsPosts';
 import {
   PublicTiersResponseSchema,
   type PublicTier,
@@ -166,7 +162,6 @@ export async function fetchNewsTimelineLoginRequired(): Promise<boolean> {
  * reaction values and symbols are the shared ones, imported - a second copy here would silently
  * stop counting a reaction the server adds, or drift from what the server sends.
  */
-export const LANDING_REACTIONS = POST_REACTIONS;
 export type LandingReaction = PostReaction;
 
 export const LANDING_REACTION_SYMBOLS: Record<LandingReaction, string> = POST_REACTION_SYMBOLS;

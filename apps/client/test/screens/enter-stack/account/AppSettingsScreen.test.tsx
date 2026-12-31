@@ -187,7 +187,7 @@ jest.mock('@/src/state/resetAllClientStores', () => ({
 const mockRequestPermission = jest.fn(async () => true);
 jest.mock('@/src/services/notifications/notificationAdapters', () => ({
   getNotificationAdapter: () => ({
-    requestPermission: (...args: unknown[]) => mockRequestPermission(...args),
+    requestPermission: () => mockRequestPermission(),
     notify: jest.fn(async () => true),
     isOccluded: () => false,
   }),

@@ -18,6 +18,7 @@ import { packRoutes } from './modules/pack/pack.route';
 import { friendRoutes } from './modules/friend/friend.route';
 import { storyInvitationRoutes } from './modules/friend/storyInvitation.route';
 import { messageRoutes } from './modules/message/message.route';
+import { notificationRoutes } from './modules/notification/notification.route';
 import { mediaRoutes } from './modules/media/media.route';
 import { paymentRoutes, paymentEventsRoutes } from './modules/payments/payment.route';
 import { publicLandingRoutes } from './modules/public/publicLanding.route';
@@ -114,7 +115,13 @@ export function createApiRoutes() {
          * `packages/shared/metadata/SyncProtocol.ts`. The two move independently: most releases
          * bump the first and leave the second alone.
          */
-        return { version: APP_RELEASE.version, syncProtocol: SYNC_PROTOCOL_RANGE };
+        // `notificationSummary` is a capability flag, not a protocol version: old clients ignore
+        // the extra field, new clients fall back to the reads they already had when it is absent.
+        return {
+          version: APP_RELEASE.version,
+          syncProtocol: SYNC_PROTOCOL_RANGE,
+          notificationSummary: true,
+        };
       },
       {
         detail: {
@@ -186,6 +193,7 @@ export function createApiRoutes() {
     .group('/friend/story-invitations', (app) => app.use(storyInvitationRoutes))
     .group('/friend', (app) => app.use(friendRoutes))
     .group('/messages', (app) => app.use(messageRoutes))
+    .group('/notifications', (app) => app.use(notificationRoutes))
     .group('/payments', (app) => app.use(paymentEventsRoutes).use(paymentRoutes))
     .group('/age-verification', (app) =>
       app.use(ageVerificationEventsRoutes).use(ageVerificationPublicRoutes),

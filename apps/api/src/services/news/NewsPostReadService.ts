@@ -10,7 +10,7 @@ import type {
   ShowcaseAuthorCard,
   ShowcaseAuthorPage,
 } from '@keres/shared';
-import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, max, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   newsPostAttachments,
@@ -134,6 +134,37 @@ export class NewsPostReadService {
       includeNsfw,
       viewerId,
     });
+  }
+
+  /**
+   * How many posts of one kind were published strictly after `since` (all of them when `since` is
+   * `null`), under the same visibility gates as the feeds — the counting half of the notification
+   * summary. With `favoritesOnly`, only posts by the viewer's favourited authors or marking their
+   * favourited stories count, the Timeline gate the digest applies client-side today.
+   */
+  async countSince(
+    kind: NewsPostKind,
+    includeNsfw: boolean,
+    viewerId: string,
+    since: Date | null,
+    favoritesOnly: boolean,
+  ): Promise<{ count: number; newestAt: string | null }> {
+    const groups = favoritesOnly
+      ? this.filterGroups({ offset: 0, favoritesOnly: true }, viewerId)
+      : undefined;
+    const where = and(
+      this.visible(includeNsfw),
+      eq(newsPosts.kind, kind),
+      groups,
+      since ? gt(newsPosts.publishedAt, since) : undefined,
+    );
+    const [row] = await db
+      .select({ total: count(), newestAt: max(newsPosts.publishedAt) })
+      .from(newsPosts)
+      .innerJoin(users, eq(users.id, newsPosts.authorUserId))
+      .leftJoin(stories, eq(stories.id, newsPosts.referencedStoryId))
+      .where(where);
+    return { count: row?.total ?? 0, newestAt: row?.newestAt?.toISOString() ?? null };
   }
 
   /** One author's timeline: the same feed narrowed by the account's username. */

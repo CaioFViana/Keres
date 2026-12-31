@@ -43,8 +43,18 @@ const NotificationSettingsSection = ({
   // A not-yet-hydrated (or older) settings shape reads as the defaults.
   const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...notificationSettings };
 
-  const askPermission = () =>
-    fireAndLog(getNotificationAdapter().requestPermission(), 'notification permission');
+  const askPermission = () => {
+    const adapter = getNotificationAdapter();
+    fireAndLog(
+      (async () => {
+        const granted = await adapter.requestPermission();
+        // The settings gesture is the permission moment: hosted web push registers right after
+        // the grant, so wakes arrive even with every tab closed (ADR-03).
+        if (granted) await adapter.registerPushEndpoint?.('');
+      })(),
+      'notification permission',
+    );
+  };
 
   const handleToggle = (category: NotificationCategory, value: boolean) => {
     onChange({ [category]: value });

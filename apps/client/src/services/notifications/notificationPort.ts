@@ -44,4 +44,6 @@ export interface NotificationAdapter {
    * platform cannot be woken. Unregistration rides the same server route with the endpoint.
    */
   registerPushEndpoint?: (serverId: string) => Promise<PushSubscriptionRegistration | null>;
+  /** Stops server wakes for one previously registered endpoint (logout, category toggle-off). */
+  unregisterPushEndpoint?: (endpoint: string) => Promise<boolean>;
 }

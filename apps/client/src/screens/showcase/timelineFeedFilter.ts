@@ -2,7 +2,10 @@ import type { ShowcaseSource, TimelineFeedQuery } from '@/src/services/api/Showc
 import { favoriteOriginKey, type OriginFavorites } from '@/src/state/ui/timelineFavoritesStore';
 import type { AggregatedNewsItem } from './useAggregatedNews';
 import { showcaseSourceKey } from './useShowcaseSources';
-import { timelineSourceSignedIn, timelineSourceUrl } from '@/src/services/showcase/timelineFavoritesService';
+import {
+  timelineSourceSignedIn,
+  timelineSourceUrl,
+} from '@/src/services/showcase/timelineFavoritesService';
 
 /** The Timeline narrowing the person picked: favourites only, and/or named authors and stories. */
 export interface TimelineFilterState {

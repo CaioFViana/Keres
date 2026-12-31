@@ -4,7 +4,10 @@ import {
   favoriteOriginKey,
   useTimelineFavoritesStore,
 } from '@/src/state/ui/timelineFavoritesStore';
-import { setPostFavorite, timelineSourceUrl } from '@/src/services/showcase/timelineFavoritesService';
+import {
+  setPostFavorite,
+  timelineSourceUrl,
+} from '@/src/services/showcase/timelineFavoritesService';
 import type { AggregatedNewsItem } from './useAggregatedNews';
 import { useNewsPostCoverUrl } from './useNewsPostCoverUrl';
 

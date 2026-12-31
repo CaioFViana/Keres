@@ -547,13 +547,6 @@
       "when": 1798487864714,
       "tag": "0077_great_nick_fury",
       "breakpoints": true
-    },
-    {
-      "idx": 78,
-      "version": "6",
-      "when": 1798742170556,
-      "tag": "0078_even_maestro",
-      "breakpoints": true
     }
   ]
 }

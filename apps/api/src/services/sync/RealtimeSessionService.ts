@@ -87,21 +87,11 @@ interface RealtimeSessionDependencies {
   createId?: () => string;
   /** Starts the heartbeat ticks; returns a stop function. Injectable so tests drive ticks by hand. */
   startHeartbeat?: (tick: () => void) => () => void;
-  /**
-   * Called when a user event found nobody listening (no live socket for that user): the host's
-   * chance to wake a registered device instead. Fire-and-forget — failures here must never reach
-   * the emit path. Absent, socket-less users simply wait for their next read, as before.
-   */
-  onWakeUser?: (userId: string, event: RealtimeEvent) => void;
-  /** Same, for a broadcast event with socket-less listeners somewhere out there. */
-  onWakeBroadcast?: (event: RealtimeEvent) => void;
 }
 
 /** Ticket and subscription logic, independent of Elysia's WebSocket adapter. */
 export class RealtimeSessionService {
   private readonly tickets = new Map<string, { user: JWTPayload; expiresAt: number }>();
-  /** Live sockets per user — the wake gate's "already delivered" check. Maintained at open/close. */
-  private readonly socketsByUser = new Map<string, Set<RealtimeSocket>>();
   private readonly now: () => number;
   private readonly createId: () => string;
 
@@ -144,21 +134,13 @@ export class RealtimeSessionService {
     return !!entry && entry.expiresAt > this.now();
   }
 
-  /** Whether the user has at least one open socket right now (the wake gate's first check). */
-  hasLiveSocket(userId: string): boolean {
-    return (this.socketsByUser.get(userId)?.size ?? 0) > 0;
-  }
-
   emitUserEvent(userId: string, event: RealtimeEvent): void {
     this.dependencies.eventBus.emit(`userUpdate:${userId}`, event);
-    if (!this.hasLiveSocket(userId)) this.dependencies.onWakeUser?.(userId, event);
   }
 
   /** News belongs to no user: every open socket hears it, so whoever is watching the feed re-reads it. */
   broadcastNewsChanged(): void {
-    const event: RealtimeEvent = { type: 'news.changed' };
-    this.dependencies.eventBus.emit(NEWS_BROADCAST_KEY, event);
-    this.dependencies.onWakeBroadcast?.(event);
+    this.dependencies.eventBus.emit(NEWS_BROADCAST_KEY, { type: 'news.changed' });
   }
 
   /** A reaction's fresh counts, for every watcher to patch into the one post it names. */
@@ -204,9 +186,6 @@ export class RealtimeSessionService {
     const callback = (event: RealtimeEvent) => socket.send(JSON.stringify(event));
     socket.realtimeCallback = callback;
     socket.realtimeUserId = user.userId;
-    const userSockets = this.socketsByUser.get(user.userId) ?? new Set();
-    userSockets.add(socket);
-    this.socketsByUser.set(user.userId, userSockets);
     this.dependencies.eventBus.on(`userUpdate:${user.userId}`, callback);
     this.dependencies.eventBus.on(NEWS_BROADCAST_KEY, callback);
     this.dependencies.logInfo('User joined realtime channel', { userId: user.userId });
@@ -273,11 +252,6 @@ export class RealtimeSessionService {
 
   closeEvents(socket: RealtimeSocket): void {
     const userId = socket.realtimeUserId;
-    if (userId) {
-      const userSockets = this.socketsByUser.get(userId);
-      userSockets?.delete(socket);
-      if (userSockets && userSockets.size === 0) this.socketsByUser.delete(userId);
-    }
     if (userId && socket.realtimeCallback) {
       this.dependencies.eventBus.off(`userUpdate:${userId}`, socket.realtimeCallback);
       this.dependencies.eventBus.off(NEWS_BROADCAST_KEY, socket.realtimeCallback);

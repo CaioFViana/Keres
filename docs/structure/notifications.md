@@ -511,12 +511,18 @@ background-delivery port (§5 Android; a no-op implementation on web/desktop,
 selected by the same factory that picks adapters). Behaviour:
 
 - **App becomes active** (every platform): discard pending digest
-  (existing hook effect, same rule), unsuppress sockets, unregister nothing.
-  The reconnect gap sync runs itself.
-- **App goes to background/inactive:** *Android only* — suppress realtime
-  sockets cleanly (`ServerRealtimeService.stop()` already exists; the sync
-  scheduler suspends with it via `realtimeLinkChanged`), register/refresh
-  the periodic background task with interval `max(setting, 15 min)`.
+  (existing hook effect, same rule), unsuppress sockets. The periodic
+  registration stays armed (firings while active are task no-ops). The
+  reconnect gap sync runs itself.
+- **App goes to background/inactive:** *Android only* — re-arm the periodic
+  background task first (`max(setting, 15 min)`; it was already armed at
+  start, so no transition races the OS freezing the process), suppress
+  realtime sockets cleanly (`ServerRealtimeService.stop()` already exists;
+  the sync scheduler suspends with it via `realtimeLinkChanged`), then run
+  one immediate check from the still-warm process. The task itself is
+  **defined at module scope** in a file the entry graph imports — a headless
+  launch evaluates the bundle without rendering, so a definition reached
+  only through a component would never exist when WorkManager fires.
   Web/desktop keep today's behaviour: hidden-tab timers are throttled by
   the browser/Electron but the digest cadence (≥5 min setting, 10 default)
   survives throttling, and the socket is the delivery path while the
@@ -572,8 +578,9 @@ every release; nothing native is committed):
   latency to the periodic floor, and a stored endpoint per device is a
   registration surface this system does not otherwise have. Revisit only
   with real-usage evidence that poll latency is a product problem.
-- **Lifecycle:** the coordinator's Android arm (§5 above) registers the
-  periodic task while backgrounded and cancels it on foreground. Swiping
+- **Lifecycle:** the coordinator's Android arm (§5 above) arms the periodic
+  task at startup and keeps it armed across foregrounds (firings while
+  active are no-ops). Swiping
   the app away may still kill scheduled work on aggressive OEMs — accepted
   and documented; the gap sync on next open remains the safety net.
 

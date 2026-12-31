@@ -13,7 +13,15 @@ import {
   unseenBadgeCount,
   type DigestLine,
 } from '@/src/services/notifications/notificationCenter';
-import { getNotificationAdapter } from '@/src/services/notifications/notificationAdapters';
+import {
+  NotificationLifecycleCoordinator,
+  createAppStateLifecycleSource,
+  type RealtimeControlPort,
+} from '@/src/services/notifications/notificationLifecycle';
+import {
+  getBackgroundDeliveryPort,
+  getNotificationAdapter,
+} from '@/src/services/notifications/notificationAdapters';
 import { createServerService } from '@/src/services/servers/ServerService';
 import {
   createStoryInvitationService,
@@ -63,7 +71,16 @@ function notificationSettingsOf(): NotificationSettings {
  * announcement, unchanged. A revocation cancels any pending digest and is
  * the only notification that may jump the window.
  */
-export function useNotifications(): void {
+export interface UseNotificationsDeps {
+  /**
+   * Socket suppression for the lifecycle swap, implemented by `SyncInitializer` (which owns the
+   * connections). Absent on builds/tests without sockets: the coordinator then only ever arms a
+   * background port that does nothing there.
+   */
+  realtimeControl?: RealtimeControlPort;
+}
+
+export function useNotifications(deps: UseNotificationsDeps = {}): void {
   const db = useDrizzle();
   const { t } = useTranslation();
   const intervalMinutes = useUserSettingsStore(
@@ -72,8 +89,23 @@ export function useNotifications(): void {
   const [wiring] = useState(() => ({
     adapter: getNotificationAdapter(),
     center: new NotificationCenter(notificationSettingsOf),
+    lifecycle: new NotificationLifecycleCoordinator({
+      lifecycle: createAppStateLifecycleSource(),
+      realtime: deps.realtimeControl ?? { setSuppressed: () => {} },
+      background: getBackgroundDeliveryPort(),
+      intervalMinutes: () => notificationSettingsOf().intervalMinutes,
+    }),
   }));
-  const { adapter, center } = wiring;
+  const { adapter, center, lifecycle } = wiring;
+
+  // The transport swap (ADR-01): sockets suppressed in background (native only, where the
+  // background port is available), restored on foreground — the reconnect gap sync runs itself.
+  useEffect(() => {
+    lifecycle.start();
+    return () => {
+      void lifecycle.stop();
+    };
+  }, [lifecycle]);
   const knownInvitations = useRef<Set<string> | null>(null);
   const knownFriendships = useRef<Set<string> | null>(null);
   const storyInfoCache = useRef(

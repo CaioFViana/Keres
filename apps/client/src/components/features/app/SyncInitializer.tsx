@@ -56,11 +56,22 @@ const SyncInitializer: React.FC<SyncInitializerProps> = ({ children }) => {
   // How close the open story is to its plan: the editor's indicator and the alert notification read it.
   usePlanUsageWatcher(drizzleClient, selectedStory);
   useFlushDraftsOnBackground();
+  const realtimeByServerRef = useRef(new Map<string, ServerRealtimeService>());
+  // The lifecycle coordinator's socket switch (ADR-01): backgrounding stops every socket (the
+  // periodic background check takes over where the platform has one); foregrounding restarts
+  // them, and each reconnect runs its own gap sync.
+  const realtimeSuppressedRef = useRef(false);
+  const setRealtimeSuppressed = useCallback(async (suppressed: boolean) => {
+    realtimeSuppressedRef.current = suppressed;
+    for (const realtime of realtimeByServerRef.current.values()) {
+      if (suppressed) await realtime.stop();
+      else realtime.start();
+    }
+  }, []);
   // Category notifications while the app is occluded: the digest center over the same sockets.
-  useNotifications();
+  useNotifications({ realtimeControl: { setSuppressed: setRealtimeSuppressed } });
   // A paid plan about to run out, said once and only if the user allowed it (see the setting).
   usePaymentDueWatcher(drizzleClient, userId);
-  const realtimeByServerRef = useRef(new Map<string, ServerRealtimeService>());
   // Connections outlive story switches, so the subscription applier reads the current story
   // from a ref instead of closing over the render's value. Synced in an effect (not during
   // render), and declared before the connection effects so it lands first every commit.
@@ -301,7 +312,8 @@ const SyncInitializer: React.FC<SyncInitializerProps> = ({ children }) => {
           syncEngine,
         );
         realtimeConnections.set(server.id, realtime);
-        realtime.start();
+        // Backgrounded at sign-in: the lifecycle coordinator owns the start until foreground.
+        if (!realtimeSuppressedRef.current) realtime.start();
       }
       // The subscription effect below may have run while the connections did not exist yet.
       applyStorySubscription();

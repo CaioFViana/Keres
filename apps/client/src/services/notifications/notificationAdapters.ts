@@ -1,4 +1,4 @@
-import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
+import { getPlatformOS, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { NoopBackgroundDelivery, type BackgroundDeliveryPort } from './backgroundDeliveryPort';
 import { DesktopNotificationAdapter, electronNotifyBridge } from './desktopNotificationAdapter';
 import { MobileNotificationAdapter } from './mobileNotificationAdapter';
@@ -17,6 +17,14 @@ import { WebNotificationAdapter } from './webNotificationAdapter';
  * lifecycle coordinator inert and the sockets in charge, exactly as today.
  */
 export function getBackgroundDeliveryPort(): BackgroundDeliveryPort {
+  if (getPlatformOS() === 'android') {
+    // Lazy: the Expo task modules are native-only, and defining the task must wait for the
+    // first foreground composition that asks for background delivery.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('./expoBackgroundDelivery') as typeof import('./expoBackgroundDelivery');
+    const { ExpoBackgroundDelivery } = mod;
+    return new ExpoBackgroundDelivery();
+  }
   return new NoopBackgroundDelivery();
 }
 

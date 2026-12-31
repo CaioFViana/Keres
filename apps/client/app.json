@@ -47,7 +47,15 @@
       "expo-image",
       "expo-sharing",
       "expo-status-bar",
-      "./plugins/withCleartextTraffic"
+      "./plugins/withCleartextTraffic",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#1B0A29"
+        }
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "reactCompiler": true

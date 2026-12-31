@@ -10,6 +10,7 @@ import { useLocationMapDraftStore } from './drafts/locationMapDraftStore';
 import { useLocationStore } from './story/locationStore';
 import { useMusicToolsStore } from './drafts/musicToolsStore';
 import { useNoteStore } from './story/noteStore';
+import { useNotificationCheckpointStore } from './ui/notificationCheckpointStore';
 import { useNotificationStore } from './ui/notificationStore';
 import { usePlanUsageStore } from './app/planUsageStore';
 import { useSceneStore } from './story/sceneStore';
@@ -37,6 +38,7 @@ export function resetAllClientStores(): void {
   useLocationMapDraftStore.getState().reset();
   useConnectivityStore.getState().reset();
   useNotificationStore.getState().clearAll();
+  useNotificationCheckpointStore.getState().reset();
   useGalleryMediaViewerStore.getState().close();
   useGuideStore.getState().reset();
   useStoryPendingStore.getState().reset();

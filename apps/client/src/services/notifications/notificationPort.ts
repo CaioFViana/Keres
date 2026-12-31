@@ -9,6 +9,11 @@
  * interface, never on an adapter — the same split the media store uses for
  * its Electron/OPFS backends.
  */
+import type { PushSubscriptionRegistration } from '@keres/shared';
+
+/** Re-exported so presenters and callers name one registration shape, defined with the wire. */
+export type { PushSubscriptionRegistration };
+
 export type NotificationCategory = 'stories' | 'news' | 'timeline' | 'social';
 
 export interface OutgoingNotification {
@@ -16,6 +21,14 @@ export interface OutgoingNotification {
   body: string;
   /** Where opening it takes the person; the digest only focuses the app for now. */
   target?: { kind: 'focus' };
+  /**
+   * Stable identity for replacement: a second notification with the same tag replaces the first
+   * instead of stacking (browser `Notification.tag`, Android per-category tag). Absent: each
+   * notification stands alone, as the in-page digest does today.
+   */
+  tag?: string;
+  /** Android channel ids are per category, so the OS itself can mute one feature at a time. */
+  channelId?: NotificationCategory | 'messages';
 }
 
 export interface NotificationAdapter {
@@ -26,10 +39,9 @@ export interface NotificationAdapter {
   /** Whether the person is currently not looking at the app (hidden tab, blurred window, backgrounded). */
   isOccluded: () => boolean;
   /**
-   * Registers this device for server-originated wake-ups, returning the
-   * endpoint/plumbing the server would send to. Defined now so the mobile
-   * phase (UnifiedPush/Web Push) slots in without touching callers; every
-   * adapter except that future one returns `null`.
+   * Registers this device for server-originated wake-ups, returning the registration the server
+   * stores (a Web Push subscription with its keys, or a UnifiedPush endpoint). `null` when this
+   * platform cannot be woken. Unregistration rides the same server route with the endpoint.
    */
-  registerPushEndpoint?: (serverId: string) => Promise<string | null>;
+  registerPushEndpoint?: (serverId: string) => Promise<PushSubscriptionRegistration | null>;
 }

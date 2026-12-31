@@ -35,11 +35,11 @@ export class WebNotificationAdapter implements NotificationAdapter {
     return document.hidden || !this.windowFocused;
   }
 
-  notify({ title, body }: OutgoingNotification): boolean {
+  notify({ title, body, tag }: OutgoingNotification): boolean {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
       return false;
     }
-    new Notification(title, { body });
+    new Notification(title, tag ? { body, tag } : { body });
     return true;
   }
 }

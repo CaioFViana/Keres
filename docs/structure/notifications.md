@@ -65,8 +65,11 @@ client-initiated polling (ADR-03, §11); Phase 4 records that rejection.
 | Social | Friendships + story invitations read back by their sync services, which diff | Known-id sets in the hook; new ids accumulate |
 | Messages | Server inbox (the only copy) | `unseenMessagesStore` + `MessageService.handleServerNudge` — **immediate and individual, deliberately outside the digest** |
 
-Gating: Stories/Timeline only announce **favourited** stories or favourited
-authors (`isNotifyWorthyWork`, re-asked at flush). News always announces
+Gating: Stories announce iff the account **participates** in the story — owner
+on that server or collaborator (`isSyncParticipant`, re-asked at flush); a story
+with a `serverId` on this device is a sync scope of some server account, and
+participation is what makes it announce. Timeline/Publications (showcase)
+announce only **favourited** stories/authors (`isNotifyWorthyWork`). News always announces
 (official posts are the exception). The story-list pending badge and the open
 story's sync toast are sync state, not notifications, and stay ungated.
 
@@ -161,7 +164,7 @@ there — most of the pattern already exists. The complete target shape:
 - **Domain/application core (exists):** `NotificationCenter` +
   `notificationPort.ts` + `notificationSettings.ts` + the unseen stores.
   Pure of platform and transport; fed by events and probe results; applies
-  category toggles, the favourites gate and the discard-on-focus /
+  category toggles, the participation/showcase gate and the discard-on-focus /
   revoke-cancels-digest rules. Screens never import adapters (settings ask
   permission through the factory, as today).
 - **Composition (exists, grows):** `useNotifications` wires events → center
@@ -283,7 +286,7 @@ stores nothing per device.
   migrations were briefly implemented, then removed before any real system
   used them — excising the generated migrations left the schema chain
   exactly as it was.)
-- **The client decides** categories, favourites gating, toggles and digest
+- **The client decides** categories, participation/showcase gating, toggles and digest
   shape locally, under the same settings, after gap-syncing. The summary
   answer is references and counts only; it never composes text server-side.
 - **Messages stay out of the digest and immediate** (existing behaviour):
@@ -666,7 +669,7 @@ polling, and the server keeps no per-device registration of any kind.
    no `../` imports, 600-line ceiling).
 
 Exit criteria: with the app backgrounded (not swiped away), a collaborator
-edit on an unfocused favourited story surfaces as one local digest
+edit on an unfocused participating story surfaces as one local digest
 notification within ~15 min + OS slack; opening the app shows no duplicate
 (the checkpoints advanced).
 

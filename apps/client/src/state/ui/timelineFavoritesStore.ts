@@ -94,9 +94,10 @@ export function isFavoritedStory(
 }
 
 /**
- * Whether activity on one work may notify the person: the work itself is favourited, or its owner
- * is. This is the one predicate every notification surface shares — a post, a synced update and a
- * new publication all ask it the same way, about the work they found.
+ * Whether activity on one showcase work may notify the person: the work itself is favourited,
+ * or its owner is. Showcase surfaces (timeline posts, new publications) ask this predicate;
+ * synced stories ask participation instead (`isSyncParticipant` in notificationSummary.ts) —
+ * favouriting gates discovery, participation gates your own work.
  */
 export function isNotifyWorthyWork(
   favorites: OriginFavorites | undefined | null,

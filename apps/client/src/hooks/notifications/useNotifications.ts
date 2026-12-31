@@ -1,9 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 import { useDrizzle } from '@/src/db';
-import { friendships, servers, stories } from '@/src/db/schema';
+import { friendships, servers, stories, storyPermissions } from '@/src/db/schema';
 import type { ShowcaseSource } from '@/src/services/api/ShowcaseApiService';
 import {
   NotificationCenter,
@@ -32,11 +32,8 @@ import { createProbeDeps, probeKindCounts } from '@/src/hooks/notifications/prob
 import { reconcileTimelineFavorites } from '@/src/services/showcase/timelineFavoritesService';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
 import { useStoryPendingStore } from '@/src/state/ui/storyPendingStore';
-import {
-  isNotifyWorthyWork,
-  originFavoritesOf,
-  useTimelineFavoritesStore,
-} from '@/src/state/ui/timelineFavoritesStore';
+import { isSyncParticipant } from '@/src/services/notifications/notificationSummary';
+import { useTimelineFavoritesStore } from '@/src/state/ui/timelineFavoritesStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
@@ -112,7 +109,6 @@ export function useNotifications(deps: UseNotificationsDeps = {}): void {
   const storyInfoCache = useRef(
     new Map<string, { serverId: string | null; ownerUserId: string | null }>(),
   );
-  const serverUrlCache = useRef(new Map<string, string | null>());
   /** Latest server operation version observed per story, from nudges and previews. */
   const latestStoryVersion = useRef(new Map<string, number>());
   const previewTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -129,44 +125,45 @@ export function useNotifications(deps: UseNotificationsDeps = {}): void {
     [db, t],
   );
 
-  /** A registered server's address by id — the origin its Timeline favourites are filed under. */
-  const serverUrlOf = useCallback(
-    async (serverId: string): Promise<string | null> => {
-      const cached = serverUrlCache.current.get(serverId);
-      if (cached !== undefined) return cached;
-      const row = await db
-        .select({ url: servers.url })
+  /**
+   * Whether updates of one synced story may reach the person at all: they participate in it —
+   * owner on that server, or collaborator (a synced permission row). Favourites gate showcase
+   * surfaces (timeline/publications), never sync: work you take part in always announces.
+   */
+  const workNotifyWorthy = useCallback(
+    async (serverId: string, storyId: string, ownerUserId?: string | null): Promise<boolean> => {
+      const account = await db
+        .select({ idUser: servers.idUser })
         .from(servers)
         .where(eq(servers.id, serverId))
         .get();
-      const url = row?.url ?? null;
-      serverUrlCache.current.set(serverId, url);
-      return url;
+      if (!account) return false;
+      if (ownerUserId === account.idUser) return true;
+      const permission = await db
+        .select({ id: storyPermissions.id })
+        .from(storyPermissions)
+        .where(
+          and(
+            eq(storyPermissions.storyId, storyId),
+            eq(storyPermissions.serverId, serverId),
+            eq(storyPermissions.userId, account.idUser),
+            eq(storyPermissions.isDeleted, false),
+          ),
+        )
+        .get();
+      return isSyncParticipant(
+        account.idUser,
+        { storyId, ownerUserId },
+        new Set(permission ? [storyId] : []),
+      );
     },
     [db],
   );
 
   /**
-   * Whether updates of one work may reach the person at all: the work is favourited on its server,
-   * or its owner is. Every story surface below asks this before feeding the digest center.
-   */
-  const workNotifyWorthy = useCallback(
-    async (serverId: string, storyId: string, ownerUserId?: string | null): Promise<boolean> => {
-      const url = await serverUrlOf(serverId);
-      if (!url) return false;
-      await useTimelineFavoritesStore.getState().hydrate();
-      return isNotifyWorthyWork(
-        originFavoritesOf(useTimelineFavoritesStore.getState().byOrigin, url),
-        { storyId, ownerUserId },
-      );
-    },
-    [serverUrlOf],
-  );
-
-  /**
    * One pending count, two readers with different rules: the story-list badge store always (it
-   * mirrors sync state, it does not deliver anything), and the digest center only when the work
-   * is favourited — an unfavourited observation clears whatever an earlier one tracked.
+   * mirrors sync state, it does not deliver anything), and the digest center only when the person
+   * participates in the story — a non-participant observation clears whatever an earlier one tracked.
    */
   const recordPending = useCallback(
     (serverId: string, storyId: string, title: string, pending: number, notify = true) => {

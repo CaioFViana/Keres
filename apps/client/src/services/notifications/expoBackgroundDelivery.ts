@@ -5,19 +5,14 @@ import { AppState } from 'react-native';
 import { openDatabaseSync } from 'expo-sqlite';
 import type { TFunction } from 'i18next';
 import type { ServerSelect } from '@/src/db/schema';
-import { stories } from '@/src/db/schema';
+import { stories, storyPermissions } from '@/src/db/schema';
 import { db as appDb, initializeDrizzle } from '@/src/db';
 import i18n from '@/src/utils/format/i18n';
 import { createServerService } from '@/src/services/servers/ServerService';
 import { authTokenManager, setAuthDb } from '@/src/services/auth/AuthTokenManager';
 import { fetchServerStoryPreviews } from '@/src/services/sync/StoryTransfer';
 import { createMessageService } from '@/src/services/social/MessageService';
-import { reconcileTimelineFavorites } from '@/src/services/showcase/timelineFavoritesService';
-import {
-  isNotifyWorthyWork,
-  originFavoritesOf,
-  useTimelineFavoritesStore,
-} from '@/src/state/ui/timelineFavoritesStore';
+import { isSyncParticipant } from './notificationSummary';
 import { useNotificationCheckpointStore } from '@/src/state/ui/notificationCheckpointStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
 import { serverDisplayName } from '@/src/utils/auth/defaultServer';
@@ -102,7 +97,6 @@ async function buildBackgroundCheckDeps(t: TFunction): Promise<BackgroundCheckDe
   const drizzle = await drizzleForBackground();
   await useUserSettingsStore.getState().initializeSettings(drizzle);
   await useNotificationCheckpointStore.getState().hydrate();
-  await useTimelineFavoritesStore.getState().hydrate();
   const presenter = new MobileNotificationAdapter();
   const ownersByStory = new Map<string, string | null>();
 
@@ -132,18 +126,29 @@ async function buildBackgroundCheckDeps(t: TFunction): Promise<BackgroundCheckDe
       );
     },
     notifyWorthyStoryIds: async (server, storyIds) => {
-      await reconcileTimelineFavorites({ kind: 'server', server });
-      await useTimelineFavoritesStore.getState().hydrate();
-      const favorites = originFavoritesOf(
-        useTimelineFavoritesStore.getState().byOrigin,
-        server.url,
-      );
+      // Participation, not favouriting (see isSyncParticipant): owned here, or collaborator
+      // rows synced for this account on this server.
+      const permissionRows =
+        storyIds.length === 0
+          ? []
+          : await drizzle
+              .select({ storyId: storyPermissions.storyId })
+              .from(storyPermissions)
+              .where(
+                and(
+                  eq(storyPermissions.serverId, server.id),
+                  eq(storyPermissions.userId, server.idUser),
+                  eq(storyPermissions.isDeleted, false),
+                ),
+              );
+      const collaboratorStoryIds = new Set(permissionRows.map((row) => row.storyId));
       return new Set(
         storyIds.filter((storyId) =>
-          isNotifyWorthyWork(favorites, {
-            storyId,
-            ownerUserId: ownersByStory.get(storyId) ?? null,
-          }),
+          isSyncParticipant(
+            server.idUser,
+            { storyId, ownerUserId: ownersByStory.get(storyId) ?? null },
+            collaboratorStoryIds,
+          ),
         ),
       );
     },

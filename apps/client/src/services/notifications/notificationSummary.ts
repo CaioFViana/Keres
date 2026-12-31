@@ -31,6 +31,23 @@ export interface SummaryDigestResult {
   missingStories: string[];
 }
 
+/**
+ * Whether a synced story's updates may reach the person through the digest: they **participate**
+ * in the story — they own it on that server, or they are a collaborator (reader, writer or
+ * custom role, all recorded as permission rows). Participation, not favouriting: favourites
+ * gate *showcase* surfaces (timeline posts, publications — `isNotifyWorthyWork`), while synced
+ * work you take part in always announces. A story only reaches these callers with pendings when
+ * it is a sync scope of the signed-in account, which participation mirrors locally.
+ */
+export function isSyncParticipant(
+  accountUserId: string,
+  ref: { storyId: string; ownerUserId?: string | null },
+  collaboratorStoryIds: ReadonlySet<string>,
+): boolean {
+  if (ref.ownerUserId && ref.ownerUserId === accountUserId) return true;
+  return collaboratorStoryIds.has(ref.storyId);
+}
+
 /** The checkpoint key for one conversation: the peer's id, or `admin` for the administrators. */
 export function messagePeerKey(peerUserId: string | null): string {
   return peerUserId ?? 'admin';

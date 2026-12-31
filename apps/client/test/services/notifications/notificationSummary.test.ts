@@ -2,6 +2,7 @@ import type { NotificationSummary } from '@keres/shared';
 import { FriendStatus } from '@keres/shared';
 import {
   digestFromSummary,
+  isSyncParticipant,
   messagePeerKey,
 } from '@/src/services/notifications/notificationSummary';
 import {
@@ -44,6 +45,30 @@ const context = (patch: Partial<Parameters<typeof digestFromSummary>[1]> = {}) =
   notifyWorthyStoryIds: new Set(['s1']),
   checkpoint: EMPTY_CHECKPOINT,
   ...patch,
+});
+
+describe('isSyncParticipant', () => {
+  const account = 'me';
+
+  it('announces stories this account owns on the server, favourited or not', () => {
+    expect(isSyncParticipant(account, { storyId: 's1', ownerUserId: 'me' }, new Set())).toBe(true);
+  });
+
+  it('announces stories this account collaborates on (owner is someone else)', () => {
+    expect(
+      isSyncParticipant(account, { storyId: 's1', ownerUserId: 'other' }, new Set(['s1'])),
+    ).toBe(true);
+    expect(isSyncParticipant(account, { storyId: 's1', ownerUserId: null }, new Set(['s1']))).toBe(
+      true,
+    );
+  });
+
+  it('stays silent for stories this account neither owns nor collaborates on', () => {
+    expect(
+      isSyncParticipant(account, { storyId: 's1', ownerUserId: 'other' }, new Set(['s2'])),
+    ).toBe(false);
+    expect(isSyncParticipant(account, { storyId: 's1', ownerUserId: null }, new Set())).toBe(false);
+  });
 });
 
 describe('digestFromSummary', () => {

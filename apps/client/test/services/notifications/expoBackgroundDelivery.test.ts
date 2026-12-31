@@ -53,13 +53,6 @@ jest.mock('@/src/state/ui/notificationCheckpointStore', () => ({
     }),
   },
 }));
-jest.mock('@/src/state/ui/timelineFavoritesStore', () => ({
-  useTimelineFavoritesStore: {
-    getState: () => ({ hydrate: async () => {}, byOrigin: {} }),
-  },
-  originFavoritesOf: () => ({ byOrigin: {} }),
-  isNotifyWorthyWork: () => false,
-}));
 jest.mock('@/src/db', () => ({
   db: {},
   initializeDrizzle: () => ({}),

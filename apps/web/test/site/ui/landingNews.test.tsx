@@ -24,8 +24,10 @@ async function flush(): Promise<void> {
   });
 }
 
+const POST_ID = '01ARZ3NDEKTSV4RRFFQ69G5F31';
+
 const summary = {
-  id: 'post-1',
+  id: POST_ID,
   kind: 'official',
   title: 'Version 1.11 is out',
   excerpt: 'A short announcement.',
@@ -47,7 +49,7 @@ function serveNews(): void {
     if (url === '/api/public/config')
       return Promise.resolve(jsonResponse({ showcaseEnabled: false }));
     if (url.startsWith('/api/public/news?')) return Promise.resolve(jsonResponse([summary], 1));
-    if (url === '/api/public/news/post-1') return Promise.resolve(jsonResponse(detail));
+    if (url === `/api/public/news/${POST_ID}`) return Promise.resolve(jsonResponse(detail));
     return Promise.reject(new Error(`unexpected ${url}`));
   });
 }
@@ -81,7 +83,9 @@ describe('the landing blog', () => {
     const { container, unmount } = await renderAt('/news');
 
     expect(container.querySelector('h1')?.textContent).toBe(siteEn.news.title);
-    expect(container.querySelector('.news-card h3 a')?.getAttribute('href')).toBe('/news/post-1');
+    expect(container.querySelector('.news-card h3 a')?.getAttribute('href')).toBe(
+      `/news/${POST_ID}`,
+    );
     expect(container.querySelector('.news-card')?.textContent).toContain('Version 1.11 is out');
     expect(container.querySelector('.badge-admin')?.textContent).toBe(siteEn.news.admin_badge);
     expect(container.querySelector('.news-reaction-chip')?.textContent).toContain('3');
@@ -112,7 +116,7 @@ describe('the landing blog', () => {
   });
 
   it('opens one post with its whole body', async () => {
-    const { container, unmount } = await renderAt('/news/post-1');
+    const { container, unmount } = await renderAt(`/news/${POST_ID}`);
 
     expect(container.querySelector('h1')?.textContent).toBe('Version 1.11 is out');
     expect(container.querySelector('.news-body')?.textContent).toContain('Second paragraph.');
@@ -138,7 +142,7 @@ describe('the landing blog', () => {
     const { container, unmount } = await renderAt('/news');
 
     expect(container.querySelector('.news-card-cover img')?.getAttribute('src')).toBe(
-      '/api/public/news-posts/post-1/media/h%201',
+      `/api/public/news-posts/${POST_ID}/media/h%201`,
     );
     expect(container.querySelector('.news-reactions')).toBeNull();
     await unmount();
@@ -187,7 +191,7 @@ describe('the landing blog', () => {
   });
 
   it('loads the next page without repeating a post the first page showed', async () => {
-    const older = { ...summary, id: 'post-0', title: 'Older announcement' };
+    const older = { ...summary, id: '01ARZ3NDEKTSV4RRFFQ69G5F30', title: 'Older announcement' };
     fetchMock.mockImplementation((url: string) => {
       if (url === '/api/public/config')
         return Promise.resolve(jsonResponse({ showcaseEnabled: false }));
@@ -248,7 +252,7 @@ describe('the landing blog', () => {
   it('opens a post with its gallery, its story link and its edited date', async () => {
     const rich = {
       ...detail,
-      referencedStory: { storyId: 'story 9', title: 'The Vale', linkable: true },
+      referencedStory: { storyId: '01ARZ3NDEKTSV4RRFFQ69G5F32', title: 'The Vale', linkable: true },
       attachments: [
         { hash: 'a1', caption: 'Artwork' },
         { hash: 'a2', caption: null },
@@ -257,24 +261,24 @@ describe('the landing blog', () => {
     fetchMock.mockImplementation((url: string) => {
       if (url === '/api/public/config')
         return Promise.resolve(jsonResponse({ showcaseEnabled: false }));
-      if (url === '/api/public/news/post-1') return Promise.resolve(jsonResponse(rich));
+      if (url === `/api/public/news/${POST_ID}`) return Promise.resolve(jsonResponse(rich));
       return Promise.reject(new Error(`unexpected ${url}`));
     });
-    const { container, unmount } = await renderAt('/news/post-1');
+    const { container, unmount } = await renderAt(`/news/${POST_ID}`);
 
     expect(document.title).toBe('Version 1.11 is out · Keres');
     expect(container.textContent).toContain('edited');
     const figures = container.querySelectorAll('.news-gallery figure');
     expect(figures).toHaveLength(2);
     expect(figures[0].querySelector('img')?.getAttribute('src')).toBe(
-      '/api/public/news-posts/post-1/media/a1',
+      `/api/public/news-posts/${POST_ID}/media/a1`,
     );
     expect(figures[0].querySelector('img')?.getAttribute('alt')).toBe('Artwork');
     expect(figures[0].querySelector('figcaption')?.textContent).toBe('Artwork');
     expect(figures[1].querySelector('figcaption')).toBeNull();
     expect(figures[1].querySelector('img')?.getAttribute('alt')).toBe('Version 1.11 is out');
     const story = container.querySelector('.news-reference a');
-    expect(story?.getAttribute('href')).toBe('/showcase/story/story%209');
+    expect(story?.getAttribute('href')).toBe('/showcase/story/01ARZ3NDEKTSV4RRFFQ69G5F32');
     expect(story?.textContent).toBe('The Vale');
     await unmount();
   });
@@ -282,15 +286,19 @@ describe('the landing blog', () => {
   it('names a story it cannot link to without making it a link', async () => {
     const unlinked = {
       ...detail,
-      referencedStory: { storyId: 'story-9', title: 'Hidden story', linkable: false },
+      referencedStory: {
+        storyId: '01ARZ3NDEKTSV4RRFFQ69G5F32',
+        title: 'Hidden story',
+        linkable: false,
+      },
     };
     fetchMock.mockImplementation((url: string) => {
       if (url === '/api/public/config')
         return Promise.resolve(jsonResponse({ showcaseEnabled: false }));
-      if (url === '/api/public/news/post-1') return Promise.resolve(jsonResponse(unlinked));
+      if (url === `/api/public/news/${POST_ID}`) return Promise.resolve(jsonResponse(unlinked));
       return Promise.reject(new Error(`unexpected ${url}`));
     });
-    const { container, unmount } = await renderAt('/news/post-1');
+    const { container, unmount } = await renderAt(`/news/${POST_ID}`);
 
     expect(container.querySelector('.news-reference span')?.textContent).toBe('Hidden story');
     expect(container.querySelector('.news-reference a')).toBeNull();
@@ -302,7 +310,7 @@ describe('the landing blog', () => {
     fetchMock.mockImplementation((url: string) => {
       if (url === '/api/public/config')
         return Promise.resolve(jsonResponse({ showcaseEnabled: false }));
-      if (url === '/api/public/news/post-1') {
+      if (url === `/api/public/news/${POST_ID}`) {
         detailCalls += 1;
         return detailCalls === 1
           ? Promise.reject(new Error('Not found.'))
@@ -310,7 +318,7 @@ describe('the landing blog', () => {
       }
       return Promise.reject(new Error(`unexpected ${url}`));
     });
-    const { container, unmount } = await renderAt('/news/post-1');
+    const { container, unmount } = await renderAt(`/news/${POST_ID}`);
 
     expect(container.textContent).toContain(siteEn.news.not_found);
     const retry = Array.from(container.querySelectorAll('button')).find(

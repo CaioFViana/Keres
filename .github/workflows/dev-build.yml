@@ -331,16 +331,20 @@ jobs:
         run: cp apps/desktop-nymph/src-tauri/target/release/bundle/deb/*.deb apps/desktop-nymph/flatpak/input.deb
       # The Flathub-packaged flatpak-builder (per the Tauri guide) instead of the distro's,
       # whose packaging has known issues. The runtime must match flatpak/me.keres.desktop.yaml.
-      # --install-deps-from=flathub: the sandboxed Builder cannot see the --user SDK install
-      # and dies at init ("Unable to find sdk") without it.
+      # Platform/Sdk/Builder install system-wide (no --user): the sandboxed Builder cannot see
+      # a --user SDK install ("Unable to find sdk"), but its manifest grants
+      # --filesystem=/var/lib/flatpak, so the system installation is visible inside. Installing
+      # from inside instead (--install-deps-from=flathub) dies in CI: the nested `flatpak
+      # --user install` has no session bus in the sandbox ("Cannot autolaunch D-Bus without
+      # X11 $DISPLAY").
       - name: Install Flatpak tooling
         run: |
           sudo apt-get install -y flatpak
-          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y flathub org.gnome.Platform//51 org.gnome.Sdk//51 org.flatpak.Builder
+          sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y flathub org.gnome.Platform//51 org.gnome.Sdk//51 org.flatpak.Builder
       - name: Build Flatpak
         run: |
-          flatpak run org.flatpak.Builder --force-clean --user --disable-cache --install-deps-from=flathub --repo flatpak-repo desktop-nymph-flatpak-build apps/desktop-nymph/flatpak/me.keres.desktop.yaml
+          flatpak run org.flatpak.Builder --force-clean --user --disable-cache --repo flatpak-repo desktop-nymph-flatpak-build apps/desktop-nymph/flatpak/me.keres.desktop.yaml
           flatpak build-bundle flatpak-repo keres-desktop-nymph.flatpak me.keres.desktop
       - uses: actions/upload-artifact@v5
         with:

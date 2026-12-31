@@ -9,17 +9,18 @@ checked against the code; everything else is a phase still to build.
 Notifications shipped in 1.11 as **Phase 0 (core + web)** and **Phase 1
 (desktop)**. Mobile was deliberately ports-only. This document adapts the
 hybrid sketch (foreground WebSocket, background delegation) to what Keres
-actually does, and plans the remaining phases: **web push for the hosted
-client** and **Android background delivery**, both with zero contracted
+actually does, and plans the remaining phases: **the per-server summary
+route** and **Android background delivery**, both with zero contracted
 third parties (no Firebase project, no EAS, no Google account for the server
-operator).
+operator) — and no server-initiated push of any kind (ADR-03).
 
 **Implementation status (2026-12-31):** Phases 2 and 3 are implemented —
-summary route + push subscriptions/VAPID/wake gate on the server, hosted web
-push, Android channels + periodic background summary check with the 1.11
-previews fallback, persisted dedup checkpoints and the AppState lifecycle
-swap. Phase 4's server half (UnifiedPush sender) shipped with Phase 2; the
-native UnifiedPush connector plugin remains a device spike (§7, Phase 4).
+the stateless summary route, Android channels + periodic background summary
+check with the 1.11 previews fallback, persisted dedup checkpoints and the
+AppState lifecycle swap. Server-initiated push (Web Push/UnifiedPush, a
+subscriptions table, VAPID) was built briefly from the legacy plan's
+assumptions and removed unused once the model was corrected to
+client-initiated polling (ADR-03, §11); Phase 4 records that rejection.
 
 ## 1. What exists today (verified in code)
 
@@ -33,8 +34,9 @@ native UnifiedPush connector plugin remains a device spike (§7, Phase 4).
   notification allowed to jump the window; category switches are re-checked
   at accumulation *and* at flush.
 - `apps/client/src/services/notifications/notificationPort.ts` — the
-  `NotificationAdapter` port (`notify`, `requestPermission`, `isOccluded`,
-  and a future `registerPushEndpoint(serverId): Promise<string | null>`).
+  `NotificationAdapter` port (`notify`, `requestPermission`, `isOccluded`).
+  An early draft added a future registration method to this interface; it
+  was removed with the push model (ADR-03).
 - `apps/client/src/hooks/notifications/useNotifications.ts` — the
   composition hook (mounted once in `SyncInitializer`): feeds the center from
   typed entity events, runs the digest timer (a setting: 5/10/15/20/30/60
@@ -100,7 +102,7 @@ story's sync toast are sync state, not notifications, and stay ungated.
 | --- | --- | --- | --- |
 | Web (browser) | `WebNotificationAdapter` — `Notification` API + title badge | Tab open | Permission asked from the settings toggle only, never at startup |
 | Desktop (Electron) | `DesktopNotificationAdapter` → preload `keresNotify` → `notify:show` IPC → main-process `Notification` (`apps/desktop/src/notifyIpc.ts`) | App open (focused-away or minimized) | Click focuses the running window. **No tray, no hide-on-close** — an explicit product decision; closing the window quits (macOS keeps the process, windowless) |
-| Native (mobile) | `MobileNotificationAdapter` — **stub**: `notify`/`requestPermission` return `false`, `registerPushEndpoint` returns `null`; `isOccluded` reads `AppState` | — | In-app toasts and drawer dots only, exactly as before the port existed |
+| Native (mobile) | `MobileNotificationAdapter` — `expo-notifications`, one channel per category, tagged replacement; `isOccluded` reads `AppState` | App process alive, or woken by the periodic background task | Foreground: digest while occluded. Background: the task asks the summary route and posts per-category local notifications (Phase 3) |
 | Serverless web (GitHub Pages) | Title badge only | Tab open | No server features at all in this build; notifications stay in-page |
 
 Flavor selection is by runtime detection in `notificationAdapters.ts`
@@ -109,17 +111,15 @@ precedence the media store uses for its backends.
 
 ### Android today
 
-- No push/background packages installed (no `expo-notifications`, no
-  `expo-background-task` — the SDK 53+ successor of the deprecated
-  `expo-background-fetch` — in `apps/client/package.json`),
-  no `eas.json`, no committed `android/` project. The release workflow runs
-  `expo prebuild --platform android` and builds with Gradle
-  (`assembleRelease`/`bundleRelease`) — direct APK/AAB distribution, no
-  store or cloud build service. Any native capability must therefore arrive
-  as an **Expo config plugin** (`apps/client/plugins/`, precedent:
-  `withCleartextTraffic.js`), never as committed native code.
-- `app.json` declares the package `me.keres.client`; there is no
-  notification channel/icon configuration yet.
+- `expo-notifications`, `expo-background-task` (the SDK 53+ successor of the
+  deprecated `expo-background-fetch`) and `expo-task-manager` are installed
+  and registered as config plugins in `app.json`; no `eas.json`, no committed
+  `android/` project. The release workflow runs `expo prebuild --platform android`
+  and builds with Gradle (`assembleRelease`/`bundleRelease`) — direct APK/AAB
+  distribution, no store or cloud build service. Native capability arrives
+  as **Expo config plugins**, never as committed native code.
+- `app.json` declares the package `me.keres.client`, the notifications icon
+  and colour; channels are created at runtime per category by the adapter.
 
 ### Web today — the service-worker constraint
 
@@ -129,10 +129,9 @@ precedence the media store uses for its backends.
   client (`/client`, served by the API in `hostedClient.ts`) gets isolation
   headers from the server and registers no worker.
 - `isHostedByApi()` marks the build that talks to exactly one server — the
-  origin that served it, over an HttpOnly cookie session. This matters for
-  push: a browser holds **one push subscription per service-worker
-  registration**, bound to one VAPID key. Multi-server web (a local
-  `expo start --web` build) cannot hold one subscription per server.
+  origin that served it, over an HttpOnly cookie session. No push
+  subscription exists to scope: delivery while-open is the in-page
+  `Notification` API on every web flavor alike (ADR-03).
 
 ## 2. Architecture — Keres's hexagonal shape, applied
 
@@ -145,10 +144,12 @@ there — most of the pattern already exists. The complete target shape:
 
 ### Shared contract — `packages/shared` (wire shapes only, no behaviour)
 
-- Push subscription registration/unregistration payloads and the wake
-  payload schema (`{ v: 1, serverId }`-style, content-free), next to the
-  other social/account schemas. Shared is consumed as source by both apps;
-  relative imports inside it, per the repo rule.
+- The notification summary request/response shapes (watermark, story
+  manifest, per-category counts and references), next to the other
+  social/account schemas. Shared is consumed as source by both apps;
+  relative imports inside it, per the repo rule. There is no push
+  registration contract: delivery is client-initiated polling, so no device
+  ever registers an endpoint anywhere (ADR-03).
 - **Nothing else.** No notification *engine* moves to shared: the client
   center needs the local database, AsyncStorage checkpoints and the entity
   event bus, which are client/host concerns. Charon stays untouched — no
@@ -164,66 +165,38 @@ there — most of the pattern already exists. The complete target shape:
   revoke-cancels-digest rules. Screens never import adapters (settings ask
   permission through the factory, as today).
 - **Composition (exists, grows):** `useNotifications` wires events → center
-  → adapter. New wiring joins it (lifecycle, registration) rather than
-  growing a second root: `SyncInitializer` stays the one bootstrap that may
-  fetch and own sockets (the single entry in
-  `COMPONENTS_THAT_STILL_FETCH`).
-- **Presenter port (exists, one change):** `registerPushEndpoint` currently
-  returns `Promise<string | null>` — enough for "a UnifiedPush endpoint",
-  not for a Web Push subscription (`{ endpoint, keys: { p256dh, auth },
-  vapidPublicKey }`). The port returns a discriminated registration record
-  instead (see §5); `notify`/`requestPermission`/`isOccluded` keep their
-  shapes. The mobile stub keeps returning "not registrable" until its phase.
-- **Lifecycle coordinator (new, client service):** observes
-  `AppState`/visibility and orchestrates transport + background delivery (§5).
-  It depends on ports (realtime start/stop, background-task registration,
-  push registration, adapter), never on screens; the hook that mounts it is
-  the composition root. This is what keeps "stop the sockets in background"
-  out of `SyncInitializer`'s effects and out of every adapter.
+  → adapter. New wiring joins it (lifecycle) rather than growing a second
+  root: `SyncInitializer` stays the one bootstrap that may fetch and own
+  sockets (the single entry in `COMPONENTS_THAT_STILL_FETCH`).
+- **Presenter port:** `notify` (with optional replacement `tag` and Android
+  `channelId`), `requestPermission`, `isOccluded` — nothing else. An early
+  draft of this port carried a `registerPushEndpoint` for server-initiated
+  wakes (Web Push/UnifiedPush); that half was removed once the delivery
+  model settled on client-initiated polling (ADR-03), and no adapter
+  implements any registration.
+- **Lifecycle coordinator (client service):** observes `AppState`/visibility
+  and orchestrates transport + background delivery (§5). It depends on ports
+  (realtime start/stop, background-task registration, adapter), never on
+  screens; the hook that mounts it is the composition root. This is what
+  keeps "stop the sockets in background" out of `SyncInitializer`'s effects
+  and out of every adapter.
 
-### Server — `apps/api` (one new port, zero new emit sites)
+### Server — `apps/api` (one computed route, zero new emit sites, zero new tables)
 
-- **New push module** under `src/modules/` (`*.route.ts`, the repo's module shape):
-  `GET /push/public-key`, `POST /push/subscriptions`,
-  `DELETE /push/subscriptions` (authenticated; the endpoint string is the
-  identity). Owns no business logic beyond registration bookkeeping.
-- **New service folder `src/services/notifications/`** (host logic lives in
-  `services/`, routes stay thin):
-  - `PushSenderPort` — `sendToUser(userId, wake)` / `sendBroadcast(wake)`.
-    The core decides *whether* (live sockets? coalescing window?); adapters
-    decide *how*.
-  - `WebPushSender` — standard Web Push (RFC 8291/8292): VAPID-signed,
-    payload-encrypted HTTPS POST to each subscription endpoint, implemented
-    on Bun's built-in crypto behind the port. No new dependency unless the
-    platform spike (§7, Phase 2) proves the hand-rolled encryption wrong
-    against a real push service — the port is what makes that swap cheap.
-  - `PushSubscriptionService` — register/unregister/list per user over the
-    new table; a `410 Gone` from a push service prunes the subscription.
-  - `WakeGate` (in the sender service, not a class per se) — the coalescing
-    policy of §6.
-- **Integration seam (one line):** `RealtimeSessionService` gains (a) a
-  per-user live-socket registry (userId → socket count, maintained in
-  `openEvents`/`closeEvents` — the data structure does not exist today) and
-  (b) an optional injected `onWake?: (userId | broadcast, event) => void`
-  dependency, called next to the existing bus emit, only when the target has
-  **no live socket**. Every existing emit site (`emitUserEvent`,
-  `emitNewsChanged`) is untouched; services that emit keep knowing nothing
-  about push. `webSocket.route.ts` wires the dependency, reading
-  `StoryPermissionService` late exactly as it already does for
-  `canReadStory`.
-- **Persistence:** one table `push_subscriptions` (userId, endpoint unique,
-  kind `web-vapid | unifiedpush`, keys, created/last-seen timestamps) in
-  `src/db/schema/tables/`, migrated for **both** drivers (Postgres and
-  SQLite) with the package's own generation scripts — never hand-edited
-  snapshots. Account erasure must delete a user's subscriptions with the
-  account (compliance retention paths already enumerate user-owned tables).
-- **Configuration:** `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` /
-  `VAPID_SUBJECT` in `src/config/env.ts`, following the connector-secret
-  precedent (Zod, min-length where secret). Absent ⇒ push disabled, every
-  other path unchanged. Whether the launcher wizard generates and persists a
-  keypair on first run (stored server-side, never silently rotated) is an
-  open point (§8) — v1 is env-only, matching how the server treats every
-  other secret.
+- **Notification module** under `src/modules/notification/` (`*.route.ts`, the
+  repo's module shape): `POST /notifications/summary` (authenticated) — the
+  only new surface. It computes "what changed since the caller's watermark"
+  on read from the authoritative tables the feeds already read
+  (`NotificationSummaryService` in `src/services/notifications/`).
+- **Nothing else on the server.** No push module, no sender, no wake gate, no
+  subscriptions table, no VAPID configuration: the server never initiates
+  contact with a device. Sockets deliver while a client process is alive;
+  the summary route answers when a client wakes itself and asks. Emit sites
+  (`emitUserEvent`, `emitNewsChanged`) and the realtime bus are untouched —
+  they were never aware of either delivery path beyond the socket itself.
+- **Capability flag:** `/kerescheck` answers `notificationSummary: true`
+  (additive; older clients ignore it, newer clients fall back to previews
+  against 1.11 servers — ADR-06).
 
 ### Desktop — `apps/desktop` (unchanged shell)
 
@@ -248,15 +221,15 @@ single switch:
 | --- | --- | --- | --- | --- |
 | Focused | Socket nudges + in-page traces | Same | Same | Same |
 | Occluded, process alive | Socket nudges accumulate; digest flush (setting, default 10 min) via in-page `Notification` | Same | Same via IPC | Socket nudges accumulate while JS lives; digest via local notifications (new) |
-| Background, process suspended/killed | **Web Push wake** → service worker shows one generic alert; opening the client gap-syncs (§4) | No push (one-subscription limit, §1) — resumes on next visit | App closed ⇒ nothing (by design); minimized-but-open ⇒ row above | **Periodic background task** (~15 min OS floor) gap-syncs over HTTP and posts local notifications; **UnifiedPush wake** as the prompt path when a distributor is present (§7) |
+| Background, process suspended/killed | Nothing arrives with the tab closed — there is no process to ask with; the next visit gap-syncs (§4) | Same (in-page traces only) | App closed ⇒ nothing (by design); minimized-but-open ⇒ row above | **Periodic background task** (~15 min OS floor) asks the summary route over HTTP and posts local notifications (§4) |
 | iOS | — out of scope: closed-app delivery is APNs-only; the port already isolates this — | | | |
 
 Two corrections to the external draft, from the code: (a) desktop does not
 gain a tray (§2) — "unification" means one center/settings/digest cadence,
-not one lifecycle; (b) Android background delivery is *polling plus optional
-wake*, never a persistent socket in background (the OS suspends the JS
-runtime and kills the socket silently; a foreground-service socket is
-battery cost for a process OEM managers kill anyway).
+not one lifecycle; (b) Android background delivery is *polling only*, never
+a persistent socket in background (the OS suspends the JS runtime and kills
+the socket silently; a foreground-service socket is battery cost for a
+process OEM managers kill anyway).
 
 ### ADR-02 — Gap sync is the reconnect re-read; idempotency is free (adapted)
 
@@ -288,31 +261,36 @@ What exists instead, and covers the same ground:
   sets keyed by story/server, baselines unseen checkpoints
   (`seenAt`/`announcedAt` only move forward), recomputes unfocused pendings
   against the live pull cursor at flush, and messages dedup by last-seen
-  message id. A nudge that arrives twice — socket *and* wake — counts once,
-  because the second read finds the checkpoint already advanced. Push
-  payloads carry no content to double-show (§6).
+  message id. A change read twice — nudge *and* summary — counts once,
+  because the second read finds the checkpoint already advanced (§3, ADR-05
+  dedup). Summary answers carry references only, never content to double-show.
 
-### ADR-03 — The server wakes; the client decides (adopted, narrowed)
+### ADR-03 — The client asks; the server only answers (adopted, corrected)
 
-The draft's "server persists `unread`, routes by session state" narrows to
-the legacy plan's Option C, which the code already implements on the socket
-path:
+Correction recorded 2026-12-31: an earlier draft of this plan (inherited
+from the 1.11 legacy plan, which was written before the current
+implementation existed) assumed *server-initiated wakes* — Web Push for a
+closed browser tab, UnifiedPush for prompt Android delivery — which would
+have required the server to store per-device push endpoints. Review showed
+the assumption wrong for this system: delivery is **client-initiated on
+every platform**. The device wakes itself (foreground socket, periodic
+background task) and asks; the server answers from its existing tables and
+stores nothing per device.
 
-- The server's only new job is a **generic wake nudge** — "activity on this
-  server", no category, no content — sent when the target user has no live
-  socket. It is derived at send time from the same emit that already
-  happened; nothing is persisted per-notification.
-- The **client decides** categories, favourites gating, toggles and digest
-  shape locally, under the same settings, after gap-syncing. A push service
-  (Mozilla/Google endpoints behind Web Push, or a UnifiedPush distributor)
-  carries only the encrypted generic payload and learns nothing readable;
-  sovereignty is preserved because there is no contracted intermediary —
-  the push *service* is an OS/browser utility, not a Keres dependency with
-  an account, a project or content access.
-- Messages stay out of the digest and immediate (existing behaviour): a wake
-  for `messages.changed` opens the client, whose `handleServerNudge`
-  announces per conversation exactly as today. The service worker /
-  background task never composes a message notification itself.
+- **No registration, no table, no device concept.** There is no
+  `push_subscriptions` table, no VAPID configuration, no sender. Keres has
+  no device/session registry server-side and gains none. (The table and its
+  migrations were briefly implemented, then removed before any real system
+  used them — excising the generated migrations left the schema chain
+  exactly as it was.)
+- **The client decides** categories, favourites gating, toggles and digest
+  shape locally, under the same settings, after gap-syncing. The summary
+  answer is references and counts only; it never composes text server-side.
+- **Messages stay out of the digest and immediate** (existing behaviour):
+  foreground, `handleServerNudge` announces per conversation exactly as
+  today; in background, the summary's peer reference becomes a
+  "message from X" local notification — never a body, which is fetched only
+  when the person opens the conversation.
 
 ### ADR-04 — One digest, one cadence — with platform floors (adopted)
 
@@ -326,10 +304,10 @@ replace the setting:
   further deferred by Doze/battery managers). Effective background interval
   = `max(setting, 15 min)`. The setting is already ≥15 in most configs;
   nobody feels the floor.
-- Web Push / UnifiedPush wakes are **not** flushes: the worker/background
-  task shows at most one generic, tagged alert (replacing the previous) and
-  lets the opened client produce the real digest. Wake coalescing on the
-  server (§6) keeps each wake meaningful.
+- A background summary check is **not** a flush on its own: it feeds the same
+  center rules (per-category tagged alerts on Android replace the previous
+  wake's), and opening the app still gap-syncs idempotently (§3 ADR-05
+  dedup). The server coalesces nothing — it answers the one call it was asked.
 
 ### ADR-05 — One summary call per server; the server clock is the watermark (adopted)
 
@@ -455,7 +433,7 @@ client against a new server. Both directions already have the machinery:
   decided by the sync protocol range in `/kerescheck` (`version` first and
   unchanged for old readers; `syncProtocol` negotiated via
   `negotiateSyncProtocol`). Notifications are host policy outside the sync
-  wire, so the summary route and push **do not bump the sync protocol** —
+  wire, so the summary route **does not bump the sync protocol** —
   a 1.11.1 server and a new client negotiate exactly as today.
 - **Capability detection, not version guessing.** New servers advertise
   `notificationSummary: true` in `/kerescheck`; old clients read only
@@ -472,10 +450,9 @@ client against a new server. Both directions already have the machinery:
   categories, i.e. precisely today's mobile behaviour. Nothing new is
   *required* for old servers to keep working; the fallback is "not worse
   than now", by construction.
-- **Old client → new server:** additive only. The new routes are never
-  called by old clients, `push_subscriptions` simply stays empty for them,
-  emit sites and socket payloads are byte-identical, and VAPID-unconfigured
-  servers behave exactly as today.
+- **Old client → new server:** additive only. The summary route is simply
+  never called by old clients; emit sites and socket payloads are
+  byte-identical, and nothing else about the server's behaviour changes.
 - **No notification while focused is already the rule everywhere.** The
   center discards on flush when not occluded and only revocations notify
   immediately (still occluded-only); desktop occlusion is window blur,
@@ -494,40 +471,30 @@ client against a new server. Both directions already have the machinery:
    client re-reads the authoritative source → events feed the center →
    if occluded, the digest accumulates; the flush (or an immediate
    revocation) delivers through the platform adapter.
-3. **Wake path (hosted web):** no live socket for the user ⇒ the sender
-   posts the encrypted generic wake to the user's Web Push subscriptions
-   (coalesced, §6) ⇒ the service worker (`push-sw.js`, §5) shows one
-   tagged generic notification ⇒ click focuses/opens the hosted client ⇒
-   reconnect gap sync (§3 ADR-02) ⇒ center decides ⇒ real digest or dots.
-4. **Wake/poll path (Android):** periodic background task (and, when a
-   distributor is registered, a UnifiedPush wake that launches the same
-   task eagerly) ⇒ headless gap sync over HTTP ⇒ local notification through
-   the mobile adapter, built from the same center output (§5) ⇒ tap opens
-   the app, which gap-syncs again idempotently.
+3. **Closed-tab path (web):** nothing arrives — no process exists to ask
+   with, and the server never knocks. The next visit reconnect-gap-syncs
+   (§3 ADR-02) and the startup backlog summarizes once in-app, as today.
+4. **Poll path (Android):** the device wakes itself on the periodic task ⇒
+   one summary call per signed-in server (watermark + story manifest) ⇒
+   local notifications per category through the mobile adapter, built by the
+   same center rules (§5) ⇒ tap opens the app, which gap-syncs again
+   idempotently.
 5. **Return to focus** anywhere discards pending digest silently (dots and
    toasts already spoke) — the rule the center enforces today, now also
    meaning "stop background task, resume sockets" (§5).
 
 ## 5. Client design per platform
 
-### The port change (one, deliberate)
+### The port (as built)
 
-`registerPushEndpoint(serverId)` grows from `Promise<string | null>` to a
-discriminated result, because the two registration kinds carry different
-material:
-
-```ts
-type PushRegistration =
-  | { kind: 'web-vapid'; endpoint: string; keys: { p256dh: string; auth: string }; vapidPublicKey: string }
-  | { kind: 'unifiedpush'; endpoint: string }
-  | null;
-```
-
-`notify` also gains an optional stable `tag` (notification identity for
-replacement/coalescing: web `Notification.tag`, Android channel-scoped id,
-Electron single-instance behaviour unchanged). Desktop/web in-page adapters
-ignore kinds they cannot register. This is the only port breaking change;
-screens and the center do not move.
+`notify` carries two optional fields beyond title/body: a stable `tag`
+(notification identity for replacement — web `Notification.tag`, Android
+per-category identifier; Electron behaviour unchanged) and an Android
+`channelId` per category. There is **no registration half**: an earlier
+draft of this port carried `registerPushEndpoint` for server-initiated wakes
+(Web Push/UnifiedPush), inherited from the 1.11 legacy plan; it was removed
+when the delivery model settled on client-initiated polling (ADR-03), and
+no adapter registers anything anywhere. Screens and the center never moved.
 
 ### Lifecycle coordinator (new service, all platforms, mostly no-op)
 
@@ -554,34 +521,24 @@ selected by the same factory that picks adapters). Behaviour:
   the browser/Electron but the digest cadence (≥5 min setting, 10 default)
   survives throttling, and the socket is the delivery path while the
   process lives. Explicitly stopping web sockets on hide would *create*
-  the offline window push then has to cover — the opposite of the goal.
-- **Logout / account reset / server removal:** unregister push endpoints
-  (`DELETE /push/subscriptions`), cancel the background task, clear the
-  coordinator. Hooks into the existing `application_resetting` event that
-  already stops sockets in `SyncInitializer`.
+  the offline window nothing covers — the opposite of the goal.
+- **Logout / account reset / server removal:** cancel the background task,
+  clear the coordinator (there is nothing registered anywhere to undo).
+  Hooks into the existing `application_resetting` event that already stops
+  sockets in `SyncInitializer`.
 - **Settings toggles:** category toggles keep their current meaning; turning
-  a category on remains the permission gesture (web: `Notification` +
-  push permission; Android: `POST_NOTIFICATIONS` runtime permission).
-  Turning everything off unregisters push on that device.
+  a category on remains the permission gesture (web: `Notification`
+  permission; Android: `POST_NOTIFICATIONS` runtime permission).
 
-### Web presenter (hosted only for push)
+### Web presenter (while-open only, by design)
 
-- `push-sw.js` in `apps/client/public/` (beside `coi-sw.js`, same precedent):
-  handles `push` (show one tagged generic notification from the encrypted
-  payload; never category text) and `notificationclick` (focus an open
-  `/client` tab or open one). Registered **only** when `isHostedByApi()` —
-  it is that origin's sole worker (the serverless COI worker never coexists
-  in the same build/flavor, so there is no scope fight; if a future build
-  ever needs both, they merge into one worker file, not two registrations).
-- Registration flow (hosted): permission granted via settings toggle →
-  `pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`
-  with the key from `GET /push/public-key` → `POST /push/subscriptions` to
-  the hosting server. Adapter lives in `services/notifications/`
-  (`webPushAdapter.ts` extends/replaces the in-page web adapter's push half;
-  in-page `Notification` delivery stays for the tab-open case).
-- Multi-server web and serverless builds: unchanged in-page behaviour; the
-  hosted-only limit is documented in settings help copy (locale strings,
-  en+pt) rather than silently promised.
+The browser adapter delivers in-page `Notification`s while a tab lives —
+focused-away included, closed excluded. There is no service-worker push
+half: a closed tab has no process to ask with, and the server never knocks
+(ADR-03; the earlier hosted-push design this replaced needed a stored
+subscription per browser, which this system deliberately does not keep).
+The one service worker that exists remains the serverless COI worker
+(`coi-sw.js`), untouched.
 
 ### Android presenter (the deferred phase, finally)
 
@@ -590,11 +547,10 @@ All native capability arrives through Expo config plugins under
 every release; nothing native is committed):
 
 - **Local notifications:** `expo-notifications` (config plugin declares the
-  channel, icon and `POST_NOTIFICATIONS` permission). `MobileNotificationAdapter`
-  fills in: real `requestPermission`, `notify` posting to the Keres channel
-  with the digest `tag`, `registerPushEndpoint` returning the UnifiedPush
-  endpoint when a distributor is present (below) and `null` otherwise.
-  The adapter stays a *presenter*: what to say still comes from the center.
+  channel, icon and `POST_NOTIFICATIONS` permission). `MobileNotificationAdapter`:
+  real `requestPermission`, `notify` posting to the per-category channel with
+  the digest `tag` as the replacement identifier. The adapter stays a
+  *presenter*: what to say still comes from the center/background check.
 - **Background gap sync:** `expo-background-task` (WorkManager periodic,
   ≥15 min floor; `expo-notifications` is only the presenter — it cannot wake
   the process on a schedule) via config plugin, the task defined in JS at
@@ -609,17 +565,13 @@ every release; nothing native is committed):
   list against a persisted cursor snapshot. Either way the task **never
   pulls story content** — the local copy catches up on open, exactly as
   foreground nudges behave today.
-- **UnifiedPush wake (optional, additive):** a config plugin adds the
-  UnifiedPush connector and registers with an embedded distributor (the
-  device's Play Services path) so wake delivery needs **no distributor app
-  for the user to install and no server-operator account**; a user who
-  prefers a self-hosted distributor (e.g. ntfy) can point the app at it in
-  settings later. The server sends the same generic wake payload to the
-  registered endpoint; the distributor launches the same background task.
-  If anything regresses, removing the plugin removes the feature — polling
-  keeps working. (The legacy plan left this distributor choice open; the
-  embedded path is the zero-friction default, the external distributor is
-  the zero-Google option. Both behind the same port.)
+- **No server-initiated wake (decision, ADR-03):** an earlier phase of this
+  plan added UnifiedPush/Web Push registration so the server could knock on
+  a suspended device. It was removed before any real system used it: Keres
+  has no device registry server-side and gains none, polling already bounds
+  latency to the periodic floor, and a stored endpoint per device is a
+  registration surface this system does not otherwise have. Revisit only
+  with real-usage evidence that poll latency is a product problem.
 - **Lifecycle:** the coordinator's Android arm (§5 above) registers the
   periodic task while backgrounded and cancels it on foreground. Swiping
   the app away may still kill scheduled work on aggressive OEMs — accepted
@@ -632,40 +584,27 @@ receives is conceptual — its digest cadence already *is* the shared setting,
 which is what lets the 15-minute Android floor feel native rather than
 special.
 
-## 6. Server routing and the wake gate
+## 6. Server answers; it never knocks
 
-The sender sits behind `PushSenderPort`; the policy ("should this wake go
-out at all?") lives in one place so every emit site inherits it:
+There is no server-side routing to design: the server stores nothing per
+device and initiates nothing. Two client-initiated paths reach it, and both
+already existed in spirit before this plan:
 
-- **Live-socket check:** a user with ≥1 live socket (new registry in
-  `RealtimeSessionService`) is never woken — the socket already delivered.
-  Broadcast wakes (`news.changed`) go only to users with no live socket.
-- **Coalescing:** per user, at most one wake per window (in-memory
-  last-wake timestamp; window ≈ the digest floor, 60 s minimum to absorb
-  bursts). A wake says "open the client", so collapsing five nudges into
-  one open loses nothing — the gap sync re-reads everything anyway.
-- **Payload:** encrypted, content-free `{ v: 1, serverId }` (schema from
-  `packages/shared`). No titles, no counts, no categories — the client
-  decides after reading. The one exception that already exists on the
-  socket path (`story.access-revoked` carries title+reason) does **not**
-  travel in push: a woken client gap-syncs and the revocation explains
-  itself from the catalog diff, as it does on reconnect today.
-- **Revocation urgency:** if the client is woken *because* of a revocation,
-  nothing changes client-side: the existing revoke path cancels the digest
-  and notifies immediately once the client is open. No special push class.
-- **Fan-out hygiene:** endpoints returning `410`/`404` are pruned at send
-  time; other failures are logged (workspace logger, never `console`) and
-  left for the next attempt. Sends are fire-and-forget from the emit path —
-  push latency must never delay the socket broadcast or the write that
-  triggered it. (The server's store is Postgres or SQLite; the sender must
-  not hold a transaction open across network calls.)
-- **Multi-device:** subscriptions are per user + endpoint, not per device
-  record; every registered endpoint of a socket-less user gets the wake.
-  Devices with a live socket self-exclude via the registry — but the
-  registry is per *server process*. A single-server Keres deployment makes
-  this exact; a hypothetically horizontal deployment would wake a user
-  whose socket lives on another node. Accepted: the wake is harmless (the
-  opened client finds nothing new), and Keres servers are single-process.
+- **Sockets while alive:** nudges with no content authority, re-reads on
+  (re)connect (§1, §4 step 2). The one nudge that carries a reason
+  (story.access-revoked) is socket-only by construction — a suspended
+  client learns of a revocation from the catalog diff (missingStories /
+  previews) on its next ask, exactly as on reconnect today.
+- **Summary while suspended:** one authenticated call per server per wake,
+  answered from the caller's watermark — the server's clock for the
+  timestamped domains, per-story operation versions for stories (ADR-05).
+  Stateless per caller: no registry, no coalescing, no fan-out, no queue.
+  Rate remains the client's cadence (periodic task floor, ADR-04) plus
+  normal authenticated-request limits.
+
+Multi-server is inherent: each server answers only for its own data, and
+the client asks each signed-in server once per wake. Nothing about one
+server's answer leaks into another's.
 
 ## 7. Phases
 
@@ -674,28 +613,28 @@ intact. Test gates follow the repo rule — typecheck + lint per touched
 workspace, tests mirroring sources, architecture tests green, locales
 (en+pt) complete, `bun run docs:audit` clean.
 
-### Phase 2 — server wake plumbing + hosted web push (first)
+### Phase 2 — the summary route (first)
 
-1. `packages/shared`: push subscription + wake schemas.
-2. `apps/api`: `push_subscriptions` table + migrations (both drivers),
-   `modules/push` routes, `services/notifications/` (`PushSubscriptionService`,
-   `PushSenderPort`, wake gate), VAPID config in `env.ts`, live-socket
-   registry + `onWake` seam in `RealtimeSessionService`, wiring in
-   `webSocket.route.ts`. **Spike inside this step:** hand-rolled RFC 8291
-   encryption on Bun crypto against a real browser push service (test
-   vectors + one live subscription); fall back to a `web-push` dependency
-   behind the same port only if the spike fails.
-3. `apps/client`: port change (`PushRegistration`, `tag`), hosted web push
-   adapter + `push-sw.js`, registration from the settings toggle (permission
-   gesture), unregistration on toggle-off/logout/reset.
+1. `packages/shared`: summary request/response schemas (ADR-05).
+2. `apps/api`: `POST /notifications/summary` + `NotificationSummaryService`
+   computed on read; `notificationSummary: true` capability in
+   `/kerescheck`. No table, no migration, no sender.
+3. `apps/client`: summary API client with the 1.11 fallback ladder (ADR-06),
+   persisted per-server checkpoints, and the pure summary→digest mapping.
 4. `apps/desktop`: nothing.
-5. Tests: sender/coalescing/pruning with fake sockets and fake fetch;
-   subscription CRUD + auth; SW registration gating by flavor; center
-   unchanged (existing suite must stay green untouched).
+5. Tests: summary semantics per category against both DB drivers (watermark
+   boundaries, favourites scoping, manifest pending/new/missing, auth);
+   client mapping and checkpoint forward-only rules; center untouched.
 
-Exit criteria: hosted `/client` with the tab closed receives the generic
-wake within seconds of a post, on a server with VAPID configured; without
-VAPID, behaviour is byte-identical to today.
+Exit criteria: a suspended client learns exactly what changed since its
+watermark in one call per server; a 1.11.1 server (flag absent) degrades to
+the previews fallback with behaviour no worse than today.
+
+Correction note: this phase originally also built server-initiated push
+(Web Push + UnifiedPush registration, a `push_subscriptions` table, VAPID
+sender, wake gate) from the 1.11 legacy plan's assumptions. It was removed
+before any real system used it (ADR-03): delivery is client-initiated
+polling, and the server keeps no per-device registration of any kind.
 
 ### Phase 3 — Android local notifications + background gap sync
 
@@ -724,53 +663,47 @@ edit on an unfocused favourited story surfaces as one local digest
 notification within ~15 min + OS slack; opening the app shows no duplicate
 (the checkpoints advanced).
 
-### Phase 4 — UnifiedPush wake (optional, additive)
+### Phase 4 — server-initiated wake (rejected for now, ADR-03)
 
-1. Config plugin for the UnifiedPush connector; embedded distributor
-   registration; endpoint reported through the existing port and stored
-   server-side with kind `unifiedpush`; sender gains the UnifiedPush POST
-   adapter behind `PushSenderPort` (same wake payload, same gate).
-2. Settings affordance to choose an external/self-hosted distributor
-   instead of the embedded one (documented, not v1-blocking).
-3. Tests: sender adapter against a fake distributor endpoint; registration
-   round-trip; fallback verified by disabling the plugin (polling path
-   unchanged).
-
-Exit criteria: wake latency drops from poll-cadence to near-real-time on a
-device with a distributor; without one, Phase 3 behaviour is unchanged.
+UnifiedPush (Android) and Web Push (closed tab) were designed in an earlier
+draft of this plan, inherited from the 1.11 legacy plan — which was written
+before the current implementation existed and assumed both. Review against
+today's system showed the assumption wrong here: nothing in Keres
+identifies devices server-side, polling bounds latency to the periodic
+floor, and a stored per-device endpoint is a registration surface the
+system otherwise does not have. The briefly-built implementation (table,
+migrations, senders, registrations) was removed unused. Revisit only with
+real-usage evidence that poll latency is a product problem; if it returns,
+it returns as its own design, not as an assumption smuggled into the port.
 
 ### Explicitly not in any phase
 
 - A server-side notification queue / `unread` table (§3 ADR-02).
 - Tray/hide-on-close on desktop (§2).
-- iOS push (APNs is the only closed-app channel; the port isolates it, the
-  decision stays deferred).
+- iOS background delivery beyond the periodic task (closed-app wake is
+  APNs-only; per ADR-03 the server registers nothing, so this stays out).
 - Syncing seen-state across devices (separate future decision; checkpoints
   remain device-local).
 - Messages in the digest (revisit only with real-usage evidence).
 
 ## 8. Open points (decide before the phase that needs them)
 
-1. **VAPID key lifecycle in the launcher/Keres Server wizard** — env-only
-   in v1 (Phase 2). If self-hosters bounce off env editing, generate once,
-   persist server-side (never rotate silently: rotation invalidates every
-   subscription), and expose the public half via the same endpoint.
-2. **Android headless read set** — decided by the Phase 3 spike, not here.
-3. **UnifiedPush distributor default** — embedded (zero friction, Play
-   Services on device) vs external self-hosted (zero Google, extra setup).
-   Phase 4 decides with a device test; both live behind the port.
-4. **Digest default** — stays 10 min on web/desktop; the Android floor is
+1. **Android headless read set** — the Phase 3 wiring binds the real DB
+   (`keres.db`) headlessly; a device spike confirms token access and the OS
+   time budget on low-end hardware before this is trusted in the field.
+2. **Digest default** — stays 10 min on web/desktop; the Android floor is
    `max(setting, 15)`. If real-world Android latency feels broken, the
    lever is the setting, not a new code path.
-5. **Wake window for coalescing** — start at 60 s per user; tune from logs
-   if wakes feel chatty. Server-side constant, not a client setting.
+3. **Closed-tab expectations** — web delivers while a tab lives and says so
+   nowhere it needs to: the startup backlog summary covers the gap on the
+   next visit, as it always has.
 
 ## 9. Where things live (index)
 
 | Piece | Home |
 | --- | --- |
 | Decision core (accumulate/gate/flush/revoke) | `apps/client/src/services/notifications/notificationCenter.ts` |
-| Presenter port + registration record | `apps/client/src/services/notifications/notificationPort.ts` |
+| Presenter port (notify/permission/occlusion only) | `apps/client/src/services/notifications/notificationPort.ts` |
 | Adapter factory (flavor detection) | `apps/client/src/services/notifications/notificationAdapters.ts` |
 | Presenters | `webNotificationAdapter.ts`, `desktopNotificationAdapter.ts`, `mobileNotificationAdapter.ts` (same folder) |
 | Composition hook (events, timer, badge) | `apps/client/src/hooks/notifications/useNotifications.ts` |
@@ -778,13 +711,10 @@ device with a distributor; without one, Phase 3 behaviour is unchanged.
 | Preferences (device-local JSON) | `apps/client/src/utils/ui/notificationSettings.ts` → `client_settings.notification_settings` |
 | Settings UI | `apps/client/src/screens/enter-stack/account/NotificationSettingsSection.tsx` |
 | Lifecycle coordinator (Phase 3+) | `apps/client/src/services/notifications/` (new) |
-| Push service worker (Phase 2+) | A new worker beside `coi-sw.js` in the client's public folder |
 | Socket nudges, reconnect gap sync | `apps/client/src/services/servers/ServerRealtimeService.ts` |
-| Socket registry + wake seam (Phase 2+) | `apps/api/src/services/sync/RealtimeSessionService.ts` |
-| Push routes (Phase 2+) | `apps/api/src/modules/push/*.route.ts` |
-| Push sender/subscriptions (Phase 2+) | A new notifications folder under `apps/api/src/services/` |
-| Per-server change summary (Phase 3, ADR-05) | A new authenticated notifications route+service on the API and its schema in `packages/shared` |
-| Wire schemas (Phase 2+) | `packages/shared/schemas/` (push folder, new) |
+| Realtime nudges (unchanged) | `apps/api/src/services/sync/RealtimeSessionService.ts` |
+| Per-server change summary (Phase 2, ADR-05) | `apps/api/src/modules/notification/notification.route.ts` + `apps/api/src/services/notifications/NotificationSummaryService.ts`; schemas in `packages/shared/schemas/social/` |
+| Summary client + checkpoints | `apps/client/src/services/notifications/notificationSummaryApi.ts`, `notificationSummary.ts`; `apps/client/src/state/ui/notificationCheckpointStore.ts` |
 | Desktop IPC | `apps/desktop/src/notifyIpc.ts` (`notify:show`) |
 | History / rationale | [docs/legacy/NOTIFICATIONS_PLAN.md](../legacy/NOTIFICATIONS_PLAN.md) |
 
@@ -798,56 +728,34 @@ device with a distributor; without one, Phase 3 behaviour is unchanged.
   being counted by the next probe (checkpoints only move forward).
 - No `console` anywhere; workspace loggers only. New typed events go in
   `entityEvents.ts` before use.
-- Push payloads are content-free and encrypted; no category text is ever
-  composed server-side.
-- Every phase leaves the previous phase's behaviour intact when its
-  configuration (VAPID keys, plugin, distributor) is absent.
+- Summary answers carry references and counts only; no category text or
+  message body is ever composed server-side.
+- The server keeps no per-device registration of any kind (ADR-03): no
+  device concept, no endpoint storage, no sender. Every phase leaves the
+  previous behaviour intact when the summary capability flag is absent.
 
-## 11. The `push_subscriptions` table, elaborated
+## 11. Why there is no registration table (decision record)
 
-One row per device endpoint the server may wake. It is the **only** trace a
-device leaves server-side: no delivery record, no per-device read state, no
-queue (ADR-03). Defined driver-agnostically in
-`apps/api/src/db/schema/tables/pushSubscriptions.ts`; migrations are
-generated, never hand-edited (Postgres `0092_wet_korg`, SQLite
-`0078_even_maestro`).
+An earlier draft of this plan carried a `push_subscriptions` table — one
+row per device endpoint the server could wake (Web Push/UnifiedPush) —
+inherited from the 1.11 legacy plan, which was written before the current
+implementation existed. It was briefly built (table, generated migrations
+for both drivers, VAPID sender, wake gate, client registration) and then
+removed unused once the delivery model was stated plainly:
 
-| Column | Type | Null | Why it exists |
-| --- | --- | --- | --- |
-| `id` | text PK (ULID, app-generated) | no | Row identity in the house style; nothing routes by it |
-| `user_id` | text FK → `users.id` | no | Whose devices to wake; `ON DELETE cascade` — account erasure takes the rows with it, no cleanup code path to forget |
-| `endpoint` | text | no | The push service / distributor URL. **Globally unique**: an endpoint belongs to one device, so re-registering it under another account moves the row (upsert on this conflict) instead of duplicating wake targets |
-| `kind` | enum `web-vapid` / `unifiedpush` | no | Selects the sender behind the port; the only place the two transports differ |
-| `p256dh` | text | yes | Web Push receiver public key (base64url); null for UnifiedPush, which needs no keys |
-| `auth` | text | yes | Web Push authentication secret (base64url); same null rule. Anyone holding endpoint + keys can *encrypt* a payload for the device, but cannot *sign* as this server (VAPID private key), and the payload is generic either way |
-| `created_at` | timestamp, server default | no | First registration; never rewritten by upserts |
-| `last_seen_at` | timestamp, server default | no | Last (re-)registration — the liveness signal a future stale-row cleanup would read; updated only by the upsert, never by sends |
+- **Nothing identifies devices in Keres.** There is no device/session
+  registry server-side, and the summary route needs none: it is stateless
+  per caller (watermark + story manifest in, delta out).
+- **The client wakes itself.** Foreground sockets and the periodic
+  background task are the only transports; both are pull conversations the
+  device starts. A stored endpoint would serve only server-initiated wakes
+  for processes that cannot ask (closed tab) or to beat the poll floor —
+  product value unproven, registration surface real.
+- **Excision was free.** No real system used the table, so deleting its
+  generated migrations restored the schema chain byte-for-byte
+  (`db:generate` reports no changes), and the summary route — the part
+  everything actually depends on — never read the table at all.
 
-Indexes: the unique `push_subscriptions_endpoint_idx` (upsert identity +
-prune-by-endpoint) and `push_subscriptions_user_idx` (per-user wake list and
-the broadcast candidate scan, both hot paths).
-
-Lifecycle:
-
-1. **Register** (`POST /notifications/push/subscriptions`, authenticated):
-   upsert by `endpoint` — new device inserts, returning device refreshes
-   owner/keys/`last_seen_at`, a device changing accounts moves.
-2. **Wake**: per-user list by `user_id`, or distinct `user_id`s for a
-   broadcast; the gate (live sockets, coalescing) decides before any row is
-   read for sending.
-3. **Prune**: a sender answering 410/404 deletes that endpoint's row at send
-   time. Other failures keep the row — transient push-service errors must
-   not unregister a healthy device.
-4. **Unregister**: explicit `DELETE` with `{ endpoint }`, owner-scoped
-   (logout / toggle-off); unknown endpoints are a no-op.
-5. **Erase**: account deletion cascades; no erasure-ledger entry needed
-   because no copy is retained anywhere else.
-
-Deliberate non-fields: no device name/label (the server never displays it),
-no locale (the wake is text-free; the worker picks its language), no read
-state (device-local by ADR-02), no per-row expiry (pruning is send-driven;
-a cleanup by `last_seen_at` can be added later without schema trauma — the
-column is already there). VAPID key rotation invalidates stored
-subscriptions browser-side; the rows then answer 403/410, prune on next
-wake, and devices re-register on next sign-in.
+If push ever returns, it returns with its own evidence and its own design;
+it is not a stub waiting in this one.
 

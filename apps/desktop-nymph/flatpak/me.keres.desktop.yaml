@@ -14,7 +14,7 @@ finish-args:
   - --share=ipc
   - --socket=fallback-x11
   - --socket=wayland
-  - --device=drizzle
+  - --device=dri
   - --socket=session-bus
   - --filesystem=home
 modules:

@@ -356,18 +356,20 @@ jobs:
       # AppImage/deb uploads above already happened, so a Flathub failure cannot discard them.
       - name: Stage deb for the Flatpak manifest
         run: cp apps/desktop-nymph/src-tauri/target/release/bundle/deb/*.deb apps/desktop-nymph/flatpak/input.deb
-      # The Flathub-packaged flatpak-builder (per the Tauri guide) instead of the distro's,
-      # whose packaging has known issues. The runtime must match flatpak/me.keres.desktop.yaml.
-      # --install-deps-from=flathub: the sandboxed Builder cannot see the --user SDK install
-      # and dies at init ("Unable to find sdk") without it.
+      # The distro flatpak-builder, run directly on the runner — the same shape the Electron
+      # job's build takes. The Flathub-packaged Builder app (org.flatpak.Builder) is for local
+      # machines: sandboxed inside CI it has no session bus to spawn the host flatpak through
+      # and cannot see --user installs, so it dies before building ("Could not connect" /
+      # "Unable to find sdk"). System-wide installs stay visible either way; the runtime must
+      # match flatpak/me.keres.desktop.yaml.
       - name: Install Flatpak tooling
         run: |
-          sudo apt-get install -y flatpak
-          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y flathub org.gnome.Platform//51 org.gnome.Sdk//51 org.flatpak.Builder
+          sudo apt-get install -y flatpak flatpak-builder
+          sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y flathub org.gnome.Platform//51 org.gnome.Sdk//51
       - name: Build Flatpak
         run: |
-          flatpak run org.flatpak.Builder --force-clean --user --disable-cache --install-deps-from=flathub --repo flatpak-repo desktop-nymph-flatpak-build apps/desktop-nymph/flatpak/me.keres.desktop.yaml
+          flatpak-builder --force-clean --disable-cache --install-deps-from=flathub --repo flatpak-repo desktop-nymph-flatpak-build apps/desktop-nymph/flatpak/me.keres.desktop.yaml
           flatpak build-bundle flatpak-repo keres-desktop-nymph.flatpak me.keres.desktop
       - uses: actions/upload-artifact@v5
         with:

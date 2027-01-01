@@ -84,7 +84,7 @@ export async function authenticateWithKeresServer(input: {
   // Announce the negotiated version from here on: a server older than this build (but inside
   // both ranges) refuses this build's own current version, which is not a reason to refuse
   // the login - the overlap is exactly the version both sides serve.
-  setNegotiatedSyncProtocol(negotiatedProtocol);
+  setNegotiatedSyncProtocol(input.address, negotiatedProtocol);
 
   if (input.urlChangedWithoutPassword) {
     return { ok: false, alertKey: 'password_required_for_url_change' };

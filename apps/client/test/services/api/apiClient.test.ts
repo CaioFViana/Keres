@@ -15,6 +15,11 @@ import apiClientDefault, {
   type TokenProvider,
 } from '@/src/services/api/apiClient';
 import { entityEventEmitter } from '@/src/state/events/EventEmitter';
+import { SYNC_PROTOCOL_VERSION } from '@keres/shared';
+import {
+  getNegotiatedSyncProtocol,
+  setNegotiatedSyncProtocol,
+} from '@/src/services/api/negotiatedSyncProtocol';
 
 const mockConnectivity = {
   reportReachable: jest.fn(),
@@ -649,5 +654,57 @@ describe('instance factories', () => {
     const plain = createPlainAxiosInstance({ baseURL: 'https://plain.example.com' });
     expect(plain.defaults.baseURL).toBe('https://plain.example.com');
     expect((plain.interceptors.request as unknown as { handlers: unknown[] }).handlers).toEqual([]);
+  });
+});
+
+describe('sync protocol negotiation (minimum sync version)', () => {
+  beforeEach(() => {
+    setNegotiatedSyncProtocol(SERVER.url, null);
+  });
+
+  afterEach(() => {
+    setNegotiatedSyncProtocol(SERVER.url, null);
+  });
+
+  it('renegotiates down to the overlap and retries once when an older server refuses this build\u2019s version', async () => {
+    const { instance, seen } = buildInstance([
+      { status: 426, data: { message: 'protocol too new' } },
+      {
+        status: 200,
+        data: { version: '1.11.1', syncProtocol: { current: 6, minSupported: 6 } },
+      },
+      { status: 200, data: { ok: true } },
+    ]);
+
+    const response = await instance.post('/sync/story-1', []);
+    expect(response.data).toEqual({ ok: true });
+
+    // First attempt announced this build's current protocol; the retry announced the negotiated 6.
+    expect(seen).toHaveLength(3);
+    expect(seen[0]?.headers?.['x-keres-sync-protocol']).toBe(String(SYNC_PROTOCOL_VERSION));
+    expect(seen[1]?.url).toContain('/kerescheck');
+    expect(seen[2]?.headers?.['x-keres-sync-protocol']).toBe('6');
+    expect(getNegotiatedSyncProtocol(SERVER.url)).toBe(6);
+
+    // Later requests to the same server keep announcing the negotiated version.
+    await instance.get('/sync/story-1/pull');
+    expect(seen[3]?.headers?.['x-keres-sync-protocol']).toBe('6');
+  });
+
+  it('does not retry with a made-up version when the ranges do not overlap', async () => {
+    const { instance, seen } = buildInstance([
+      { status: 426, data: { message: 'protocol too new' } },
+      {
+        status: 200,
+        data: { version: '9.0.0', syncProtocol: { current: 99, minSupported: 90 } },
+      },
+      { status: 200, data: { ok: true } },
+    ]);
+
+    await expect(instance.post('/sync/story-1', [])).rejects.toMatchObject({
+      code: 'SERVER_ERROR_426',
+    });
+    expect(seen).toHaveLength(2);
+    expect(getNegotiatedSyncProtocol(SERVER.url)).toBeNull();
   });
 });

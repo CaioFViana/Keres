@@ -162,7 +162,7 @@ const SyncInitializer: React.FC<SyncInitializerProps> = ({ children }) => {
           }
           // Inside both ranges but below this build's current: announce the negotiated
           // version for this server's calls below, or its sync gate refuses every one.
-          setNegotiatedSyncProtocol(negotiatedProtocol);
+          setNegotiatedSyncProtocol(server.url, negotiatedProtocol);
         }
         // Unreachable or unparsable: fall through to the normal calls below, whose own
         // offline/failure handling already covers those cases.

@@ -1,5 +1,5 @@
 import type { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
-import { SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION } from '@keres/shared';
+import { negotiateSyncProtocol, SYNC_PROTOCOL_HEADER, SYNC_PROTOCOL_VERSION } from '@keres/shared';
 import { AxiosError, create as createAxios, isAxiosError } from 'axios';
 import { isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import type { ServerSelect } from '@/src/db/schema'; // Import ServerSelect
@@ -8,7 +8,10 @@ import { entityEventEmitter } from '@/src/state/events/EventEmitter';
 import { canRefreshSessionWithCookie } from '@/src/services/auth/browserCookieSession';
 import { isAllowedServerUrl } from '@/src/utils/auth/serverUrl';
 import { logger } from '@/src/utils/logging/logger';
-import { getNegotiatedSyncProtocol } from '@/src/services/api/negotiatedSyncProtocol';
+import {
+  getNegotiatedSyncProtocol,
+  setNegotiatedSyncProtocol,
+} from '@/src/services/api/negotiatedSyncProtocol';
 
 export const NO_RESPONSE_ERROR = 'NO_RESPONSE';
 export const TIMEOUT_ERROR = 'TIMEOUT';
@@ -150,7 +153,11 @@ export interface KeresAxiosInstance extends AxiosInstance {
  * A per-request mark that stops the token refresh cycle from re-entering forever - see
  * its use in the response interceptor.
  */
-type RetriableRequestConfig = InternalAxiosRequestConfig & { _retriedAfterRefresh?: boolean };
+type RetriableRequestConfig = InternalAxiosRequestConfig & {
+  _retriedAfterRefresh?: boolean;
+  /** Set once a 426 renegotiation has already retried this request, so the heal never loops. */
+  _retriedAfterProtocolNegotiation?: boolean;
+};
 
 // Single source of truth for credentials, keyed by serverId. This is what makes it
 // safe to have many concurrent Axios instances (SyncEngineService's client, ad-hoc
@@ -310,7 +317,7 @@ function applyInterceptors(instance: KeresAxiosInstance): void {
        * an older server refuses anything outside its own range, ours included.
        */
       config.headers[SYNC_PROTOCOL_HEADER] = String(
-        getNegotiatedSyncProtocol() ?? SYNC_PROTOCOL_VERSION,
+        getNegotiatedSyncProtocol(currentServer?.url ?? target) ?? SYNC_PROTOCOL_VERSION,
       );
 
       const accessToken =
@@ -457,6 +464,53 @@ function applyInterceptors(instance: KeresAxiosInstance): void {
           } finally {
             refreshState.isRefreshing = false;
           }
+        }
+      }
+
+      /**
+       * A 426 here means the version announced for this server sits outside its range — most
+       * often because no `/kerescheck` probe has negotiated yet (opening a story right after a
+       * cold start, before the reconciliation probe answers): this build announced its current
+       * protocol to a server that only serves an older one it also supports. The minimum exists
+       * exactly for this: probe the server's range, announce the overlap and retry once, rather
+       * than surfacing "update the app" for a pair that can talk. When the ranges truly do not
+       * overlap there is nothing to retry with and the 426 falls through to the caller.
+       */
+      const protocolRetriable = originalRequest as RetriableRequestConfig | undefined;
+      if (
+        error.response?.status === 426 &&
+        originalRequest &&
+        !protocolRetriable?._retriedAfterProtocolNegotiation &&
+        !originalRequest.url?.includes('/kerescheck')
+      ) {
+        try {
+          const serverOrigin = currentServer?.url ?? instance.getUri(originalRequest);
+          const headers = originalRequest.headers as unknown as {
+            get?: (name: string) => string | null | undefined;
+            [name: string]: unknown;
+          };
+          const announcedRaw =
+            typeof headers?.get === 'function'
+              ? headers.get(SYNC_PROTOCOL_HEADER)
+              : headers?.[SYNC_PROTOCOL_HEADER];
+          const announced = Number(announcedRaw ?? SYNC_PROTOCOL_VERSION);
+          const check = await instance.get(apiUrl(serverOrigin, '/kerescheck'), {
+            timeout: 5000,
+            validateStatus: () => true,
+          });
+          const negotiated =
+            check.status === 200 ? negotiateSyncProtocol(check.data?.syncProtocol) : null;
+          if (negotiated !== null && negotiated !== announced) {
+            setNegotiatedSyncProtocol(serverOrigin, negotiated);
+            if (protocolRetriable) protocolRetriable._retriedAfterProtocolNegotiation = true;
+            logger.debug(
+              `Sync protocol renegotiated with ${serverOrigin}: announcing ${negotiated} instead of ${announced}.`,
+            );
+            return instance(originalRequest);
+          }
+        } catch {
+          // The probe itself failed: fall through and let the original 426 reach the caller.
+          logger.debug('Sync protocol renegotiation probe failed; keeping the original 426.');
         }
       }
 

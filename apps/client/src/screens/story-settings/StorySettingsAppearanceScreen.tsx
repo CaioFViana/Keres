@@ -9,12 +9,14 @@ import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import { themeDisplayOptions } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { useDrizzle } from '@/src/db';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import { useStoryRole } from '@/src/hooks/story/useStoryRole';
+import type { StorySettingsStackParamList } from '@/src/navigation/stacks/StorySettingsStack';
 import { createStoryService } from '@/src/services/storymanagement/story-lifecycle/StoryService';
 import { useStoryStore } from '@/src/state/story/storyStore';
 import { useUserSettingsStore } from '@/src/state/app/userSettingsStore';
@@ -33,7 +35,10 @@ const StorySettingsAppearanceScreen = () => {
   useBackButtonHandler({ showWebBackButton: true });
   const { t } = useTranslation();
   const { colors, setTheme: applyTheme } = useTheme();
-  const navigation = useNavigation();
+  const navigation =
+    useNavigation<
+      NativeStackNavigationProp<StorySettingsStackParamList, 'StorySettingsAppearance'>
+    >();
   const drizzleDb = useDrizzle();
   const storyService = useMemo(() => createStoryService(drizzleDb), [drizzleDb]);
   const { selectedStory, setSelectedStory } = useStoryStore();
@@ -162,6 +167,19 @@ const StorySettingsAppearanceScreen = () => {
         ) : null}
       </View>
       <ThemePreview />
+      <View style={styles.card}>
+        <View style={styles.cardHeading}>
+          <Ionicons name="git-network-outline" size={24} color={colors.primary} />
+          <Text style={styles.cardTitle}>{t('loading_preview')}</Text>
+        </View>
+        <Button
+          onPress={() => navigation.navigate('LoadingPreview')}
+          style={styles.action}
+          testID="open-loading-preview"
+        >
+          {t('loading_preview_open')}
+        </Button>
+      </View>
       <ThemePickerModal
         visible={pickerVisible}
         value={themeName}

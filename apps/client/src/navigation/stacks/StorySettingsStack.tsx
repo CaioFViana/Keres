@@ -9,6 +9,7 @@ import StoryRoleDetailScreen from '@/src/screens/story-settings/StoryRoleDetailS
 import StoryRoleFormScreen from '@/src/screens/story-settings/StoryRoleFormScreen';
 import StorySchemaFieldFormScreen from '@/src/screens/story-schema/StorySchemaFieldFormScreen';
 import StorySchemaListScreen from '@/src/screens/story-schema/StorySchemaListScreen';
+import LoadingPreviewScreen from '@/src/screens/story-settings/LoadingPreviewScreen';
 import SuggestionsScreen from '@/src/screens/suggestions/SuggestionsScreen';
 import SuggestionUsageScreen from '@/src/screens/suggestions/SuggestionUsageScreen';
 import VocabularyScreen from '@/src/screens/customization/VocabularyScreen';
@@ -27,6 +28,7 @@ export type StorySettingsStackParamList = {
   StorySchemaFieldForm: { entityType: StorySchemaEntityType; fieldId?: string };
   Suggestions: undefined;
   SuggestionUsage: { type: string; value: string };
+  LoadingPreview: undefined;
 };
 const Stack = createNativeStackNavigator<StorySettingsStackParamList>();
 
@@ -50,6 +52,7 @@ export default function StorySettingsStackNavigator() {
       <Stack.Screen name="StorySchemaFieldForm" component={StorySchemaFieldFormScreen} />
       <Stack.Screen name="Suggestions" component={SuggestionsScreen} />
       <Stack.Screen name="SuggestionUsage" component={SuggestionUsageScreen} />
+      <Stack.Screen name="LoadingPreview" component={LoadingPreviewScreen} />
     </Stack.Navigator>
   );
 }

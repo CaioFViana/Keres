@@ -364,14 +364,18 @@ jobs:
       # from inside instead (--install-deps-from=flathub) dies in CI: the nested `flatpak
       # --user install` has no session bus in the sandbox ("Cannot autolaunch D-Bus without
       # X11 $DISPLAY").
+      # The Builder invocation itself also needs a session bus: its entry point locates the
+      # host flatpak via `flatpak-spawn --host`, which silently finds nothing without one and
+      # then reports "Unable to find sdk" for a runtime that IS installed. CI steps have no
+      # bus, so wrap the run in dbus-run-session.
       - name: Install Flatpak tooling
         run: |
-          sudo apt-get install -y flatpak
+          sudo apt-get install -y dbus flatpak
           sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           sudo flatpak install -y flathub org.gnome.Platform//51 org.gnome.Sdk//51 org.flatpak.Builder
       - name: Build Flatpak
         run: |
-          flatpak run org.flatpak.Builder --force-clean --user --disable-cache --repo flatpak-repo desktop-nymph-flatpak-build apps/desktop-nymph/flatpak/me.keres.desktop.yaml
+          dbus-run-session -- flatpak run org.flatpak.Builder --force-clean --user --disable-cache --repo flatpak-repo desktop-nymph-flatpak-build apps/desktop-nymph/flatpak/me.keres.desktop.yaml
           flatpak build-bundle flatpak-repo keres-desktop-nymph.flatpak me.keres.desktop
       - uses: actions/upload-artifact@v5
         with:

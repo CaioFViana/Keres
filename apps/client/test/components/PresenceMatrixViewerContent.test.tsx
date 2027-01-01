@@ -312,6 +312,62 @@ describe('PresenceMatrixViewerContent', () => {
     expect(colorOf(narrowed, 'ch-1')).toBeUndefined();
   });
 
+  it('deselects every chapter and adds them all back with the chapter buttons', async () => {
+    mockCatalog.chapters = [chapter(), chapter({ id: 'ch-2', name: 'Chapter 2', index: 1 })];
+    mockCatalog.scenes = [
+      scene(),
+      scene({ id: 'sc-2', name: 'Scene 2', chapterId: 'ch-2', index: 0 }),
+    ];
+    const screen = await render(
+      <PresenceMatrixViewerContent
+        request={{ kind: 'character', characterId: 'c-1' }}
+        onClose={jest.fn()}
+      />,
+    );
+
+    await fireEvent.press(screen.getByTestId('deselect-all-chapters'));
+
+    expect(mockCanvasProps.current?.layout.scenes).toEqual([]);
+    expect(screen.getByTestId('presence-chapter-filter').props.selectedValues).toEqual([]);
+
+    await fireEvent.press(screen.getByTestId('add-all-chapters'));
+
+    expect(mockCanvasProps.current?.layout.scenes.map((s: any) => s.id)).toEqual(['sc-1', 'sc-2']);
+    expect(screen.getByTestId('presence-chapter-filter').props.selectedValues).toEqual([
+      'ch-1',
+      'ch-2',
+    ]);
+  });
+
+  it('deselects every selected character series', async () => {
+    const screen = await render(
+      <PresenceMatrixViewerContent
+        request={{ kind: 'character', characterId: 'c-1' }}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(screen.getByTestId('multi-select').props.selectedValues).toEqual(['c-1']);
+
+    await fireEvent.press(screen.getByTestId('deselect-all-series'));
+
+    expect(screen.getByTestId('multi-select').props.selectedValues).toEqual([]);
+    expect(screen.getByText('presence_matrix_empty_characters')).toBeTruthy();
+  });
+
+  it('deselects every selected item series', async () => {
+    const screen = await render(
+      <PresenceMatrixViewerContent request={{ kind: 'item' }} onClose={jest.fn()} />,
+    );
+    await act(async () => {
+      screen.getByTestId('multi-select').props.onSelectionChange(['item-1']);
+    });
+    expect(screen.getByTestId('multi-select').props.selectedValues).toEqual(['item-1']);
+
+    await fireEvent.press(screen.getByTestId('deselect-all-series'));
+
+    expect(screen.getByTestId('multi-select').props.selectedValues).toEqual([]);
+  });
+
   it('labels item rows with their initial state and hides the coverage', async () => {
     mockCatalog = storyCatalog();
     mockCatalog.items = [item()];

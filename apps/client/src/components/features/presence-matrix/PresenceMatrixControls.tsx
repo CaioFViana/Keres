@@ -22,10 +22,13 @@ interface PresenceMatrixControlsProps {
   chapterOptions: { label: string; value: string; color?: string }[];
   effectiveChapterIds: string[];
   shownChapterCount: number;
-  onChapterIdsChange: (next: string[]) => void;
+  /** `null` re-selects every shown chapter (add all); an empty list deselects them all. */
+  onChapterIdsChange: (next: string[] | null) => void;
   /** Every available series is already on show: the bulk button compacts instead of adding. */
   isCompleteView: boolean;
   onBulkAction: () => void;
+  /** Clears the series selection of the kind on show (characters or items). */
+  onDeselectAllSeries: () => void;
   hasEvents: boolean;
   includeEvents: boolean;
   onToggleEvents: () => void;
@@ -54,6 +57,7 @@ const PresenceMatrixControls: React.FC<PresenceMatrixControlsProps> = ({
   onChapterIdsChange,
   isCompleteView,
   onBulkAction,
+  onDeselectAllSeries,
   hasEvents,
   includeEvents,
   onToggleEvents,
@@ -166,12 +170,36 @@ const PresenceMatrixControls: React.FC<PresenceMatrixControlsProps> = ({
             </Text>
           </TouchableOpacity>
         )}
+        <TouchableOpacity
+          style={styles.bulkAction}
+          onPress={onDeselectAllSeries}
+          testID="deselect-all-series"
+        >
+          <Text style={styles.bulkActionText}>{t('presence_matrix_deselect_all')}</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={styles.bulkAction} onPress={onBulkAction}>
           <Text style={styles.bulkActionText}>
             {isCompleteView
               ? t('presence_matrix_show_compact', { count: MAX_VISIBLE_SERIES })
               : t('presence_matrix_add_all')}
           </Text>
+        </TouchableOpacity>
+      </View>
+      {/* Chapters get the same pair as the series: deselect all, then add all back. */}
+      <View style={styles.bulkActions}>
+        <TouchableOpacity
+          style={styles.bulkAction}
+          onPress={() => onChapterIdsChange([])}
+          testID="deselect-all-chapters"
+        >
+          <Text style={styles.bulkActionText}>{t('presence_matrix_deselect_all_chapters')}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.bulkAction}
+          onPress={() => onChapterIdsChange(null)}
+          testID="add-all-chapters"
+        >
+          <Text style={styles.bulkActionText}>{t('presence_matrix_add_all_chapters')}</Text>
         </TouchableOpacity>
       </View>
       {isCompleteView && (

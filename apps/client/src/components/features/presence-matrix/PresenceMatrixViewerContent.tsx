@@ -368,6 +368,7 @@ const PresenceMatrixViewerContent: React.FC<{
         onChapterIdsChange={setSelectedChapterIds}
         isCompleteView={isCompleteView}
         onBulkAction={isCompleteView ? selectCompactView : () => setBulkOrderVisible(true)}
+        onDeselectAllSeries={() => (request.kind === 'character' ? setIds([]) : setItemIds([]))}
         hasEvents={hasEvents}
         includeEvents={includeEvents}
         onToggleEvents={() => setIncludeEvents((previous) => !previous)}

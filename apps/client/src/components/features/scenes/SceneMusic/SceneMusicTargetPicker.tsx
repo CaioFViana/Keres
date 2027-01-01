@@ -1,14 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
 import { useGalleryMedia } from '@/src/hooks/media/useGalleryMedia';
 import { useSongs } from '@/src/hooks/music/useSongs';
@@ -88,7 +82,7 @@ const SceneMusicTargetPicker: React.FC<SceneMusicTargetPickerProps> = ({
 
       {tab === 'songs' ? (
         loadingSongs ? (
-          <ActivityIndicator color={colors.primary} />
+          <LoadingIndicator color={colors.primary} />
         ) : (
           <>
             {songs.length === 0 ? (
@@ -131,7 +125,7 @@ const SceneMusicTargetPicker: React.FC<SceneMusicTargetPickerProps> = ({
           </>
         )
       ) : gallery.loading ? (
-        <ActivityIndicator color={colors.primary} />
+        <LoadingIndicator color={colors.primary} />
       ) : gallery.media.length === 0 ? (
         <ThemedText tone="secondary">{t('scene_music_pick_none')}</ThemedText>
       ) : (

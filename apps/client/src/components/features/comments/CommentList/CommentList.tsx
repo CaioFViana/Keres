@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import CommentListItem from '@/src/components/features/list-items/CommentListItem';
 import type { CommentSelect } from '@/src/db/schema';
@@ -41,7 +42,7 @@ const CommentList: React.FC<CommentListProps> = ({ storyId, pageSize = 20, onPre
         placeholder={t('search')}
       />
       {loading && comments.length === 0 ? (
-        <ActivityIndicator size="large" color={colors.primary} />
+        <LoadingIndicator size="large" color={colors.primary} />
       ) : filteredComments.length === 0 ? (
         <Text style={styles.emptyText}>{t('no_comments_yet')}</Text>
       ) : (
@@ -54,7 +55,7 @@ const CommentList: React.FC<CommentListProps> = ({ storyId, pageSize = 20, onPre
           ListFooterComponent={() =>
             loading ? (
               <View style={styles.footer}>
-                <ActivityIndicator size="small" color={colors.primary} />
+                <LoadingIndicator size="small" color={colors.primary} />
               </View>
             ) : null
           }

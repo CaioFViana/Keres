@@ -15,7 +15,7 @@ import { typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { orderItemJourneysByNarrative } from '@/src/utils/entity/itemJourneyOrder';
 import { useVocabularyEntityCopy } from '@/src/hooks/vocabulary/useVocabularyEntityCopy';
-import ThemedText from '@/src/components/common/display/ThemedText/ThemedText';
+import { LoadingState } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 
 interface ItemJourneyTimelineProps {
   item: ItemSelect;
@@ -89,7 +89,7 @@ const ItemJourneyTimeline: React.FC<ItemJourneyTimelineProps> = ({ item, storyId
     <View>
       <Text style={styles.sectionTitle}>{itemCopy.itemJourneys}</Text>
       {loading ? (
-        <ThemedText tone="secondary">{t('loading')}</ThemedText>
+        <LoadingState message={t('loading')} />
       ) : (
         <ScrollView
           horizontal

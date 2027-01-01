@@ -4,7 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '@keres/shared';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { LoadingState } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import DefaultServerCard from '@/src/components/features/servers/DefaultServerCard';
 import GuestServersSection from '@/src/components/features/servers/GuestServersSection';
@@ -70,10 +71,10 @@ const ServerManagementScreen = () => {
 
   if (loading) {
     return (
-      <View style={[commonContainerStyles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <ThemedText style={{ marginTop: 10 }}>{t('loading_servers')}</ThemedText>
-      </View>
+      <LoadingState
+        message={t('loading_servers')}
+        style={[commonContainerStyles.container, styles.centered]}
+      />
     );
   }
 

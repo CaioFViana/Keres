@@ -2,14 +2,8 @@ import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill
 import { useTheme } from '@/src/theme';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 
 /** Matches `SingleSelectPill` / MultiSelectPill trigger `minHeight`. */
 export const LANGUAGE_INSTALL_CONTROL_SIZE = 50;
@@ -99,7 +93,7 @@ const LanguageInstallRow: React.FC<LanguageInstallRowProps> = ({
         testID={testID}
       >
         {installing ? (
-          <ActivityIndicator size="small" color={colors.onPrimary} />
+          <LoadingIndicator size="small" color={colors.onPrimary} />
         ) : (
           <Ionicons name="download-outline" size={22} color={colors.onPrimary} />
         )}

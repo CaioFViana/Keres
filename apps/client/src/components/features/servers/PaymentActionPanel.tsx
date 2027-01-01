@@ -2,7 +2,8 @@ import type { Checkout } from '@keres/shared';
 import * as Clipboard from 'expo-clipboard';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import type { ThemeColors } from '@/src/theme';
 import { useTheme } from '@/src/theme';
 import Button from '@/src/components/common/controls/Button/Button';
@@ -37,7 +38,7 @@ const PaymentActionPanel: React.FC<PaymentActionPanelProps> = ({
   if (phase === 'starting') {
     return (
       <View style={styles.panel} testID="payment-panel-starting">
-        <ActivityIndicator color={colors.primary} />
+        <LoadingIndicator color={colors.primary} />
         <Text style={styles.text}>{t('payment_starting')}</Text>
       </View>
     );
@@ -115,7 +116,7 @@ const PaymentActionPanel: React.FC<PaymentActionPanelProps> = ({
         <Text style={styles.text}>{t('payment_automatic_message')}</Text>
       ) : null}
       <View style={styles.waiting}>
-        <ActivityIndicator size="small" color={colors.primary} />
+        <LoadingIndicator size="small" color={colors.primary} />
         <Text style={styles.hint}>{t('payment_waiting_confirmation')}</Text>
       </View>
       <Button onPress={onDone} style={styles.secondary} testID="payment-cancel-attempt">

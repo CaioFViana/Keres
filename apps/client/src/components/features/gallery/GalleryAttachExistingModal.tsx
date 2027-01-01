@@ -3,14 +3,8 @@ import type { MediaType } from '@keres/shared';
 import { Image } from 'expo-image';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
@@ -123,7 +117,7 @@ const GalleryAttachExistingModal: React.FC<Props> = ({
         style={[commonInputStyles.input, styles.search]}
       />
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={styles.empty} />
+        <LoadingIndicator color={colors.primary} style={styles.empty} />
       ) : visibleMedia.length === 0 ? (
         <Text style={styles.empty}>{t('gallery_attach_existing_empty')}</Text>
       ) : (

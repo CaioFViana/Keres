@@ -10,7 +10,8 @@ import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import EntityFormContainer from '@/src/components/common/forms/EntityFormContainer/EntityFormContainer';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
 import { redeemRecoveryCode } from '@/src/services/api/AuthApiService';
@@ -279,7 +280,7 @@ const ServerReLoginForm = ({
           testID={mode === 'recover' ? 'server-relogin-recover-button' : 'server-relogin-button'}
         >
           {saving ? (
-            <ActivityIndicator color={colors.onPrimary} />
+            <LoadingIndicator color={colors.onPrimary} />
           ) : mode === 'recover' ? (
             t('reset_password_button')
           ) : (

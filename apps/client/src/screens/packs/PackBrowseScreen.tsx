@@ -2,14 +2,8 @@ import { useScreenHeader } from '@/src/hooks/nav/useScreenHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 import { useDrizzle } from '@/src/db';
 import type { ServerSelect } from '@/src/db/schema';
@@ -130,7 +124,7 @@ const PackBrowseScreen = () => {
       {item.description ? <Text style={styles.cardDescription}>{item.description}</Text> : null}
       <View style={styles.downloadRow}>
         {busyPackId === item.id ? (
-          <ActivityIndicator color={colors.primary} />
+          <LoadingIndicator color={colors.primary} />
         ) : (
           <TouchableOpacity
             style={styles.downloadButton}
@@ -167,7 +161,7 @@ const PackBrowseScreen = () => {
               placeholder={t('packs_browse_choose_server')}
               noOptionsText={t('no_servers_available')}
             />
-            {loading ? <ActivityIndicator color={colors.primary} /> : null}
+            {loading ? <LoadingIndicator color={colors.primary} /> : null}
           </>
         }
         ListEmptyComponent={

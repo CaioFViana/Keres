@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { SharedStory } from '@keres/shared';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import { useTheme } from '@/src/theme';
 
@@ -43,7 +44,7 @@ const FriendSharedStories: React.FC<FriendSharedStoriesProps> = ({
         {t('friend_shared_stories_title')}
       </Text>
 
-      {loading && stories === null && <ActivityIndicator color={colors.primary} />}
+      {loading && stories === null && <LoadingIndicator color={colors.primary} />}
       {failed && (
         <Text style={[styles.muted, { color: colors.error }]}>{t('friend_shared_failed')}</Text>
       )}

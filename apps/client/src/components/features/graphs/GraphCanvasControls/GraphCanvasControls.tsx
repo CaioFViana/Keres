@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { useTheme } from '@/src/theme';
 
 interface Props {
@@ -123,7 +124,7 @@ const GraphCanvasControls: React.FC<Props> = ({
           accessibilityLabel={exportLabel ?? t('story_map_export')}
         >
           {exporting ? (
-            <ActivityIndicator size="small" color={colors.primary} />
+            <LoadingIndicator size="small" color={colors.primary} />
           ) : (
             <Ionicons name="image-outline" size={20} color={colors.text} />
           )}

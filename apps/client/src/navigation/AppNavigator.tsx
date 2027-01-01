@@ -5,7 +5,8 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { isHostedByApi, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 
 import SyncInitializer from '@/src/components/features/app/SyncInitializer';
@@ -190,7 +191,7 @@ const AppNavigator = ({ dbInitialized }: AppNavigatorProps) => {
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" />
+        <LoadingIndicator size="large" />
       </View>
     );
   }

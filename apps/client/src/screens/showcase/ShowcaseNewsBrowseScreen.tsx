@@ -3,7 +3,8 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import ListSearchField from '@/src/components/common/lists/GenericFilterSortList/ListSearchField';
 import { FiltersButton } from '@/src/components/common/lists/GenericFilterSortList/ListToolbarButtons';
@@ -474,7 +475,7 @@ const ShowcaseNewsBrowseScreen = () => {
 
   const footer = (
     <View style={styles.footer}>
-      {feed.loadingMore ? <ActivityIndicator testID="news-loading-more" /> : null}
+      {feed.loadingMore ? <LoadingIndicator testID="news-loading-more" /> : null}
       {feed.hasMore && !feed.loadingMore ? (
         <Button variant="secondary" onPress={feed.loadMore} testID="news-more">
           {t('showcase_show_more')}
@@ -484,7 +485,7 @@ const ShowcaseNewsBrowseScreen = () => {
   );
 
   const empty = feed.loading ? (
-    <ActivityIndicator style={styles.state} testID="news-loading" />
+    <LoadingIndicator style={styles.state} testID="news-loading" />
   ) : feed.gatedAll ? (
     <Text style={[styles.state, styles.stateText]} testID="news-login-required">
       {t('news_login_required')}

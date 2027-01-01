@@ -24,6 +24,7 @@ jest.mock('expo-sqlite', () => ({
 jest.mock('react-i18next', () => ({
   __esModule: true,
   I18nextProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('expo-navigation-bar', () => ({ __esModule: true, NavigationBar: () => null }));
 jest.mock('expo-status-bar', () => ({ __esModule: true, StatusBar: () => null }));

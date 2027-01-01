@@ -15,7 +15,8 @@ import type { RouteProp } from '@react-navigation/native';
 import { useRoute } from '@react-navigation/native';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoadingState } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { useDrizzle } from '@/src/db';
 import type { OperationLogSelect } from '@/src/db/schema'; // Ensure this path is correct
 import { useEntityName } from '@/src/hooks/entity/useEntityName';
@@ -28,7 +29,6 @@ import { type ThemeColors, useTheme } from '@/src/theme';
 import { layout } from '@/src/theme/layout';
 import { typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
-import ThemedText from '@/src/components/common/display/ThemedText/ThemedText';
 import { useEntityEventSubscriptions } from '@/src/hooks/lists/useEntityRefreshLifecycle';
 import { useLoadedResource } from '@/src/hooks/lists/useLoadedResource';
 
@@ -128,14 +128,7 @@ const OperationLogDetailScreen: React.FC = () => {
   const styles = useThemedStyles(createStyles);
 
   if (loading || mainEntityLoading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <ThemedText tone="secondary" style={{ marginTop: 10 }}>
-          {t('loading_details')}...
-        </ThemedText>
-      </View>
-    );
+    return <LoadingState message={`${t('loading_details')}...`} style={styles.loadingContainer} />;
   }
 
   if (error) {

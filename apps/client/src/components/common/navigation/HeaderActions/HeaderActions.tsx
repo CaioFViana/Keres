@@ -2,15 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewInstance,
-} from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import {
   headerAnchorId,
   registerGuideAnchor,
@@ -107,7 +100,7 @@ export default function HeaderActions({ actions }: { actions: readonly HeaderAct
             ]}
           >
             {action.busy ? (
-              <ActivityIndicator color={colors.text} />
+              <LoadingIndicator color={colors.text} />
             ) : (
               withBadge(
                 <Ionicons
@@ -202,7 +195,7 @@ function HeaderOverflowMenu({ actions }: { actions: readonly HeaderAction[] }) {
                   ]}
                 >
                   {action.busy ? (
-                    <ActivityIndicator color={colors.text} />
+                    <LoadingIndicator color={colors.text} />
                   ) : (
                     withBadge(
                       <Ionicons

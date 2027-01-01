@@ -6,7 +6,8 @@ import type { RouteProp } from '@react-navigation/native';
 import { useRoute } from '@react-navigation/native';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { getPlatformOS } from '@/src/utils/platform/clientFlavor';
 import MessageBubble from '@/src/components/features/messages/MessageBubble';
 import MessageComposer from '@/src/components/features/messages/MessageComposer';
@@ -147,7 +148,7 @@ const ConversationScreen = () => {
           onEndReached={() => void conversation.loadOlder()}
           onEndReachedThreshold={0.5}
           ListFooterComponent={
-            conversation.loadingMore ? <ActivityIndicator color={colors.primary} /> : <View />
+            conversation.loadingMore ? <LoadingIndicator color={colors.primary} /> : <View />
           }
         />
       )}

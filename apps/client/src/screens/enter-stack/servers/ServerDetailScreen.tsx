@@ -12,7 +12,8 @@ import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-na
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import DeleteAccountModal from '@/src/components/features/servers/DeleteAccountModal/DeleteAccountModal';
 import PlanLimitsCard from '@/src/components/features/servers/PlanLimitsCard';
 import PlanStatusCard from '@/src/components/features/servers/PlanStatusCard';
@@ -355,7 +356,7 @@ const ServerDetailScreen = () => {
                 accessibilityLabel={t('server_tag_field')}
               />
               {tagEditor.saving ? (
-                <ActivityIndicator size="small" color={colors.primary} />
+                <LoadingIndicator size="small" color={colors.primary} />
               ) : (
                 <>
                   <TouchableOpacity

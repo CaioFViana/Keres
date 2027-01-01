@@ -8,14 +8,8 @@ import type { DrawerNavigationProp } from '@react-navigation/drawer';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  SectionList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { SectionList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import type { GlobalSearchEntityType } from '@keres/shared/metadata/globalSearchFields';
 import { useDrizzle } from '@/src/db';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
@@ -214,7 +208,7 @@ const SuggestionUsageScreen = () => {
           : t('suggestion_usage_count', { count: usages.length })}
       </Text>
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={stylesForScreen.loading} />
+        <LoadingIndicator color={colors.primary} style={stylesForScreen.loading} />
       ) : (
         <SectionList
           sections={sections}

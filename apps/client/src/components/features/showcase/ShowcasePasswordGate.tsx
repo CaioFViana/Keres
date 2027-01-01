@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
 import { useTheme } from '@/src/theme';
@@ -56,7 +57,7 @@ const ShowcasePasswordGate: React.FC<ShowcasePasswordGateProps> = ({ onSubmit, b
         >
           {t('showcase_gate_submit')}
         </Button>
-        {busy ? <ActivityIndicator color={colors.primary} /> : null}
+        {busy ? <LoadingIndicator color={colors.primary} /> : null}
       </View>
     </View>
   );

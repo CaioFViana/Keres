@@ -1,6 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import {
+  LoadingIndicator,
+  LoadingState,
+} from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { useTranslation } from 'react-i18next';
 import type { OperationLogSelect } from '@/src/db/schema';
 import { useOperationLogs } from '@/src/hooks/sync/useOperationLogs';
@@ -8,7 +12,6 @@ import { useTheme, type ThemeColors } from '@/src/theme';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
 import { typography } from '@/src/theme/tokens';
 import OperationLogListItem from '@/src/components/features/list-items/OperationLogListItem';
-import ThemedText from '@/src/components/common/display/ThemedText/ThemedText';
 
 interface OperationLogListProps {
   storyId: string;
@@ -117,12 +120,7 @@ const OperationLogList: React.FC<OperationLogListProps> = ({
 
   if (loading && logs.length === 0) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <ThemedText tone="secondary" style={{ marginTop: 10 }}>
-          {t('loading_operations')}...
-        </ThemedText>
-      </View>
+      <LoadingState message={`${t('loading_operations')}...`} style={styles.loadingContainer} />
     );
   }
 
@@ -159,7 +157,7 @@ const OperationLogList: React.FC<OperationLogListProps> = ({
         ListFooterComponent={() =>
           paginated && loading ? (
             <View style={styles.footer}>
-              <ActivityIndicator size="small" color={colors.primary} />
+              <LoadingIndicator size="small" color={colors.primary} />
             </View>
           ) : null
         }

@@ -8,7 +8,8 @@ import { renderPresenceMatrixSvg } from '@keres/shared/graphs/presence-matrix/pr
 import { buildChapterColors } from '@keres/shared/graphs/story/storyGraphLayout';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import type { CharacterSelect, ItemSelect } from '@/src/db/schema';
 import { usePresenceMatrixCatalog } from '@/src/hooks/character/usePresenceMatrixCatalog';
 import { useNotificationStore } from '@/src/state/ui/notificationStore';
@@ -324,7 +325,7 @@ const PresenceMatrixViewerContent: React.FC<{
   if (loading)
     return (
       <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator color={colors.primary} />
+        <LoadingIndicator color={colors.primary} />
       </View>
     );
   return (

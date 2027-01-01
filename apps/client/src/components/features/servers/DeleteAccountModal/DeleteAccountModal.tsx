@@ -6,7 +6,8 @@ import { useTheme } from '@/src/theme';
 import { space, typography } from '@/src/theme/tokens';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 
 interface DeleteAccountModalProps {
   visible: boolean;
@@ -83,7 +84,7 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           disabled={working || password.length === 0}
           testID={`${testID}-confirm`}
         >
-          {working ? <ActivityIndicator color={colors.onPrimary} /> : t('delete_account_confirm')}
+          {working ? <LoadingIndicator color={colors.onPrimary} /> : t('delete_account_confirm')}
         </Button>
       </View>
     </ResponsiveModal>

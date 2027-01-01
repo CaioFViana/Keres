@@ -1,14 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
 import SketchPreviewThumb from '@/src/components/features/sketches/SketchPreviewThumb';
 import { useScenePageChoices } from '@/src/hooks/media/useGalleryMedia';
@@ -70,7 +64,7 @@ const ScenePageMediaPicker: React.FC<ScenePageMediaPickerProps> = ({
         ))}
       </View>
       {loading ? (
-        <ActivityIndicator color={colors.primary} />
+        <LoadingIndicator color={colors.primary} />
       ) : tab === 'sketches' ? (
         sketches.length === 0 ? (
           <ThemedText tone="secondary">{t('scene_pages_pick_no_sketches')}</ThemedText>

@@ -8,14 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import ThemedText from '@/src/components/common/display/ThemedText/ThemedText';
 import ModalHeader from '@/src/components/layout/ModalHeader/ModalHeader';
 
@@ -103,7 +97,7 @@ const GalleryCoverField: React.FC<GalleryCoverFieldProps> = ({
         <ModalHeader title={t('cover_picker_title')} />
         <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('cover_picker_hint')}</Text>
         {loading ? (
-          <ActivityIndicator color={colors.primary} />
+          <LoadingIndicator color={colors.primary} />
         ) : images.length === 0 ? (
           <Text style={[styles.hint, { color: colors.textSecondary }]}>
             {t('cover_picker_empty')}

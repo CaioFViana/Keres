@@ -5,7 +5,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { and, eq, inArray } from 'drizzle-orm';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import { SingleSelectPill } from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
 import TextInput from '@/src/components/common/inputs/TextInput/TextInput';
@@ -515,7 +516,7 @@ const NewsPostEditorScreen = () => {
           {t('news_editor_publish')}
         </Button>
       </View>
-      {busy ? <ActivityIndicator style={styles.busy} testID="news-editor-busy" /> : null}
+      {busy ? <LoadingIndicator style={styles.busy} testID="news-editor-busy" /> : null}
 
       {postId ? (
         <Button

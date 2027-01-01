@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Button, StyleSheet, Text, View } from 'react-native';
+import { Button, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/src/theme';
+import { LoadingState } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 
 /**
  * The loading / error / empty screens every entity screen was rebuilding by hand.
@@ -49,15 +50,11 @@ export const ScreenLoading: React.FC<ScreenStateProps & { message?: string }> = 
   message,
   padded,
 }) => {
-  const { t } = useTranslation();
-  const { colors, styles } = useScreenStateStyles(!!padded);
+  const { styles } = useScreenStateStyles(!!padded);
 
-  return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={styles.message}>{message ?? `${t('loading')}...`}</Text>
-    </View>
-  );
+  // The spinner and caption are the shared loading component's; this wrapper only brings the
+  // full-screen container (background, optional padding) the detail screens expect.
+  return <LoadingState message={message} style={styles.container} />;
 };
 
 export const ScreenError: React.FC<

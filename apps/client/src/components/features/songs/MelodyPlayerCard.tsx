@@ -9,7 +9,8 @@ import {
 } from '@keres/shared';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import type {
   ActiveLine,
   PlaybackPhase,
@@ -91,7 +92,7 @@ const MelodyPlayerCard: React.FC<MelodyPlayerCardProps> = ({
           onPress={phase === 'idle' ? onPlay : onStop}
         >
           {busy ? (
-            <ActivityIndicator color={colors.onPrimary} />
+            <LoadingIndicator color={colors.onPrimary} />
           ) : (
             <Ionicons
               name={phase === 'idle' ? 'play' : 'stop'}

@@ -11,7 +11,8 @@ import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
 import type { FriendshipStackParamList } from '@/src/navigation/stacks/FriendshipStack';
 import type { StorySelectionDrawerParamList } from '@/src/navigation/stacks/StorySelectionStack';
@@ -150,7 +151,7 @@ const FriendshipFormScreen = () => {
       <View style={styles.status} accessibilityLiveRegion="polite" testID="friend-lookup-status">
         {isCheckingFriend && (
           <>
-            <ActivityIndicator size="small" color={colors.primary} />
+            <LoadingIndicator size="small" color={colors.primary} />
             <Text style={[styles.statusText, { color: colors.textSecondary }]}>
               {t('friend_form_checking')}
             </Text>

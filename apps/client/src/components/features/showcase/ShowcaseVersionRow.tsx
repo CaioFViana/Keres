@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import type { ShowcaseVersion } from '@keres/shared';
 import { FORMAT_META, formatBytes, formatDateTime } from '@keres/shared';
 import Button from '@/src/components/common/controls/Button/Button';
@@ -57,7 +58,7 @@ const ShowcaseVersionRow: React.FC<ShowcaseVersionRowProps> = ({
             {t('showcase_version_newest')}
           </Text>
         ) : null}
-        {busy ? <ActivityIndicator color={colors.primary} /> : null}
+        {busy ? <LoadingIndicator color={colors.primary} /> : null}
       </View>
       <Text style={[styles.meta, { color: colors.textSecondary }]}>
         {[

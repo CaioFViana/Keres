@@ -3,14 +3,8 @@ import type { GalleryOwnerEntity, MediaType } from '@keres/shared';
 import { Image } from 'expo-image';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import type { GallerySelect } from '@/src/db/schema';
 import { useEntityGalleryMedia } from '@/src/hooks/media/useEntityGalleryMedia';
 import { useGalleryThumbnailUri } from '@/src/hooks/media/useGalleryThumbnailUri';
@@ -249,7 +243,7 @@ const EntityGalleryManager: React.FC<EntityGalleryManagerProps> = ({
             disabled={importing || !ownerId}
           >
             {importing ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <LoadingIndicator size="small" color={colors.primary} />
             ) : (
               <>
                 <Ionicons name="add" size={28} color={colors.primary} />

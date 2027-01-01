@@ -17,7 +17,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import type { ServerManagementStackParamList } from '@/src/navigation/stacks/ServerManagementStack';
 import { isOpenableVerificationUrl } from '@/src/utils/auth/ageVerificationRules';
 import { type ThemeColors, useTheme } from '@/src/theme';
@@ -105,7 +106,7 @@ const ServerVerificationScreen = () => {
           </Text>
         ) : (
           <View style={styles.waiting}>
-            <ActivityIndicator size="small" color={colors.primary} />
+            <LoadingIndicator size="small" color={colors.primary} />
             <Text style={styles.hint}>{t('verification_loading')}</Text>
           </View>
         )
@@ -139,7 +140,7 @@ const ServerVerificationScreen = () => {
           ) : null}
           {openFailed ? <Text style={styles.error}>{t('verification_open_failed')}</Text> : null}
           <View style={styles.waiting}>
-            <ActivityIndicator size="small" color={colors.primary} />
+            <LoadingIndicator size="small" color={colors.primary} />
             <Text style={styles.hint}>{t('verification_waiting')}</Text>
           </View>
         </>
@@ -160,7 +161,7 @@ const ServerVerificationScreen = () => {
           {answer.canRetry ? (
             <Button onPress={() => void retry()} disabled={retrying} testID="verification-retry">
               {retrying ? (
-                <ActivityIndicator color={colors.onPrimary} />
+                <LoadingIndicator color={colors.onPrimary} />
               ) : (
                 t('verification_send_again')
               )}
@@ -187,7 +188,7 @@ const ServerVerificationScreen = () => {
 
       {answer?.status === 'approved' ? (
         <View style={styles.waiting} testID="verification-finishing">
-          <ActivityIndicator size="small" color={colors.primary} />
+          <LoadingIndicator size="small" color={colors.primary} />
           <Text style={styles.hint}>{t('verification_finishing')}</Text>
         </View>
       ) : null}

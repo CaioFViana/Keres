@@ -1,6 +1,7 @@
 import type { FavoriteEntityType } from '@keres/shared';
 import React from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { useTranslation } from 'react-i18next';
 import { useFavoriters } from '@/src/hooks/social/useFavoriters';
 import { useTheme } from '@/src/theme';
@@ -25,7 +26,7 @@ const FavoritedByList: React.FC<FavoritedByListProps> = ({ storyId, entityId, en
   return (
     <CollapsibleCard title={`${t('favorited_by')} (${profiles.length})`} initialExpanded={false}>
       {loading ? (
-        <ActivityIndicator style={styles.loading} color={colors.primary} />
+        <LoadingIndicator style={styles.loading} color={colors.primary} />
       ) : (
         <EntityRelationList
           emptyText={t('favorited_by_empty')}

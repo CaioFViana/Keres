@@ -10,14 +10,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { TFunction } from 'i18next';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import ModalHeader from '@/src/components/layout/ModalHeader/ModalHeader';
 
 interface Props {
@@ -117,7 +111,7 @@ const CalendarAnchorsModal = ({
       </Text>
       {loading ? (
         <View style={styles.loading}>
-          <ActivityIndicator color={colors.primary} />
+          <LoadingIndicator color={colors.primary} />
         </View>
       ) : currentRows.length === 0 ? (
         <Text style={styles.empty}>{t('calendar_anchors_empty')}</Text>

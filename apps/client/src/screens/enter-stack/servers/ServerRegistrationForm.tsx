@@ -19,7 +19,8 @@ import { useAgeVerificationInfo } from '@/src/screens/enter-stack/servers/useAge
 import { useDebouncedValue } from '@/src/hooks/ui/useDebouncedValue';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { useDrizzle } from '@/src/db';
 import { redeemRecoveryCode } from '@/src/services/api/AuthApiService';
 import { authTokenManager } from '@/src/services/auth/AuthTokenManager';
@@ -561,13 +562,13 @@ const ServerRegistrationForm = ({
               {t('delete_server')}
             </Button>
             <Button onPress={handleSave} disabled={loading}>
-              {loading ? <ActivityIndicator color={colors.onPrimary} /> : t('update_server')}
+              {loading ? <LoadingIndicator color={colors.onPrimary} /> : t('update_server')}
             </Button>
           </FormActions>
         ) : (
           <Button onPress={mode === 'recover' ? handleRecover : handleSave} disabled={loading}>
             {loading ? (
-              <ActivityIndicator color={colors.onPrimary} />
+              <LoadingIndicator color={colors.onPrimary} />
             ) : mode === 'recover' ? (
               t('reset_password_button')
             ) : mode === 'register' ? (

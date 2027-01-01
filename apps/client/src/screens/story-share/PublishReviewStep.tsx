@@ -2,7 +2,8 @@ import Button from '@/src/components/common/controls/Button/Button';
 import type { PublicationLabelMode } from '@keres/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { type ThemeColors, useTheme } from '@/src/theme';
 import { typography } from '@/src/theme/tokens';
 import { useThemedStyles } from '@/src/theme/useThemedStyles';
@@ -119,13 +120,13 @@ export function PublishReviewStep({
       */}
       {phase === 'compiling' ? (
         <View style={styles.phaseRow}>
-          <ActivityIndicator testID="story-publish-compiling" color={colors.primary} />
+          <LoadingIndicator testID="story-publish-compiling" color={colors.primary} />
         </View>
       ) : null}
       {phase === 'uploading' ? (
         <View style={styles.phaseRow}>
           {uploadPercent == null ? (
-            <ActivityIndicator testID="story-publish-uploading" color={colors.primary} />
+            <LoadingIndicator testID="story-publish-uploading" color={colors.primary} />
           ) : (
             <View style={styles.progressWrap}>
               <View

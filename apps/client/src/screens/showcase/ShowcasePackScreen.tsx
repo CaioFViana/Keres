@@ -3,7 +3,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import {
   ScreenError,
@@ -172,7 +173,7 @@ const ShowcasePackScreen = () => {
         >
           {installed ? t('packs_download_again') : t('packs_download')}
         </Button>
-        {installing ? <ActivityIndicator /> : null}
+        {installing ? <LoadingIndicator /> : null}
       </View>
       <Text style={styles.note}>{t('showcase_pack_howto')}</Text>
     </ScrollView>

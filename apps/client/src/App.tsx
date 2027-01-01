@@ -11,7 +11,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { LoadingState } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { getPlatformOS, isServerless, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppDrizzleClient } from './db';
@@ -164,10 +165,10 @@ const DatabaseInitializer = () => {
 
   if (!dbInitialized || !drizzleClient || !userSettingsLoaded) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#0000ff" />
-        <Text>{i18n.t('loading_application') || 'Loading...'}</Text>
-      </View>
+      <LoadingState
+        message={i18n.t('loading_application') || 'Loading...'}
+        style={styles.container}
+      />
     );
   }
 

@@ -1,7 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
-import { ActivityIndicator, FlatList, Keyboard, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Keyboard, StyleSheet, Text, View } from 'react-native';
+import {
+  LoadingIndicator,
+  LoadingState,
+} from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { entityFieldMetadata, STORY_SCHEMA_ENTITY_TYPES } from '@keres/shared';
 import GuideAnchor from '@/src/components/features/guides/GuideAnchor';
 import { useTheme } from '@/src/theme';
@@ -373,6 +377,25 @@ const GenericFilterSortList = <T,>({
     if (width !== toolbarWidth) setToolbarWidth(width);
   };
 
+  // While the first fetch for these rows is still in flight there is nothing to list yet: show
+  // loading instead of the empty state, which reads as "you have no X" for a screen that simply
+  // has not answered. A refetch over rows already on screen keeps them (the list is not empty).
+  const listEmptyComponent =
+    emptyListComponent ||
+    (isLoading && data.length === 0 ? (
+      <LoadingState testID="generic-list-loading" style={styles.listLoading} />
+    ) : hasActiveFilters ? (
+      <NoResultsState onClear={handleClearAll} />
+    ) : (
+      <GuidedEmptyState
+        title={emptyStateTitle}
+        message={emptyStateMessage}
+        actions={emptyStateActions}
+        entityName={entityName}
+        fallbackText={t('no_items_found')}
+      />
+    ));
+
   return (
     <View style={styles.container} onLayout={handleToolbarLayout}>
       {isWide ? (
@@ -430,9 +453,7 @@ const GenericFilterSortList = <T,>({
       />
 
       <View style={styles.resultsRow}>
-        {isLoading && (
-          <ActivityIndicator size="small" color={colors.primary} style={styles.resultsLoading} />
-        )}
+        {isLoading && <LoadingIndicator size="small" style={styles.resultsLoading} />}
         <Text style={styles.resultsCountText}>
           {t('total_results_found', { count: data.length })}
           {resultsMeta ? ` (${resultsMeta})` : ''}
@@ -450,20 +471,7 @@ const GenericFilterSortList = <T,>({
           onContentSizeChange={
             onContentWidthChange ? (width) => onContentWidthChange(width) : undefined
           }
-          ListEmptyComponent={
-            emptyListComponent ||
-            (hasActiveFilters ? (
-              <NoResultsState onClear={handleClearAll} />
-            ) : (
-              <GuidedEmptyState
-                title={emptyStateTitle}
-                message={emptyStateMessage}
-                actions={emptyStateActions}
-                entityName={entityName}
-                fallbackText={t('no_items_found')}
-              />
-            ))
-          }
+          ListEmptyComponent={listEmptyComponent}
           style={styles.list}
         />
       </SearchHighlightContext.Provider>
@@ -534,6 +542,9 @@ const createStyles = (colors: { background: string; textSecondary: string }) =>
       color: colors.textSecondary,
       textAlign: 'left',
       fontSize: 16,
+    },
+    listLoading: {
+      paddingVertical: 48,
     },
   });
 

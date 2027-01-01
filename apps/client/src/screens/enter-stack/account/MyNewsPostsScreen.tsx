@@ -4,7 +4,8 @@ import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import {
   ScreenError,
@@ -169,7 +170,7 @@ const MyNewsPostsScreen = () => {
           </Button>
         </View>
       ) : posts === null ? (
-        <ActivityIndicator style={styles.state} testID="news-my-loading" />
+        <LoadingIndicator style={styles.state} testID="news-my-loading" />
       ) : posts.length === 0 ? (
         <View style={styles.state}>
           <Text style={styles.stateText}>{t('news_my_posts_empty')}</Text>

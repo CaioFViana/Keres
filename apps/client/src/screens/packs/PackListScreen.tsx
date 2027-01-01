@@ -3,14 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import SharePackModal from '@/src/components/features/packs/SharePackModal/SharePackModal';
 import { useDrizzle } from '@/src/db';
 import type { PackVisibility } from '@keres/shared';
@@ -234,7 +228,7 @@ const PackListScreen = () => {
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: 'center' }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <LoadingIndicator size="large" color={colors.primary} />
       </View>
     );
   }

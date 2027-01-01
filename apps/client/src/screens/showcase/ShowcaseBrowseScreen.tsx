@@ -9,7 +9,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LoadingIndicator } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import Button from '@/src/components/common/controls/Button/Button';
 import ShowcaseAuthorRow from '@/src/components/features/showcase/ShowcaseAuthorRow';
 import ShowcasePackRow from '@/src/components/features/showcase/ShowcasePackRow';
@@ -351,7 +352,7 @@ const ShowcaseBrowseScreen = () => {
 
   const footer = (
     <View style={styles.footer}>
-      {list.loadingMore ? <ActivityIndicator testID="showcase-loading-more" /> : null}
+      {list.loadingMore ? <LoadingIndicator testID="showcase-loading-more" /> : null}
       {list.hasMore && !list.loadingMore ? (
         <Button variant="secondary" onPress={list.loadMore} testID="showcase-more">
           {t('showcase_show_more')}
@@ -361,7 +362,7 @@ const ShowcaseBrowseScreen = () => {
   );
 
   const empty = list.loading ? (
-    <ActivityIndicator style={styles.state} testID="showcase-loading" />
+    <LoadingIndicator style={styles.state} testID="showcase-loading" />
   ) : list.failedAll ? (
     <View style={styles.state}>
       <Text style={styles.stateText}>{t('showcase_list_failed')}</Text>

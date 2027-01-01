@@ -1,4 +1,6 @@
 import { render } from '@testing-library/react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { StyleSheet } from 'react-native';
 import type { ThemeContextType } from '@/src/theme/ThemeContext';
 import { ThemeContext } from '@/src/theme/ThemeContext';
 import {
@@ -13,25 +15,48 @@ jest.mock('react-i18next', () => ({
 const themeWithPrimary = (primary: string) =>
   ({ colors: { primary, textSecondary: '#777777' } }) as unknown as ThemeContextType;
 
-describe('LoadingIndicator', () => {
-  it('defaults to the small size and the theme primary colour', async () => {
+/** Every background colour the thread is drawn in, walking the rendered tree under `spinner`. */
+function threadColors(screen: Awaited<ReturnType<typeof render>>): unknown[] {
+  const found: unknown[] = [];
+  const walk = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    const instance = node as { props?: { style?: StyleProp<ViewStyle> }; children?: unknown[] };
+    const color = StyleSheet.flatten(instance.props?.style)?.backgroundColor;
+    if (color) found.push(color);
+    (instance.children ?? []).forEach(walk);
+  };
+  walk(screen.getByTestId('spinner'));
+  return found;
+}
+
+describe('LoadingIndicator (the thread)', () => {
+  it('sizes the thread by size name, in the theme primary colour', async () => {
     const screen = await render(
       <ThemeContext.Provider value={themeWithPrimary('#abcdef')}>
         <LoadingIndicator testID="spinner" />
       </ThemeContext.Provider>,
     );
 
-    const spinner = screen.getByTestId('spinner');
-    expect(spinner.props.size).toBe('small');
-    expect(spinner.props.color).toBe('#abcdef');
+    const thread = screen.getByTestId('spinner');
+    expect(StyleSheet.flatten(thread.props.style)?.width).toBe(56);
+    expect(threadColors(screen)).toContain('#abcdef');
+  });
+
+  it('spreads wider, still in the theme primary colour, at large', async () => {
+    const screen = await render(
+      <ThemeContext.Provider value={themeWithPrimary('#abcdef')}>
+        <LoadingIndicator testID="spinner" size="large" />
+      </ThemeContext.Provider>,
+    );
+
+    expect(StyleSheet.flatten(screen.getByTestId('spinner').props.style)?.width).toBe(132);
+    expect(threadColors(screen)).toContain('#abcdef');
   });
 
   it('falls back to the default palette primary before any theme provider mounts', async () => {
-    const screen = await render(<LoadingIndicator testID="spinner" size="large" />);
+    const screen = await render(<LoadingIndicator testID="spinner" />);
 
-    const spinner = screen.getByTestId('spinner');
-    expect(spinner.props.size).toBe('large');
-    expect(spinner.props.color).toBe('#6200EE');
+    expect(threadColors(screen)).toContain('#6200EE');
   });
 
   it('lets a caller override the colour (e.g. onPrimary on a coloured button)', async () => {
@@ -41,7 +66,9 @@ describe('LoadingIndicator', () => {
       </ThemeContext.Provider>,
     );
 
-    expect(screen.getByTestId('spinner').props.color).toBe('#ffffff');
+    const colors = threadColors(screen);
+    expect(colors).toContain('#ffffff');
+    expect(colors).not.toContain('#abcdef');
   });
 });
 

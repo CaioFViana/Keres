@@ -43,6 +43,20 @@ export const BACKGROUND_NOTIFICATION_TASK = 'keres-notification-summary';
 
 let taskDefined = false;
 
+/**
+ * Whether this process has an activity in the foreground, fed by `AppState` *events* — never by
+ * reading `AppState.currentState` in the task callback: a headless launch has no activity
+ * lifecycle, and the native reading there is unreliable (it has reported `active` for launches
+ * that never showed UI), which silently ate every periodic firing. Events only arrive from a
+ * real resume/pause, so a fresh headless process stays `false` (run the check) while a warm
+ * foregrounded process is `true` (skip: live sockets own announcement there).
+ */
+let foregroundActive = false;
+
+export function noteAppForegroundState(state: string): void {
+  foregroundActive = state === 'active';
+}
+
 async function drizzleForBackground(): Promise<ReturnType<typeof initializeDrizzle>> {
   if (appDb) return appDb;
   const sqlite = openDatabaseSync('keres.db');
@@ -59,7 +73,7 @@ function ensureTaskDefined(): void {
     // A periodic firing while foregrounded has nothing to do: live sockets own announcement
     // there, and answering here too would double it. The registration stays armed permanently
     // (register once at start, unregister at stop) so no transition races the OS freeze.
-    if (AppState.currentState === 'active') return BackgroundTask.BackgroundTaskResult.Success;
+    if (foregroundActive) return BackgroundTask.BackgroundTaskResult.Success;
     try {
       await runBackgroundNotificationCheckNow();
       return BackgroundTask.BackgroundTaskResult.Success;
@@ -109,6 +123,7 @@ export async function runBackgroundNotificationCheckNow(): Promise<void> {
 if (getPlatformOS() === 'android') {
   try {
     ensureTaskDefined();
+    AppState.addEventListener('change', noteAppForegroundState);
   } catch (error) {
     logger.error('Defining the background notification task failed.', error);
   }

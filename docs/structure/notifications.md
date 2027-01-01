@@ -673,7 +673,11 @@ On-device diagnostics: release builds write logs only to the system console
 check records its outcome (ran-at, servers checked, notifications posted, or
 the failure) in a device-only store shown as "Last background check" in
 Settings → Notifications. "Never ran" vs "ran, found nothing" vs "ran and
-failed" are distinguishable without a PC.
+failed" are distinguishable without a PC. One trap lives here: the periodic
+callback must not gate on `AppState.currentState` — a headless launch has no
+activity lifecycle and that reading can report `active` with no UI alive,
+which silently ate every firing. The Android adapter tracks foreground from
+`AppState` *events* instead (default background until a real `active` event).
 
 Exit criteria: with the app backgrounded (not swiped away), a collaborator
 edit on an unfocused participating story surfaces as one local digest

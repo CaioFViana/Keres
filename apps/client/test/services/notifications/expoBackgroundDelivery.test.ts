@@ -7,6 +7,7 @@ import { runBackgroundNotificationCheck } from '@/src/services/notifications/bac
 import {
   BACKGROUND_NOTIFICATION_TASK,
   ExpoBackgroundDelivery,
+  noteAppForegroundState,
 } from '@/src/services/notifications/expoBackgroundDelivery';
 
 jest.mock('expo-background-task', () => ({
@@ -72,11 +73,12 @@ const defineTask = jest.mocked(TaskManager.defineTask);
 const taskCallback = defineTask.mock.calls[0][1] as () => Promise<number>;
 const check = jest.mocked(runBackgroundNotificationCheck);
 const setAppState = (state: string) => {
-  (AppState as { currentState: string }).currentState = state;
+  noteAppForegroundState(state);
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  noteAppForegroundState('background');
   check.mockResolvedValue({ serversChecked: 0, serversViaSummary: 0, notificationsPosted: 0 });
 });
 
@@ -101,6 +103,15 @@ describe('ExpoBackgroundDelivery task definition', () => {
     expect(mockRecord).toHaveBeenCalledWith(
       expect.objectContaining({ ok: true, serversChecked: 0, notificationsPosted: 0 }),
     );
+  });
+
+  it('ignores AppState.currentState in a headless process (no lifecycle events ever fired)', async () => {
+    // A headless launch has no activity: currentState can read 'active' while no UI exists.
+    // The flag stays at its background default until a real 'active' event arrives.
+    (AppState as { currentState: string }).currentState = 'active';
+    noteAppForegroundState('background');
+    await expect(taskCallback()).resolves.toBe(BackgroundTask.BackgroundTaskResult.Success);
+    expect(check).toHaveBeenCalledTimes(1);
   });
 
   it('records the check outcome for the on-device diagnostics row', async () => {

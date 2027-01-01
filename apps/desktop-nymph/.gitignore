@@ -3,3 +3,4 @@ src-tauri/gen/schemas/
 flatpak/repo/
 flatpak/build-dir/
 *.flatpak
+probe/android-result.json

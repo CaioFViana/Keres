@@ -24,6 +24,9 @@ which also never calls `storage.persist()`.
 
 ## Not yet measured (needs those machines)
 
+- **Android (Android WebView)**: the CI job `nymph-android-probe` builds, installs and runs the
+  probe on an x86_64 emulator twice and uploads `probe/android-result.json`; the first CI run
+  records the numbers here.
 - **macOS (WKWebView)**: sync access handle in a worker measured working by the Epicenter
   project in a real Tauri window; `persist()` denied there. The open question is a reported
   10 MiB per-file OPFS limit in embedded WKWebView (iOS context in the source) — rerun this
@@ -38,9 +41,32 @@ The probe is driven from Rust (`--features spike-probe` in `src/lib.rs` + `src/p
 because driving it through frontend `invoke` from a `<head>` script proved unreliable in this
 harness. It needs the probe page as the frontend, so point `frontendDist` at this folder first:
 
-1. In `src-tauri/tauri.conf.json`, temporarily set `"frontendDist": "../probe"`.
+1. In `src-tauri/tauri.conf.json`, temporarily set `"frontendDist": "../probe"` (or pass
+   `--config probe/tauri.probe.conf.json` to `tauri android build`, which does the same without
+   editing the tracked config).
 2. `cargo build --features spike-probe` (from `src-tauri/`).
 3. Run `target/debug/keres-desktop-nymph.exe` twice. Each run writes
    `%TEMP%/keres-opfs-probe.json` (`$TMPDIR/keres-opfs-probe.json` elsewhere) and exits.
    The second run's `worker.previousRunCount` proves relaunch persistence.
 4. Restore `"frontendDist": "../../client/dist"` afterwards.
+
+## How to run on Android
+
+From `apps/desktop-nymph`, build the x86_64 probe APK with the probe page embedded:
+
+```sh
+bunx tauri android build --debug --apk --target x86_64 --ci --features spike-probe --config probe/tauri.probe.conf.json
+```
+
+Start an emulator (or connect a device) visible to `adb`, then run:
+
+```sh
+bun run --cwd apps/desktop-nymph probe:android
+```
+
+The script installs the APK, launches it twice, reads the probe result from the app's private
+data file (`keres-opfs-probe.json`, via `adb shell run-as me.keres.desktop`), writes
+`probe/android-result.json` and exits non-zero unless isolation, `SharedArrayBuffer`, OPFS sync
+access handles, the 12 MiB round-trip, the bridge globals and relaunch persistence all pass. The
+`nymph-android-probe` CI job runs the same flow on a GitHub-hosted emulator and uploads the result
+artifact.

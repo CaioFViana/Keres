@@ -15,6 +15,7 @@
     "android:build": "tauri android build --apk",
     "android:build:debug": "tauri android build --debug --apk",
     "probe:build": "cargo build --features spike-probe --manifest-path src-tauri/Cargo.toml",
+    "probe:android": "bun scripts/run-android-probe.ts",
     "typecheck": "bun scripts/ensure-frontend-dist.ts && cargo check --manifest-path src-tauri/Cargo.toml && tsc -p tsconfig.scripts.json",
     "lint": "bun scripts/ensure-frontend-dist.ts && cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings",
     "test": "bun scripts/ensure-frontend-dist.ts && cargo test --manifest-path src-tauri/Cargo.toml",

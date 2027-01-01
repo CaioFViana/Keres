@@ -149,7 +149,7 @@ mod probe {
                 return;
             };
             window.eval(PROBE_START_JS).ok();
-            let result_path = std::env::temp_dir().join("keres-opfs-probe.json");
+            let result_path = probe_result_path(&handle);
             for _ in 0..30 {
                 std::thread::sleep(Duration::from_secs(2));
                 if eval_string(&window, "String(window.__probeDone)").contains("true") {
@@ -161,6 +161,25 @@ mod probe {
             }
             handle.exit(0);
         });
+    }
+
+    /// Desktop builds keep writing to the temp directory. Mobile app sandboxes cannot rely on
+    /// `std::env::temp_dir()`, so the probe lands in the app's private data directory where `adb`
+    /// can read it through `run-as` on debug builds.
+    #[cfg(desktop)]
+    fn probe_result_path(_handle: &AppHandle) -> std::path::PathBuf {
+        std::env::temp_dir().join("keres-opfs-probe.json")
+    }
+
+    #[cfg(mobile)]
+    fn probe_result_path(handle: &AppHandle) -> std::path::PathBuf {
+        match handle.path().app_data_dir() {
+            Ok(dir) => {
+                let _ = std::fs::create_dir_all(&dir);
+                dir.join("keres-opfs-probe.json")
+            }
+            Err(_) => std::env::temp_dir().join("keres-opfs-probe.json"),
+        }
     }
 }
 

@@ -1,5 +1,5 @@
 src-tauri/target/
-src-tauri/gen/
+src-tauri/gen/schemas/
 flatpak/repo/
 flatpak/build-dir/
 *.flatpak

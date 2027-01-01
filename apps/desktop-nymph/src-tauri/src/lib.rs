@@ -73,7 +73,7 @@ fn focus_running_instance(app: &AppHandle) {
 }
 
 #[cfg(feature = "spike-probe")]
-fn run_opfs_probe(app: &AppHandle) {
+fn run_opfs_probe(app: &tauri::AppHandle) {
     crate::probe::run(app.clone());
 }
 

@@ -2,10 +2,6 @@ use std::sync::{Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
-/// Keychain service name: the bundle identifier the Electron shell encrypted under, kept so the
-/// two shells are recognizably the same app to the OS keychain UI.
-pub(super) const SERVICE: &str = "me.keres.desktop";
-
 #[cfg(desktop)]
 mod desktop;
 #[cfg(mobile)]

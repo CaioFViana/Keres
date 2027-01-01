@@ -12,6 +12,8 @@
     "package:win": "tauri build --bundles nsis",
     "package:mac": "tauri build --bundles dmg",
     "package:linux": "tauri build --bundles appimage,deb",
+    "android:build": "tauri android build --apk",
+    "android:build:debug": "tauri android build --debug --apk",
     "probe:build": "cargo build --features spike-probe --manifest-path src-tauri/Cargo.toml",
     "typecheck": "bun scripts/ensure-frontend-dist.ts && cargo check --manifest-path src-tauri/Cargo.toml && tsc -p tsconfig.scripts.json",
     "lint": "bun scripts/ensure-frontend-dist.ts && cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings",

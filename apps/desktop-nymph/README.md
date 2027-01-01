@@ -46,6 +46,12 @@ pieces (single-instance, window focus, keyring vault, `notify-rust`, host comman
 not change; until the mobile adapters land, mobile reports secure storage unavailable and
 notifications/opening return no-op/error results.
 
+Android is initialized: `src-tauri/gen/android` holds the generated Gradle project (minSdk 24),
+committed because its native manifest, resources and plugins are part of the shell. Build a debug
+or release APK with `bun run --cwd apps/desktop-nymph android:build:debug` / `android:build`; it
+uses the installed Android SDK/NDK and Rust Android targets. iOS initialization needs a macOS host
+and is deferred until the Android probe and adapters are settled.
+
 ## Known differences in v1
 
 - **No custom CSP.** A hand-written `security.csp` breaks the client boot in this WebView:

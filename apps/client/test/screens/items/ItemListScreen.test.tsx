@@ -248,7 +248,17 @@ jest.mock('@/src/services/storymanagement/notes-tags-comments/TagService', () =>
 }));
 jest.mock('@/src/services/storymanagement/relations/TagRelationService', () => ({
   __esModule: true,
-  createTagRelationService: () => ({ getTagsForEntity: mockGetTagsForEntity }),
+  createTagRelationService: () => ({
+    getTagsForEntity: mockGetTagsForEntity,
+    getTagsForEntities: async (storyId: string, entityIds: string[], entityType: string) =>
+      new Map(
+        await Promise.all(
+          entityIds.map(
+            async (id) => [id, await mockGetTagsForEntity(storyId, id, entityType)] as const,
+          ),
+        ),
+      ),
+  }),
 }));
 jest.mock('@/src/state/story/itemStore', () => ({
   __esModule: true,

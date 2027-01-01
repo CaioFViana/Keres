@@ -19,6 +19,17 @@ export interface TagRelationService {
     entityId: string,
     entityType: TagRelationEntities,
   ): Promise<TagSelect[]>;
+  /**
+   * The tags of many entities in two queries, grouped by entity id (every requested id is a key,
+   * with an empty list when it has none). List screens read the tags of every row they show; one
+   * `getTagsForEntity` per row is two queries per row against the synchronous SQLite driver,
+   * which blocks the JS thread — and freezes the screen — for the whole batch.
+   */
+  getTagsForEntities(
+    storyId: string,
+    entityIds: string[],
+    entityType: TagRelationEntities,
+  ): Promise<Map<string, TagSelect[]>>;
   getRelationsForTag(storyId: string, tagId: string): Promise<TagRelation[]>;
   addTagToEntity(
     currentUserId: string,
@@ -47,23 +58,38 @@ export const createTagRelationService = (db: AppDrizzleClient): TagRelationServi
   const serverService = createServerService(db);
   return {
     async getTagsForEntity(storyId, entityId, entityType): Promise<TagSelect[]> {
-      const relations = await db
-        .select({ tagId: tagRelations.tagId })
-        .from(tagRelations)
-        .where(
-          and(
-            eq(tagRelations.storyId, storyId),
-            eq(tagRelations.relationId, entityId),
-            eq(tagRelations.relationType, entityType),
-            eq(tagRelations.isDeleted, false),
-          ),
-        )
-        .execute();
+      return (await this.getTagsForEntities(storyId, [entityId], entityType)).get(entityId) ?? [];
+    },
 
-      const tagIds = relations.map((r) => r.tagId);
+    async getTagsForEntities(storyId, entityIds, entityType): Promise<Map<string, TagSelect[]>> {
+      const grouped = new Map<string, TagSelect[]>(entityIds.map((id) => [id, []]));
+      if (entityIds.length === 0) {
+        return grouped;
+      }
 
+      // One relations read for the whole batch (chunked under SQLite's bound-parameter limit),
+      // then one tags read for every referenced tag: two queries however many rows the list shows.
+      const relations: { relationId: string; tagId: string }[] = [];
+      for (let start = 0; start < entityIds.length; start += 500) {
+        relations.push(
+          ...(await db
+            .select({ relationId: tagRelations.relationId, tagId: tagRelations.tagId })
+            .from(tagRelations)
+            .where(
+              and(
+                eq(tagRelations.storyId, storyId),
+                inArray(tagRelations.relationId, entityIds.slice(start, start + 500)),
+                eq(tagRelations.relationType, entityType),
+                eq(tagRelations.isDeleted, false),
+              ),
+            )
+            .execute()),
+        );
+      }
+
+      const tagIds = [...new Set(relations.map((r) => r.tagId))];
       if (tagIds.length === 0) {
-        return [];
+        return grouped;
       }
 
       const fetchedTags = await db
@@ -71,8 +97,16 @@ export const createTagRelationService = (db: AppDrizzleClient): TagRelationServi
         .from(tags)
         .where(and(inArray(tags.id, tagIds), eq(tags.isDeleted, false)))
         .execute();
+      const tagById = new Map(fetchedTags.map((tag) => [tag.id, tag]));
 
-      return fetchedTags;
+      for (const relation of relations) {
+        const tag = tagById.get(relation.tagId);
+        const owned = grouped.get(relation.relationId);
+        if (tag && owned && !owned.some((candidate) => candidate.id === tag.id)) {
+          owned.push(tag);
+        }
+      }
+      return grouped;
     },
 
     async getRelationsForTag(storyId, tagId): Promise<TagRelation[]> {

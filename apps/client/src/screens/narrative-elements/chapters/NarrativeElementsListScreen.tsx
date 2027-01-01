@@ -119,7 +119,11 @@ const NarrativeElementsListScreen = () => {
         : null,
     [db, storyId],
   );
-  const { data: outline, reload: loadOutline } = useLoadedResource({
+  const {
+    data: outline,
+    loading: outlineLoading,
+    reload: loadOutline,
+  } = useLoadedResource({
     load: readOutline,
     initial: NO_OUTLINE,
     events: OUTLINE_EVENTS,
@@ -154,24 +158,23 @@ const NarrativeElementsListScreen = () => {
         ? async (key: unknown): Promise<OutlineTags> => {
             const { chapters, scenes } = key as Outline;
             const relationService = createTagRelationService(db);
-            const [allTags, chapterTags, sceneTags] = await Promise.all([
+            // One batched read per kind, not one per row: a story with ninety scenes used to run
+            // two queries per scene (plus per chapter) against the synchronous SQLite driver,
+            // blocking the JS thread — and freezing this screen — for the whole read.
+            const [allTags, tagsByChapterId, tagsBySceneId] = await Promise.all([
               createTagService(db).getTagsByStoryId(storyId),
-              Promise.all(
-                chapters.map((chapter) =>
-                  relationService.getTagsForEntity(storyId, chapter.id, 'Chapter'),
-                ),
+              relationService.getTagsForEntities(
+                storyId,
+                chapters.map((chapter) => chapter.id),
+                'Chapter',
               ),
-              Promise.all(
-                scenes.map((scene) => relationService.getTagsForEntity(storyId, scene.id, 'Scene')),
+              relationService.getTagsForEntities(
+                storyId,
+                scenes.map((scene) => scene.id),
+                'Scene',
               ),
             ]);
-            return {
-              allTags,
-              tagsByChapterId: new Map(
-                chapters.map((chapter, index) => [chapter.id, chapterTags[index]]),
-              ),
-              tagsBySceneId: new Map(scenes.map((scene, index) => [scene.id, sceneTags[index]])),
-            };
+            return { allTags, tagsByChapterId, tagsBySceneId };
           }
         : null,
     [db, storyId],
@@ -487,7 +490,7 @@ const NarrativeElementsListScreen = () => {
   // The chapter store is still queried for advanced filters. The outline itself is the stable
   // source for this composite Chapter + Scene screen, so a debounced scene-name search must not
   // temporarily replace the whole screen (and its focused search field) with a loading state.
-  if (loading && outlineChapters.length === 0) {
+  if ((loading || outlineLoading) && outlineChapters.length === 0) {
     return (
       <ScreenLoading
         message={t('vocabulary_loading_entities', { entities: term('Chapter', true) })}

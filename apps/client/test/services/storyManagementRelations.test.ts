@@ -669,6 +669,39 @@ describe('TagRelationService', () => {
       expect(await service.getRelationsForTag(STORY_ID, 'tag-a')).toEqual([]);
     });
   });
+
+  it('reads the tags of many entities at once, grouped per entity, ignoring deleted links', async () => {
+    const service = createTagRelationService(database.db);
+    await database.db.insert(schema.tags).values([
+      { id: 'tag-a', storyId: STORY_ID, name: 'A', ...base },
+      { id: 'tag-b', storyId: STORY_ID, name: 'B', ...base },
+    ]);
+    await service.updateTagsForEntity(USER_ID, STORY_ID, 'char-1', 'Character', ['tag-a', 'tag-b']);
+    await service.updateTagsForEntity(USER_ID, STORY_ID, 'char-2', 'Character', ['tag-b']);
+    // A tombstoned link must not surface.
+    await database.db.insert(schema.tagRelations).values({
+      id: 'link-deleted',
+      storyId: STORY_ID,
+      relationId: 'char-2',
+      relationType: 'Character',
+      tagId: 'tag-a',
+      ...base,
+      isDeleted: true,
+      deletedAt: NOW,
+    });
+
+    const byEntity = await service.getTagsForEntities(
+      STORY_ID,
+      ['char-1', 'char-2', 'char-3'],
+      'Character',
+    );
+
+    expect([...byEntity.keys()].sort()).toEqual(['char-1', 'char-2', 'char-3']);
+    expect((byEntity.get('char-1') ?? []).map((tag) => tag.id).sort()).toEqual(['tag-a', 'tag-b']);
+    expect((byEntity.get('char-2') ?? []).map((tag) => tag.id)).toEqual(['tag-b']);
+    expect(byEntity.get('char-3')).toEqual([]);
+    expect(await service.getTagsForEntities(STORY_ID, [], 'Character')).toEqual(new Map());
+  });
 });
 
 describe('NoteRelationService', () => {

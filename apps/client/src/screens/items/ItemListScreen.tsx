@@ -151,16 +151,16 @@ const ItemListScreen = () => {
             const tagged = itemsToTag as ItemSelect[];
             const tagService = createTagService(drizzleDb);
             const relationService = createTagRelationService(drizzleDb);
-            const [allTags, itemTags] = await Promise.all([
+            // One batched read for every row, not two queries per item on the synchronous driver.
+            const [allTags, tagsByItemId] = await Promise.all([
               tagService.getTagsByStoryId(storyId),
-              Promise.all(
-                tagged.map((item) => relationService.getTagsForEntity(storyId, item.id, 'Item')),
+              relationService.getTagsForEntities(
+                storyId,
+                tagged.map((item) => item.id),
+                'Item',
               ),
             ]);
-            return {
-              allTags,
-              tagsByItemId: new Map(tagged.map((item, index) => [item.id, itemTags[index]])),
-            };
+            return { allTags, tagsByItemId };
           }
         : null,
     [drizzleDb, storyId],

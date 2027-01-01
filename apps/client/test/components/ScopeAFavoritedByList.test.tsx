@@ -79,9 +79,9 @@ describe('FavoritedByList', () => {
     );
 
     expect(view.getByTestId('collapsible-card').props.title).toBe('favorited_by (0)');
-    expect(view.container.queryAll((node: any) => node.type === 'ActivityIndicator')).toHaveLength(
-      1,
-    );
+    expect(
+      view.container.queryAll((node: any) => node.props?.accessibilityRole === 'progressbar'),
+    ).toHaveLength(1);
   });
 
   it('lists who starred the entity, marking the reader', async () => {

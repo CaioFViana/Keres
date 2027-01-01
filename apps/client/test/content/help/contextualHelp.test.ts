@@ -39,6 +39,8 @@ it('covers every application screen with a reader-facing header', () => {
     'RequiredAccount',
     // The re-acceptance gate that opens when the legal texts change: it shows the texts itself, and no help page covers them.
     'LegalUpdate',
+    // The loading preview shows the indicator itself, spinning: looking at it is the whole content.
+    'LoadingPreview',
   ]);
 
   for (const routeName of new Set(routeNames)) {

@@ -267,9 +267,9 @@ describe('GalleryAttachExistingModal', () => {
       />,
     );
 
-    expect(view.container.queryAll((node: any) => node.type === 'ActivityIndicator')).toHaveLength(
-      1,
-    );
+    expect(
+      view.container.queryAll((node: any) => node.props?.accessibilityRole === 'progressbar'),
+    ).toHaveLength(1);
   });
 
   it('shows the empty state', async () => {

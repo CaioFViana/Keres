@@ -171,9 +171,9 @@ describe('GraphCanvasControls', () => {
     expect(busy.getByLabelText('Save PNG').props.accessibilityState).toMatchObject({
       disabled: true,
     });
-    expect(busy.container.queryAll((node: any) => node.type === 'ActivityIndicator')).toHaveLength(
-      1,
-    );
+    expect(
+      busy.container.queryAll((node: any) => node.props?.accessibilityRole === 'progressbar'),
+    ).toHaveLength(1);
   });
 });
 

@@ -1,7 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { CalendarDefinitionType } from '@keres/shared';
 import React from 'react';
-import { ActivityIndicator } from 'react-native';
 import CalendarAnchorsModal from '@/src/components/features/calendars/CalendarAnchorsModal';
 import CalendarRowList, {
   type CalendarRowField,
@@ -27,18 +26,6 @@ jest.mock('@/src/theme', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-
-// The spinner's native host type is platform-specific, so stand in a named host
-// element. (Prototype-chained, not spread: spreading `react-native` trips
-// native-only getters.)
-jest.mock('react-native', () => {
-  const actual = jest.requireActual('react-native');
-  const mocked = Object.create(actual);
-  // defineProperty: the prototype's exports are setter-less getters, so plain
-  // assignment would silently keep the real component.
-  Object.defineProperty(mocked, 'ActivityIndicator', { value: 'MockActivityIndicator' });
-  return mocked;
-});
 
 // The real surface renders a native `Modal`, which RNTL cannot see into on this platform.
 jest.mock('@/src/components/layout/ResponsiveModal/ResponsiveModal', () => {
@@ -264,8 +251,7 @@ describe('CalendarAnchorsModal', () => {
     );
 
     expect(
-      // Composite nodes carry the component as `type`; the lib types it as string.
-      view.container.queryAll((node) => node.type === (ActivityIndicator as unknown as string)),
+      view.container.queryAll((node) => node.props?.accessibilityRole === 'progressbar'),
     ).toHaveLength(1);
   });
 

@@ -529,6 +529,7 @@ const stacks: {
       'StorySchemaFieldForm',
       'Suggestions',
       'SuggestionUsage',
+      'LoadingPreview',
     ],
   },
 ];

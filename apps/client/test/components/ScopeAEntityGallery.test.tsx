@@ -127,7 +127,7 @@ const touchablesOf = (view: RenderResult) =>
   );
 
 const spinnersOf = (view: RenderResult) =>
-  view.container.queryAll((node) => node.type === 'ActivityIndicator');
+  view.container.queryAll((node) => node.props?.accessibilityRole === 'progressbar');
 
 beforeEach(() => {
   jest.clearAllMocks();

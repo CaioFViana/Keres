@@ -52,6 +52,14 @@ or release APK with `bun run --cwd apps/desktop-nymph android:build:debug` / `an
 uses the installed Android SDK/NDK and Rust Android targets. iOS initialization needs a macOS host
 and is deferred until the Android probe and adapters are settled.
 
+CI exercises Android on every change: `nymph-android` in `.github/workflows/ci.yml` builds the
+debug APK with the real client export, and `nymph-android-probe` builds the x86_64 probe APK and
+runs it twice on a GitHub-hosted emulator, uploading the probe result JSON (see
+[probe/README.md](probe/README.md)). Both jobs use the shared `.github/actions/setup-android`
+composite, which pins Java 17, the Android SDK packages (`platforms;android-37.0`,
+`build-tools;36.1.0`, `ndk;27.1.12297006`) and the Rust Android targets instead of relying on
+what the runner image happens to carry.
+
 ## Known differences in v1
 
 - **No custom CSP.** A hand-written `security.csp` breaks the client boot in this WebView:

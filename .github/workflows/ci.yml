@@ -298,6 +298,72 @@ jobs:
         env:
           ELECTRON_DISABLE_SANDBOX: '1'
 
+  # The Tauri shell compiled for Android with the real client export: Gradle plus the Rust Android
+  # targets and NDK, on every change. The signed APK/AAB artifacts come from the tag workflows.
+  nymph-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: ./.github/actions/setup-android
+        with:
+          rust-targets: aarch64-linux-android
+      # Tauri embeds the client export at compile time and panics when it is missing, so the
+      # real client build has to land before the APK build (never the check-only placeholder).
+      - name: Build the client export Tauri embeds
+        working-directory: apps/desktop-nymph
+        run: bun run build:client
+      - name: Build the debug APK
+        working-directory: apps/desktop-nymph
+        run: bunx tauri android build --debug --apk --target aarch64 --ci
+      - uses: actions/upload-artifact@v5
+        with:
+          name: nymph-android-debug-apk
+          path: apps/desktop-nymph/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+  # The OPFS probe on an Android emulator (x86_64): isolation, SharedArrayBuffer, OPFS sync
+  # handles, a 12 MiB round-trip and persistence across a relaunch. This is the measurement
+  # docs/audits/keres-nymph-mobile.md gates mobile storage work on; probe/README.md explains the
+  # local rerun. The probe APK embeds the probe page (`--config probe/tauri.probe.conf.json`).
+  nymph-android-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: ./.github/actions/setup-android
+        with:
+          rust-targets: x86_64-linux-android
+      - name: Build the probe APK
+        working-directory: apps/desktop-nymph
+        run: bunx tauri android build --debug --apk --target x86_64 --ci --features spike-probe --config probe/tauri.probe.conf.json
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the OPFS probe on the Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bun run --cwd apps/desktop-nymph probe:android
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: nymph-android-probe-result
+          path: apps/desktop-nymph/probe/android-result.json
+          if-no-files-found: ignore
+
   # The client a person uses with a server, in two browser profiles of one account against the real API on a throwaway
   # SQLite database: sign-up, a story sent to the server, the pull on sign-in on the second device, and each device
   # seeing the other's edit. The API serves the hosted client itself (`apps/e2e/api-server.ts`). Its own job, parallel

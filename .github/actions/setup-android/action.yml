@@ -1,0 +1,34 @@
+name: Setup Android toolchain
+description:
+  Installs Java 17, the Android SDK packages and NDK the Nymph Android project pins, and the
+  Rust Android targets its Gradle build compiles.
+
+inputs:
+  rust-targets:
+    description: Comma-separated Rust Android targets to install.
+    required: false
+    default: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ inputs.rust-targets }}
+    # The generated Gradle project pins compileSdk/targetSdk 37 and AGP 9.5.2, and Tauri's Android
+    # build looks for its NDK under this exact version: install them explicitly rather than
+    # relying on whatever the runner image preinstalls. `packages` replaces the action default, so
+    # platform-tools (adb) is listed too; the obsolete `tools` package is deliberately omitted.
+    - uses: android-actions/setup-android@v4
+      with:
+        packages: 'platform-tools platforms;android-37.0 build-tools;36.1.0 ndk;27.1.12297006'
+    - name: Point Tauri at the Android NDK
+      shell: bash
+      run: |
+        sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android/sdk}}"
+        echo "NDK_HOME=$sdk/ndk/27.1.12297006" >> "$GITHUB_ENV"
+        echo "ANDROID_NDK_HOME=$sdk/ndk/27.1.12297006" >> "$GITHUB_ENV"

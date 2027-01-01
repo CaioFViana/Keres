@@ -264,6 +264,54 @@ describe('PresenceMatrixViewerContent', () => {
     expect(mockCanvasProps.current?.showRowCoverage).toBe(true);
   });
 
+  it('filters the columns by chapter, like the story timeline', async () => {
+    mockCatalog.chapters = [chapter(), chapter({ id: 'ch-2', name: 'Chapter 2', index: 1 })];
+    mockCatalog.scenes = [
+      scene(),
+      scene({ id: 'sc-2', name: 'Scene 2', chapterId: 'ch-2', index: 0 }),
+    ];
+    mockCatalog.presence = [
+      { characterId: 'c-1', sceneId: 'sc-1' },
+      { characterId: 'c-1', sceneId: 'sc-2' },
+    ];
+    const screen = await render(
+      <PresenceMatrixViewerContent
+        request={{ kind: 'character', characterId: 'c-1' }}
+        onClose={jest.fn()}
+      />,
+    );
+
+    // By default every chapter is in scope, and the pill says so.
+    const chapterFilter = screen.getByTestId('presence-chapter-filter');
+    expect(chapterFilter.props.selectedValues).toEqual(['ch-1', 'ch-2']);
+    expect(chapterFilter.props.selectionSummary).toBe('presence_matrix_all_chapters');
+    expect(chapterFilter.props.options.map((option: any) => option.label)).toEqual([
+      'Chapter 1',
+      'Chapter 2',
+    ]);
+    const colorOf = (options: any[], value: string) =>
+      options.find((option) => option.value === value)?.color;
+    expect(colorOf(chapterFilter.props.options, 'ch-1')).toBeTruthy();
+    expect(colorOf(chapterFilter.props.options, 'ch-2')).toBeTruthy();
+    expect(colorOf(chapterFilter.props.options, 'ch-1')).not.toBe(
+      colorOf(chapterFilter.props.options, 'ch-2'),
+    );
+    const firstPaletteColor = colorOf(chapterFilter.props.options, 'ch-1');
+    expect(mockCanvasProps.current?.layout.scenes.map((s: any) => s.id)).toEqual(['sc-1', 'sc-2']);
+
+    await act(async () => {
+      chapterFilter.props.onSelectionChange(['ch-2']);
+    });
+
+    expect(mockCanvasProps.current?.layout.scenes.map((s: any) => s.id)).toEqual(['sc-2']);
+    expect(screen.getByTestId('presence-chapter-filter').props.selectionSummary).toBeUndefined();
+    // Colours follow the selection, as on the canvas: the only chapter left takes the first
+    // palette colour, and the deselected one is uncoloured.
+    const narrowed = screen.getByTestId('presence-chapter-filter').props.options;
+    expect(colorOf(narrowed, 'ch-2')).toBe(firstPaletteColor);
+    expect(colorOf(narrowed, 'ch-1')).toBeUndefined();
+  });
+
   it('labels item rows with their initial state and hides the coverage', async () => {
     mockCatalog = storyCatalog();
     mockCatalog.items = [item()];

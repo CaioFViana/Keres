@@ -1,4 +1,4 @@
-import MultiSelectPill from '@/src/components/common/inputs/MultiSelectPill/MultiSelectPill';
+import PresenceMatrixControls from './PresenceMatrixControls';
 import GraphNodeSheet from '@/src/components/features/graphs/GraphNodeSheet/GraphNodeSheet';
 import ResponsiveModal from '@/src/components/layout/ResponsiveModal/ResponsiveModal';
 import { Ionicons } from '@expo/vector-icons';
@@ -67,11 +67,17 @@ const PresenceMatrixViewerContent: React.FC<{
     (id: string) => seriesColor(Math.max(0, itemIds.indexOf(id)), itemIds.length),
     [itemIds],
   );
+  /**
+   * The chapters in scope, as on the story timeline: `null` is every chapter the current
+   * events choice shows; picking in the chapter pill narrows the columns to those chapters.
+   */
+  const [selectedChapterIds, setSelectedChapterIds] = useState<string[] | null>(null);
   const [prevRequest, setPrevRequest] = useState(request);
   if (request !== prevRequest) {
     setPrevRequest(request);
     setIds(request.kind === 'character' && request.characterId ? [request.characterId] : []);
     setItemIds(request.kind === 'item' && request.itemId ? [request.itemId] : []);
+    setSelectedChapterIds(null);
   }
 
   const selectedItems = useMemo(
@@ -100,8 +106,38 @@ const PresenceMatrixViewerContent: React.FC<{
   const activeIds = request.kind === 'character' ? ids : itemIds;
   const isCompleteView =
     availableIds.length > MAX_VISIBLE_SERIES && activeIds.length === availableIds.length;
+  const shownChapters = useMemo(
+    () => (includeEvents ? chapters : chapters.filter((chapter) => chapter.type !== 'event')),
+    [chapters, includeEvents],
+  );
+  const shownChapterIds = useMemo(
+    () => shownChapters.map((chapter) => chapter.id),
+    [shownChapters],
+  );
+  const effectiveChapterIds = useMemo(
+    () =>
+      selectedChapterIds === null
+        ? shownChapterIds
+        : selectedChapterIds.filter((id) => shownChapterIds.includes(id)),
+    [selectedChapterIds, shownChapterIds],
+  );
+  const effectiveChapters = useMemo(
+    () => shownChapters.filter((chapter) => effectiveChapterIds.includes(chapter.id)),
+    [shownChapters, effectiveChapterIds],
+  );
+  // Colours follow the selection, as the character series do: the earliest selected chapter
+  // takes the palette's first colour, the next selected the second — the same rank the canvas
+  // paints the visible chapter blocks in, so pill and canvas never disagree on a chapter's colour.
+  const chapterFilterOptions = useMemo(() => {
+    const colorsByChapter = buildChapterColors(effectiveChapters);
+    return shownChapters.map((chapter) => ({
+      label: chapter.name,
+      value: chapter.id,
+      color: effectiveChapterIds.includes(chapter.id) ? colorsByChapter.get(chapter.id) : undefined,
+    }));
+  }, [shownChapters, effectiveChapters, effectiveChapterIds]);
   const orderedScenes = useMemo(() => {
-    const shown = includeEvents ? chapters : chapters.filter((chapter) => chapter.type !== 'event');
+    const shown = effectiveChapters;
     const byChapter = new Map(shown.map((x) => [x.id, x]));
     const colorsByChapter = buildChapterColors(shown);
     /*
@@ -128,7 +164,7 @@ const PresenceMatrixViewerContent: React.FC<{
         chapterName: byChapter.get(scene.chapterId)?.name ?? '',
         chapterColor: colorsByChapter.get(scene.chapterId) ?? colors.border,
       }));
-  }, [chapters, colors.border, scenes, includeEvents]);
+  }, [effectiveChapters, colors.border, scenes]);
 
   /** Only worth offering when the story has one. */
   const hasEvents = useMemo(() => chapters.some((chapter) => chapter.type === 'event'), [chapters]);
@@ -255,27 +291,6 @@ const PresenceMatrixViewerContent: React.FC<{
           paddingVertical: 5,
         },
         controls: { position: 'absolute', right: 14, bottom: 18, gap: 8 },
-        bulkActions: {
-          flexDirection: 'row',
-          justifyContent: 'flex-end',
-          gap: 12,
-          paddingHorizontal: 12,
-          paddingBottom: 8,
-        },
-        bulkAction: { paddingVertical: 5 },
-        bulkActionText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
-        bulkHint: {
-          color: colors.textSecondary,
-          fontSize: 12,
-          paddingHorizontal: 12,
-          paddingBottom: 8,
-        },
-        matrixMeta: {
-          color: colors.textSecondary,
-          fontSize: 12,
-          paddingHorizontal: 12,
-          paddingBottom: 8,
-        },
         emptyState: {
           alignItems: 'center',
           flex: 1,
@@ -337,83 +352,28 @@ const PresenceMatrixViewerContent: React.FC<{
         }
         onClose={onClose}
       />
-      {request.kind === 'character' && (
-        <MultiSelectPill
-          options={characters.map((character) => ({
-            label: character.name,
-            value: character.id,
-            color: ids.includes(character.id) ? characterColorOf(character.id) : undefined,
-          }))}
-          selectedValues={ids}
-          onSelectionChange={(next) => setIds(next.slice(0, MAX_VISIBLE_SERIES))}
-          maxSelections={MAX_VISIBLE_SERIES}
-          placeholder={term('Character', true)}
-          searchPlaceholder={t('search')}
-          selectionSummary={
-            isCompleteView ? t('presence_matrix_selected_all', { count: ids.length }) : undefined
-          }
-          triggerStyle={{ marginHorizontal: 8, marginTop: 10, minHeight: 42, paddingVertical: 5 }}
-          noOptionsText={t('no_characters_found')}
-        />
-      )}
-      {request.kind === 'item' && (
-        <MultiSelectPill
-          options={items.map((entry) => ({
-            label: entry.name,
-            value: entry.id,
-            color: itemIds.includes(entry.id) ? itemColorOf(entry.id) : undefined,
-          }))}
-          selectedValues={itemIds}
-          onSelectionChange={(next) => setItemIds(next.slice(0, MAX_VISIBLE_SERIES))}
-          maxSelections={MAX_VISIBLE_SERIES}
-          placeholder={term('Item', true)}
-          searchPlaceholder={t('search')}
-          selectionSummary={
-            isCompleteView
-              ? t('presence_matrix_selected_all', { count: itemIds.length })
-              : undefined
-          }
-          triggerStyle={{ marginHorizontal: 8, marginTop: 10, minHeight: 42, paddingVertical: 5 }}
-          noOptionsText={t('no_items_found')}
-        />
-      )}
-      <View style={styles.bulkActions}>
-        {/*
-          Only offered when the story has an event. The matrix answers "who is present as the story
-          is told"; folding in eras makes it answer two questions at once, so it is a choice rather
-          than a default.
-        */}
-        {hasEvents && (
-          <TouchableOpacity
-            style={styles.bulkAction}
-            onPress={() => setIncludeEvents((previous) => !previous)}
-            testID="toggle-matrix-events"
-          >
-            <Text style={styles.bulkActionText}>
-              {includeEvents ? t('presence_matrix_hide_events') : t('presence_matrix_show_events')}
-            </Text>
-          </TouchableOpacity>
-        )}
-        <TouchableOpacity
-          style={styles.bulkAction}
-          onPress={isCompleteView ? selectCompactView : () => setBulkOrderVisible(true)}
-        >
-          <Text style={styles.bulkActionText}>
-            {isCompleteView
-              ? t('presence_matrix_show_compact', { count: MAX_VISIBLE_SERIES })
-              : t('presence_matrix_add_all')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-      {isCompleteView && (
-        <Text style={styles.bulkHint}>{t('presence_matrix_complete_view_hint')}</Text>
-      )}
-      <Text style={styles.matrixMeta}>
-        {t('presence_matrix_context', {
-          series: activeIds.length,
-          scenes: orderedScenes.length,
-        })}
-      </Text>
+      <PresenceMatrixControls
+        kind={request.kind}
+        characters={characters}
+        items={items}
+        ids={ids}
+        onIdsChange={(next) => setIds(next.slice(0, MAX_VISIBLE_SERIES))}
+        characterColorOf={characterColorOf}
+        itemIds={itemIds}
+        onItemIdsChange={(next) => setItemIds(next.slice(0, MAX_VISIBLE_SERIES))}
+        itemColorOf={itemColorOf}
+        chapterOptions={chapterFilterOptions}
+        effectiveChapterIds={effectiveChapterIds}
+        shownChapterCount={shownChapters.length}
+        onChapterIdsChange={setSelectedChapterIds}
+        isCompleteView={isCompleteView}
+        onBulkAction={isCompleteView ? selectCompactView : () => setBulkOrderVisible(true)}
+        hasEvents={hasEvents}
+        includeEvents={includeEvents}
+        onToggleEvents={() => setIncludeEvents((previous) => !previous)}
+        seriesCount={activeIds.length}
+        sceneCount={orderedScenes.length}
+      />
       <ResponsiveModal
         visible={bulkOrderVisible}
         onClose={() => setBulkOrderVisible(false)}

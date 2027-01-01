@@ -65,7 +65,13 @@ const mockUserSettings = {
   setNotificationSettings: (...args: unknown[]) => mockSetNotificationSettings(...args),
   resetSeenTutorials: (...args: unknown[]) => mockResetSeenTutorials(...args),
   resetSettings: (...args: unknown[]) => mockResetSettings(...args),
+  initializeSettings: (...args: unknown[]) => mockInitializeSettings(...args),
 };
+const mockInitializeSettings = jest.fn().mockResolvedValue(undefined);
+const mockExportSettingsFile = jest.fn();
+const mockPickSettingsFile = jest.fn();
+const mockParseSettingsExport = jest.fn();
+const mockApplySettingsImport = jest.fn();
 const mockShowNotification = jest.fn();
 const mockSetDarkMode = jest.fn();
 const mockResetTheme = jest.fn();
@@ -246,6 +252,13 @@ jest.mock('@/src/components/common/inputs/MultiSelectPill/MultiSelectPill', () =
     ),
   };
 });
+
+jest.mock('@/src/services/account/SettingsTransferService', () => ({
+  exportSettingsFile: (...args: unknown[]) => mockExportSettingsFile(...args),
+  pickSettingsFile: (...args: unknown[]) => mockPickSettingsFile(...args),
+  parseSettingsExport: (...args: unknown[]) => mockParseSettingsExport(...args),
+  applySettingsImport: (...args: unknown[]) => mockApplySettingsImport(...args),
+}));
 
 type AlertButton = { text: string; onPress?: () => void | Promise<void> };
 
@@ -576,5 +589,69 @@ describe('AppSettingsScreen', () => {
       );
       expect(mockDispatch).not.toHaveBeenCalled();
     });
+  });
+
+  it('exports the settings file from the export row', async () => {
+    mockExportSettingsFile.mockResolvedValue({ delivered: true, uri: 'file:///settings.json' });
+    const view = await render(<SettingsScreen />);
+    await view.findByText('reset_application');
+
+    await fireEvent.press(view.getByTestId('settings-export-row'));
+
+    await waitFor(() => expect(mockExportSettingsFile).toHaveBeenCalledTimes(1));
+    expect(mockShowNotification).toHaveBeenCalledWith('settings_export_success', 'success');
+  });
+
+  it('confirms before importing, then applies the file and refreshes the settings', async () => {
+    mockPickSettingsFile.mockResolvedValue('{"kind":"keres-settings"}');
+    mockParseSettingsExport.mockReturnValue({
+      settings: { language: 'en', darkMode: false },
+      servers: [{ url: 'https://one.example.com' }],
+      guestServers: [],
+    });
+    mockApplySettingsImport.mockResolvedValue({
+      serversAdded: 1,
+      serversSkipped: 0,
+      guestServersAdded: 0,
+      guestServersSkipped: 0,
+    });
+    const view = await render(<SettingsScreen />);
+    await view.findByText('reset_application');
+
+    await fireEvent.press(view.getByTestId('settings-import-row'));
+    await waitFor(() =>
+      expect(mockAlert).toHaveBeenCalledWith(
+        'settings_import_title',
+        'settings_import_message',
+        expect.anything(),
+        { cancelable: true },
+      ),
+    );
+    expect(mockApplySettingsImport).not.toHaveBeenCalled();
+
+    const confirm = (
+      mockAlert.mock.calls[mockAlert.mock.calls.length - 1][2] as AlertButton[]
+    ).find((b) => b.text === 'settings_import_confirm');
+    await act(async () => {
+      await confirm?.onPress?.();
+    });
+
+    expect(mockApplySettingsImport).toHaveBeenCalledTimes(1);
+    expect(mockInitializeSettings).toHaveBeenCalledTimes(1);
+    expect(mockShowNotification).toHaveBeenCalledWith('settings_import_success', 'success');
+  });
+
+  it('refuses a file that is not a settings export without applying anything', async () => {
+    mockPickSettingsFile.mockResolvedValue('{"kind":"something-else"}');
+    mockParseSettingsExport.mockImplementation(() => {
+      throw new Error('not a settings file');
+    });
+    const view = await render(<SettingsScreen />);
+    await view.findByText('reset_application');
+
+    await fireEvent.press(view.getByTestId('settings-import-row'));
+
+    await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('error', 'settings_import_invalid'));
+    expect(mockApplySettingsImport).not.toHaveBeenCalled();
   });
 });

@@ -16,6 +16,12 @@ import {
   clientPrivacyFor,
 } from '@/src/legal/privacyPolicy';
 import { setAcceptedClientLegal } from '@/src/legal/clientTermsAcceptance';
+import {
+  applySettingsImport,
+  exportSettingsFile,
+  parseSettingsExport,
+  pickSettingsFile,
+} from '@/src/services/account/SettingsTransferService';
 import { resetApplication } from '@/src/services/account/LocalDataReset';
 import KeyboardAwareScreen from '@/src/components/layout/KeyboardAwareScreen/KeyboardAwareScreen';
 import { useBackButtonHandler } from '@/src/hooks/nav/useBackButtonHandler';
@@ -97,6 +103,7 @@ const SettingsScreen = () => {
     setNotificationSettings,
     resetSeenTutorials,
     resetSettings,
+    initializeSettings,
   } = useUserSettingsStore();
   const { showNotification } = useNotificationStore();
   const { darkMode, setDarkMode, resetTheme } = useThemeStore();
@@ -161,6 +168,74 @@ const SettingsScreen = () => {
 
   const handleNotificationSettingsChange = (patch: Partial<NotificationSettings>) => {
     fireAndLog(setNotificationSettings(drizzleClient, patch), 'setNotificationSettings');
+  };
+
+  const handleExportSettings = async () => {
+    try {
+      const result = await exportSettingsFile(drizzleClient);
+      if (result.delivered) {
+        showNotification(t('settings_export_success'), 'success');
+      } else {
+        showNotification(t('settings_export_no_share_target', { path: result.uri }), 'warning');
+      }
+    } catch (error) {
+      logger.error('Error exporting settings:', error);
+      AppAlert.alert(t('error'), t('settings_export_failed'));
+    }
+  };
+
+  const handleImportSettings = async () => {
+    let text: string | null;
+    try {
+      text = await pickSettingsFile();
+    } catch (error) {
+      logger.error('Error picking a settings file:', error);
+      AppAlert.alert(t('error'), t('settings_import_failed'));
+      return;
+    }
+    if (!text) return;
+
+    let file;
+    try {
+      file = parseSettingsExport(text);
+    } catch (error) {
+      logger.debug('Rejected settings file:', error);
+      AppAlert.alert(t('error'), t('settings_import_invalid'));
+      return;
+    }
+
+    AppAlert.alert(
+      t('settings_import_title'),
+      t('settings_import_message', {
+        servers: file.servers.length,
+        guests: file.guestServers.length,
+      }),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        {
+          text: t('settings_import_confirm'),
+          onPress: async () => {
+            try {
+              const summary = await applySettingsImport(drizzleClient, file);
+              await initializeSettings(drizzleClient);
+              await setDarkMode(drizzleClient, file.settings.darkMode);
+              fireAndLog(i18n.changeLanguage(file.settings.language), 'changeLanguage');
+              showNotification(
+                t('settings_import_success', {
+                  serversAdded: summary.serversAdded,
+                  guestsAdded: summary.guestServersAdded,
+                }),
+                'success',
+              );
+            } catch (error) {
+              logger.error('Error importing settings:', error);
+              AppAlert.alert(t('error'), t('settings_import_failed'));
+            }
+          },
+        },
+      ],
+      { cancelable: true },
+    );
   };
 
   const handleResetSeenTutorials = async () => {
@@ -428,6 +503,20 @@ const SettingsScreen = () => {
             <CjkFontSettingsSection />
 
             <SettingsGroup title={t('settings_section_data')}>
+              <SettingsRow
+                icon="download-outline"
+                label={t('settings_export_settings')}
+                hint={t('settings_export_settings_hint')}
+                onPress={handleExportSettings}
+                testID="settings-export-row"
+              />
+              <SettingsRow
+                icon="cloud-upload-outline"
+                label={t('settings_import_settings')}
+                hint={t('settings_import_settings_hint')}
+                onPress={handleImportSettings}
+                testID="settings-import-row"
+              />
               <SettingsRow
                 icon="refresh-outline"
                 label={t('reset_seen_tutorials')}

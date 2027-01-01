@@ -1,4 +1,7 @@
-use tauri::{AppHandle, Manager as _};
+use tauri::AppHandle;
+
+#[cfg(desktop)]
+use tauri::Manager as _;
 
 /// Shows an OS notification for the digest the client center assembles, mirroring the Electron
 /// shell's `notify:show`: an empty title is a quiet `false`, never an error — the center decides
@@ -6,6 +9,7 @@ use tauri::{AppHandle, Manager as _};
 /// (restored if minimized), which only the host process can do; that part is best-effort per OS
 /// (Windows toast activation needs the installed app's identity, so a portable/dev build may
 /// show the toast without the click doing anything).
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn notify_show(app: AppHandle, title: String, body: String) -> bool {
     let title = title.trim().to_string();
@@ -47,4 +51,12 @@ pub async fn notify_show(app: AppHandle, title: String, body: String) -> bool {
     })
     .await
     .unwrap_or(false)
+}
+
+/// Mobile notification adapter placeholder until the official notification plugin replaces the
+/// desktop-only `notify-rust` path.
+#[cfg(mobile)]
+#[tauri::command]
+pub async fn notify_show(_app: AppHandle, _title: String, _body: String) -> bool {
+    false
 }

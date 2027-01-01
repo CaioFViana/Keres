@@ -4,12 +4,21 @@ use serde::{Deserialize, Serialize};
 
 /// Keychain service name: the bundle identifier the Electron shell encrypted under, kept so the
 /// two shells are recognizably the same app to the OS keychain UI.
-const SERVICE: &str = "me.keres.desktop";
+pub(super) const SERVICE: &str = "me.keres.desktop";
+
+#[cfg(desktop)]
+mod desktop;
+#[cfg(mobile)]
+mod mobile;
+
+#[cfg(desktop)]
+use desktop as store;
+#[cfg(mobile)]
+use mobile as store;
 
 static VAULT_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-static SECURE_STORAGE_AVAILABLE: OnceLock<bool> = OnceLock::new();
 
-fn lock() -> std::sync::MutexGuard<'static, ()> {
+pub(super) fn lock() -> std::sync::MutexGuard<'static, ()> {
     VAULT_LOCK
         .get_or_init(|| Mutex::new(()))
         .lock()
@@ -17,7 +26,7 @@ fn lock() -> std::sync::MutexGuard<'static, ()> {
 }
 
 /// Server ids also become keychain account names; they cannot contain separators or paths.
-pub fn assert_valid_server_id(server_id: &str) -> Result<(), String> {
+fn assert_valid_server_id(server_id: &str) -> Result<(), String> {
     let valid = !server_id.is_empty()
         && server_id.len() <= 128
         && server_id
@@ -30,29 +39,12 @@ pub fn assert_valid_server_id(server_id: &str) -> Result<(), String> {
     }
 }
 
-fn entry(server_id: &str) -> Result<keyring::Entry, String> {
-    assert_valid_server_id(server_id)?;
-    keyring::Entry::new(SERVICE, server_id).map_err(|e| format!("Keychain unavailable: {e}"))
-}
-
-fn probe_secure_storage() -> bool {
-    let Ok(entry) = keyring::Entry::new(SERVICE, "__keres_availability_probe__") else {
-        return false;
-    };
-    if entry.set_password("probe").is_err() {
-        return false;
-    }
-    let available = entry.get_password().is_ok();
-    entry.delete_credential().ok();
-    available
-}
-
-/// Whether the OS keychain can actually store a secret right now. Probed once and cached,
+/// Whether the OS secure store can actually store a secret right now. Probed once and cached,
 /// mirroring the Electron shell's `safeStorage.isEncryptionAvailable()` gate: when this is
 /// false the vault refuses writes instead of keeping tokens in plaintext, and reads return
 /// nothing (the tokens were never saved in that state either).
-pub fn secure_storage_available() -> bool {
-    *SECURE_STORAGE_AVAILABLE.get_or_init(probe_secure_storage)
+fn secure_storage_available() -> bool {
+    store::available()
 }
 
 /// The token pair exactly as the client stores it; the pair is serialized as one JSON secret
@@ -86,12 +78,11 @@ pub async fn auth_read(server_id: String) -> Result<Option<TokenPair>, String> {
         if !secure_storage_available() {
             return Ok(None);
         }
-        match entry(&server_id)?.get_password() {
-            Ok(serialized) => serde_json::from_str(&serialized)
+        match store::read(&server_id)? {
+            Some(serialized) => serde_json::from_str(&serialized)
                 .map(Some)
                 .map_err(|e| format!("Stored token is unreadable: {e}")),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(format!("Could not read the stored token: {e}")),
+            None => Ok(None),
         }
     })
     .await
@@ -113,9 +104,7 @@ pub async fn auth_write(server_id: String, tokens: TokenPair) -> Result<(), Stri
         }
         let serialized =
             serde_json::to_string(&tokens).map_err(|e| format!("Could not encode token: {e}"))?;
-        entry(&server_id)?
-            .set_password(&serialized)
-            .map_err(|e| format!("Could not store the token in the system keychain: {e}"))
+        store::write(&server_id, &serialized)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -126,11 +115,7 @@ pub async fn auth_remove(server_id: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = lock();
         assert_valid_server_id(&server_id)?;
-        match entry(&server_id)?.delete_credential() {
-            Ok(()) => Ok(()),
-            Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(format!("Could not delete the stored token: {e}")),
-        }
+        store::remove(&server_id)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -147,22 +132,6 @@ mod tests {
         assert!(assert_valid_server_id("../evil").is_err());
         assert!(assert_valid_server_id("a/b").is_err());
         assert!(assert_valid_server_id(&"x".repeat(129)).is_err());
-    }
-
-    /// Touches the real OS keychain. Ignored by default; run with
-    /// `cargo test live_keyring -- --ignored` on a machine with a logged-in desktop session.
-    #[test]
-    #[ignore]
-    fn live_keyring_round_trip() {
-        assert!(secure_storage_available());
-        let entry = keyring::Entry::new(SERVICE, "__keres_test__").unwrap();
-        entry.set_password("secret").unwrap();
-        assert_eq!(entry.get_password().unwrap(), "secret");
-        entry.delete_credential().unwrap();
-        assert!(matches!(
-            entry.get_password().unwrap_err(),
-            keyring::Error::NoEntry
-        ));
     }
 
     #[test]

@@ -1,4 +1,6 @@
 use std::path::Path;
+
+#[cfg(desktop)]
 use std::process::Command;
 
 /// Whether `raw` is an http(s) address that may leave the app for the system browser.
@@ -37,6 +39,7 @@ pub fn open_path(path: &Path) -> Result<(), String> {
     spawn_opener(&path.to_string_lossy())
 }
 
+#[cfg(desktop)]
 fn spawn_opener(target: &str) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
@@ -62,6 +65,15 @@ fn spawn_opener(target: &str) -> Result<(), String> {
             .map_err(|e| format!("Could not open {target}: {e}"))?;
     }
     Ok(())
+}
+
+/// Mobile has no desktop opener; external links and files move to the system share/intent
+/// handling in the mobile adapter stage instead of spawning a host command.
+#[cfg(mobile)]
+fn spawn_opener(target: &str) -> Result<(), String> {
+    Err(format!(
+        "Opening {target} outside the app is not available on mobile yet."
+    ))
 }
 
 #[cfg(test)]

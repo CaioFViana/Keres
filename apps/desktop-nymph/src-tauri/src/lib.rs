@@ -4,7 +4,10 @@ mod open;
 mod paths;
 mod vault;
 
-use tauri::{AppHandle, Manager as _, WebviewUrl, WebviewWindowBuilder};
+use tauri::{WebviewUrl, WebviewWindowBuilder};
+
+#[cfg(desktop)]
+use tauri::{AppHandle, Manager as _};
 
 /// The bridge the client already speaks to (`window.keresMedia`/`keresAuth`/`keresNotify`,
 /// see `apps/client/src/services/platform-web/webMediaStore.ts` and `TokenVault.ts`), defined
@@ -60,28 +63,7 @@ fn navigation_policy(url: &tauri::Url) -> bool {
     false
 }
 
-#[cfg(test)]
-mod navigation_tests {
-    use super::is_in_app_navigation;
-
-    fn stays_in_app(raw: &str) -> bool {
-        is_in_app_navigation(&raw.parse().expect("a URL"))
-    }
-
-    /// The Electron shell's `security.test.ts`, adapted to this platform's asset origin:
-    /// only the app's own origin navigates in-window, everything else leaves or is refused.
-    #[test]
-    fn only_the_app_origin_stays_in_window() {
-        assert!(stays_in_app("tauri://localhost/index.html"));
-        assert!(stays_in_app("https://tauri.localhost/index.html"));
-        assert!(stays_in_app("about:blank"));
-        assert!(!stays_in_app("https://example.com/story"));
-        assert!(!stays_in_app("http://localhost:3000/"));
-        assert!(!stays_in_app("file:///etc/passwd"));
-        assert!(!stays_in_app("data:text/html,hi"));
-    }
-}
-
+#[cfg(desktop)]
 fn focus_running_instance(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         window.unminimize().ok();
@@ -97,12 +79,15 @@ fn run_opfs_probe(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        // Must be the first plugin: a second launch focuses this instance instead of
-        // starting another one (the Electron shell's requestSingleInstanceLock).
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            focus_running_instance(app);
-        }))
+    let builder = tauri::Builder::default();
+    // Must be the first plugin: a second launch focuses this instance instead of
+    // starting another one (the Electron shell's requestSingleInstanceLock).
+    // Single-instance is a desktop concept; mobile platforms own app lifecycle.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        focus_running_instance(app);
+    }));
+    builder
         .setup(|app| {
             let builder = WebviewWindowBuilder::new(
                 app,
@@ -189,4 +174,26 @@ fn eval_string(window: &tauri::WebviewWindow, expr: &str) -> String {
     });
     rx.recv_timeout(Duration::from_secs(5))
         .unwrap_or_else(|_| "TIMEOUT".into())
+}
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::is_in_app_navigation;
+
+    fn stays_in_app(raw: &str) -> bool {
+        is_in_app_navigation(&raw.parse().expect("a URL"))
+    }
+
+    /// The Electron shell's `security.test.ts`, adapted to this platform's asset origin:
+    /// only the app's own origin navigates in-window, everything else leaves or is refused.
+    #[test]
+    fn only_the_app_origin_stays_in_window() {
+        assert!(stays_in_app("tauri://localhost/index.html"));
+        assert!(stays_in_app("https://tauri.localhost/index.html"));
+        assert!(stays_in_app("about:blank"));
+        assert!(!stays_in_app("https://example.com/story"));
+        assert!(!stays_in_app("http://localhost:3000/"));
+        assert!(!stays_in_app("file:///etc/passwd"));
+        assert!(!stays_in_app("data:text/html,hi"));
+    }
 }

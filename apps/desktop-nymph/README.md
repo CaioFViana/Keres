@@ -37,6 +37,15 @@ bun run --cwd apps/desktop-nymph typecheck  # cargo check
 
 `KERES_MEDIA_DIR` overrides the media root (same convention as the Electron shell's tests).
 
+## Mobile targets
+
+The same project also targets Android and iOS (Tauri 2), following the staged plan in
+[docs/audits/keres-nymph-mobile.md](../../docs/audits/keres-nymph-mobile.md). Desktop-only shell
+pieces (single-instance, window focus, keyring vault, `notify-rust`, host command opening) are
+`cfg(desktop)` gated. The bridge contract (`window.keresMedia` / `keresAuth` / `keresNotify`) does
+not change; until the mobile adapters land, mobile reports secure storage unavailable and
+notifications/opening return no-op/error results.
+
 ## Known differences in v1
 
 - **No custom CSP.** A hand-written `security.csp` breaks the client boot in this WebView:

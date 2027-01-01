@@ -62,8 +62,10 @@ Pushing the tag runs `.github/workflows/release.yml`, which:
    **unsigned** (no code-signing certificate configured yet). The release is
    only created once the Nymph jobs finish too (`create-release` needs them),
    so a failed or still-running Nymph build never ships a release without it.
-4. Builds a signed Android APK + AAB. iOS is out of scope (no paid Apple
-   Developer account or bundle identifier configured).
+4. Builds a signed Android APK + AAB for both the React Native client
+   (`mobile-android`) and the Tauri Nymph shell (`desktop-nymph-android`),
+   using the same Android keystore secrets. iOS is out of scope (no paid
+   Apple Developer account or bundle identifier configured).
 5. Packages **Keres Server** zips for Windows x64, Linux x64, and
    macOS arm64 (`Keres-Server-<os>-<arch>-<version>.zip`) — the home API
    without Docker. Docker/GHCR remains the production PostgreSQL channel.

@@ -350,6 +350,56 @@ jobs:
           path: keres-desktop-nymph.flatpak
           if-no-files-found: error
 
+  # ---- Desktop Nymph: Android (signed APK + AAB) ----
+  # Same Tauri shell as the desktop Nymph jobs, compiled for Android. Reuses the existing Android
+  # keystore secrets of the React Native mobile-android job; the tracked Gradle project reads them
+  # through src-tauri/gen/android/keystore.properties.
+  desktop-nymph-android:
+    needs: [version, verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: ./.github/actions/setup-android
+      - run: bun scripts/ci/set-version.ts ${{ needs.version.outputs.version }}
+      - name: Build the client export Tauri embeds
+        working-directory: apps/desktop-nymph
+        run: bun run build:client
+      - name: Wire up release signing
+        working-directory: apps/desktop-nymph/src-tauri/gen/android
+        env:
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Missing Android signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD)." >&2
+            exit 1
+          fi
+          {
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "storeFile=$RUNNER_TEMP/nymph-release.keystore.jks"
+          } > keystore.properties
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nymph-release.keystore.jks"
+      - name: Build signed release APK + AAB
+        working-directory: apps/desktop-nymph
+        run: bunx tauri android build --apk --aab --ci
+      - uses: actions/upload-artifact@v5
+        with:
+          name: desktop-nymph-android-apk
+          path: apps/desktop-nymph/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v5
+        with:
+          name: desktop-nymph-android-aab
+          path: apps/desktop-nymph/src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
+
   # ---- Mobile: Android (signed APK + AAB) ----
   # iOS is deliberately out of scope: it needs a paid Apple Developer account, a real bundle
   # identifier (apps/client/app.json has none set today), and a macOS runner just to produce an

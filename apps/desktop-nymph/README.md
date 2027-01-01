@@ -60,6 +60,13 @@ composite, which pins Java 17, the Android SDK packages (`platforms;android-37.0
 `build-tools;36.1.0`, `ndk;27.1.12297006`) and the Rust Android targets instead of relying on
 what the runner image happens to carry.
 
+The tag workflows (`dev-build.yml` and `release.yml`) build signed release APK + AAB artifacts in
+`desktop-nymph-android`, reusing the Android keystore secrets already configured for the React
+Native mobile job (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_PASSWORD`). The workflow writes the gitignored
+`src-tauri/gen/android/keystore.properties` for Gradle; without that file a local release build
+stays unsigned and debug builds are unaffected.
+
 ## Known differences in v1
 
 - **No custom CSP.** A hand-written `security.csp` breaks the client boot in this WebView:

@@ -94,6 +94,7 @@ jest.mock('@/src/testing/sqliteWebSmokeProbe', () => ({
 }));
 jest.mock('@/src/theme', () => ({
   __esModule: true,
+  themes: jest.requireActual('@/src/theme').themes,
   useTheme: jest.fn(),
 }));
 jest.mock('@keres/shared', () => ({

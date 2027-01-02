@@ -55,7 +55,8 @@
     },
     "apps/desktop-nymph": {
       "entry": ["src-tauri/src/probe_start.js", "scripts/*.ts"],
-      "project": ["scripts/**/*.ts"]
+      "project": ["scripts/**/*.ts"],
+      "ignoreBinaries": ["adb"]
     },
     "apps/e2e": {
       "entry": ["tests/**/*.spec.ts"],

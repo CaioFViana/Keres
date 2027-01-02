@@ -14,7 +14,7 @@
     Promise.race([
       Promise.resolve(promise),
       new Promise((_, reject) =>
-        setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
+        setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms),
       ),
     ]);
   (async () => {
@@ -41,7 +41,7 @@
       await withTimeout(
         WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])),
         5000,
-        'WebAssembly.compile'
+        'WebAssembly.compile',
       );
       out.wasmCompile = 'ok';
     } catch (e) {
@@ -72,7 +72,10 @@
       rnStyleElement: (() => {
         const el = document.getElementById('react-native-stylesheet');
         return el
-          ? { textLength: el.textContent?.length ?? null, rules: el.sheet?.cssRules?.length ?? null }
+          ? {
+              textLength: el.textContent?.length ?? null,
+              rules: el.sheet?.cssRules?.length ?? null,
+            }
           : null;
       })(),
       headChildren: [...document.head.children].map((c) => c.tagName + (c.id ? '#' + c.id : '')),
@@ -119,7 +122,11 @@
         keresNotify: typeof window.keresNotify,
       };
       out.authStatus = await withTimeout(window.keresAuth.status(), 5000, 'auth_status');
-      out.mediaListAll = await withTimeout(window.keresMedia.listAllFiles(), 5000, 'media_list_all');
+      out.mediaListAll = await withTimeout(
+        window.keresMedia.listAllFiles(),
+        5000,
+        'media_list_all',
+      );
     } catch (e) {
       out.bridgeError = messageOf(e);
     }
@@ -128,7 +135,7 @@
       const deep = await withTimeout(
         fetch('/characters/01ARZ3NDEKTSV4RRFFQ69G5FAV'),
         5000,
-        'deep route fetch'
+        'deep route fetch',
       );
       out.deepRouteFetch = {
         status: deep.status,
@@ -194,7 +201,7 @@
           };
         `;
         const worker = new Worker(
-          URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+          URL.createObjectURL(new Blob([code], { type: 'text/javascript' })),
         );
         const timer = setTimeout(() => resolve({ timeout: true }), 20000);
         worker.onmessage = (event) => {

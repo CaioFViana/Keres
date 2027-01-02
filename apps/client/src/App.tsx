@@ -11,7 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LoadingState } from '@/src/components/common/feedback/LoadingIndicator/LoadingIndicator';
 import { getPlatformOS, isServerless, isWebPlatform } from '@/src/utils/platform/clientFlavor';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,13 +29,17 @@ import {
   runSqliteWebSmokeProbe,
   shouldRunSqliteWebSmokeProbe,
 } from './testing/sqliteWebSmokeProbe';
-import { useTheme } from './theme';
+import { themes, useTheme } from './theme';
 import { isColorLight } from '@keres/shared';
 import { ThemeProvider } from './theme/ThemeProvider';
 import i18n from './utils/format/i18n';
 import { keepPageOutOfBackForwardCache } from './utils/ui/pageLifecycle';
 import { logger } from '@/src/utils/logging/logger';
 import { fireAndLog } from '@/src/utils/logging/fireAndLog';
+
+// Boot failures render before the theme provider exists, so the error screen uses the default
+// light palette rather than guesses at the app's saved theme.
+const BOOT_COLORS = themes.default.lightColors;
 
 const SafeAreaWrapper = ({ children }: { children: React.ReactNode }) => {
   const insets = useSafeAreaInsets();
@@ -97,6 +101,8 @@ const DatabaseInitializer = () => {
   const [dbInitialized, setDbInitialized] = useState(false);
   const [drizzleClient, setDrizzleClient] = useState<AppDrizzleClient | null>(null);
   const [userSettingsLoaded, setUserSettingsLoaded] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const initializeUserSettings = useUserSettingsStore((state) => state.initializeSettings);
 
   // The serverless web build (GitHub Pages) only: its database file is held open by a worker until
@@ -123,6 +129,7 @@ const DatabaseInitializer = () => {
     // only after settings load. Screens mount only once all three are done (see below).
     const initialize = async () => {
       logger.debug('DatabaseInitializer: Starting database initialization...');
+      setInitError(null);
       try {
         if (isWebPlatform()) {
           // It populates mediaFileService's synchronous "what already exists" cache (see webMediaStore.ts)
@@ -152,7 +159,11 @@ const DatabaseInitializer = () => {
         setUserSettingsLoaded(true);
         logger.debug('DatabaseInitializer: User settings loaded and language applied.');
       } catch (e) {
+        // Surface boot failures instead of leaving the loading screen up forever (e.g. a WebView
+        // without SharedArrayBuffer, or a migration error): the person sees what happened and
+        // can retry without having to force-close and relaunch the app.
         logger.error('DatabaseInitializer: Failed to initialize database or load settings', e);
+        setInitError(e instanceof Error ? e.message : String(e));
       }
     };
 
@@ -161,7 +172,30 @@ const DatabaseInitializer = () => {
     } else {
       logger.debug('DatabaseInitializer: db context is null, waiting...');
     }
-  }, [db, initializeUserSettings]);
+  }, [db, initializeUserSettings, attempt]);
+
+  if (initError) {
+    return (
+      <View style={[styles.container, styles.errorContainer]}>
+        <Text style={styles.errorTitle}>{i18n.t('app_startup_failed_title')}</Text>
+        <Text style={styles.errorMessage}>{i18n.t('app_startup_failed_message')}</Text>
+        <Text style={styles.errorDetails}>{initError}</Text>
+        <Pressable
+          accessibilityRole="button"
+          testID="app-startup-retry"
+          onPress={() => {
+            setDbInitialized(false);
+            setDrizzleClient(null);
+            setUserSettingsLoaded(false);
+            setAttempt((value) => value + 1);
+          }}
+          style={styles.retryButton}
+        >
+          <Text style={styles.retryLabel}>{i18n.t('app_startup_retry')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   if (!dbInitialized || !drizzleClient || !userSettingsLoaded) {
     return (
@@ -201,5 +235,38 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  errorContainer: {
+    gap: 12,
+    paddingHorizontal: 24,
+    backgroundColor: BOOT_COLORS.background,
+  },
+  errorTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    textAlign: 'center',
+    color: BOOT_COLORS.text,
+  },
+  errorMessage: {
+    fontSize: 16,
+    textAlign: 'center',
+    color: BOOT_COLORS.text,
+  },
+  errorDetails: {
+    fontSize: 13,
+    textAlign: 'center',
+    color: BOOT_COLORS.textSecondary,
+  },
+  retryButton: {
+    marginTop: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: BOOT_COLORS.primary,
+  },
+  retryLabel: {
+    color: BOOT_COLORS.onPrimary,
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

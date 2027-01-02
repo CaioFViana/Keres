@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
 import { useSQLiteContext } from 'expo-sqlite';
@@ -73,6 +73,7 @@ jest.mock('@/src/testing/sqliteWebSmokeProbe', () => ({
 }));
 jest.mock('@/src/theme', () => ({
   __esModule: true,
+  themes: jest.requireActual('@/src/theme').themes,
   useTheme: jest.fn(),
 }));
 jest.mock('@keres/shared', () => ({
@@ -172,16 +173,25 @@ it('hydrates desktop media and runs the SQLite smoke probe before using a web da
   expect(migrate).toHaveBeenCalledWith(db);
 });
 
-it('keeps the loading screen and stops downstream setup when migration fails', async () => {
+it('shows the startup failure instead of loading forever and retries when asked', async () => {
   (migrate as jest.Mock).mockRejectedValueOnce(new Error('migration failed'));
   const screen = await render(<App />);
 
-  await waitFor(() => expect(migrate).toHaveBeenCalledWith(db));
+  await waitFor(() => expect(screen.getByText('app_startup_failed_title')).toBeTruthy());
 
-  expect(screen.getByText('loading_application')).toBeTruthy();
+  expect(screen.getByText('app_startup_failed_message')).toBeTruthy();
+  expect(screen.getByText('migration failed')).toBeTruthy();
+  expect(screen.queryByText('loading_application')).toBeNull();
   expect(screen.queryByTestId('app-navigator')).toBeNull();
   expect(initializeDrizzle).not.toHaveBeenCalled();
   expect(initializeSettings).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByTestId('app-startup-retry'));
+
+  await waitFor(() => expect(screen.getByTestId('app-navigator')).toBeTruthy());
+  expect(migrate).toHaveBeenCalledTimes(2);
+  expect(initializeDrizzle).toHaveBeenCalledWith(db);
+  expect(initializeSettings).toHaveBeenCalledWith(drizzle);
 });
 
 it('waits without starting initialization until SQLite context becomes available', async () => {

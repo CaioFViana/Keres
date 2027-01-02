@@ -352,11 +352,12 @@ jobs:
       - name: Run the OPFS probe on the Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 37.0
-          system-image-api-level: 38.0-beta2
+          # Quoted: unquoted `37.0` was parsed as the number 37, so the action asked for
+          # the nonexistent `platforms;android-37` instead of `platforms;android-37.0`.
+          api-level: '37.0'
+          system-image-api-level: '38.0-beta2'
           target: google_apis_ps16k
           arch: x86_64
-          channel: beta
           profile: pixel_7
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true

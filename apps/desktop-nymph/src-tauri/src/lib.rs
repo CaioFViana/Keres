@@ -98,6 +98,16 @@ pub fn run() {
             .inner_size(1280.0, 800.0)
             .min_inner_size(360.0, 560.0)
             .on_navigation(navigation_policy)
+            // Android WebView opts an origin into cross-origin isolation with
+            // androidx.webkit's allowlist, but still requires the document to send
+            // Document-Isolation-Policy. Tauri's configured headers only cover COOP/COEP,
+            // so add it here for every app-protocol response (desktop WebViews ignore it).
+            .on_web_resource_request(|_request, response| {
+                response.headers_mut().insert(
+                    "document-isolation-policy",
+                    tauri::http::HeaderValue::from_static("isolate-and-require-corp"),
+                );
+            })
             // The client's DocumentTitleSync keeps document.title in sync with the focused
             // screen ("Keres: Story Settings", badge-prefixed while unseen notifications pile
             // up). Electron mirrors that into the window title by default; Tauri does not, so
@@ -135,7 +145,7 @@ pub fn run() {
 #[cfg(feature = "spike-probe")]
 mod probe {
     use super::eval_string;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
     use tauri::{AppHandle, Manager as _};
 
     /// The spike probe, driven from Rust: registers the worker test in the page, then polls
@@ -144,20 +154,76 @@ mod probe {
 
     pub fn run(handle: AppHandle) {
         std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_secs(4));
-            let Some(window) = handle.get_webview_window("main") else {
-                return;
-            };
-            window.eval(PROBE_START_JS).ok();
             let result_path = probe_result_path(&handle);
-            for _ in 0..30 {
-                std::thread::sleep(Duration::from_secs(2));
-                if eval_string(&window, "String(window.__probeDone)").contains("true") {
-                    let result =
-                        eval_string(&window, "JSON.stringify(window.__probeResult)");
-                    std::fs::write(&result_path, result).ok();
+            // Leave margin below the runner's 180s deadline for the app to start, write the
+            // result and exit, even when eval callbacks are slow or never fire.
+            let deadline = Instant::now() + Duration::from_secs(145);
+            std::thread::sleep(Duration::from_secs(4));
+            let mut window = None;
+            while Instant::now() < deadline {
+                if let Some(found) = handle.get_webview_window("main") {
+                    window = Some(found);
                     break;
                 }
+                std::thread::sleep(Duration::from_secs(2));
+            }
+            let Some(window) = window else {
+                eprintln!("[keres-probe] window 'main' was not found");
+                let _ = std::fs::write(
+                    &result_path,
+                    r#"{"probeError":"window 'main' was not found"}"#,
+                );
+                handle.exit(0);
+                return;
+            };
+            if let Err(error) = window.eval(PROBE_START_JS) {
+                eprintln!("[keres-probe] eval failed: {error}");
+            }
+            let mut written = false;
+            while Instant::now() < deadline {
+                std::thread::sleep(Duration::from_secs(2));
+                if eval_string(&window, "String(window.__probeDone)").contains("true") {
+                    let result = eval_string(&window, "JSON.stringify(window.__probeResult)");
+                    eprintln!(
+                        "[keres-probe] done after polling: {}",
+                        result.chars().take(200).collect::<String>()
+                    );
+                    if std::fs::write(&result_path, result).is_ok() {
+                        written = true;
+                    }
+                    break;
+                }
+                // A reload between the initial eval and its commit replaces the window globals;
+                // put the probe back into the new document instead of waiting out the timeout.
+                if !eval_string(&window, "String(window.__probeStarted)").contains("true") {
+                    if let Err(error) = window.eval(PROBE_START_JS) {
+                        eprintln!("[keres-probe] re-inject failed: {error}");
+                    }
+                }
+            }
+            if !written {
+                let diagnostic = eval_string(
+                    &window,
+                    "JSON.stringify({probeTimeout:true,probeDone:Boolean(window.__probeDone),probeStarted:Boolean(window.__probeStarted),probeProgress:window.__probeProgress??null,probeErrors:window.__probeErrors??null,probeResult:window.__probeResult??null,href:location.href,origin:location.origin,readyState:document.readyState})",
+                );
+                eprintln!(
+                    "[keres-probe] timed out waiting for __probeDone: {}",
+                    diagnostic.chars().take(500).collect::<String>()
+                );
+                let body = if serde_json::from_str::<serde_json::Value>(&diagnostic)
+                    .map(|value| value.is_object())
+                    .unwrap_or(false)
+                {
+                    diagnostic
+                } else {
+                    serde_json::json!({
+                        "probeTimeout": true,
+                        "probeDone": false,
+                        "probeDiagnostic": diagnostic,
+                    })
+                    .to_string()
+                };
+                let _ = std::fs::write(&result_path, body);
             }
             handle.exit(0);
         });
@@ -189,10 +255,18 @@ fn eval_string(window: &tauri::WebviewWindow, expr: &str) -> String {
     use std::time::Duration;
     let (tx, rx) = std::sync::mpsc::channel();
     let _ = window.eval_with_callback(format!("String({expr})"), move |result| {
-        let _ = tx.send(format!("{result:?}"));
+        let _ = tx.send(result);
     });
-    rx.recv_timeout(Duration::from_secs(5))
-        .unwrap_or_else(|_| "TIMEOUT".into())
+    let raw = rx
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap_or_else(|_| "TIMEOUT".into());
+    // WebView callbacks deliver the JSON serialization of the JS value. `JSON.stringify(...)`
+    // returns a string, so unwrap that JSON string back to its text; otherwise the probe would
+    // write a JSON string containing JSON instead of the object itself.
+    match serde_json::from_str::<serde_json::Value>(&raw) {
+        Ok(serde_json::Value::String(text)) => text,
+        _ => raw,
+    }
 }
 
 #[cfg(test)]

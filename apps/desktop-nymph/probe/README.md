@@ -2,7 +2,8 @@
 
 The one question that decides whether the Tauri shell can replace Electron: does the OS WebView
 support what `expo-sqlite`'s web driver needs — OPFS sync access handles in a worker, plus
-`SharedArrayBuffer` (gated by COOP/COEP response headers) for its synchronous worker bridge?
+`SharedArrayBuffer` (gated by COOP/COEP response headers, and on Android by
+`Document-Isolation-Policy` plus the WebView allowlist) for its synchronous worker bridge?
 
 ## Measured on Windows (WebView2, Chrome/159), 2026-12-29
 
@@ -20,7 +21,9 @@ support what `expo-sqlite`'s web driver needs — OPFS sync access handles in a 
 | Client boot styles | A custom `security.csp` breaks the app twice: `script-src 'self'` refuses CanvasKit's WebAssembly compilation (blank window), and Tauri appends a nonce to `style-src`, which nullifies `'unsafe-inline'` and blocks every dynamically created `<style>` element (React Native Web's sheet stays empty — unstyled layout). Shipped config serves no CSP header (Electron parity); verified styled boot (`react-native-stylesheet` with 495 rules, Ionicons loaded) |
 
 `persisted`/`persist()` report `false` on this origin — the same posture as the Electron shell,
-which also never calls `storage.persist()`.
+which also never calls `storage.persist()`. The webview builder also adds
+`Document-Isolation-Policy: isolate-and-require-corp` to app-protocol responses; desktop WebViews
+ignore it, Android needs it for the allowlist mechanism described below.
 
 ## Not yet measured (needs those machines)
 
@@ -64,9 +67,21 @@ Start an emulator (or connect a device) visible to `adb`, then run:
 bun run --cwd apps/desktop-nymph probe:android
 ```
 
+Android WebView does not support cross-origin isolation from COOP/COEP alone. The shell's
+`MainActivity.kt` allowlists `http://tauri.localhost` through the `androidx.webkit` 1.18
+`Profile#setCrossOriginIsolatedAllowlist` API when the installed WebView advertises
+`WebViewFeature.CROSS_ORIGIN_ISOLATED_ALLOWLIST`, and the asset responses carry
+`Document-Isolation-Policy: isolate-and-require-corp`; together they turn on
+`crossOriginIsolated` and `SharedArrayBuffer` for the app's own origin. Both are checked by the
+probe, and a WebView too old for the feature fails the `crossOriginIsolated` check with the
+user agent and page diagnostics in the result instead of hanging.
+
 The script installs the APK, launches it twice, reads the probe result from the app's private
 data file (`keres-opfs-probe.json`, via `adb shell run-as me.keres.desktop`), writes
-`probe/android-result.json` and exits non-zero unless isolation, `SharedArrayBuffer`, OPFS sync
-access handles, the 12 MiB round-trip, the bridge globals and relaunch persistence all pass. The
+`probe/android-result.json` and exits non-zero unless the policy headers, isolation,
+`SharedArrayBuffer`, OPFS sync access handles, the 12 MiB round-trip, the bridge globals and
+relaunch persistence all pass. When the probe cannot finish, the Rust side still writes a
+diagnostic result (timeout, progress steps, page errors) and the runner fails fast if the app
+process exits without writing the file, attaching the last logcat lines. The
 `nymph-android-probe` CI job runs the same flow on a GitHub-hosted emulator and uploads the result
 artifact.

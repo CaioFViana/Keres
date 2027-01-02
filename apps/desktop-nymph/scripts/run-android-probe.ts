@@ -37,6 +37,14 @@ const PROBE_FILE = 'keres-opfs-probe.json';
 const PROBE_TIMEOUT_MS = 180_000;
 
 type ProbeResult = {
+  href?: unknown;
+  origin?: unknown;
+  probeError?: unknown;
+  probeTimeout?: unknown;
+  probeDone?: unknown;
+  probeProgress?: unknown;
+  probeErrors?: unknown;
+  probeDiagnostic?: unknown;
   crossOriginIsolated?: unknown;
   sharedArrayBufferType?: unknown;
   wasmCompile?: unknown;
@@ -48,6 +56,7 @@ type ProbeResult = {
     contentType?: unknown;
     coop?: unknown;
     coep?: unknown;
+    dip?: unknown;
   } | null;
   deepRouteError?: unknown;
   worker?: {
@@ -100,12 +109,24 @@ async function waitForBoot(): Promise<void> {
 function readProbeResult(): ProbeResult | null {
   const result = adb(['shell', 'run-as', APP_ID, 'cat', PROBE_FILE], { allowFailure: true });
   if (result.status !== 0) return null;
+  const text = result.stdout.trim();
+  if (!text) return null;
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(result.stdout.trim()) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as ProbeResult) : null;
+    parsed = JSON.parse(text) as unknown;
+    // Tolerate a legacy probe that wrote the JSON text as a JSON string.
+    if (typeof parsed === 'string') parsed = JSON.parse(parsed) as unknown;
   } catch {
-    return null;
+    throw new Error(`The probe wrote unreadable JSON: ${text.slice(0, 2000)}`);
   }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`The probe wrote unexpected JSON (expected an object): ${text.slice(0, 500)}`);
+  }
+  return parsed as ProbeResult;
+}
+
+function logcatTail(): string {
+  return adb(['logcat', '-d', '-t', '200'], { allowFailure: true }).stdout;
 }
 
 async function runOnce(label: string): Promise<ProbeResult> {
@@ -116,14 +137,27 @@ async function runOnce(label: string): Promise<ProbeResult> {
     throw new Error(`Could not launch ${ACTIVITY} (${label}): ${started.stderr || started.stdout}`);
   }
   const deadline = Date.now() + PROBE_TIMEOUT_MS;
+  let missingPolls = 0;
   while (Date.now() < deadline) {
     const result = readProbeResult();
     if (result) return result;
+    const pid = adb(['shell', 'pidof', APP_ID], { allowFailure: true }).stdout.trim();
+    if (pid) {
+      missingPolls = 0;
+    } else {
+      missingPolls += 1;
+      if (missingPolls >= 3) {
+        const late = readProbeResult();
+        if (late) return late;
+        throw new Error(
+          `The probe process exited without writing ${PROBE_FILE} during the ${label}.\nLast logcat:\n${logcatTail()}`,
+        );
+      }
+    }
     await sleep(2000);
   }
-  const logcat = adb(['logcat', '-d', '-t', '200'], { allowFailure: true }).stdout;
   throw new Error(
-    `The probe did not write ${PROBE_FILE} during the ${label} within ${PROBE_TIMEOUT_MS / 1000}s.\nLast logcat:\n${logcat}`,
+    `The probe did not write ${PROBE_FILE} during the ${label} within ${PROBE_TIMEOUT_MS / 1000}s.\nLast logcat:\n${logcatTail()}`,
   );
 }
 
@@ -140,6 +174,17 @@ function validate(first: ProbeResult, second: ProbeResult): string[] {
     ['first launch', first],
     ['second launch', second],
   ] as const) {
+    const diagnostic = JSON.stringify({
+      probeError: result.probeError,
+      probeTimeout: result.probeTimeout,
+      probeProgress: result.probeProgress,
+      probeErrors: result.probeErrors,
+      probeDiagnostic: result.probeDiagnostic,
+    });
+    check(
+      result.probeError === undefined && result.probeTimeout === undefined,
+      `${label}: probe failed before completing (${diagnostic})`,
+    );
     check(result.crossOriginIsolated === true, `${label}: crossOriginIsolated is not true`);
     check(
       result.sharedArrayBufferType === 'function',
@@ -160,6 +205,10 @@ function validate(first: ProbeResult, second: ProbeResult): string[] {
       result.deepRouteFetch?.coop === 'same-origin' &&
         result.deepRouteFetch?.coep === 'require-corp',
       `${label}: COOP/COEP headers missing on the app origin`,
+    );
+    check(
+      result.deepRouteFetch?.dip === 'isolate-and-require-corp',
+      `${label}: Document-Isolation-Policy header missing on the app origin`,
     );
     const worker = result.worker;
     check(worker !== undefined, `${label}: worker result missing`);

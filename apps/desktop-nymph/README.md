@@ -8,7 +8,7 @@ while parity is established; screenshots for the showcase keep using it.
 
 | Electron (`apps/desktop`) | Nymph (`apps/desktop-nymph`) |
 |---|---|
-| `app://` protocol serving `../client/dist` (COOP/COEP, SPA fallback) | Tauri asset protocol over the same export, COOP/COEP via `app.security.headers`; deep-route fallback verified by the spike probe |
+| `app://` protocol serving `../client/dist` (COOP/COEP, SPA fallback) | Tauri asset protocol over the same export, COOP/COEP via `app.security.headers` and `Document-Isolation-Policy` via `on_web_resource_request`; deep-route fallback verified by the spike probe |
 | `media:*` IPC (paths confined to the media root) | Rust commands in `src/media.rs` + `src/paths.rs`, same confinement rules, atomic writes |
 | `auth:*` IPC + `safeStorage` vault file | Rust commands in `src/vault.rs` over the OS keychain (`keyring` crate); the pair is one JSON secret per server |
 | `notify:show` + click focuses window | Rust command in `src/notify.rs` (`notify-rust`); click-to-focus is best-effort per OS |
@@ -52,6 +52,16 @@ or release APK with `bun run --cwd apps/desktop-nymph android:build:debug` / `an
 uses the installed Android SDK/NDK and Rust Android targets. iOS initialization needs a macOS host
 and is deferred until the Android probe and adapters are settled.
 
+Android WebView does not report cross-origin isolation from COOP/COEP alone (it runs one shared
+renderer per app, so there is no process isolation to promise). The shell therefore also adds
+`Document-Isolation-Policy: isolate-and-require-corp` to its responses and, in `MainActivity.kt`,
+opts the app's own
+`http://tauri.localhost` origin into the `androidx.webkit` 1.18
+`Profile#setCrossOriginIsolatedAllowlist` API when the installed WebView supports it. That is what
+makes `SharedArrayBuffer` available to the client's synchronous SQLite web driver; on an older
+WebView without the feature, the client stops on a retryable startup-error screen instead of
+staying on "Loading application" forever.
+
 CI exercises Android on every change: `nymph-android` in `.github/workflows/ci.yml` builds the
 debug APK with the real client export, and `nymph-android-probe` builds the x86_64 probe APK and
 runs it twice on a GitHub-hosted emulator, uploading the probe result JSON (see
@@ -72,8 +82,9 @@ stays unsigned and debug builds are unaffected.
 - **No custom CSP.** A hand-written `security.csp` breaks the client boot in this WebView:
   Tauri appends a nonce to `style-src` (nullifying `'unsafe-inline'`, which blocks React Native
   Web's dynamically created stylesheet), and a strict `script-src` refuses CanvasKit's
-  WebAssembly. The shipped config sets only COOP/COEP headers and no CSP — the same posture as
-  the Electron shell, whose renderer is equally local-only with locked navigation.
+  WebAssembly. The shipped config sets only COOP/COEP (plus the builder's
+  `Document-Isolation-Policy`) and no CSP — the same posture as the Electron shell, whose renderer
+  is equally local-only with locked navigation.
 - **No data migration.** The Electron profile (OPFS state, `safeStorage` vault file) and the
   Tauri profile are separate worlds. Switching shells means logging in again; stories that only
   exist locally on one shell do not cross over. By design for now.

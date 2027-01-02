@@ -36,7 +36,11 @@ ignore it, Android needs it for the allowlist mechanism described below.
 | 12 MiB sync-handle write, first/last bytes | `actualSize` 12582912, all `0xab` |
 | Relaunch persistence | `previousRunCount` 1 -> `wroteRunCount` 2 |
 | Deep-route fetch | 200 `text/html`, COOP `same-origin`, COEP `require-corp`, DIP `isolate-and-require-corp`, no CSP |
-| Storage estimate | quota 10 GiB (emulator image) |
+| Storage estimate | quota 10 GiB (local emulator), 6 GiB (`6442450944`, CI job) |
+
+The `nymph-android-probe` job passed on GitHub Actions on 2027-01-02 with the same API 38.0-beta2
+image and WebView 157; its uploaded `android-result.json` confirms cross-origin isolation,
+`SharedArrayBuffer`, the 12 MiB sync-handle write and relaunch persistence on CI.
 
 The real client debug APK (not only the probe page) also boots on the same emulator to the
 Welcome screen with `crossOriginIsolated: true` and `typeof SharedArrayBuffer === "function"`.

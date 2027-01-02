@@ -25,11 +25,28 @@ which also never calls `storage.persist()`. The webview builder also adds
 `Document-Isolation-Policy: isolate-and-require-corp` to app-protocol responses; desktop WebViews
 ignore it, Android needs it for the allowlist mechanism described below.
 
+## Measured on Android (emulator API 38.0-beta2, WebView 157.0.0.0), 2027-01-02
+
+| Check | Result |
+|---|---|
+| `crossOriginIsolated` (COOP/COEP + `Document-Isolation-Policy` + WebView allowlist) | `true` |
+| `typeof SharedArrayBuffer` | `"function"` |
+| `navigator.storage.getDirectory` | `"function"` |
+| `createSyncAccessHandle` (in a dedicated worker) | `"function"` |
+| 12 MiB sync-handle write, first/last bytes | `actualSize` 12582912, all `0xab` |
+| Relaunch persistence | `previousRunCount` 1 -> `wroteRunCount` 2 |
+| Deep-route fetch | 200 `text/html`, COOP `same-origin`, COEP `require-corp`, DIP `isolate-and-require-corp`, no CSP |
+| Storage estimate | quota 10 GiB (emulator image) |
+
+The real client debug APK (not only the probe page) also boots on the same emulator to the
+Welcome screen with `crossOriginIsolated: true` and `typeof SharedArrayBuffer === "function"`.
+WebView 134 (API 36.1 emulator image) and WebView 149 (API 37.2 emulator image) return
+`crossOriginIsolated: false` and `typeof SharedArrayBuffer: "undefined"` even though the DIP,
+COOP and COEP headers are present: the allowlist feature is only in WebView 153 and newer. On
+those WebViews the client takes the startup-error screen described above.
+
 ## Not yet measured (needs those machines)
 
-- **Android (Android WebView)**: the CI job `nymph-android-probe` builds, installs and runs the
-  probe on an x86_64 emulator twice and uploads `probe/android-result.json`; the first CI run
-  records the numbers here.
 - **macOS (WKWebView)**: sync access handle in a worker measured working by the Epicenter
   project in a real Tauri window; `persist()` denied there. The open question is a reported
   10 MiB per-file OPFS limit in embedded WKWebView (iOS context in the source) — rerun this
@@ -72,9 +89,10 @@ Android WebView does not support cross-origin isolation from COOP/COEP alone. Th
 `Profile#setCrossOriginIsolatedAllowlist` API when the installed WebView advertises
 `WebViewFeature.CROSS_ORIGIN_ISOLATED_ALLOWLIST`, and the asset responses carry
 `Document-Isolation-Policy: isolate-and-require-corp`; together they turn on
-`crossOriginIsolated` and `SharedArrayBuffer` for the app's own origin. Both are checked by the
-probe, and a WebView too old for the feature fails the `crossOriginIsolated` check with the
-user agent and page diagnostics in the result instead of hanging.
+`crossOriginIsolated` and `SharedArrayBuffer` for the app's own origin. This needs WebView 153
+or newer; a WebView too old for the feature (such as the WebView 134/149 in the API 36/37.2
+emulator images) fails the `crossOriginIsolated` check with the user agent and page diagnostics
+in the result instead of hanging.
 
 The script installs the APK, launches it twice, reads the probe result from the app's private
 data file (`keres-opfs-probe.json`, via `adb shell run-as me.keres.desktop`), writes
@@ -83,5 +101,5 @@ data file (`keres-opfs-probe.json`, via `adb shell run-as me.keres.desktop`), wr
 relaunch persistence all pass. When the probe cannot finish, the Rust side still writes a
 diagnostic result (timeout, progress steps, page errors) and the runner fails fast if the app
 process exits without writing the file, attaching the last logcat lines. The
-`nymph-android-probe` CI job runs the same flow on a GitHub-hosted emulator and uploads the result
-artifact.
+`nymph-android-probe` CI job runs the same flow on a GitHub-hosted API 38 beta2 emulator
+(WebView 157) and uploads the result artifact.

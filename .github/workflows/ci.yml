@@ -328,6 +328,8 @@ jobs:
   # handles, a 12 MiB round-trip and persistence across a relaunch. This is the measurement
   # docs/audits/keres-nymph-mobile.md gates mobile storage work on; probe/README.md explains the
   # local rerun. The probe APK embeds the probe page (`--config probe/tauri.probe.conf.json`).
+  # WebView's cross-origin-isolated allowlist landed in WebView 153; the API 36 and 37.2 images
+  # ship older WebViews, so use the API 38 beta image (WebView 157).
   nymph-android-probe:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -350,9 +352,11 @@ jobs:
       - name: Run the OPFS probe on the Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
-          target: google_apis
+          api-level: 37.0
+          system-image-api-level: 38.0-beta2
+          target: google_apis_ps16k
           arch: x86_64
+          channel: beta
           profile: pixel_7
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true

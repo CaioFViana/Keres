@@ -57,18 +57,21 @@ renderer per app, so there is no process isolation to promise). The shell theref
 `Document-Isolation-Policy: isolate-and-require-corp` to its responses and, in `MainActivity.kt`,
 opts the app's own
 `http://tauri.localhost` origin into the `androidx.webkit` 1.18
-`Profile#setCrossOriginIsolatedAllowlist` API when the installed WebView supports it. That is what
-makes `SharedArrayBuffer` available to the client's synchronous SQLite web driver; on an older
-WebView without the feature, the client stops on a retryable startup-error screen instead of
-staying on "Loading application" forever.
+`Profile#setCrossOriginIsolatedAllowlist` API when the installed WebView supports it. The
+allowlist feature landed in stable WebView 153, and that is what makes `SharedArrayBuffer`
+available to the client's synchronous SQLite web driver; on an older WebView (the API 36 and
+37.2 emulator images still ship WebView 134 and 149) the client stops on a retryable
+startup-error screen instead of staying on "Loading application" forever.
 
 CI exercises Android on every change: `nymph-android` in `.github/workflows/ci.yml` builds the
 debug APK with the real client export, and `nymph-android-probe` builds the x86_64 probe APK and
 runs it twice on a GitHub-hosted emulator, uploading the probe result JSON (see
-[probe/README.md](probe/README.md)). Both jobs use the shared `.github/actions/setup-android`
-composite, which pins Java 17, the Android SDK packages (`platforms;android-37.0`,
-`build-tools;36.1.0`, `ndk;27.1.12297006`) and the Rust Android targets instead of relying on
-what the runner image happens to carry.
+[probe/README.md](probe/README.md)). The probe job runs the API 38 beta image
+(`system-image-api-level: 38.0-beta2`, `google_apis_ps16k`) because it carries WebView 157; it
+can move back to a stable image once that ships WebView 153 or newer. Both jobs use the shared
+`.github/actions/setup-android` composite, which pins Java 17, the Android SDK packages
+(`platforms;android-37.0`, `build-tools;36.1.0`, `ndk;27.1.12297006`) and the Rust Android
+targets instead of relying on what the runner image happens to carry.
 
 The tag workflows (`dev-build.yml` and `release.yml`) build signed release APK + AAB artifacts in
 `desktop-nymph-android`, reusing the Android keystore secrets already configured for the React

@@ -91,6 +91,14 @@ stays unsigned and debug builds are unaffected.
 - **No data migration.** The Electron profile (OPFS state, `safeStorage` vault file) and the
   Tauri profile are separate worlds. Switching shells means logging in again; stories that only
   exist locally on one shell do not cross over. By design for now.
+- **SQLite stays in WebView OPFS.** The client still opens `keres.db`, but Nymph runs the web
+  export, so `expo-sqlite` uses its web driver (`wa-sqlite` + OPFS), not the native SQLite file
+  the React Native app opens. The probe measured that it survives relaunch (6 GiB quota on CI),
+  but the storage belongs to the WebView: clearing the app's WebView data or WebView eviction can
+  remove it, and `navigator.storage.persist()` is refused. Server-synced stories recover through
+  sync; local-only stories need an export backup. v1 has no native SQLite driver or backup mirror
+  because the client data layer is synchronous (`drizzle-orm/expo-sqlite`) while Tauri's `invoke`
+  is asynchronous; swapping it would need a synchronous native bridge.
 - **Dev flow embeds the export.** There is no `devUrl` and no dev server: `scripts/start.ts`
   builds the client export and the cargo binary (which embeds it), then runs the binary — the
   same shape as the Electron shell's `start`. (`tauri dev` without a devUrl loads a dead

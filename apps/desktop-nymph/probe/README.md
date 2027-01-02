@@ -42,6 +42,13 @@ The `nymph-android-probe` job passed on GitHub Actions on 2027-01-02 with the sa
 image and WebView 157; its uploaded `android-result.json` confirms cross-origin isolation,
 `SharedArrayBuffer`, the 12 MiB sync-handle write and relaunch persistence on CI.
 
+The client's `keres.db` lives in this OPFS storage through `expo-sqlite`'s web driver, not in
+Android's native SQLite directory. The second-run pass proves it survives a normal relaunch, not
+that the origin is persistent: clearing the app's WebView data or WebView eviction removes it.
+Server-synced stories recover through sync; local-only stories need an export backup. v1
+intentionally adds no native SQLite driver or backup mirror (see
+[../README.md](../README.md#known-differences-in-v1)).
+
 The real client debug APK (not only the probe page) also boots on the same emulator to the
 Welcome screen with `crossOriginIsolated: true` and `typeof SharedArrayBuffer === "function"`.
 WebView 134 (API 36.1 emulator image) and WebView 149 (API 37.2 emulator image) return
